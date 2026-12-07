@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { isFeatureOn } from '@fb/shared-types';
+import { getSettings } from '@/lib/data';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Pagination } from '@/components/list';
@@ -32,6 +35,8 @@ export const metadata: Metadata = buildMetadata({
 export default async function BlogListPage({ searchParams }: Params): Promise<ReactNode> {
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
+  // v2 P2.2 — blog switched off by the owner: the page does not exist (the API 404s as well).
+  if (!isFeatureOn((await getSettings()).raw, 'blog')) notFound();
   const [lang, list] = await Promise.all([currentLang(), apiPaged<BlogListItem>(`/content/blog?page=${page}`, { revalidate: 3600 })]);
   const t = dict(lang);
 

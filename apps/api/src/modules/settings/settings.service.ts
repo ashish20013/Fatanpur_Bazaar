@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { ALL_VERTICALS, VERTICAL_SETTING_KEY, type Vertical } from '@fb/shared-types';
+import { ALL_VERTICALS, FEATURES, VERTICAL_SETTING_KEY, featureSettingKey, isGlobalOnlySetting, type FeatureKey, type Vertical } from '@fb/shared-types';
+import { AppError } from '../../common/errors';
 import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { toPaise, type Paise } from '../../common/utils/money';
@@ -94,11 +95,11 @@ export class SettingsService {
   }
 
   /** Rows for the admin screen, with every secret replaced by dots. */
-  async adminRows(): Promise<(SettingRow & { locked: boolean; secret: boolean; isSet: boolean })[]> {
+  async adminRows(): Promise<(SettingRow & { locked: boolean; secret: boolean; isSet: boolean; globalOnly: boolean })[]> {
     const locked = new Set(SettingsService.lockedKeys());
     return [...(await this.all()).values()].map((r) => {
       const secret = SECRET_KEYS.has(r.key);
-      return { ...r, value: secret ? (isSet(r.value) ? MASK : '') : r.value, locked: locked.has(r.key), secret, isSet: secret ? isSet(r.value) : r.value !== null && r.value !== '' };
+      return { ...r, value: secret ? (isSet(r.value) ? MASK : '') : r.value, locked: locked.has(r.key), secret, isSet: secret ? isSet(r.value) : r.value !== null && r.value !== '', globalOnly: isGlobalOnlySetting(r.key) };
     });
   }
   async str(key: string, fallback = ''): Promise<string> {
@@ -123,6 +124,14 @@ export class SettingsService {
     return Number.isFinite(n) ? n : fallback;
   }
 
+  /**
+   * v2 P2.2 — is this feature switched on? The ONE read every gate uses (API 404s, sitemap, the
+   * signup referral). A missing row falls back to the catalogue default in shared-types.
+   */
+  async feature(k: FeatureKey): Promise<boolean> {
+    return this.bool(featureSettingKey(k), FEATURES.find((f) => f.key === k)?.defaultOn ?? false);
+  }
+
   /** Compliance helper — the ONE place that decides which verticals exist on the site. */
   async enabledVerticals(): Promise<Vertical[]> {
     const map = await this.all();
@@ -137,7 +146,16 @@ export class SettingsService {
   }
 
   /** Validates by declared type; returns previous values for the audit log. */
-  async update(changes: Record<string, string>, actorId: number): Promise<{ before: Record<string, string | null>; after: Record<string, string> }> {
+  async update(changes: Record<string, string>, actorId: number, actorIsGlobalAdmin = false): Promise<{ before: Record<string, string | null>; after: Record<string, string> }> {
+    /*
+     * Feature flags and vertical switches make whole parts of the shop appear or vanish, so they
+     * belong to the owner (global admin) alone — even a scoped admin he has given settings.manage
+     * cannot touch them. Checked here, before anything is written, so a mixed save changes nothing.
+     */
+    const globalOnly = Object.keys(changes).filter(isGlobalOnlySetting);
+    if (globalOnly.length && !actorIsGlobalAdmin) {
+      throw new AppError('FORBIDDEN', {}, { hi: 'फ़ीचर और कैटेगरी चालू/बंद सिर्फ़ मुख्य एडमिन (Global Admin) कर सकते हैं', data: { keys: globalOnly } });
+    }
     const map = await this.all();
     const before: Record<string, string | null> = {};
     const after: Record<string, string> = {};

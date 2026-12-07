@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { DevApiWarning } from '@/components/DevApiWarning';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { AutoLocate } from '@/components/AutoLocate';
+import { isFeatureOn } from '@fb/shared-types';
 import { getShell, staffHome } from '@/lib/shell';
 import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
 
@@ -29,6 +30,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         whatsapp={s.settings.whatsapp}
         deliveryWindow={s.settings.deliveryWindow}
         cartCount={s.cart?.itemCount ?? 0}
+        showBlog={isFeatureOn(s.settings.raw, 'blog')}
       />
       <AutoLocate lang={s.lang} hasAddress={Boolean(s.addressLabel)} />
       {/* The page body leaves room at the bottom for whatever is pinned there — the call/app strip

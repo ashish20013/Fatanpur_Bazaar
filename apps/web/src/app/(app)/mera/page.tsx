@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { MeResponse, OrderSummary } from '@fb/shared-types';
+import { isFeatureOn, type MeResponse, type OrderSummary } from '@fb/shared-types';
 import { EmptyState, Badge, buttonClass } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { authed, getMe, getSettings } from '@/lib/data';
@@ -24,21 +24,24 @@ export default async function MeraPage(): Promise<ReactNode> {
   ]);
   const list = Array.isArray(orders) ? orders : (orders.items ?? []);
   // v2 P2.1 — the doorway to the partner form; hidden while the owner keeps the feature OFF.
-  const canApply = user.role === 'CUSTOMER' && settings.raw.feature_partner_apply_enabled === '1';
+  const canApply = user.role === 'CUSTOMER' && isFeatureOn(settings.raw, 'partner_apply');
+  const showReferral = isFeatureOn(settings.raw, 'referral');
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t.account.title}</h1>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${showReferral ? 'grid-cols-2' : 'grid-cols-1'}`}>
         <Link href="/mera/wallet" className="fb-card p-3 no-underline">
           <p className="text-sm text-ink-3">{t.account.balance}</p>
           <p className="fb-price text-lg">{rupees(wallet.balance)}</p>
         </Link>
-        <div className="fb-card p-3">
-          <p className="text-sm text-ink-3">{t.account.referralCode}</p>
-          <p className="text-lg font-bold tracking-wider">{user.referralCode ?? '—'}</p>
-        </div>
+        {showReferral ? (
+          <div className="fb-card p-3">
+            <p className="text-sm text-ink-3">{t.account.referralCode}</p>
+            <p className="text-lg font-bold tracking-wider">{user.referralCode ?? '—'}</p>
+          </div>
+        ) : null}
       </div>
 
       {canApply ? (

@@ -1,0 +1,55 @@
+/**
+ * v2 P2.2 — feature flags (owner: "global admin kuch bhi disable kar sake — tab/feature UI se gayab").
+ *
+ * One catalogue, read by the API, the website and the app. Each flag is a `settings` row
+ * `feature_<key>_enabled` ('1' / '0'), is_public = 1 so the website can hide its links without a
+ * login. ONLY the global admin may change these rows (SettingsService enforces it — not the UI).
+ *
+ * OFF means GONE, not greyed out: no link, no page (404), no API (404), nothing in the sitemap or
+ * JSON-LD. Verticals keep their own `vertical_*` rows (ComplianceService) and are global-admin-only
+ * in exactly the same way.
+ *
+ * Adding a feature: add it here, add its INSERT IGNORE row in a migration with the same default,
+ * then gate its API with `SettingsService.feature()` and its pages with `isFeatureOn()`.
+ */
+export const FEATURES = [
+  {
+    key: 'partner_apply',
+    defaultOn: false,
+    labelHi: 'सेलर / वर्कर / राइडर आवेदन',
+    labelEn: 'Seller / worker / rider applications',
+    hintEn: 'The public "become a seller / worker / rider" form and its card in the customer account.',
+  },
+  {
+    key: 'blog',
+    defaultOn: true,
+    labelHi: 'ब्लॉग',
+    labelEn: 'Blog',
+    hintEn: 'Blog pages, footer link, blog entries in the sitemap.',
+  },
+  {
+    key: 'referral',
+    defaultOn: true,
+    labelHi: 'रेफ़र करें और कमाएँ',
+    labelEn: 'Refer & earn',
+    hintEn: 'Referral code in the customer account; new sign-ups with a code are recorded and rewarded.',
+  },
+] as const;
+
+export type FeatureKey = (typeof FEATURES)[number]['key'];
+
+export function featureSettingKey(k: FeatureKey): string {
+  return `feature_${k}_enabled`;
+}
+
+/** Settings keys only the global admin may change: every feature flag and every vertical switch. */
+export function isGlobalOnlySetting(key: string): boolean {
+  return /^feature_[a-z0-9_]+_enabled$/.test(key) || /^vertical_[A-Z_]+_enabled$/.test(key);
+}
+
+/** Read a flag from a settings map (public settings on the web, the full map on the API). */
+export function isFeatureOn(settings: Readonly<Record<string, string | null | undefined>>, k: FeatureKey): boolean {
+  const v = settings[featureSettingKey(k)];
+  if (v === undefined || v === null || v === '') return FEATURES.find((f) => f.key === k)?.defaultOn ?? false;
+  return v === '1' || v.toLowerCase() === 'true';
+}

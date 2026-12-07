@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { api } from '../services/api';
+import { isFeatureOn } from '@fb/shared-types';
 
 /**
  * The shop's own settings, read from the API — the same `/content/settings` the website reads in
@@ -40,6 +41,8 @@ export interface PublicSettings {
   reviewsEnabled: boolean;
   showUpcomingCategories: boolean;
   acceptOrdersWhenClosed: boolean;
+  /** v2 P2.2 — owner's feature flag: Refer & earn exists at all. */
+  referralOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: PublicSettings = {
@@ -63,6 +66,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   reviewsEnabled: true,
   showUpcomingCategories: true,
   acceptOrdersWhenClosed: false,
+  referralOn: true,
 };
 
 function parse(raw: Record<string, string | null>): PublicSettings {
@@ -92,6 +96,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     reviewsEnabled: s('reviews_enabled', '1') === '1',
     showUpcomingCategories: s('show_upcoming_categories', '1') === '1',
     acceptOrdersWhenClosed: s('accept_orders_when_closed', '0') === '1',
+    referralOn: isFeatureOn(raw, 'referral'),
   };
 }
 

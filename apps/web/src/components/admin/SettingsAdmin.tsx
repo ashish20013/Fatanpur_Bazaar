@@ -21,6 +21,8 @@ export interface SettingRow {
   secret?: boolean;
   /** For a secret: is one stored at all? The only thing about it the screen may know. */
   isSet?: boolean;
+  /** Feature flag / vertical switch — owner only, lives on Admin → Features (v2 P2.2). */
+  globalOnly?: boolean;
 }
 
 /**
@@ -37,7 +39,9 @@ export function SettingsAdmin({ lang, rows }: { lang: Lang; rows: SettingRow[] }
   const [err, setErr] = useState<string | null>(null);
 
   const groups = new Map<string, SettingRow[]>();
-  for (const r of rows) {
+  // Feature flags and vertical switches have their own owner-only screen (/admin/features); showing
+  // them here would offer a scoped admin a control the API refuses.
+  for (const r of rows.filter((x) => !x.globalOnly)) {
     const g = r.groupName ?? r.group_name ?? 'other';
     groups.set(g, [...(groups.get(g) ?? []), r]);
   }

@@ -4,6 +4,8 @@ import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
+import { notFound } from '../../common/errors';
+import { SettingsService } from '../settings/settings.service';
 import { ContentService } from './content.service';
 
 const Contact = z.object({ name: z.string().trim().min(1).max(120), phone: z.string().trim().regex(/^[6-9]\d{9}$/), subject: z.string().max(180).optional(), message: z.string().trim().min(5).max(2000), orderNumber: z.string().regex(/^FB-\d{8}-\d{4,6}$/).optional() });
@@ -14,7 +16,15 @@ const Faq = z.object({ question: z.string().min(3).max(300), answer: z.string().
 @Controller('content')
 @Public()
 export class ContentController {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly cfg: SettingsService,
+  ) {}
+
+  /** v2 P2.2 — while the owner keeps the blog OFF it does not exist: 404, not an empty list. */
+  private async blogOn(): Promise<void> {
+    if (!(await this.cfg.feature('blog'))) throw notFound();
+  }
   @Get('pages/:slug')
   page(@Param('slug') slug: string): Promise<unknown> {
     return this.content.page(slug);
@@ -25,12 +35,14 @@ export class ContentController {
   }
   @Get('blog')
   async blog(@Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
+    await this.blogOn();
     const { page, perPage } = pageArgs(q, 12, 50);
     const r = await this.content.blogList(page, perPage);
     return new PagedResult(r.items, page, perPage, r.total);
   }
   @Get('blog/:slug')
-  post(@Param('slug') slug: string): Promise<unknown> {
+  async post(@Param('slug') slug: string): Promise<unknown> {
+    await this.blogOn();
     return this.content.blogPost(slug);
   }
   /**
@@ -43,8 +55,9 @@ export class ContentController {
   }
 
   @Get('sitemap')
-  sitemap(): Promise<unknown> {
-    return this.content.sitemap();
+  async sitemap(): Promise<unknown> {
+    const s = await this.content.sitemap();
+    return (await this.cfg.feature('blog')) ? s : { ...s, blog: [] };
   }
   @Post('contact')
   @RateLimit({ bucket: 'contact', by: 'ip', limit: 3, windowSec: 3600 })

@@ -17,6 +17,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useSite } from '../../store/lang';
+import { useSettings } from '../../store/settings';
 import { CONFIG } from '../../config';
 import { APP_VERSION } from '../../constants';
 
@@ -52,6 +53,7 @@ interface AddressRow {
  */
 export default function ProfileScreen({ navigation }: Props): React.JSX.Element {
   const site = useSite();
+  const settings = useSettings();
   const { lang, setLang } = useLang();
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
@@ -359,12 +361,14 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           <Text style={styles.statLabel}>{site.account.balance}</Text>
           {balance === null ? <Text style={styles.statValue}>—</Text> : <Money value={balance} size={t.lg} />}
         </Pressable>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>{site.account.referralCode}</Text>
-          <Text selectable style={styles.statCode}>
-            {user.referralCode ?? '—'}
-          </Text>
-        </View>
+        {settings.referralOn ? (
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>{site.account.referralCode}</Text>
+            <Text selectable style={styles.statCode}>
+              {user.referralCode ?? '—'}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.rowBetween}>

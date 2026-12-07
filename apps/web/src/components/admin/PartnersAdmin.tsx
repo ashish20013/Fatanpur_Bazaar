@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { call } from '@/lib/client';
+import { formatDate } from '@/lib/format';
 import { EmptyState, Badge, buttonClass } from '../ui';
 import { useAdminAction } from './admin-client';
 import { Notice, inputCls } from './form-kit';
@@ -42,7 +43,7 @@ export function PartnersAdmin({ rows, status, total }: { rows: PartnerAppRow[]; 
 
   return (
     <div className="space-y-3">
-      <div role="tablist" className="fb-scroll-x flex gap-1 border-b border-line">
+      <div role="tablist" className="flex flex-wrap gap-x-1 border-b border-line">
         {FILTERS.map((f) => (
           <Link
             key={f || 'all'}
@@ -73,8 +74,8 @@ export function PartnersAdmin({ rows, status, total }: { rows: PartnerAppRow[]; 
                 <div><dt className="inline text-ink-3">Village: </dt><dd className="inline">{r.villageText}</dd></div>
                 {r.businessName ? <div><dt className="inline text-ink-3">Shop / skill / vehicle: </dt><dd className="inline">{r.businessName}</dd></div> : null}
                 <div><dt className="inline text-ink-3">Account now: </dt><dd className="inline">{r.currentRole}</dd></div>
-                <div><dt className="inline text-ink-3">Applied: </dt><dd className="inline">{String(r.createdAt).slice(0, 16).replace('T', ' ')}</dd></div>
-                {r.reviewedAt ? <div><dt className="inline text-ink-3">Decided: </dt><dd className="inline">{String(r.reviewedAt).slice(0, 16).replace('T', ' ')}{r.reviewerName ? ` by ${r.reviewerName}` : ''}</dd></div> : null}
+                <div><dt className="inline text-ink-3">Applied: </dt><dd className="inline">{formatDate(r.createdAt, 'en')}</dd></div>
+                {r.reviewedAt ? <div><dt className="inline text-ink-3">Decided: </dt><dd className="inline">{formatDate(r.reviewedAt, 'en')}{r.reviewerName ? ` by ${r.reviewerName}` : ''}</dd></div> : null}
               </dl>
               {r.about ? <p className="whitespace-pre-line rounded bg-paper px-3 py-2 text-base text-ink-2">{r.about}</p> : null}
               {r.reviewNote ? <p className="text-base text-ink-2">Note: {r.reviewNote}</p> : null}

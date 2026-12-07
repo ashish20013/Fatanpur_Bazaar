@@ -15,7 +15,6 @@ import { StaffService } from '../staff/staff.service';
 import type { ApplyDto } from './partners.schemas';
 
 const PAGE = 50;
-const FEATURE = 'feature_partner_apply_enabled';
 const ROLE_HI: Record<PartnerRole, string> = { SELLER: 'सेलर (दुकान)', WORKER: 'वर्कर (मज़दूर/कारीगर)', DELIVERY_BOY: 'डिलीवरी पार्टनर' };
 
 interface AppRow {
@@ -49,7 +48,7 @@ export class PartnersService {
 
   /** While the owner keeps the feature OFF the public endpoints do not exist (404, not 403). */
   private async assertOpen(): Promise<void> {
-    if (!(await this.settings.bool(FEATURE, false))) throw notFound();
+    if (!(await this.settings.feature('partner_apply'))) throw notFound();
   }
 
   async apply(user: AuthUser, dto: ApplyDto, ip: string): Promise<{ id: number; status: 'PENDING' }> {

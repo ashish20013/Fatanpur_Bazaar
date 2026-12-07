@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
+import { isFeatureOn } from '@fb/shared-types';
 import { safeApi } from '@/lib/api';
+import { getSettings } from '@/lib/data';
 import { SITE_URL } from '@/lib/env';
 
 /** §11 — sitemap.ts: products, categories, areas, blog, legal, home. */
@@ -24,13 +26,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     safeApi<ContentSitemap>('/content/sitemap', { blog: [], pages: [] }, 3600),
     safeApi<{ villages: AreaEntry[] }>('/catalog/areas', { villages: [] }, 3600),
   ]);
+  const blogOn = isFeatureOn((await getSettings()).raw, 'blog');
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
     // ⚠️ /khoj yahan nahi — wo page khud noindex hai (§11), sitemap me noindex URL nahi jaate.
     { url: `${SITE_URL}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
-    { url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 },
   ];
+  // A feature the owner switched off is not advertised to search engines (v2 P2.2).
+  if (blogOn) entries.push({ url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
   // Categories live at /{slug} (the old /category/{slug} and /{vertical} URLs 308-redirect there).
   for (const c of catalog.categories) entries.push({ url: `${SITE_URL}/${c.slug}`, lastModified: new Date(c.updatedAt), changeFrequency: 'daily', priority: 0.8 });
   for (const p of catalog.products) entries.push({ url: `${SITE_URL}/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}`, lastModified: new Date(p.updatedAt), changeFrequency: 'daily', priority: 0.6 });

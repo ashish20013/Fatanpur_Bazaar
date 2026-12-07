@@ -29,6 +29,7 @@ export function ProfileMenu({
   staffHome = null,
   supportPhone,
   whatsapp,
+  showBlog = true,
 }: {
   lang: Lang;
   userName: string | null;
@@ -36,6 +37,7 @@ export function ProfileMenu({
   staffHome?: string | null;
   supportPhone: string;
   whatsapp: string;
+  showBlog?: boolean;
 }): React.ReactNode {
   const t = dict(lang);
   const router = useRouter();
@@ -64,7 +66,7 @@ export function ProfileMenu({
     { href: '/refund', icon: 'receipt', label: t.footer.refund },
     { href: '/terms', icon: 'file-text', label: t.footer.terms },
     { href: '/privacy', icon: 'lock', label: t.footer.privacy },
-    { href: '/blog', icon: 'article', label: t.nav.blog },
+    ...(showBlog ? [{ href: '/blog', icon: 'article', label: t.nav.blog }] : []),
   ];
 
   async function logout(): Promise<void> {

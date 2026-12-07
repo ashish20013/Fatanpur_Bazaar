@@ -344,7 +344,8 @@ export class AuthService {
     }
     if (!userId) throw new Error('Could not allocate a unique referral code');
     await trx('wallets').insert({ user_id: userId, balance: 0 });
-    if (referral) {
+    // v2 P2.2 — with Refer & earn switched off, a code in the signup link is simply not recorded.
+    if (referral && (await this.settings.feature('referral'))) {
       const referrer = await trx('users').where({ referral_code: referral, status: 'ACTIVE' }).first('id');
       // Reward is NOT paid here — only after the first genuine delivered order (A22).
       if (referrer && referrer.id !== userId) await trx('referrals').insert({ referrer_id: referrer.id, referred_id: userId, signup_ip: ip });

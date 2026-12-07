@@ -26,7 +26,9 @@ export class ReferralsService implements OnModuleInit {
 
   private async onTransition(ctx: TransitionCtx): Promise<void> {
     if (ctx.to !== 'DELIVERED' && ctx.to !== 'COMPLETED') return;
-    if (!(await this.settings.bool('referral_enabled', true))) return;
+    // Two switches: the owner's feature flag (does Refer & earn exist at all — v2 P2.2) and the
+    // admin's business switch `referral_enabled` (are rewards being paid right now).
+    if (!(await this.settings.feature('referral')) || !(await this.settings.bool('referral_enabled', true))) return;
     const { trx, order } = ctx;
     const ref = await trx('referrals').where({ referred_id: order.customer_id }).whereNull('reward_issued_at').forUpdate().first();
     if (!ref) return;

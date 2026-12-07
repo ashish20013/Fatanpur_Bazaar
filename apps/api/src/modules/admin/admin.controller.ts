@@ -18,7 +18,7 @@ import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { AppError } from '../../common/errors';
 import { Log } from '../../common/logger';
-import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
+import { clientIp, isGlobalAdmin, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
 import { istDate } from '../../common/utils/time';
 import { SettingError, SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
@@ -137,7 +137,7 @@ export class AdminSettingsController {
     @Req() req: AppRequest,
   ): Promise<unknown> {
     try {
-      const r = await this.settings.update(b.changes, u.id);
+      const r = await this.settings.update(b.changes, u.id, isGlobalAdmin(u));
       await this.audit.log({
         actorId: u.id,
         actorRole: u.role,
@@ -156,6 +156,7 @@ export class AdminSettingsController {
        * `ER_DATA_TOO_LONG for column 'value'` tells him nothing he can act on and a connection
        * failure's text carries the database host and port into an HTTP response.
        */
+      if (e instanceof AppError) throw e; // already a user-facing answer (e.g. 403 global-admin-only)
       if (e instanceof SettingError) throw new AppError('BUSINESS_RULE', { reason: `सेटिंग सही नहीं: ${e.message}` });
       Log.error('settings.update_failed', { err: String(e), keys: Object.keys(b.changes).join(',') });
       throw new AppError('BUSINESS_RULE', { reason: 'सेटिंग सहेजी नहीं जा सकी — थोड़ी देर बाद दोबारा कोशिश करें', reasonEn: 'The setting could not be saved — please try again' });

@@ -33,6 +33,7 @@ export function Header({
   cartCount,
   searchQuery,
   showRail = true,
+  showBlog = true,
 }: {
   lang: Lang;
   roots: RootCategory[];
@@ -49,6 +50,8 @@ export function Header({
   cartCount: number;
   searchQuery?: string;
   showRail?: boolean;
+  /** v2 P2.2 — false when the owner has switched the blog off. */
+  showBlog?: boolean;
 }): ReactNode {
   const t = dict(lang);
   return (
@@ -78,7 +81,7 @@ export function Header({
                 </span>
               ) : null}
             </Link>
-            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} />
+            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} />
           </div>
         </div>
       </header>

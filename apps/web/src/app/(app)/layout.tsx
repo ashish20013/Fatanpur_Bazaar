@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import type { MeResponse, Permission } from '@fb/shared-types';
+import { isFeatureOn, type MeResponse, type Permission } from '@fb/shared-types';
 import { StaffNav, type StaffLink } from '@/components/admin/StaffNav';
 import { BagBar } from '@/components/BagBar';
 import { ErrorReporter } from '@/components/ErrorReporter';
@@ -54,6 +54,8 @@ function staffLinks(me: MeResponse): StaffLink[] {
     { href: `${b}/reports`, label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
     { href: '/admin/audit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
     { href: '/admin/settings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
+    // v2 P2.2 — the owner's switchboard. Only the global admin sees it; the API enforces the same.
+    ...(me.isGlobalAdmin ? [{ href: '/admin/features', label: 'Features (owner)', icon: 'bolt', group: 'System' }] : []),
   ];
   return all.filter((l) => (l.adminOnly ? me.role === 'ADMIN' : !l.perm || has(l.perm))).filter((l) => !(me.role === 'ADMIN' && l.href === '/supervisor/riders'));
 }
@@ -119,6 +121,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         deliveryWindow={s.settings.deliveryWindow}
         cartCount={s.cart?.itemCount ?? 0}
         showRail={false}
+        showBlog={isFeatureOn(s.settings.raw, 'blog')}
       />
       <div className="fb-container pb-28 pt-4">
         <nav aria-label={dict(s.lang).nav.myAccount} className="fb-scroll-x -mx-[14px] mb-5 px-[14px]">

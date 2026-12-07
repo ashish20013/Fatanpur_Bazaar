@@ -57,3 +57,14 @@ test('vertical kill-switch settings exist with the exact key casing', () => {
 test('categories.vertical enum == CATEGORY_VERTICALS (six licence-gated + OTHER)', () => {
   assert.deepEqual(enumOf('categories', 'vertical').sort(), [...t.CATEGORY_VERTICALS].sort());
 });
+test('every feature flag has a settings row (any migration) with the same default', () => {
+  for (const f of t.FEATURES) {
+    const key = t.featureSettingKey(f.key);
+    const m = new RegExp(`\\('${key}',\\s*'([01])'`).exec(allSql);
+    assert.ok(m, `missing settings row for ${key}`);
+    assert.equal(m[1], f.defaultOn ? '1' : '0', `${key} default differs from FEATURES`);
+    assert.ok(t.isGlobalOnlySetting(key), `${key} must be global-admin only`);
+  }
+  assert.ok(t.isGlobalOnlySetting('vertical_PHARMACY_enabled'));
+  assert.ok(!t.isGlobalOnlySetting('delivery_fee'));
+});
