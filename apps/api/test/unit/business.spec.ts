@@ -113,11 +113,11 @@ test('adjustment: increase refused (ORD-13); amount override only for weighed & 
   assert.equal(applyAdjustment([l], [{ itemId: 1, remove: true }]).allRemoved, true);
 });
 
-test('permissions: the GLOBAL admin gets all 35 (incl. staff.manage_riders); override grant/revoke; admin-only never leaks (RBAC-07)', () => {
+test('permissions: the GLOBAL admin gets all 36 (incl. staff.manage_riders, partners.review); override grant/revoke; admin-only never leaks (RBAC-07)', () => {
   // ⚠️ The blanket ADMIN bypass now belongs to the owner alone. A second admin is a manager whose
   // access the owner ticks item by item, so the role on its own carries nothing — see
   // test/unit/global-admin.spec.ts for that side of the rule.
-  assert.equal(resolvePermissions('ADMIN', [], [], true).size, 35);
+  assert.equal(resolvePermissions('ADMIN', [], [], true).size, 36);
   assert.equal(resolvePermissions('ADMIN', [], []).size, 0);
   const base = ['orders.view', 'orders.view_all', 'reports.view'];
   const p = resolvePermissions('SUPERVISOR', base, [

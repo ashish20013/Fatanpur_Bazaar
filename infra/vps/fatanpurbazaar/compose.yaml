@@ -1,0 +1,89 @@
+# fb-compose v2 — Fatanpur Bazaar isolated stack. Website + Android app dono isi API + DB ko use karte hain.
+#   web  → https://fatanpurbazaar.com      (host Nginx → 127.0.0.1:${WEB_PORT})
+#   api  → https://api.fatanpurbazaar.com  (host Nginx → 127.0.0.1:${API_PORT}, Socket.IO bhi)
+# App services `app` profile me hain: `docker compose up -d` sirf db chalata hai;
+# app `vps-deploy fatanpurbazaar <tag>` se aata hai (backup + migration + health + auto-rollback).
+name: fatanpurbazaar
+
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      TZ: Asia/Kolkata
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./mariadb/conf.d:/etc/mysql/conf.d:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    image: ${API_IMAGE}:${IMAGE_TAG:-none}
+    profiles: [app]
+    restart: unless-stopped
+    env_file: [./app.env]
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      STORAGE_PATH: /app/storage
+      TZ: Asia/Kolkata
+    volumes:
+      - ./storage:/app/storage
+    ports: ["127.0.0.1:${API_PORT}:${API_INTERNAL_PORT}"]
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [backend, edge]
+
+  worker:
+    image: ${API_IMAGE}:${IMAGE_TAG:-none}
+    profiles: [app]
+    restart: unless-stopped
+    # Har 5 min: cron tick (queue drain, auto-cancel, backups-in-app, rollups). Fail ho to bhi loop chalta rahe.
+    command: ["sh", "-c", "while :; do node dist/cli.js cron || echo cron-tick-failed; sleep 300; done"]
+    healthcheck: { disable: true }
+    env_file: [./app.env]
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      STORAGE_PATH: /app/storage
+      TZ: Asia/Kolkata
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [backend, edge]
+
+  web:
+    image: ${WEB_IMAGE}:${IMAGE_TAG:-none}
+    profiles: [app]
+    restart: unless-stopped
+    env_file: [./web.env]
+    environment:
+      TZ: Asia/Kolkata
+      API_INTERNAL_URL: http://api:3000   # server→API isi private network se, internet hop nahi
+    ports: ["127.0.0.1:${WEB_PORT}:${WEB_INTERNAL_PORT}"]
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [edge]
+
+networks:
+  backend: { internal: true }   # DB tak sirf isi project ke containers; internet bhi nahi
+  edge: {}
+
+volumes:
+  db-data: {}

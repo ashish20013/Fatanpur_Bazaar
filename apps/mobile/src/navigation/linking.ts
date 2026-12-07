@@ -39,7 +39,7 @@ export const linking: LinkingOptions<CustomerStackParamList> = {
       Checkout: 'checkout',
       OrderTracking: 'mera/order/:orderNumber',
       Wallet: 'mera/wallet',
-      Prescriptions: 'mera/prescriptions',
+      // Prescriptions: 'mera/prescriptions',
       Notifications: 'mera/notifications',
     },
   },

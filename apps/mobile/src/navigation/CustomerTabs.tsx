@@ -20,7 +20,7 @@ import CheckoutScreen from '../screens/customer/Checkout';
 import OrdersScreen from '../screens/customer/Orders';
 import OrderTrackingScreen from '../screens/customer/OrderTracking';
 import WalletScreen from '../screens/customer/Wallet';
-import PrescriptionsScreen from '../screens/customer/Prescriptions';
+// import PrescriptionsScreen from '../screens/customer/Prescriptions';
 import ProfileScreen from '../screens/customer/Profile';
 // FIX H2: Add Notifications screen
 import NotificationsScreen from '../screens/customer/Notifications';
@@ -43,7 +43,7 @@ export type CustomerStackParamList = {
   Checkout: undefined;
   OrderTracking: { orderNumber: string };
   Wallet: undefined;
-  Prescriptions: undefined;
+  // Prescriptions: undefined;
   // FIX H2: Notifications route
   Notifications: undefined;
 };
@@ -58,7 +58,9 @@ const Tab = createBottomTabNavigator<CustomerTabParamList>();
 const Stack = createNativeStackNavigator<CustomerStackParamList>();
 
 function icon(emoji: string) {
-  return ({ focused }: { focused: boolean }): React.JSX.Element => <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>;
+  return ({ focused }: { focused: boolean }): React.JSX.Element => (
+    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>
+  );
 }
 
 function CartTabIcon({ focused }: { focused: boolean }): React.JSX.Element {
@@ -83,10 +85,26 @@ function Tabs(): React.JSX.Element {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: hi.nav.home, tabBarIcon: icon('🏠') }} />
-      <Tab.Screen name="Cart" component={CartScreen} options={{ title: hi.nav.cart, tabBarIcon: CartTabIcon }} />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: hi.nav.orders, tabBarIcon: icon('📦') }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: hi.nav.profile, tabBarIcon: icon('👤') }} />
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ title: hi.nav.home, tabBarIcon: icon('🏠') }}
+      />
+      <Tab.Screen
+        name="Cart"
+        component={CartScreen}
+        options={{ title: hi.nav.cart, tabBarIcon: CartTabIcon }}
+      />
+      <Tab.Screen
+        name="Orders"
+        component={OrdersScreen}
+        options={{ title: hi.nav.orders, tabBarIcon: icon('📦') }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ title: hi.nav.profile, tabBarIcon: icon('👤') }}
+      />
     </Tab.Navigator>
   );
 }
@@ -106,22 +124,34 @@ export function CustomerNavigator(): React.JSX.Element {
     <View style={{ flex: 1 }}>
       <Stack.Navigator
         initialRouteName={justRegistered ? 'Setup' : 'Tabs'}
-        screenOptions={{ headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.ink, headerTitleStyle: { fontSize: 16 } }}
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.card },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontSize: 16 },
+        }}
       >
-      <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-      <Stack.Screen name="Setup" component={SetupScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Otp" component={OtpScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: hi.nav.categories }} />
-      <Stack.Screen name="Search" component={SearchScreen} options={{ title: hi.nav.search }} />
-      <Stack.Screen name="Product" component={ProductScreen} options={{ title: '' }} />
-      <Stack.Screen name="Service" component={ServiceScreen} options={{ title: '' }} />
-      <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: hi.checkout.title }} />
-      <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} options={{ title: hi.tracking.title }} />
-      <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: hi.wallet.title }} />
-      <Stack.Screen name="Prescriptions" component={PrescriptionsScreen} options={{ title: hi.prescriptions.title }} />
-      {/* FIX H2: Notifications screen added to stack */}
-      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: hi.notifications.title }} />
+        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+        <Stack.Screen name="Setup" component={SetupScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Otp" component={OtpScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: hi.nav.categories }} />
+        <Stack.Screen name="Search" component={SearchScreen} options={{ title: hi.nav.search }} />
+        <Stack.Screen name="Product" component={ProductScreen} options={{ title: '' }} />
+        <Stack.Screen name="Service" component={ServiceScreen} options={{ title: '' }} />
+        <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: hi.checkout.title }} />
+        <Stack.Screen
+          name="OrderTracking"
+          component={OrderTrackingScreen}
+          options={{ title: hi.tracking.title }}
+        />
+        <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: hi.wallet.title }} />
+
+        {/* FIX H2: Notifications screen added to stack */}
+        <Stack.Screen
+          name="Notifications"
+          component={NotificationsScreen}
+          options={{ title: hi.notifications.title }}
+        />
       </Stack.Navigator>
 
       {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows

@@ -9,11 +9,22 @@ import Config from 'react-native-config';
 const PRODUCTION_API = 'https://api.fatanpurbazaar.com';
 const API_BASE_URL: string = (Config.API_BASE_URL || PRODUCTION_API).replace(/\/+$/, '');
 
+/*
+ * The public website. The app links to its policy pages (privacy, terms, refund, delivery)
+ * instead of carrying its own copy: the shop edits that text from the admin panel, so a copy
+ * inside the APK would go stale the first time a line changed — and a stale privacy policy is
+ * exactly the thing Google Play checks.
+ */
+const PRODUCTION_SITE = 'https://fatanpurbazaar.com';
+const SITE_URL: string = (Config.SITE_URL || PRODUCTION_SITE).replace(/\/+$/, '');
+
 export const CONFIG = {
   apiBaseUrl: API_BASE_URL,
   apiUrl: `${API_BASE_URL}/v1`,
   socketUrl: API_BASE_URL,
   socketPath: Config.SOCKET_PATH ?? '/socket',
+  /** Website root — policy aur madad ke page yahin se khulte hain. */
+  siteUrl: SITE_URL,
   supportPhone: Config.SUPPORT_PHONE ?? '9616038670',
   whatsapp: Config.WHATSAPP ?? '9616038670',
   /** App version — synced with android/app/build.gradle versionName */

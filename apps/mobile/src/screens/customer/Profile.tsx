@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -20,7 +20,10 @@ import { useLang, useSite } from '../../store/lang';
 import { CONFIG } from '../../config';
 import { APP_VERSION } from '../../constants';
 
-type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Profile'>, NativeStackScreenProps<CustomerStackParamList>>;
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<CustomerTabParamList, 'Profile'>,
+  NativeStackScreenProps<CustomerStackParamList>
+>;
 
 interface AddressRow {
   id: number;
@@ -68,7 +71,9 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   const [addresses, setAddresses] = useState<AddressRow[] | null>(null);
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
   const [balance, setBalance] = useState<string | null>(null);
-  const [mode, setMode] = useState<{ kind: 'view' } | { kind: 'form'; editing?: AddressRow }>({ kind: 'view' });
+  const [mode, setMode] = useState<{ kind: 'view' } | { kind: 'form'; editing?: AddressRow }>({
+    kind: 'view',
+  });
   const [error, setError] = useState<string | null>(null);
   const [busyDelete, setBusyDelete] = useState(false);
 
@@ -101,10 +106,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       })
       .catch(() => undefined); // a preference we could not read is not worth an error on screen
 
-    void api
-      .get<AddressRow[]>('/users/me/addresses')
-      .then(setAddresses)
-      .catch(fail);
+    void api.get<AddressRow[]>('/users/me/addresses').then(setAddresses).catch(fail);
 
     void api
       .paged<OrderSummary>('/orders', { perPage: 5 })
@@ -177,7 +179,9 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         }>('/users/me/delete-preview');
 
         if (!p.canDelete) {
-          Alert.alert(site.account.deleteTitle, p.blockedReason ?? site.common.error, [{ text: site.common.close }]);
+          Alert.alert(site.account.deleteTitle, p.blockedReason ?? site.common.error, [
+            { text: site.common.close },
+          ]);
           return;
         }
 
@@ -225,13 +229,53 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       <Text style={styles.section}>{site.account.language}</Text>
       <View style={styles.langRow}>
         {(['hi', 'en'] as const).map((l) => (
-          <Pressable key={l} style={[styles.langChip, lang === l && styles.langChipActive]} onPress={() => changeLanguage(l)}>
-            <Text style={[styles.langText, lang === l && styles.langTextActive]}>{l === 'hi' ? site.lang.hi : site.lang.en}</Text>
+          <Pressable
+            key={l}
+            style={[styles.langChip, lang === l && styles.langChipActive]}
+            onPress={() => changeLanguage(l)}
+          >
+            <Text style={[styles.langText, lang === l && styles.langTextActive]}>
+              {l === 'hi' ? site.lang.hi : site.lang.en}
+            </Text>
           </Pressable>
         ))}
       </View>
     </>
   );
+
+  /*
+   * Niyam aur nitiyon ke page.
+   *
+   * ⚠️ Ye sirf madad ke liye nahi — Google Play ki User Data policy kehti hai ki privacy policy
+   * ka link "within the app itself" hona chahiye, sirf Play Console me daalna kaafi nahi. Iske
+   * bina app review me reject ho jaati hai.
+   *
+   * Content app me copy karne ke bajaye website ke page kholte hain: wahi text admin panel se
+   * badalta hai, to APK ke andar ki copy pehli hi badlav par purani pad jaati — aur purani
+   * privacy policy wahi cheez hai jo Play pakadta hai.
+   *
+   * ⚠️ Ye block guest ko bhi dikhta hai (neeche dono branch me render hota hai). Reviewer bina
+   * login kiye bhi policy tak pahunch sakna chahiye.
+   */
+  const policyLinks: { key: string; label: string; icon: string; path: string }[] = [
+    { key: 'about', label: site.footer.about, icon: 'info-circle', path: '/about' },
+    { key: 'faq', label: site.footer.faq, icon: 'message', path: '/faq' },
+    { key: 'shipping', label: site.footer.shipping, icon: 'truck-delivery', path: '/shipping' },
+    { key: 'refund', label: site.footer.refund, icon: 'receipt', path: '/refund' },
+    { key: 'terms', label: site.footer.terms, icon: 'file-text', path: '/terms' },
+    { key: 'privacy', label: site.footer.privacy, icon: 'lock', path: '/privacy' },
+    { key: 'blog', label: site.nav.blog, icon: 'article', path: '/blog' },
+  ];
+
+  const openPolicy = async (path: string): Promise<void> => {
+    try {
+      await Linking.openURL(`${CONFIG.siteUrl}${path}`);
+    } catch {
+      // Phone par koi browser hi na ho — bahut kam hota hai, par chup-chaap kuch na hona
+      // sabse bura hai: dabaya aur kuch nahi khula.
+      Alert.alert(site.common.error, `${CONFIG.siteUrl}${path}`);
+    }
+  };
 
   const support = (
     <>
@@ -240,6 +284,13 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         <Icon name="headset" size={20} color={colors.au600} />
         <Text style={styles.supportText}>{CONFIG.supportPhone}</Text>
       </View>
+      {policyLinks.map((l) => (
+        <Pressable key={l.key} style={styles.linkRow} onPress={() => void openPolicy(l.path)}>
+          <Icon name={l.icon} size={18} color={colors.em700} />
+          <Text style={styles.linkRowText}>{l.label}</Text>
+          <Icon name="external-link" size={14} color={colors.ink3} />
+        </Pressable>
+      ))}
     </>
   );
 
@@ -265,7 +316,9 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
 
         {languageRow}
         {support}
-        <Text style={styles.version}>{site.account.version} {APP_VERSION}</Text>
+        <Text style={styles.version}>
+          {site.account.version} {APP_VERSION}
+        </Text>
       </ScrollView>
     );
   }
@@ -327,10 +380,16 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       ) : (
         <View style={{ gap: space[2] }}>
           {orders.map((o) => (
-            <Pressable key={o.orderNumber} style={styles.orderRow} onPress={() => navigation.navigate('OrderTracking', { orderNumber: o.orderNumber })}>
+            <Pressable
+              key={o.orderNumber}
+              style={styles.orderRow}
+              onPress={() => navigation.navigate('OrderTracking', { orderNumber: o.orderNumber })}
+            >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.orderNo}>{o.orderNumber}</Text>
-                <Text style={styles.orderDate}>{new Date(o.placedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>
+                <Text style={styles.orderDate}>
+                  {new Date(o.placedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                </Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <StatusBadge status={o.status} />
@@ -380,7 +439,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       <View style={{ height: space[4] }} />
       {[
         { label: site.account.wallet, route: 'Wallet' as const, icon: 'wallet' },
-        { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
+        // { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
         { label: site.account.notifications, route: 'Notifications' as const, icon: 'bell' },
       ].map((l) => (
         <Pressable key={l.route} style={styles.linkRow} onPress={() => navigation.navigate(l.route)}>
@@ -416,7 +475,9 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       </Pressable>
       <Text style={styles.deleteHint}>{site.account.deleteHint}</Text>
 
-      <Text style={styles.version}>{site.account.version} {APP_VERSION}</Text>
+      <Text style={styles.version}>
+        {site.account.version} {APP_VERSION}
+      </Text>
     </ScrollView>
   );
 }
@@ -425,7 +486,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   pad: { padding: space[4], paddingBottom: space[10] },
   h1: { fontFamily: font.display, fontSize: t.xxl, color: colors.ink, marginBottom: space[3] },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space[4] },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: space[4],
+  },
   name: { fontFamily: font.display, fontSize: t.xxl, color: colors.ink },
   phone: { fontSize: t.body, color: colors.ink2, marginTop: 2 },
   lead: { fontSize: t.base, color: colors.ink3, marginTop: space[2], lineHeight: 22 },
@@ -433,11 +500,24 @@ const styles = StyleSheet.create({
   perk: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   perkText: { flex: 1, fontSize: t.base, color: colors.ink2 },
   statRow: { flexDirection: 'row', gap: space[3] },
-  stat: { flex: 1, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space[3] },
+  stat: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: space[3],
+  },
   statLabel: { fontSize: t.sm, color: colors.ink3 },
   statValue: { fontSize: t.lg, fontFamily: font.bodySemi, color: colors.ink },
   statCode: { fontSize: t.lg, fontFamily: font.bodySemi, color: colors.ink, letterSpacing: 2, marginTop: 2 },
-  section: { fontSize: t.body, fontFamily: font.bodySemi, color: colors.ink, marginTop: space[5], marginBottom: space[2] },
+  section: {
+    fontSize: t.body,
+    fontFamily: font.bodySemi,
+    color: colors.ink,
+    marginTop: space[5],
+    marginBottom: space[2],
+  },
   rowBetween: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   link: { color: colors.em700, fontFamily: font.bodySemi, fontSize: t.base },
   empty: { color: colors.ink3, fontSize: t.base, paddingVertical: space[2] },

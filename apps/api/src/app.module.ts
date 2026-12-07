@@ -10,6 +10,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { WalletModule } from './modules/wallet/wallet.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { StaffModule } from './modules/staff/staff.module';
+import { PartnersModule } from './modules/partners/partners.module';
 import { ServiceAreaModule } from './modules/service-area/service-area.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { UsersModule } from './modules/users/users.module';
@@ -52,7 +53,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     NotificationsModule,
     WalletModule,
     AuthModule,
-    StaffModule,
+    StaffModule, PartnersModule,
     ServiceAreaModule,
     CatalogModule,
     UsersModule,

@@ -88,7 +88,10 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   const path = (await headers()).get('x-fb-path') ?? '';
   const inCustomerArea = path === '/mera' || path.startsWith('/mera/');
 
-  if (me.role !== 'CUSTOMER' && !inCustomerArea) {
+  // Only real staff get the staff shell. A SELLER / WORKER (v2) keeps the customer shell until
+  // their own panels exist — the staff sidebar would only show them links the API refuses.
+  const isStaff = me.role === 'ADMIN' || me.role === 'SUPERVISOR' || me.role === 'DELIVERY_BOY';
+  if (isStaff && !inCustomerArea) {
     const title = me.role === 'ADMIN' ? 'Admin' : me.role === 'SUPERVISOR' ? 'Supervisor' : 'Delivery';
     return (
       <div lang="en" className="min-h-dvh bg-[#f3f1ea] lg:flex">

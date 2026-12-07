@@ -4,6 +4,12 @@ import type { Dict } from './hi';
 export const en: Dict = {
   lang: { hi: 'हिंदी', en: 'English', switchTo: 'हिंदी में देखें' },
   brand: { name: 'Fatanpur Bazaar', tagline: 'Fresh goods, home delivered' },
+  partner: {
+    sellerTitle: 'Seller panel',
+    workerTitle: 'Worker panel',
+    soonBody: 'Your application has been approved. Your panel will open here soon — until then you can shop as before.',
+    goShop: 'Go shopping',
+  },
 
   nav: {
     home: 'Home',

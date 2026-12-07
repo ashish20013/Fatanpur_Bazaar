@@ -46,7 +46,8 @@ export function RoleNavigator(): React.JSX.Element | null {
   const [mode, setMode] = useState<StaffMode | null>(null);
   const [restored, setRestored] = useState(false);
 
-  const isStaff = Boolean(user) && user?.role !== 'CUSTOMER';
+  // SELLER / WORKER (v2) shop like customers until their own panels ship — they are not staff.
+  const isStaff = Boolean(user) && (user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'DELIVERY_BOY');
 
   useEffect(() => {
     if (!isStaff) {
@@ -76,7 +77,7 @@ export function RoleNavigator(): React.JSX.Element | null {
   if (!user) return <CustomerNavigator />;
 
   // A plain customer has nothing to choose.
-  if (user.role === 'CUSTOMER') return <CustomerNavigator />;
+  if (user.role === 'CUSTOMER' || user.role === 'SELLER' || user.role === 'WORKER') return <CustomerNavigator />;
 
   // Wait for the remembered answer rather than flashing the choice screen for a moment.
   if (!restored) return null;

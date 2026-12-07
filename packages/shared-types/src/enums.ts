@@ -9,11 +9,26 @@ export const Role = {
   ADMIN: 'ADMIN',
   SUPERVISOR: 'SUPERVISOR',
   DELIVERY_BOY: 'DELIVERY_BOY',
+  /** v2: a shop on the marketplace. Only through an approved partner application (never registration). */
+  SELLER: 'SELLER',
+  /** v2: a labourer / craftsman booked by the day/hour. Only through an approved partner application. */
+  WORKER: 'WORKER',
 } as const;
 export type Role = (typeof Role)[keyof typeof Role];
 export const ALL_ROLES: readonly Role[] = Object.values(Role);
 /** Roles that can only be created through POST /admin/staff (never public registration). */
 export const STAFF_ROLES: readonly Role[] = [Role.ADMIN, Role.SUPERVISOR, Role.DELIVERY_BOY];
+
+/**
+ * Roles a CUSTOMER may APPLY for. The application never sets a role — an admin approving it does
+ * (PartnersService.approve). DELIVERY_BOY is here too: riders may self-apply as well as being added
+ * directly by an admin (v2 §3).
+ */
+export const PARTNER_ROLES = [Role.SELLER, Role.WORKER, Role.DELIVERY_BOY] as const;
+export type PartnerRole = (typeof PARTNER_ROLES)[number];
+
+export const ApplicationStatus = { PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED', WITHDRAWN: 'WITHDRAWN' } as const;
+export type ApplicationStatus = (typeof ApplicationStatus)[keyof typeof ApplicationStatus];
 
 export const UserStatus = { ACTIVE: 'ACTIVE', DISABLED: 'DISABLED', DELETED: 'DELETED' } as const;
 export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
@@ -186,6 +201,8 @@ export const ROLE_HOME: Record<Role, string> = {
   ADMIN: '/admin',
   SUPERVISOR: '/supervisor',
   DELIVERY_BOY: '/delivery',
+  SELLER: '/seller',
+  WORKER: '/worker',
 };
 
 export const AliasType = { SPELLING: 'SPELLING', HAMLET: 'HAMLET', LANDMARK: 'LANDMARK', OLD_NAME: 'OLD_NAME' } as const;

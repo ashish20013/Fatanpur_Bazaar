@@ -6,6 +6,12 @@
 export const hi = {
   lang: { hi: 'हिंदी', en: 'English', switchTo: 'English me dekhein' },
   brand: { name: 'फतनपुर बाज़ार', tagline: 'ताज़ा सामान, घर तक' },
+  partner: {
+    sellerTitle: 'सेलर पैनल',
+    workerTitle: 'वर्कर पैनल',
+    soonBody: 'आपका आवेदन मंज़ूर हो गया है। आपका पैनल जल्द यहाँ खुलेगा — तब तक आप पहले की तरह खरीदारी कर सकते हैं।',
+    goShop: 'खरीदारी करें',
+  },
 
   nav: {
     home: 'होम',

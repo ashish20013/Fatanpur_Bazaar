@@ -43,8 +43,8 @@ android {
         applicationId "com.fatanpurbazaar.app"
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 4
+        versionName "1.4"
 
         // react-native-config: makes .env vars available in BuildConfig
         resValue "string", "build_config_package", "com.fatanpurbazaar.app"
