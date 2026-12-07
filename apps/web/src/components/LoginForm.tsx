@@ -94,7 +94,9 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
   }
 
   async function verify(): Promise<void> {
-    if (!/^\d{6}$/.test(otp)) {
+    // 6 digits for every customer; 8 only for the Play-review / staging test numbers (the API
+    // accepts 6–8 and decides). A 6-only box made those fixed codes impossible to type.
+    if (!/^\d{6,8}$/.test(otp)) {
       setErr(t.auth.otp);
       return;
     }
@@ -233,7 +235,7 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
             id="fb-otp"
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={6}
+            maxLength={8}
             autoFocus
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}

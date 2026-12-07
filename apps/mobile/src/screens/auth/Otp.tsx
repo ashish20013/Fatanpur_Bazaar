@@ -30,7 +30,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
   }, []);
 
   const submit = async (): Promise<void> => {
-    if (otp.length !== 6) return;
+    if (otp.length < 6 || otp.length > 8) return; // 6 for customers; Play-review/test codes may be 8
     setError(null);
     setLoading(true);
     try {
@@ -75,10 +75,10 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
 
         <Input
           value={otp}
-          onChangeText={(v) => setOtp(v.replace(/\D/g, '').slice(0, 6))}
+          onChangeText={(v) => setOtp(v.replace(/\D/g, '').slice(0, 8))}
           placeholder="000000"
           keyboardType="number-pad"
-          maxLength={6}
+          maxLength={8}
           error={error ?? undefined}
           autoFocus
         />
@@ -87,7 +87,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
         <View style={{ height: space[4] }} />
         <Input label={hi.auth.nameLabel} value={name} onChangeText={setName} placeholder={hi.auth.namePlaceholder} maxLength={100} />
 
-        <Button label={hi.auth.verify} onPress={() => void submit()} loading={loading} disabled={otp.length !== 6} />
+        <Button label={hi.auth.verify} onPress={() => void submit()} loading={loading} disabled={otp.length < 6} />
 
         <View style={styles.resendRow}>
           {resendLeft > 0 ? (
