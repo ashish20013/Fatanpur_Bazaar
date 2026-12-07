@@ -13,6 +13,38 @@ const secret = (name: string): z.ZodEffects<z.ZodString> =>
     .min(32, `${name} must be at least 32 characters (use: openssl rand -hex 32)`)
     .refine((v) => !PLACEHOLDER.test(v), `${name} looks like a placeholder`);
 
+/** Hosts allowed to carry staging test logins: anything named staging…, or this machine. */
+function isTestHost(origin: string): boolean {
+  try {
+    const h = new URL(origin).hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h.startsWith('staging.') || h.startsWith('staging-');
+  } catch {
+    return false;
+  }
+}
+
+const GUESSABLE = (code: string): boolean => /^(\d)\1*$/.test(code) || '0123456789'.includes(code) || '9876543210'.includes(code);
+
+/**
+ * Staging test logins are refused at boot unless they are complete, unguessable, time-limited and
+ * — the important one — every allowed origin is a staging/local host. The live shop's .env lists
+ * fatanpurbazaar.com, so these lines there stop the API from starting instead of opening a door.
+ */
+function checkTestLogins(
+  e: { TEST_LOGIN_PHONES: string[]; TEST_LOGIN_OTP?: string; TEST_LOGIN_UNTIL?: string; ALLOWED_ORIGINS: string[]; PLAY_REVIEW_PHONE?: string },
+  ctx: z.RefinementCtx,
+): void {
+  const any = e.TEST_LOGIN_PHONES.length > 0 || Boolean(e.TEST_LOGIN_OTP) || Boolean(e.TEST_LOGIN_UNTIL);
+  if (!any) return;
+  const bad = (message: string): void => ctx.addIssue({ code: 'custom', message });
+  if (!e.TEST_LOGIN_PHONES.length || !e.TEST_LOGIN_OTP || !e.TEST_LOGIN_UNTIL) bad('TEST_LOGIN_PHONES, TEST_LOGIN_OTP and TEST_LOGIN_UNTIL must be set together, or none of them');
+  if (!e.ALLOWED_ORIGINS.every(isTestHost)) bad('TEST_LOGIN_* is staging-only — ALLOWED_ORIGINS contains a non-staging host. Remove the TEST_LOGIN lines from this .env');
+  if (e.TEST_LOGIN_PHONES.length > 6) bad('TEST_LOGIN_PHONES: at most 6 numbers');
+  for (const p of e.TEST_LOGIN_PHONES) if (!/^[6-9]\d{9}$/.test(p)) bad(`TEST_LOGIN_PHONES: ${p} is not a 10-digit Indian mobile number`);
+  if (e.PLAY_REVIEW_PHONE && e.TEST_LOGIN_PHONES.includes(e.PLAY_REVIEW_PHONE)) bad('TEST_LOGIN_PHONES must not include PLAY_REVIEW_PHONE');
+  if (e.TEST_LOGIN_OTP && GUESSABLE(e.TEST_LOGIN_OTP)) bad('TEST_LOGIN_OTP is guessable (repeated or sequential digits) — use 8 random digits');
+}
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']),
@@ -102,6 +134,30 @@ const schema = z
     /** Minutes before a review order cancels itself. 0 disables the cleanup. */
     PLAY_REVIEW_ORDER_TTL_MIN: z.coerce.number().int().min(0).max(1440).default(10),
 
+    /*
+     * STAGING-ONLY test logins (v2 P2, owner's decision 7 Dec 2026).
+     *
+     * A few made-up numbers (test admin / customer / rider / seller) that log in with one fixed
+     * code, so the staging site can be tested end to end without an SMS to anybody's phone.
+     *
+     * ⚠️ It can never run on the live shop: boot REFUSES these lines unless every ALLOWED_ORIGINS
+     * host is a staging or local host (see superRefine below). It is .env-only for the same reasons
+     * as the Play review code — not editable from any panel, not in a database dump.
+     */
+    TEST_LOGIN_PHONES: z
+      .string()
+      .optional()
+      .transform((s) => (s ? s.split(',').map((p) => p.trim()).filter(Boolean) : [])),
+    TEST_LOGIN_OTP: z
+      .string()
+      .regex(/^\d{8}$/, 'TEST_LOGIN_OTP must be 8 random digits')
+      .optional(),
+    /** ISO date (YYYY-MM-DD). Required with the above — test access always has an end date. */
+    TEST_LOGIN_UNTIL: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'TEST_LOGIN_UNTIL must look like 2027-01-31')
+      .optional(),
+
     FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
@@ -181,6 +237,7 @@ const schema = z
     if (e.PLAY_REVIEW_OTP && (/^(\d)\1*$/.test(e.PLAY_REVIEW_OTP) || '0123456789'.includes(e.PLAY_REVIEW_OTP) || '9876543210'.includes(e.PLAY_REVIEW_OTP))) {
       ctx.addIssue({ code: 'custom', message: 'PLAY_REVIEW_OTP is guessable (repeated or sequential digits) — use 8 random digits' });
     }
+    checkTestLogins(e, ctx);
   })
   .transform((e) => ({
     ...e,

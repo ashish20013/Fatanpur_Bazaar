@@ -115,7 +115,8 @@ export class AuthService {
      * It also forces the courier path (`minimoth = null`), because MiniMoth owns its own codes: on
      * that driver our fixed code would be checked against MiniMoth's, which has never heard of it.
      */
-    const reviewCode = this.playReviewCode(phone, dto.purpose);
+    const fixed = this.fixedCode(phone, dto.purpose);
+    const reviewCode = fixed?.code ?? null;
     const driverName = this.env.SMS_DRIVER;
     const minimoth = reviewCode ? null : driverName === 'minimoth' ? this.minimothProvider() : null;
 
@@ -151,7 +152,7 @@ export class AuthService {
          * that may well belong to a stranger — texting them our login code (and paying the
          * courier for it) would be both a leak and a bill.
          */
-        await this.audit.log({ actorId: null, action: 'login.play_review_otp', entityType: 'phone', entityId: maskPhone(phone), ip });
+        await this.audit.log({ actorId: null, action: fixed?.kind === 'test' ? 'login.staging_test_otp' : 'login.play_review_otp', entityType: 'phone', entityId: maskPhone(phone), ip });
       } else if (minimoth) {
         const challenge = await minimoth.send(localPhone(phone));
         await this.db('otp_requests').where({ id: otpId }).update({ provider_ref: challenge.ref });
@@ -210,6 +211,29 @@ export class AuthService {
       return null;
     }
     return code;
+  }
+
+  /**
+   * The fixed code for this number, or null (= the ordinary random code). Play review first; then
+   * the staging test numbers. Env validation already guarantees the test list can only exist on a
+   * staging/local deployment, so this does not re-check the host.
+   *
+   * Unlike Play review, a staging test number may use STAFF_LOGIN: the point is to test the admin,
+   * rider and seller panels. The account still has to exist with that role — a fixed code never
+   * creates staff (the STAFF_LOGIN gate above runs before this, unchanged).
+   */
+  private fixedCode(phone: string, purpose: string): { code: string; kind: 'review' | 'test' } | null {
+    const review = this.playReviewCode(phone, purpose);
+    if (review) return { code: review, kind: 'review' };
+    const code = this.env.TEST_LOGIN_OTP;
+    const until = this.env.TEST_LOGIN_UNTIL;
+    if (!code || !until || (purpose !== 'LOGIN' && purpose !== 'STAFF_LOGIN')) return null;
+    if (!this.env.TEST_LOGIN_PHONES.includes(localPhone(phone))) return null;
+    if (Date.now() > new Date(`${until}T23:59:59+05:30`).getTime()) {
+      Log.warn('auth.test_login_expired', { until });
+      return null;
+    }
+    return { code, kind: 'test' };
   }
 
   /** Null when no key is configured — the caller then falls back to the courier path. */
