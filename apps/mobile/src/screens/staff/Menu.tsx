@@ -28,6 +28,8 @@ interface StaffLink {
   group: string;
   /** Only ADMIN sees it (the website's `adminOnly`). */
   adminOnly?: boolean;
+  /** Only the owner (global admin) sees it — v2 P2.2 Features. */
+  globalOnly?: boolean;
   /**
    * Hidden FROM admin — the website drops /supervisor/riders from an admin's sidebar because the
    * admin takes a rider's cash from the delivery board instead. The page still works for them.
@@ -54,11 +56,13 @@ const LINKS: StaffLink[] = [
   { route: 'AdminContent', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
 
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
+  { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
   { route: 'AdminRiders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders', hideForAdmin: true },
 
   { route: 'Reports', label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
   { route: 'AdminAudit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
   { route: 'AdminSettings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
+  { route: 'AdminFeatures', label: 'Features (owner)', icon: 'bolt', group: 'System', adminOnly: true, globalOnly: true },
   { route: 'AdminAlerts', label: 'Alerts & notifications', icon: 'bell', group: 'System', adminOnly: true },
 ];
 
@@ -69,7 +73,9 @@ export default function StaffMenuScreen(): React.JSX.Element {
   const isAdmin = user?.role === 'ADMIN';
   const perms = new Set(user?.permissions ?? []);
 
-  const visible = LINKS.filter((l) => (l.adminOnly ? isAdmin : isAdmin || !l.perm || perms.has(l.perm))).filter((l) => !(isAdmin && l.hideForAdmin));
+  const visible = LINKS.filter((l) => (l.adminOnly ? isAdmin : isAdmin || !l.perm || perms.has(l.perm)))
+    .filter((l) => !(isAdmin && l.hideForAdmin))
+    .filter((l) => !l.globalOnly || user?.isGlobalAdmin === true);
   const groups = [...new Set(visible.map((l) => l.group))];
 
   return (

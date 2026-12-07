@@ -293,9 +293,8 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
               </Text>
             </Pressable>
           ))}
-          <Pressable onPress={() => navigation.navigate('Prescriptions')}>
-            <Text style={styles.link}>{hi.checkout.uploadPrescription}</Text>
-          </Pressable>
+          {/* The Prescriptions screen is not in the app (medicines are website-only until the Play
+              organisation account), so there is no upload link here — it pointed at a missing route. */}
         </View>
       ) : null}
 

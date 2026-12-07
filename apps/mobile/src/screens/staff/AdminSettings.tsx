@@ -8,6 +8,8 @@ import { space } from '../../theme/tokens';
 export interface SettingRow {
   key: string; value: string | null; type: 'string' | 'int' | 'decimal' | 'bool' | 'json';
   group_name?: string; groupName?: string; label: string | null; is_public?: number;
+  /** Feature flag / vertical switch — owner only, lives on the Features screen (v2 P2.2). */
+  globalOnly?: boolean;
   /** Server-enforced: this one lives in .env and the API refuses to change it. */
   locked?: boolean;
   /** Write-only: stored encrypted, never sent back. */
@@ -43,14 +45,16 @@ export default function AdminSettingsScreen(): React.JSX.Element {
 
   // ⚠️ PUT /admin/settings takes `{ changes: { key: value } }` with every value a STRING. It was
   // being sent `{ settings: [...] }`, which the schema rejects, so no setting could be saved.
-  const groups = [...new Set((rows ?? []).map((r) => r.groupName ?? r.group_name ?? 'General'))];
+  // Feature flags and vertical switches live on the owner's Features screen, not here.
+  const shown = (rows ?? []).filter((r) => !r.globalOnly);
+  const groups = [...new Set(shown.map((r) => r.groupName ?? r.group_name ?? 'General'))];
 
   return (
     <AdminScreen title="Settings" err={err} ok={ok} loading={rows === null}>
       {groups.map((g) => (
         <View key={g} style={{ gap: space[2] }}>
           <Row label="Group" value={g} strong />
-          {(rows ?? []).filter((r) => (r.groupName ?? r.group_name ?? 'General') === g).map((s) => (
+          {shown.filter((r) => (r.groupName ?? r.group_name ?? 'General') === g).map((s) => (
             <Card key={s.key}>
               <Row label="Setting" value={s.label ?? s.key} strong />
               <Row label="Key" value={s.key} />

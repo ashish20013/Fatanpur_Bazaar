@@ -371,6 +371,18 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         ) : null}
       </View>
 
+      {/* v2 P2.1 — same doorway as the website's /mera card; hidden while the owner keeps it OFF. */}
+      {settings.partnerApplyOn && user.role === 'CUSTOMER' ? (
+        <Pressable style={styles.partner} onPress={() => navigation.navigate('PartnerApply')} accessibilityRole="button">
+          <Icon name="building-store" size={22} color={colors.au600} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.partnerTitle}>{site.partner.applyCta}</Text>
+            <Text style={styles.statLabel}>{site.partner.applyCtaBody}</Text>
+          </View>
+          <Icon name="chevron-right" size={18} color={colors.ink3} />
+        </Pressable>
+      ) : null}
+
       <View style={styles.rowBetween}>
         <Text style={styles.section}>{site.order.myOrders}</Text>
         <Pressable onPress={() => navigation.navigate('Orders')}>
@@ -515,6 +527,8 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: t.sm, color: colors.ink3 },
   statValue: { fontSize: t.lg, fontFamily: font.bodySemi, color: colors.ink },
   statCode: { fontSize: t.lg, fontFamily: font.bodySemi, color: colors.ink, letterSpacing: 2, marginTop: 2 },
+  partner: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 64, padding: space[3], backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
+  partnerTitle: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
   section: {
     fontSize: t.body,
     fontFamily: font.bodySemi,

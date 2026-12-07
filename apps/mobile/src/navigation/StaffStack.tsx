@@ -21,6 +21,8 @@ import AdminInventoryScreen from '../screens/staff/AdminInventory';
 import AdminVillagesScreen from '../screens/staff/AdminVillages';
 import AdminServiceAreaScreen from '../screens/staff/AdminServiceArea';
 import AdminAreaRequestsScreen from '../screens/staff/AdminAreaRequests';
+import AdminPartnersScreen from '../screens/staff/AdminPartners';
+import AdminFeaturesScreen from '../screens/staff/AdminFeatures';
 import AdminCouponsScreen from '../screens/staff/AdminCoupons';
 import AdminBannersScreen from '../screens/staff/AdminBanners';
 import AdminContentScreen from '../screens/staff/AdminContent';
@@ -60,6 +62,8 @@ export type StaffStackParamList = {
   AdminAudit: undefined;
   AdminSettings: undefined;
   AdminAlerts: undefined;
+  AdminPartners: undefined;
+  AdminFeatures: undefined;
 };
 
 export type StaffTabParamList = {
@@ -123,6 +127,8 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminVillages', component: AdminVillagesScreen, title: 'Villages' },
   { name: 'AdminServiceArea', component: AdminServiceAreaScreen, title: 'Delivery boundary' },
   { name: 'AdminAreaRequests', component: AdminAreaRequestsScreen, title: 'Area requests' },
+  { name: 'AdminPartners', component: AdminPartnersScreen, title: 'Partner applications' },
+  { name: 'AdminFeatures', component: AdminFeaturesScreen, title: 'Features' },
   { name: 'AdminCoupons', component: AdminCouponsScreen, title: 'Coupons' },
   { name: 'AdminBanners', component: AdminBannersScreen, title: 'Banners' },
   { name: 'AdminContent', component: AdminContentScreen, title: 'Blog, pages & FAQ' },

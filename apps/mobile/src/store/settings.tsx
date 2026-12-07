@@ -43,6 +43,8 @@ export interface PublicSettings {
   acceptOrdersWhenClosed: boolean;
   /** v2 P2.2 — owner's feature flag: Refer & earn exists at all. */
   referralOn: boolean;
+  /** v2 P2.2 — owner's flag for the seller / worker / rider application form. */
+  partnerApplyOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: PublicSettings = {
@@ -67,6 +69,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   showUpcomingCategories: true,
   acceptOrdersWhenClosed: false,
   referralOn: true,
+  partnerApplyOn: false,
 };
 
 function parse(raw: Record<string, string | null>): PublicSettings {
@@ -97,6 +100,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     showUpcomingCategories: s('show_upcoming_categories', '1') === '1',
     acceptOrdersWhenClosed: s('accept_orders_when_closed', '0') === '1',
     referralOn: isFeatureOn(raw, 'referral'),
+    partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
   };
 }
 

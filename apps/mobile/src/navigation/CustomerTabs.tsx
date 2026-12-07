@@ -24,6 +24,7 @@ import WalletScreen from '../screens/customer/Wallet';
 import ProfileScreen from '../screens/customer/Profile';
 // FIX H2: Add Notifications screen
 import NotificationsScreen from '../screens/customer/Notifications';
+import PartnerApplyScreen from '../screens/customer/PartnerApply';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
@@ -46,6 +47,8 @@ export type CustomerStackParamList = {
   // Prescriptions: undefined;
   // FIX H2: Notifications route
   Notifications: undefined;
+  /** v2 P2.1 — become a seller / worker / rider (same API as the website's /mera/partner). */
+  PartnerApply: undefined;
 };
 export type CustomerTabParamList = {
   Home: undefined;
@@ -152,6 +155,7 @@ export function CustomerNavigator(): React.JSX.Element {
           component={NotificationsScreen}
           options={{ title: hi.notifications.title }}
         />
+        <Stack.Screen name="PartnerApply" component={PartnerApplyScreen} options={{ title: '' }} />
       </Stack.Navigator>
 
       {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows
