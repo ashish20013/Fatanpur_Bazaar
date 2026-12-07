@@ -2,7 +2,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { MeResponse, OrderSummary } from '@fb/shared-types';
 import { EmptyState, Badge, buttonClass } from '@/components/ui';
-import { authed, getMe } from '@/lib/data';
+import { Icon } from '@/components/icons';
+import { authed, getMe, getSettings } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
@@ -14,7 +15,7 @@ interface Paged<T> {
 }
 
 export default async function MeraPage(): Promise<ReactNode> {
-  const [lang, me] = await Promise.all([currentLang(), getMe()]);
+  const [lang, me, settings] = await Promise.all([currentLang(), getMe(), getSettings()]);
   const t = dict(lang);
   const user = me as MeResponse;
   const [orders, wallet] = await Promise.all([
@@ -22,6 +23,8 @@ export default async function MeraPage(): Promise<ReactNode> {
     authed<{ balance: string }>('/users/me/wallet').catch(() => ({ balance: '0.00' })),
   ]);
   const list = Array.isArray(orders) ? orders : (orders.items ?? []);
+  // v2 P2.1 — the doorway to the partner form; hidden while the owner keeps the feature OFF.
+  const canApply = user.role === 'CUSTOMER' && settings.raw.feature_partner_apply_enabled === '1';
 
   return (
     <div className="space-y-4">
@@ -37,6 +40,17 @@ export default async function MeraPage(): Promise<ReactNode> {
           <p className="text-lg font-bold tracking-wider">{user.referralCode ?? '—'}</p>
         </div>
       </div>
+
+      {canApply ? (
+        <Link href="/mera/partner" className="fb-card flex items-center gap-3 p-3 no-underline">
+          <Icon name="building-store" size={24} className="shrink-0 text-au-600" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-ink">{t.partner.applyCta}</span>
+            <span className="block text-base text-ink-2">{t.partner.applyCtaBody}</span>
+          </span>
+          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
+        </Link>
+      ) : null}
 
       <section>
         <div className="mb-2 flex items-baseline justify-between">
