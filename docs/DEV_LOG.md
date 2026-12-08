@@ -1,0 +1,90 @@
+# DEV_LOG — Fatanpur Bazaar development diary
+
+> **Kya hai:** Claude (Cowork) is project par kya kar raha hai, kyun, kaise — har session ki entry, **sabse naya upar**.
+> Owner (aur koi naya developer) yahin se jaan sake ki kab kya bana, kahan hai, kya test hua, kya baaki hai.
+> **Niyam:** har session/phase ke ant me nayi entry (format `MASTER_INSTRUCTIONS.md` §16). Purani entry kabhi edit nahi —
+> galti ho to nayi entry me sudhaar likho. Password/OTP/secret yahan kabhi nahi.
+> 8 Dec 2026 se pehle ki entries project docs + `ASSUMPTIONS.md` + chat history se bhari gayi hain (backfill).
+
+```
+## YYYY-MM-DD HH:MM IST — <phase/slice> — <ek line ka nateeja>
+Kya maanga gaya: …            Kya kiya: … (kyun — faisla/takraav ka C-number)
+Files: path (+/−)             DB: migration NNN (additive?, backup?)
+Test: unit x/x · int x/x · web · app harness · staging — asli number
+Kahan hai: sandbox commit <sha> · PC repo <sha> · pushed? · staging tag? · live?
+Owner ko karna hai: …         Baaki / agla kadam: …
+```
+
+---
+
+## 2026-12-08 (raat) IST — Instructions v3 — saare prompt/faisle padh kar ek takraav-mukt MASTER_INSTRUCTIONS
+Kya maanga gaya: shuru se aaj tak ke saare instruction, prompt, chat padh kar ek polished end-to-end instruction; Global Admin se
+  sab kuch edit/disable/remove; insaan + AI hacker se suraksha; mobile-first kam click; dev diary file; kahan kya paste karna;
+  Cowork ka pehla prompt.
+Kya kiya: v1 BUILD prompt, v2 instructions, 13 project docs, repo ASSUMPTIONS + LOCKED docs, current code padha → 43 takraav
+  mile → `DECISIONS_AND_CONFLICTS.md` (✅ owner ke faisle, 🟡 sujhaye default). `MASTER_INSTRUCTIONS.md` (Project Instructions),
+  `ALGORITHMS_V2.md` (A1–A27 ⚡v2 override ke saath + A28–A51 naye), `PROJECT_DESCRIPTION.md`, `CLAUDE.md`, yeh DEV_LOG,
+  `SETUP_PASTE_GUIDE.md` + `FIRST_PROMPT.md`. Naya sub-phase P2.6 (Global Admin control plane + public number hatana).
+Files: docs/MASTER_INSTRUCTIONS.md · docs/ALGORITHMS_V2.md · docs/DECISIONS_AND_CONFLICTS.md · docs/DEV_LOG.md ·
+  docs/PROJECT_DESCRIPTION.md · docs/SETUP_PASTE_GUIDE.md · docs/FIRST_PROMPT.md · CLAUDE.md (sab naye) — code nahi badla.
+Test: docs only — cross-check script se takraav dhoondhe (ads, km, phone, MRP, ETA formula).
+Kahan hai: sandbox commit · PC repo (branch v2-p2) · push owner karega.
+Owner ko karna hai: Project Instructions + Description paste (SETUP_PASTE_GUIDE), 🟡 default par haan/badlav, push.
+Agla: P2.4 (FIRST_PROMPT).
+
+## 2026-12-08 IST — Instructions update — ads hataye, gaon ka delivery samay, default seller, min order + COD niyam
+Kya maanga gaya: project se ads poori tarah hatao; admin gaon ka delivery samay tay kare jo picker me gaon ke saamne dikhe;
+  default seller "Fatanpur Bazaar" (saare maujooda product/stock uske); gaon/ilaka-wise min order + COD off; IST samay-khand me
+  poore project me COD band (jaise 8–10 PM, 5–8 AM), us samay sirf online payment.
+Kya kiya: PROJECT_INSTRUCTIONS_V2 me §1.1–1.4 + faisle; code me koi ad SDK pehle se nahi tha (grep se pakka).
+Kahan hai: project doc `claude/PROJECT_INSTRUCTIONS_V2.md` (ab MASTER_INSTRUCTIONS me mila).
+
+## 2026-12-08 IST — P2.3 Records — har write request ka activity log + audit search
+Kya kiya: migration 021 (`activity_logs`, retention setting owner-only, `audit_logs.created_at` index — additive);
+  `ActivityMiddleware` (response ke baad, 401/403 bhi, body scrubbed); `GET /admin/activity-logs` sirf GLOBAL admin; audit-logs me
+  date/phone/role filter; cleanup cron retention; web `/admin/audit` 2 tab (phone par cards); app "Records" screen
+  (tab switch crash + number-pad date + stale response theek kiye); harness `FB_API_LOCAL` + `flow-records.cjs`.
+Test: API unit 155/155 · integration 118/118 (ACT-01..08 naye) · web build+lint · mobile tsc · harness 10/10 · web 8/8 (360 + 1280).
+Kahan hai: sandbox b7ee65d · PC repo 0ba5557 (v2-p2) · push + staging deploy BAAKI (approval).
+
+## 2026-12-08 IST — App parity + app-web-harness (bina APK app test)
+Kya kiya: app me partner apply, Partner applications, owner Features screen, referral/partner flags; checkout ka toota Rx link
+  hataya. `tools/app-web-harness` (Vite + react-native-web + Playwright, CORS proxy). Pehla flow pass (home → login → partner form).
+Owner faisle (8 Dec): one product card + offers + auto best seller; weekly/monthly plan; shop-wise + dukan patti; doctor
+  consultation web + app; testing har badlav par harness se, APK sirf release se pehle.
+Kahan hai: PC repo 969b2ce (v2-p2).
+
+## 2026-12-07 IST — P2.1 roles + P2.2 feature flags → staging; staging test logins
+Kya kiya: SELLER/WORKER roles + `partner_applications` (migration 019); staging-only `TEST_LOGIN_*` (live par boot error);
+  OTP box 6 → 6–8 ank (web + app); feature flags (migration 020, sirf global admin, OFF = 404 + sitemap se gayab);
+  staging par khud browser + API test (partner flow 25/25).
+Kahan hai: staging sha-5447b00. Mile issues: app/login par public phone, home 61 KB, hydration #418, 360 px cut-offs → P2.4/P2.6.
+
+## 2026-12-07 IST — P0/P1 poore — off-site backup, monitoring, restore drill
+Kya kiya (owner ne commands chalayi, Claude ne read-only verify): Google Drive encrypted off-site (roz 02:15 IST, 30 din),
+  `vps-health` har 5 min, Netdata (srv2195333.hstgr.cloud), restore drill PASS. Baaki: alert mail (Gmail App Password).
+
+## 2026-12-06 IST — VPS + migration — fatanpurbazaar.com VPS par LIVE (23:57 IST)
+Kya kiya: M0 baseline; ufw, fail2ban, swap, Nginx, 3 isolated Docker stacks; data copy; DNS cutover; SSL. v2 master plan.
+
+## 2026-11-12 IST — Pehla update live (shared hosting) + seed incident
+Deploy ne `seed` chalaya (4 FAQ jude) → niyam: **deploy kabhi seed nahi**. Order alerts system live.
+
+## 2026-11-10/11 IST — Play Store audit + fixes
+RN 0.76.5 → 0.81.6, targetSdk 36, 16 KB pages (12/12 lib pass), account delete (app + `/v1/khata-band`),
+  Play review login (`PLAY_REVIEW_*`, ek number, 24/24 test).
+
+## 2026-11-02 IST — Real-time order alerts + Global Admin alert config
+Rapido jaisa rider alert (accept/reject), admin info alert, escalation, 27 settings global admin se (36/36 test).
+
+## 2026-10-23..11-01 IST — Android app rounds
+Poora admin panel app me, API contract bugs, login navigator bug, bhasha toggle, gaon list se km hataya, address hints hataye (owner).
+
+## 2026-10-17 IST — Website + API launch (Hostinger shared)
+
+## 2026-10-02 IST — Broadcast delivery (pool) + grid
+Owner faisla: order seedha rider pool me ("मैं ले रहा हूँ", race-safe), admin manual fallback; grid 3/4/5/6. Int 90/90.
+
+## 2026-09 — v1 build (P1–P14) + design rounds
+v1 BUILD prompt ke 14 phase; ASSUMPTIONS A–K: Hindi-first, warm ivory design, sirf selling price (MRP/% hataya),
+  main admin (global admin) model, Cashfree keys panel me encrypted, footer chhota, pata sirf gaon list se, AI naam kahin nahi.

@@ -1,0 +1,103 @@
+# Faisle aur Takraav (Decisions & Conflict Register)
+
+> Project ki shuruaat (Sept 2026 ka v1 BUILD prompt) se 8 Dec 2026 tak ke **saare** instruction, owner ke
+> chat faisle, project docs aur repo ke `ASSUMPTIONS.md` ko padh kar banaya gaya.
+> Har jagah jahan do niyam aapas me takraate the, yahan **ek** faisla likha hai — wahi `MASTER_INSTRUCTIONS.md`
+> aur `ALGORITHMS_V2.md` me laagu hai.
+>
+> **Status:** ✅ = owner ka faisla (chat/doc me likha) · 🟡 = Claude ka sujhaya default — owner "haan" ya badlav bataye.
+> Naya takraav mile to isi file me naya C-number jodo, chup-chaap mat badlo.
+
+## Kaun sa niyam jeetta hai (precedence)
+
+1. Owner ka **sabse naya** chat faisla (tareekh ke saath, is file me darj)
+2. `MASTER_INSTRUCTIONS.md` (Project Instructions)
+3. `ALGORITHMS_V2.md` (v1 A1–A27 + v2 A28 se aage, takraav hata ke)
+4. LOCKED docs (`ROLE_PERMISSION_MATRIX`, `SECURITY_AUDIT`, `LIVE_TRACKING`, `API_DOCUMENTATION`) — jahan upar wale chup hain
+5. `ASSUMPTIONS.md` (purane rounds ke chhote faisle)
+6. Purani history docs (`BUILD_STATUS`, `V2_MASTER_PLAN`, `PEHLA_UPDATE…` aadi) — sirf reference, niyam nahi
+
+---
+
+## A. Infra, deploy, kaam ka tareeka
+
+| # | Takraav | Faisla | Status |
+|---|---|---|---|
+| C01 | v1: Hostinger shared, "Docker BILKUL NAHI", 384 MB cap, koi worker nahi, zip release | **Hostinger KVM 2 VPS + Docker Compose**, `worker` container, image CI/VPS par build, `vps-build`/`vps-deploy` | ✅ 6 Dec |
+| C02 | v1 §0 "har phase ke baad bina poochhe aage badho" vs v2 "production ko bina approval mat chhoo" | Sandbox me development **lagataar** (manzoor scope ke andar). Staging deploy, production, live data, VPS, DNS, Play Console → **likh kar approval** | ✅ |
+| C03 | Purana deploy `seed` chalata tha (12 Nov incident) | Deploy **kabhi seed nahi**. Seed sirf owner, haath se | ✅ 12 Nov |
+| C04 | Node `--max-old-space-size=384/160` (shared hosting) | VPS policy: bina wajah + approval memory limit nahi. Budget (RSS ≤150 MB) naapte raho | ✅ |
+| C05 | GitHub Actions purana deploy workflow | Band (owner, 7 Dec). CI = lint + test + build sirf; deploy sirf `vps-build` + `vps-deploy` (owner chalata hai) | ✅ |
+| C06 | Code PC par kaise pahunche | Claude sandbox me commit → patch PC repo par `git am` (branch `v2-pN`) → **owner push** karta hai. Claude GitHub par push nahi karta | ✅ 7 Dec |
+
+## B. Business model aur catalog
+
+| # | Takraav | Faisla | Status |
+|---|---|---|---|
+| C07 | v1: single store, "supplier ka koi login nahi" vs v2 marketplace sellers | Dono: **SELLER** = login wali dukaan (offer, orders, payout). **Supplier** = andar ki jaankari (maal kahan se aaya), login nahi | ✅ 8 Dec |
+| C08 | 7 Dec "har seller ki alag listing" vs 8 Dec "one product card" | **Ek product = ek card** + seller offers + auto best seller + admin pin | ✅ 8 Dec |
+| C09 | v1 card par MRP strike + "% छूट" ribbon | **Sirf selling price** (DB me `mrp` rahe, UI me kahin nahi) | ✅ 26 Sep + 7 Dec |
+| C10 | Abhi ke product kis seller ke? | Default seller **"Fatanpur Bazaar"** — saare maujooda product + stock, same price, commission 0%. Live data migration: backup + dry-run + approval | ✅ 8 Dec |
+| C11 | Ads: v2 6 Dec me Ads manager phase | **Koi ad nahi**, kahin nahi. Apne banners ads nahi hain | ✅ 8 Dec |
+| C12 | v1 grid mobile 2 column | Owner (2 Oct): listing **3 → 4 → 5 → 6** column; home har category ek block (mobile 3×3) | ✅ 2 Oct |
+| C13 | Dawai: v1 OFF, Sep me website par ON, Play audit: app se hatao | Website par flag se; **app me band** jab tak Play Organization account. Prescription screen + CAMERA app me nahi | ✅ 10 Nov + 8 Dec |
+| C14 | "वीडियो पर डॉक्टर" category (Sep) vs Doctor consultation module (8 Dec) | P9 ka Doctor module purani placeholder category ki jagah lega; tab tak category flag se band | 🟡 |
+
+## C. Service area, delivery, payment niyam
+
+| # | Takraav | Faisla | Status |
+|---|---|---|---|
+| C15 | ETA: v1 doori formula `20 + ceil(km×4) + 10` vs v2 "admin ka samay hi chalega" | **Admin ka samay** (ilaka → gaon → zone → `settings.default_eta_minutes`). Doori formula sirf admin ko sujhav ke roop me | ✅ 8 Dec |
+| C16 | Picker me km dikhana (v1) vs nahi (Oct + v2) | Customer ko **km kabhi nahi**; admin ko dikhe | ✅ |
+| C17 | Min order / fee kis se: v1 A8.8 zone→gaon→setting; A12 gaon→setting; ASSUMPTIONS A3 gaon(>0)→zone→setting; v2 ilaka→gaon→setting; "0 = default" (v1) vs "khaali ≠ 0" (v2) | **Ilaka → Gaon → Zone → Setting.** `NULL` = upar wale se lo, `0` = koi minimum/fee nahi. Purane `villages.min_order/delivery_fee = 0` ka matlab "default" tha → additive migration me nayi nullable override columns, 0 wali values NULL ban kar copy | 🟡 |
+| C18 | "Mera gaon list me nahi": v1 GPS andar → SERVE + flag; owner (Sep H) "sirf list, doosra option nahi"; code: request form | List ke bahar wala **order nahi** de sakta → sirf "हमें बताएं" lead form. GPS-only serve ka switch `allow_unlisted_gps_orders` = **OFF** (global admin chahe to ON) | ✅ Sep + 🟡 switch |
+| C19 | Rider assign: v1 A18 manual; owner 2 Oct broadcast pool (rider khud le); v2 §7.5 "admin rider assign" | `dispatch_mode` setting: **POOL + manual fallback** (abhi jaisa). Default seller ke order CONFIRMED par pool me; dusre seller ke order **READY_FOR_PICKUP** par pool me. Admin kabhi bhi manual assign | 🟡 |
+| C20 | Escalation "assign nahi hua" 120 s baad — packing ke dauraan bhi bajta (PEHLA_UPDATE §3) | Timer **pool me aane ke waqt** se chalega (seller order: ready ke baad). Saari timing global admin Alerts screen se | 🟡 |
+| C21 | COD-band samay + UPI direct: v1 GATE-PAY-CONFIRM ₹500 tak UPI bina verify CONFIRMED kar deta | COD-band khand me (aur prepaid-only vertical me) `upi_auto_accept_limit` **0 maana jaayega** → payment pakka hone par hi CONFIRMED. UPI direct + Cashfree dono chalenge | 🟡 |
+| C22 | Store band hone ka samay (v1 A12.3) vs delivery slots (v2) vs gaon ka min samay | Store band → agar slots ON to **agla khula slot** chun ke order; slots OFF to v1 jaisa 422 + agla khulne ka samay. Gaon ke min samay se pehle ka slot us gaon ko dikhe hi nahi | 🟡 |
+| C23 | Customer cancel windows teen jagah: v1 (PENDING_PAYMENT/CONFIRMED), A16 adjust ke baad 5 min, v2 "delivery ke baad 3 min" | Teen alag cheezein: (1) cancel = PICKED_UP se pehle; (2) adjust ke baad 5 min cancel; (3) **delivery ke baad 3 min = return/complaint window** (cancel nahi). Teeno minute admin se | 🟡 |
+| C24 | Address form example hints (v1 A8.7) vs owner (Nov) "hint hatao" | **Koi example placeholder nahi**, sirf label. (Landmark hint wapas chahiye to owner bataye) | ✅ Nov |
+
+## D. Roles, permissions, admin panel
+
+| # | Takraav | Faisla | Status |
+|---|---|---|---|
+| C25 | v1 "ADMIN → sab (bypass)" vs Sep "sirf main admin sab" vs v2 GLOBAL_ADMIN | **GLOBAL_ADMIN** (`is_global_admin`) = bypass. ADMIN = role_permissions + jo global admin de. Koi apne paas se zyada permission kisi ko nahi de sakta | ✅ |
+| C26 | Kaun staff banaye: v1 "ADMIN sirf CLI ya dusra ADMIN"; v2 "ADMIN sirf GLOBAL_ADMIN" | ADMIN banana/hatana = **sirf GLOBAL_ADMIN** (+ `allow_admin_creation` switch). SUPERVISOR/RIDER = GLOBAL_ADMIN ya ADMIN (`staff.create`); SUPERVISOR rider bana sake sirf `staff.manage_riders` se | ✅ |
+| C27 | "Aakhri ADMIN" lock vs "main admin ko koi band nahi kar sakta, khud bhi nahi" | Dono: owner ka global admin account **protected**; system me hamesha ≥1 ACTIVE GLOBAL_ADMIN | ✅ |
+| C28 | Panel ki bhasha: v1 Hindi-first; Sep "staff panel poora English"; v2 "Hindi + English toggle" | **Har screen dono bhasha** (toggle, profile me yaad). Default: customer/rider/seller/worker/doctor = Hindi; admin/supervisor = English. Staff strings bhi i18n file me (hardcode nahi) | 🟡 |
+| C29 | Owner (8 Dec): "global admin se **kuch bhi** edit/disable/remove" vs OTP config unchanged + `otp_driver` env-locked | OTP/SMS: panel me **dikhe (status), badle sirf env se, sirf owner**. Claude kabhi nahi badlega | 🟡 (owner rule 7 se) |
+| C30 | "Kuch bhi panel se" vs bootstrap secrets | **Sirf env:** DB_*, JWT_SECRET, JWT_REFRESH_SECRET, APP_SECRET, EDGE_SECRET, SETTINGS_ENC_KEY (jo DB ko hi bachate hain). **Baaki har integration** (Cashfree, FCM, VAPID, SMTP, TURN, map tiles, social, brand, UPI) panel se, encrypted | ✅ technical |
+| C31 | "Kuch bhi hatao (remove)" vs kanooni record | Order, payment, invoice, wallet ledger, audit/activity log, KYC (retention tak) **kabhi hard-delete nahi** → "hatao" = archive/hide/soft-delete. Customer account delete = anonymize (Play policy, bana hua) | ✅ legal |
+| C32 | UI ki likhai (labels) panel se badle? | Haan: **text override** — global admin kisi bhi i18n key ka Hindi/English text badal sake (allowlist, plain text, cache) | 🟡 |
+| C33 | Token kahan: v1 "access token memory me" | Web: dono token **httpOnly cookie** (BFF), socket ke liye 15-min token page memory me; app: Keychain. localStorage kabhi nahi | ✅ ASSUMPTIONS A6 |
+| C34 | Rider ko customer ka number (v1 "Customer info") vs v2 "number kahin nahi" | Rider ko **naam + pata + map**, number nahi; baat **in-app call/chat** se | ✅ 7 Dec |
+
+## E. Public info, UI, SEO
+
+| # | Takraav | Faisla | Status |
+|---|---|---|---|
+| C35 | Phone public: v1 sorry screen "फ़ोन पर ऑर्डर", footer NAP, sticky call strip, login "सीधे हमें कॉल करें", app profile number | **Kahin public number nahi** — P2.6 me sab hatao; tab tak sampark = email, P6 me helpdesk chat + in-app call. LocalBusiness JSON-LD me `telephone` nahi, address + email rahega | ✅ v2 · 🟡 JSON-LD |
+| C36 | Footer: Sep "sirf 3 cheez / ek line" vs v2 testimonials + social + partner links + dukan patti | v2 jeeta: har footer block global admin se on/off; compact; patti lazy-load | ✅ 8 Dec |
+| C37 | Design tokens: v1 green/#f6f8f6; Sep gold #CBA954 + #F5F2E9; Sep H #F7F5F0; mobile `em700 #215e3d` | **Ek token source** (`packages/shared-types` design tokens): bg `#F7F5F0`, card `#FFFFFF`, ink charcoal, muted green accents, primary `#166B3C`. Web + app dono isi se | ✅ 7 Dec |
+| C38 | Home HTML budget 50 KB vs abhi 61 KB + naye blocks (testimonials, patti, "आपके लिए") | Budget wahi; neeche ke blocks lazy/streamed; har PR par naap | ✅ |
+
+## F. Documentation, code niyam
+
+| # | Takraav | Faisla | Status |
+|---|---|---|---|
+| C39 | Owner (Sep H): "code, comment, data me kisi AI/assistant ka naam nahi" vs commit me AI attribution | Product code, comment, UI, data, robots.txt, commit message — **kahin AI naam nahi**. Sirf `docs/DEV_LOG.md` (owner ne maanga) me likha ho ki kaam kaun kar raha hai | 🟡 |
+| C40 | `TEST_REPORT` RBAC-04 (403) vs A5 (404) | Assignment par 403, baaki resource par 404 | ✅ ASSUMPTIONS A1 |
+| C41 | Staff routes `@Roles('ADMIN')` vs RBAC-06 (grant ke baad supervisor 200) | Role layer ADMIN+SUPERVISOR, asli rok `@RequirePermission` | ✅ ASSUMPTIONS A2 |
+| C42 | Order item quantity INT vs taul (900 g) | Quantity INT; taul ka farak `final_line_total` se | ✅ ASSUMPTIONS A4 |
+| C43 | Permission count "31/34" | Count fix nahi — DB me jo seeded hain wahi; naye permission migration se, ROLE_PERMISSION_MATRIX update ke saath | ✅ |
+
+## G. Owner se poochhna baaki (Khule)
+
+| # | Sawaal | Kab tak |
+|---|---|---|
+| K1 | Exact image dimension(s) | P3 se pehle |
+| K2 | Seller payout: Cashfree Payouts vs manual | P7 se pehle |
+| K3 | Bike taxi: kab, kis legal setup ke saath | P10 se pehle |
+| K4 | Is file ke saare 🟡 default — haan ya badlav | P2.5 se pehle |
+| K5 | Store ke exact coordinates (Mappls par ~15 km farak dikha — ASSUMPTIONS G) | P2.5 me |
