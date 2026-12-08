@@ -188,15 +188,24 @@ export class AdminService {
   }
 
   async auditLogs(
-    f: { action?: string; entity?: string; entityId?: string; actorId?: number },
+    f: { action?: string; entity?: string; entityId?: string; actorId?: number; from?: string; to?: string; phone?: string; role?: string },
     page: number,
     perPage: number,
   ): Promise<{ items: unknown[]; total: number }> {
     const base = this.db('audit_logs as a');
-    if (f.action) base.where('a.action', 'like', `${f.action}%`);
+    if (f.action) base.where('a.action', 'like', `${f.action.replace(/[%_\\]/g, '\\$&')}%`);
     if (f.entity) base.where('a.entity', f.entity);
     if (f.entityId) base.where('a.entity_id', f.entityId);
     if (f.actorId) base.where('a.actor_id', f.actorId);
+    // Dates are IST calendar days (the DB session runs at +05:30); `to` is inclusive.
+    if (f.from) base.where('a.created_at', '>=', `${f.from} 00:00:00`);
+    if (f.to) base.where('a.created_at', '<', this.db.raw('DATE_ADD(?, INTERVAL 1 DAY)', [f.to]));
+    if (f.role) base.where('a.actor_role', f.role);
+    if (f.phone) {
+      const digits = f.phone.replace(/\D/g, '').slice(-10);
+      if (digits.length < 4) return { items: [], total: 0 };
+      base.whereIn('a.actor_id', this.db('users').where('phone', 'like', `%${digits}`).select('id'));
+    }
     const [{ total }] = (await base.clone().count({ total: '*' })) as { total: number }[];
     const items = await base
       .clone()

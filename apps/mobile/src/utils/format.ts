@@ -67,3 +67,11 @@ export function unitInEnglish(label: string): string {
   const en = UNIT_EN[word];
   return en ? `${m[1].trim()} ${en}`.trim() : label;
 }
+
+/** Date + time in India time, whatever the phone's own clock zone is set to. */
+export function istDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+}

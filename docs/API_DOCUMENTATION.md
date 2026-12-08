@@ -241,7 +241,8 @@ Errors: `OUT_OF_SERVICE_AREA` · `MIN_ORDER_NOT_MET` · `STOCK_INSUFFICIENT` ·
 | POST | `/admin/cod/settle` | `delivery.settle_cod` |
 | GET | `/admin/prescriptions` | `prescriptions.review` |
 | GET/PUT | `/admin/settings` | `settings.manage` |
-| GET | `/admin/audit-logs` | `audit.view` |
+| GET | `/admin/audit-logs` | `audit.view` — filters: `from`,`to` (IST date, inclusive), `phone` (last 4+ digits), `role`, `action` (prefix), `entity`, `entityId` |
+| GET | `/admin/activity-logs` | **GLOBAL admin only** (not a grantable permission) — every write request by anyone. Filters: `from`,`to`, `phone`, `role` (incl. `GLOBAL_ADMIN`), `method`, `route` (substring), `status` = `2xx`\|`4xx`\|`5xx` |
 | GET | `/admin/reports/*` | `reports.view` |
 
 ```jsonc

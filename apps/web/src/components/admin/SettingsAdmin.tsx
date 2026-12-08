@@ -30,7 +30,7 @@ export interface SettingRow {
  * delivery fee, store ka samay, UPI details, aur allow_admin_creation.
  * ⚠️ Sirf badle hue fields bheje jaate hain, aur har badlaav audit log me jaata hai.
  */
-export function SettingsAdmin({ lang, rows }: { lang: Lang; rows: SettingRow[] }): React.ReactNode {
+export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows: SettingRow[]; owner?: boolean }): React.ReactNode {
   const t = dict(lang);
   const router = useRouter();
   const [changes, setChanges] = useState<Record<string, string>>({});
@@ -40,8 +40,10 @@ export function SettingsAdmin({ lang, rows }: { lang: Lang; rows: SettingRow[] }
 
   const groups = new Map<string, SettingRow[]>();
   // Feature flags and vertical switches have their own owner-only screen (/admin/features); showing
-  // them here would offer a scoped admin a control the API refuses.
-  for (const r of rows.filter((x) => !x.globalOnly)) {
+  // them here would offer a scoped admin a control the API refuses. Other owner-only rows (activity
+  // log retention, v2 P2.3) are shown here to the owner only.
+  const visible = (x: SettingRow): boolean => !x.globalOnly || (owner && !/^(feature|vertical)_/.test(x.key));
+  for (const r of rows.filter(visible)) {
     const g = r.groupName ?? r.group_name ?? 'other';
     groups.set(g, [...(groups.get(g) ?? []), r]);
   }

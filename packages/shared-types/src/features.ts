@@ -43,8 +43,11 @@ export function featureSettingKey(k: FeatureKey): string {
 }
 
 /** Settings keys only the global admin may change: every feature flag and every vertical switch. */
+/** Owner-only settings that are not feature switches. */
+const GLOBAL_ONLY_KEYS: ReadonlySet<string> = new Set(['activity_log_retention_days']);
+
 export function isGlobalOnlySetting(key: string): boolean {
-  return /^feature_[a-z0-9_]+_enabled$/.test(key) || /^vertical_[A-Z_]+_enabled$/.test(key);
+  return /^feature_[a-z0-9_]+_enabled$/.test(key) || /^vertical_[A-Z_]+_enabled$/.test(key) || GLOBAL_ONLY_KEYS.has(key);
 }
 
 /** Read a flag from a settings map (public settings on the web, the full map on the API). */

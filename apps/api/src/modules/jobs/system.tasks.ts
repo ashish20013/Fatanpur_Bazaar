@@ -21,6 +21,8 @@ import { PrescriptionsService } from '../prescriptions/prescriptions.service';
 import { TrackingService } from '../tracking/tracking.service';
 import { DeliveryService } from '../delivery/delivery.service';
 import { AdminService } from '../admin/admin.service';
+import { ActivityService } from '../activity/activity.service';
+import { SettingsService } from '../settings/settings.service';
 
 /**
  * A26 schedule — one hPanel cron entry every 5 min runs `node cli.js cron`.
@@ -43,6 +45,8 @@ export class SystemTasks implements OnModuleInit {
     private readonly tracking: TrackingService,
     private readonly delivery: DeliveryService,
     private readonly admin: AdminService,
+    private readonly activity: ActivityService,
+    private readonly settings: SettingsService,
   ) {}
 
   onModuleInit(): void {
@@ -96,7 +100,10 @@ export class SystemTasks implements OnModuleInit {
     return `${rows.length} expiring`;
   }
 
-  /** Retention (DATABASE_AUDIT §6). audit_logs, wallet_transactions, orders are NEVER touched. */
+  /**
+   * Retention (DATABASE_AUDIT §6). audit_logs, wallet_transactions, orders are NEVER touched.
+   * activity_logs (P2.3) follows settings.activity_log_retention_days, clamped to 30–730.
+   */
   private static readonly CLEANUP_TABLES = new Set([
     'otp_requests', 'auth_sessions', 'rate_limits', 'order_idempotency',
     'delivery_locations', 'search_logs', 'jobs', 'webhook_events', 'tracking_sessions',
@@ -120,6 +127,7 @@ export class SystemTasks implements OnModuleInit {
       tracking: await del('tracking_sessions', 'is_live = 0 AND ended_at < NOW() - INTERVAL 90 DAY'),
       carts: await this.cart.cleanup(),
       rxFiles: await this.rx.purgeOld(),
+      activity: await this.activity.purge(await this.settings.int('activity_log_retention_days', 180)),
     };
     return JSON.stringify(out);
   }

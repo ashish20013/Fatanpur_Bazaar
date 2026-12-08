@@ -5,6 +5,7 @@ import { DatabaseModule } from './database/database.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { ActivityModule } from './modules/activity/activity.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { WalletModule } from './modules/wallet/wallet.module';
@@ -49,6 +50,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     IdentityModule,
     SettingsModule,
     AuditModule,
+    ActivityModule,
     JobsModule,
     NotificationsModule,
     WalletModule,

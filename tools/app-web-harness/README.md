@@ -17,6 +17,10 @@ node smoke.cjs <screenshot-folder>                # home screen 360 px
 FB_TEST_OTP=<staging test code> FB_PHONE=6000000006 node flow-partner.cjs <folder>
 ```
 
+- **Naya screen jiska API abhi staging par nahi hai:** sandbox me local API chalao (test DB) aur
+  `FB_API_LOCAL=http://127.0.0.1:<port>` do — app staging URL hi samajhta hai, harness call local API ko bhejta hai.
+  OTP tab `FB_OTP_LOG=<STORAGE_PATH>/logs/otp-dev.log` se padha jaata hai.
+  `FB_API_LOCAL=… FB_PHONE=<owner 10 digit> FB_OTP_LOG=… node flow-records.cjs <folder>` — Records (audit + activity), owner login.
 - `FB_TEST_OTP` = staging ka test code (`/srv/fbstaging/app.env`, TEST_LOGIN_OTP). **Kabhi commit mat karna.**
 - Browser CORS ko harness khud sambhalta hai (lib.cjs): API call bina Origin header ke jaati hai — jaise phone se.
 - Ek number par 15 min me 3 OTP aur 60 s cooldown — tests ko isi hisaab se chalayein.

@@ -2,6 +2,9 @@
 // Prefer the machine's preinstalled Playwright (PW_MODULE) — its browsers are already on disk.
 const { chromium } = require(process.env.PW_MODULE || 'playwright');
 const API = 'https://staging-api.fatanpurbazaar.com';
+// FB_API_LOCAL=http://127.0.0.1:PORT sends the app's API calls to a local API (sandbox test DB)
+// instead of staging — for testing a screen whose endpoint is not deployed yet.
+const LOCAL = process.env.FB_API_LOCAL || '';
 async function openApp({ width = 360, height = 740, gps } = {}) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'hi-IN' });
@@ -15,7 +18,7 @@ async function openApp({ width = 360, height = 740, gps } = {}) {
     const headers = { ...req.headers() };
     delete headers.origin; delete headers.referer;
     try {
-      const res = await route.fetch({ headers });
+      const res = await route.fetch(LOCAL ? { url: req.url().replace(API, LOCAL), headers } : { headers });
       return route.fulfill({ response: res, headers: { ...res.headers(), ...cors } });
     } catch (e) { return route.abort(); }
   });

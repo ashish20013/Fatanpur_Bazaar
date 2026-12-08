@@ -163,6 +163,36 @@ export function Pill({ text, tone = 'muted' }: { text: string; tone?: 'muted' | 
   );
 }
 
+/** Single-choice chips (filters, tabs). Wraps on narrow screens; 40px tall tap targets. */
+export function Chips<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+}): React.JSX.Element {
+  return (
+    <View style={styles.chips} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => onChange(o.key)}
+            style={[styles.chip, on && styles.chipOn]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+          >
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Standard screen frame: scrolls, holds the title, the banner and the content. */
 export function AdminScreen({
   title,
@@ -193,6 +223,19 @@ export function Empty({ text }: { text: string }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: space[3],
+    justifyContent: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line2,
+    backgroundColor: colors.card,
+  },
+  chipOn: { backgroundColor: colors.em700, borderColor: colors.em700 },
+  chipText: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.ink2 },
+  chipTextOn: { color: colors.white },
   screen: { flex: 1, backgroundColor: colors.paper },
   screenPad: { padding: space[4], paddingBottom: space[10], gap: space[3] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },

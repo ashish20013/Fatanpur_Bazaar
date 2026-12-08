@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
-import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
+import { AdminScreen, Btn, Card, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import { colors, font, space, type as t } from '../../theme/tokens';
+import { istDateTime } from '../../utils/format';
 
 type Status = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
 interface AppRow {
@@ -30,12 +31,7 @@ const TONE: Record<Status, 'warn' | 'ok' | 'danger' | 'muted'> = {
   WITHDRAWN: 'muted',
 };
 const FILTERS: (Status | 'ALL')[] = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'ALL'];
-const ist = (iso: string): string =>
-  new Date(iso).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+const ist = istDateTime;
 
 /**
  * v2 P2.1 — seller / worker / rider applications; the app twin of the website's /admin/partners.
@@ -69,21 +65,11 @@ export default function AdminPartnersScreen(): React.JSX.Element {
 
   return (
     <AdminScreen title="Partner applications" err={err} ok={ok} loading={rows === null}>
-      <View style={styles.tabs}>
-        {FILTERS.map((f) => (
-          <Pressable
-            key={f}
-            onPress={() => setFilter(f)}
-            style={[styles.tab, filter === f && styles.tabOn]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === f }}
-          >
-            <Text style={[styles.tabText, filter === f && styles.tabTextOn]}>
-              {f === 'ALL' ? 'All' : f.charAt(0) + f.slice(1).toLowerCase()}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <Chips
+        options={FILTERS.map((f) => ({ key: f, label: f === 'ALL' ? 'All' : f.charAt(0) + f.slice(1).toLowerCase() }))}
+        value={filter}
+        onChange={setFilter}
+      />
       {rows && rows.length === 0 ? <Empty text="No applications here." /> : null}
       {rows?.map((r) => (
         <Card key={r.id}>
@@ -154,19 +140,6 @@ export default function AdminPartnersScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  tab: {
-    minHeight: 40,
-    paddingHorizontal: space[3],
-    justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    backgroundColor: colors.card,
-  },
-  tabOn: { backgroundColor: colors.em700, borderColor: colors.em700 },
-  tabText: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.ink2 },
-  tabTextOn: { color: colors.white },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] },
   name: { flex: 1, fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
   about: {

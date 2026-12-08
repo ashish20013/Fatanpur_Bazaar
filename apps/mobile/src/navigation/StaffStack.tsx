@@ -135,7 +135,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminStaff', component: AdminStaffScreen, title: 'Staff & access' },
   { name: 'AdminRiders', component: AdminRidersScreen, title: 'Delivery partners' },
   { name: 'Reports', component: ReportsScreen, title: 'Reports & analytics' },
-  { name: 'AdminAudit', component: AdminAuditScreen, title: 'Security / activity log' },
+  { name: 'AdminAudit', component: AdminAuditScreen, title: 'Records' },
   { name: 'AdminSettings', component: AdminSettingsScreen, title: 'Settings' },
   { name: 'AdminAlerts', component: AdminAlertsScreen, title: 'Alerts & notifications' },
 ];

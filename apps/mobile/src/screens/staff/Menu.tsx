@@ -60,7 +60,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminRiders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders', hideForAdmin: true },
 
   { route: 'Reports', label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
-  { route: 'AdminAudit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
+  { route: 'AdminAudit', label: 'Records', icon: 'shield-check', group: 'System', adminOnly: true },
   { route: 'AdminSettings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
   { route: 'AdminFeatures', label: 'Features (owner)', icon: 'bolt', group: 'System', adminOnly: true, globalOnly: true },
   { route: 'AdminAlerts', label: 'Alerts & notifications', icon: 'bell', group: 'System', adminOnly: true },
