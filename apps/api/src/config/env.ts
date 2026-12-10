@@ -7,9 +7,9 @@ import { z } from 'zod';
  * message. Silently running on defaults is not allowed (SECURITY_AUDIT §10).
  */
 const PLACEHOLDER = /^(change[-_ ]?me|secret|password|xxx+|<.*>|test|default)$/i;
-const secret = (name: string): z.ZodEffects<z.ZodString> =>
+const secret = (name: string): z.ZodString =>
   z
-    .string({ required_error: `${name} is required` })
+    .string({ error: (iss) => (iss.input === undefined ? `${name} is required` : `${name} must be text`) })
     .min(32, `${name} must be at least 32 characters (use: openssl rand -hex 32)`)
     .refine((v) => !PLACEHOLDER.test(v), `${name} looks like a placeholder`);
 
@@ -183,9 +183,7 @@ const schema = z
     SOCKET_PING_INTERVAL: z.coerce.number().int().positive().default(25000),
     SOCKET_MAX_HTTP_BUFFER: z.coerce.number().int().positive().default(8192),
 
-    TZ: z.literal('Asia/Kolkata', {
-      errorMap: () => ({ message: 'TZ must be Asia/Kolkata (app + DB both run at +05:30)' }),
-    }),
+    TZ: z.literal('Asia/Kolkata', { error: 'TZ must be Asia/Kolkata (app + DB both run at +05:30)' }),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     /* Browser errors POSTed to /_client-error land in storage/logs/problems.log. Handy while
        testing, off in production unless deliberately switched on: it is an anonymous endpoint

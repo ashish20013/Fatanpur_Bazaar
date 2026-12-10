@@ -122,7 +122,7 @@
 
 | # | Takraav | Faisla | Status |
 |---|---|---|---|
-| C62 | Live (`main`) aur `v2-p2` par **next 15.5.4** — CVE-2025-55182/66478 (bina login RCE, CVSS 10, khula exploit) + `npm audit` prod deps 5 critical / 16 high (proxy-addr IP spoofing, multer, engine.io/ws, sharp/libvips, zod) vs kram "pehle P2.0 → P2.4…" (bada upgrade, kai din) | Sujhav: `main` se **alag security hotfix** — sirf patch-version bump (next 15.5.x latest, react 19.1 patched, express/proxy-addr, multer, socket.io 4.8.4, sharp, zod), koi feature/code nahi → test → staging → owner haan → production; live logs check + secrets rotate. Phir P2.0 | 🟡 owner ka jawab baaki |
+| C62 | Live (`main`) aur `v2-p2` par **next 15.5.4** — CVE-2025-55182/66478 (bina login RCE, CVSS 10, khula exploit) + `npm audit` prod deps 5 critical / 16 high (proxy-addr IP spoofing, multer, engine.io/ws, sharp/libvips, zod) vs kram "pehle P2.0 → P2.4…" (bada upgrade, kai din) | Sujhav: `main` se **alag security hotfix** — sirf patch-version bump (next 15.5.x latest, react 19.1 patched, express/proxy-addr, multer, socket.io 4.8.4, sharp, zod), koi feature/code nahi → test → staging → owner haan → production; live logs check + secrets rotate. Phir P2.0 | ✅ **Owner 10 Dec 22:06: alag hotfix NAHI** — P2.0 upgrade ko prathmikta (Next 16.5 + patched deps isi me aayenge; live par fix P2.0 production deploy ke saath) |
 | C63 | Owner: "React Native 0.88" vs npm par 0.89.0 stable bhi aa gaya | Owner ka 0.88 — **0.88.2** (aakhri patch). 0.89 baad me alag kaam | ✅ (owner ka shabd) |
 | C64 | MASTER §3 "NestJS 11", TS strict vs npm par NestJS 12 aur TypeScript 7 aa gaye | P2.0 me **major nahi**: NestJS 11 aur TS 5.9 ka aakhri patch. Badalna = owner ka naya faisla | ✅ (MASTER §3) |
 | C65 | `vps-build` repo ki `infra/docker/*.Dockerfile` pehle uthata hai, warna VPS par `vps-setup.sh` ki copy — par PC repo me `infra/docker/`, `infra/ci/docker.yml`, `.dockerignore` **untracked** (git me nahi), Node 24 image | P2.0 slice 1 me Node 26 ke saath **commit** (ek source of truth). VPS par koi script nahi badlegi | ✅ technical |
@@ -131,4 +131,4 @@
 
 K1 ✅ 600×600 WebP 15–20 KB (C51) · K2 ✅ manual payout (C60) · K3 ✅ bike taxi flag (C59) · K4 ✅ saare default pakke ·
 K5 = owner ka data-kaam (store coordinates admin map editor me) · K6 ✅ 24 h slot free, charge panel se · K7 ✅ Natural Earth / OSM boundary, repo me versioned.
-**Khula:** C62 (security hotfix pehle?) — owner ka jawab.
+**Khula:** koi nahi (C62 tay: hotfix nahi, P2.0 pehle).

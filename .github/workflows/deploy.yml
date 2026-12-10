@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
+        with: { node-version: 26, cache: npm }
       - run: npm ci
       - run: npm run check:no-spread
       - run: npm run build:types
@@ -67,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
+        with: { node-version: 26, cache: npm }
       - run: npm ci
       - run: npm run build:types
       - run: npm run lint --workspace=apps/web

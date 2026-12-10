@@ -1,0 +1,117 @@
+name: Docker images (VPS)
+
+# Test → API image → Web image → GHCR (private). VPS par deploy alag se:
+#   vps-deploy fatanpurbazaar sha-<commit>
+# Purana deploy.yml (Hostinger shared) ise nahi chhoota.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'apps/mobile/**']
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false   # do Next build kabhi saath nahi
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: fb_test
+          MARIADB_USER: fb
+          MARIADB_PASSWORD: fbpass
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      NODE_ENV: test
+      TZ: Asia/Kolkata
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: fb_test
+      DB_USER: fb
+      DB_PASSWORD: fbpass
+      JWT_SECRET: ci-jwt-secret-0123456789abcdef0123456789abcdef
+      JWT_REFRESH_SECRET: ci-refresh-secret-0123456789abcdef0123456789abcd
+      APP_SECRET: ci-app-secret-0123456789abcdef0123456789abcdef01
+      ALLOWED_ORIGINS: http://localhost:3001
+      STORAGE_PATH: /tmp/fb-storage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm run check:no-spread
+      - run: npm run build:types
+      - run: npm run lint --workspace=apps/api
+      - run: npm test
+      - run: npm run lint --workspace=apps/web
+
+  images:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/api.Dockerfile
+          push: true
+          build-args: GIT_COMMIT=${{ github.sha }}
+          tags: |
+            ${{ env.REGISTRY }}/fatanpur-api:${{ steps.v.outputs.tag }}
+            ${{ env.REGISTRY }}/fatanpur-api:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/web.Dockerfile
+          push: true
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            NEXT_PUBLIC_SITE_URL=https://fatanpurbazaar.com
+            NEXT_PUBLIC_API_URL=https://api.fatanpurbazaar.com
+            NEXT_PUBLIC_SOCKET_URL=https://api.fatanpurbazaar.com
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          tags: |
+            ${{ env.REGISTRY }}/fatanpur-web:${{ steps.v.outputs.tag }}
+            ${{ env.REGISTRY }}/fatanpur-web:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - name: Summary
+        run: |
+          {
+            echo "### ✅ Images ready: \`${{ steps.v.outputs.tag }}\`"
+            echo ""
+            echo "VPS par chalao:"
+            echo '```'
+            echo "vps-deploy fatanpurbazaar ${{ steps.v.outputs.tag }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

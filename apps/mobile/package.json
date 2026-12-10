@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fatanpur Bazaar — React Native app (customer + delivery + staff, role-based navigation)",
   "engines": {
-    "node": ">=24.0.0 <25"
+    "node": ">=26.0.0 <27"
   },
   "scripts": {
     "android": "react-native run-android",
