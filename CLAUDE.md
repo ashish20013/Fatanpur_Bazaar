@@ -17,6 +17,6 @@ Sabse zaroori niyam (poore MASTER_INSTRUCTIONS §1 me):
 Chalane ke command (sandbox):
 - DB: `(setsid mysqld_safe > /tmp/mysqld.log 2>&1 &)` — test DB `fb_test` (user fb)
 - API: `cd apps/api && npm run lint && npm run test:unit && npm run test:int`
-- Web: `cd apps/web && npx tsc --noEmit && npx next lint && npx next build`
+- Web: `cd apps/web && npm run lint && npx next build` (lint = eslint CLI + tsc)
 - App: `cd apps/mobile && npx tsc --noEmit` · screens: `tools/app-web-harness/README.md`
 - Shared types: `cd packages/shared-types && npm run build`

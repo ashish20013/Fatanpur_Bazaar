@@ -17,6 +17,26 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-10 20:30 IST — P2.0 shuru — sync + baseline + design note; live par security bug mila
+Kya maanga gaya: v3.1 ke saath kaam shuru — docs padho, PC repo se sync, baseline, status, P2.0 design note.
+Kya kiya: Project Instructions, ALGORITHMS_V2, DECISIONS, CLAUDE.md, DEV_LOG, ENGINEERING, ASSUMPTIONS padhe. PC `v2-p2` (f4a99ed)
+  sandbox me (git bundle). Sandbox me MariaDB/Android SDK/Playwright pehle se nahi the → MariaDB 10.11.14, Node 24.24.0 + 26.15.0,
+  Chromium install kiye. Baseline chalayi. `docs/design/P2.0.md` likha. Register me C62–C65.
+Status sudhaar (pichli entry purani thi): P2.3 **push ho chuka** (origin/v2-p2 = f4a99ed) aur **staging par hai**
+  (staging-api health commit 0ba5557). Live = f045436 (`main`).
+Mila (chhupaya nahi): (1) ⚠️ live + v2-p2 par next 15.5.4 — CVE-2025-55182/66478 RCE; `npm audit` prod: 5 critical, 16 high (C62);
+  (2) `infra/docker/*`, `infra/ci/docker.yml`, `.dockerignore` PC par untracked (C65); (3) mobile `package-lock.json` package.json se
+  mel nahi khata (`npm ci` fail); (4) mobile lint ka eslint config hi nahi; (5) home JS ~161 KB gzip (hard 150 se upar);
+  API RSS staging 161 / live 184 MB (budget 150).
+Files: docs/design/P2.0.md (+) · docs/DECISIONS_AND_CONFLICTS.md (C62–C65) · docs/DEV_LOG.md
+DB: koi badlav nahi.
+Test (baseline, purane versions): shared-types 26/26 · no-spread OK · api lint 0 error · api unit 155/155 · api int 118/118 ·
+  web tsc + eslint + build ✅ · mobile tsc ✅ · mobile lint ❌ (config nahi) · harness smoke ✅ (0 error, 0 h-overflow) ·
+  web home 360 + 1280 ✅ 0 h-overflow.
+Kahan hai: sandbox commit · PC repo v2-p2 · push (v2-p2).
+Owner ko karna hai: C62 (security hotfix pehle?) par jawab · P2.0 design note par "haan".
+Baaki / agla: haan milte hi P2.0 slice 0/1 → … (design note §7).
+
 ## 2026-12-10 IST — Khule sawaal band — payout manual, product-level samay/COD, saare default pakke
 Kya maanga gaya: owner ne bataya payout seller/worker/delivery boy/rider ko admin 24–48 h me manually bhejega; delivery samay,
   dukaan ka samay aur COD admin har category AUR har product par set kar sake; baaki sawaal Claude khud confirm kare.
