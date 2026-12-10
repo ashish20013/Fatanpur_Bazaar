@@ -30,7 +30,8 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --workspace=apps/api --no-audit --no-fund \
- && rm -rf apps/web packages/config
+ && rm -rf apps/web packages/config \
+ && mkdir -p apps/api/node_modules
 
 # ── 3. runtime ──────────────────────────────────────────────────────────────
 FROM ${NODE_IMAGE} AS runtime
@@ -45,6 +46,9 @@ ENV NODE_ENV=production \
     NODE_OPTIONS=--enable-source-maps
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+# Jo package root par hoist nahi ho paata (jaise web ke next ko sharp ka purana version chahiye, to API
+# ka sharp apps/api/node_modules me rehta hai) wo yahan se aata hai. Ye na ho to image me sharp hi nahi.
+COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=deps /app/package.json ./package.json
 COPY --from=build /repo/packages/shared-types/package.json ./packages/shared-types/package.json
 COPY --from=build /repo/packages/shared-types/dist ./packages/shared-types/dist
