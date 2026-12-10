@@ -29,7 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write   # nateeja commit comment ke roop me (Actions API ke bina padha ja sake)
+  statuses: write
 
 jobs:
   android:
@@ -154,3 +155,21 @@ jobs:
           name: mobile-e2e
           path: ${{ runner.temp }}/e2e-out
           retention-days: 7
+
+      # Nateeja commit par bhi: commit comment (poori table) + commit status (✅/❌). Isse owner ya Claude ise
+      # Actions screen khole bina commit ke page / API se padh sakte hain.
+      - name: Nateeja commit par
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          F="$RUNNER_TEMP/e2e-out/summary.md"; mkdir -p "$(dirname "$F")"
+          [ -s "$F" ] || printf '## Mobile E2E\n\nEmulator tak nahi pahuncha (build/setup me ruka) — job: %s\n' "$JOB_STATUS" > "$F"
+          cat "$F" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n\nRun: %s (job: %s)\n' "$RUN_URL" "$JOB_STATUS" >> "$F"
+          gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -F body=@"$F" > /dev/null
+          state=$([ "$JOB_STATUS" = success ] && echo success || echo failure)
+          gh api "repos/${{ github.repository }}/statuses/${{ github.sha }}" -f state="$state" -f context=mobile-e2e \
+            -f description="Android emulator E2E: $JOB_STATUS" -f target_url="$RUN_URL" > /dev/null

@@ -7,7 +7,7 @@ OUT=${OUT:-e2e-out}
 PKG=com.fatanpurbazaar.app
 FLOWS=$(dirname "$0")/flows
 mkdir -p "$OUT/shots"
-SUMMARY=${GITHUB_STEP_SUMMARY:-$OUT/summary.md}
+SUMMARY=$OUT/summary.md   # workflow ise Job Summary + commit comment dono me daalta hai
 fail=0
 row() { echo "| $1 | $2 | $3 |" >> "$SUMMARY"; }
 
