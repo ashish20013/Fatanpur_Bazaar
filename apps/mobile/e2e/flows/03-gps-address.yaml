@@ -24,8 +24,9 @@ name: 03 gps on address form
       visible: "(?i)(while using the app|only this time|allow)"
     commands:
       - tapOn: "(?i)(while using the app|only this time|allow)"
-# "लोकेशन मिल गई (±N मीटर)" = asli fix aaya (Fused provider). Kamzor/na mile to alag sandesh aata hai.
+# "लोकेशन मिल गई (±N मीटर)" / "आपकी अभी की जगह दर्ज हो गई (±N मीटर)" = asli fix aaya (Fused provider).
+# Kamzor/na mile to alag sandesh aata hai.
 - extendedWaitUntil:
-    visible: "लोकेशन मिल गई.*"
+    visible: "(लोकेशन मिल गई|आपकी अभी की जगह दर्ज हो गई).*"
     timeout: 45000
 - takeScreenshot: 03-gps

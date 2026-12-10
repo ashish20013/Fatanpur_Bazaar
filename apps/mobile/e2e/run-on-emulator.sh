@@ -17,8 +17,11 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
-# Fatanpur Bazaar ke paas GPS (emulator ka mock fix) — address flow ise padhta hai.
-adb emu geo fix 81.9540 25.7420 >/dev/null 2>&1 || true
+# Fatanpur Bazaar ke paas GPS (emulator ka mock fix). App taaza fix maangta hai (maximumAge 0), isliye ek baar ka
+# fix kaafi nahi — poore run me har 2 second naya fix bhejo.
+( while true; do adb emu geo fix 81.9540 25.7420 >/dev/null 2>&1; sleep 2; done ) &
+GEO_PID=$!
+trap 'kill $GEO_PID 2>/dev/null' EXIT
 
 # 1) Upgrade jaanch (sirf jab purana APK diya ho): purana install → login → naya upar se → login bana rahe.
 if [[ -n ${OLD_APK:-} && -n ${OTP:-} ]]; then
@@ -38,8 +41,9 @@ fi
 adb logcat -c
 run_flow() { # name file [env...]
   local name=$1 file=$2; shift 2
-  if maestro test "$@" "$file" --test-output-dir "$OUT/$name" >"$OUT/$name.log" 2>&1; then row "$name" "✅" ""
-  else row "$name" "❌" "$(grep -m1 -E 'FAILED|Assertion|not found|Element' "$OUT/$name.log" | cut -c1-120)"; fail=1; fi
+  local slug; slug=$(tr ' ' '-' <<<"${name%% *}-$(basename "$file" .yaml | cut -d- -f2-)")   # e.g. 02-customer-login (space nahi)
+  if maestro test "$@" "$file" --test-output-dir "$OUT/$slug" >"$OUT/$slug.log" 2>&1; then row "$name" "✅" ""
+  else row "$name" "❌" "$(grep -m1 -E 'FAILED|Assertion|not found|Element' "$OUT/$slug.log" | cut -c1-120)"; fail=1; fi
 }
 run_flow "01 guest home + buy → login" "$FLOWS/01-guest-home.yaml"
 if [[ -n ${OTP:-} ]]; then

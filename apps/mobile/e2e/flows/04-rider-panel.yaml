@@ -1,3 +1,4 @@
+# Maestro regex poore text se milta hai, isliye .* dono taraf. Rider ON ya OFF duty dono me duty card dikhta hai.
 # Rider login → "अपना पैनल खोलें" → duty card + available orders (API + socket ke saath rider panel chalta hai).
 appId: com.fatanpurbazaar.app
 name: 04 rider panel
@@ -24,6 +25,6 @@ name: 04 rider panel
     timeout: 30000
 - tapOn: "अपना पैनल खोलें"
 - extendedWaitUntil:
-    visible: "(?i)(on duty|ड्यूटी)"
+    visible: "(?i).*(on duty|off duty|ड्यूटी).*"
     timeout: 30000
 - takeScreenshot: 04-rider

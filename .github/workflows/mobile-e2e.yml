@@ -134,23 +134,33 @@ jobs:
           RIDER_PHONE: ${{ secrets.FB_TEST_RIDER_PHONE || '6000000003' }}
 
       - name: Scrub (OTP / number artifacts se hatao)
+        id: scrub
         if: always()
         run: |
+          set -euo pipefail
           D="$RUNNER_TEMP/e2e-out"; [ -d "$D" ] || exit 0
-          for v in "$OTP" "$PHONE" "$RIDER_PHONE"; do
-            [ -n "$v" ] && grep -rlF -- "$v" "$D" --include='*.log' --include='*.txt' --include='*.json' --include='*.xml' --include='*.yaml' 2>/dev/null | xargs -r sed -i "s/$v/[hidden]/g"
-          done
-          # Login screens ke apne-aap bane failure screenshots me OTP dikh sakta hai — sirf naam wale (takeScreenshot) rakho.
-          find "$D" -name '*.png' -path '*02 customer login*' ! -name '02-*' -delete
-          find "$D" -name '*.png' -path '*04 rider panel*' ! -name '04-*' -delete
+          # Login screens ke apne-aap bane screenshots me OTP dikh sakta hai — sirf naam wale (takeScreenshot) rakho.
+          find "$D" -name '*.png' -path '*02-customer-login*' ! -name '02-*' -delete
+          find "$D" -name '*.png' -path '*04-rider-panel*' ! -name '04-*' -delete
           find "$D" -name '*.png' -path '*/old/*' -delete
+          # Har text file (naam me space ho tab bhi: -Z/-0) se OTP aur number hatao.
+          for v in "$OTP" "$PHONE" "$RIDER_PHONE"; do
+            [ -n "$v" ] || continue
+            { grep -rlIZF -- "$v" "$D" || true; } | xargs -0 -r sed -i "s/$v/[hidden]/g"
+          done
+          # Pakka karo: ab kahin nahi bacha. Bacha to artifact upload nahi hoga.
+          for v in "$OTP" "$PHONE" "$RIDER_PHONE"; do
+            [ -n "$v" ] || continue
+            if grep -rqIF -- "$v" "$D"; then echo "scrub adhoora"; exit 1; fi
+          done
         env:
           OTP: ${{ secrets.FB_TEST_OTP }}
           PHONE: ${{ secrets.FB_TEST_CUSTOMER_PHONE || '6000000004' }}
           RIDER_PHONE: ${{ secrets.FB_TEST_RIDER_PHONE || '6000000003' }}
 
+      # Sirf tab jab scrub poora safal ho — repo public hai.
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.scrub.outcome == 'success'
         with:
           name: mobile-e2e
           path: ${{ runner.temp }}/e2e-out
