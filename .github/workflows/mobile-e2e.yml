@@ -5,8 +5,9 @@ name: Mobile E2E (Android emulator)
 #   Kya: release APK (x86_64) build → Android 13 "Small Phone" emulator → Maestro flows (guest home, customer
 #        login, GPS address, rider panel) → native jaanch (notification channels, crash log) → saar Job Summary me.
 #   Purane APK ke upar install (login bana rahe) jaanch: commit message me [upgrade-test] likho.
-#   Staging API se baat karta hai. Secrets (Settings → Secrets → Actions): FB_TEST_OTP, FB_TEST_CUSTOMER_PHONE,
-#   FB_TEST_RIDER_PHONE (staging test logins), GOOGLE_SERVICES_JSON (optional; bina iske dummy — push nahi chalega).
+#   Staging API se baat karta hai. Test number wahi jo infra/vps/fb-staging-testlogin.sh banata hai (6000000004 = seller,
+#   "ग्राहक के रूप में" chun kar customer; 6000000003 = rider). Secret sirf ek: FB_TEST_OTP (staging ka fixed test OTP,
+#   VPS par /srv/fbstaging/app.env me). GOOGLE_SERVICES_JSON optional (bina iske dummy — push nahi chalega).
 # ⚠️ Repo public hai: OTP/number kabhi log ya artifact me nahi jaane chahiye — neeche scrub step yahi karta hai.
 
 on:
@@ -128,8 +129,8 @@ jobs:
           OLD_APK: ${{ env.UPGRADE == 'true' && format('{0}/old.apk', runner.temp) || '' }}
           OUT: ${{ runner.temp }}/e2e-out
           OTP: ${{ secrets.FB_TEST_OTP }}
-          PHONE: ${{ secrets.FB_TEST_CUSTOMER_PHONE }}
-          RIDER_PHONE: ${{ secrets.FB_TEST_RIDER_PHONE }}
+          PHONE: ${{ secrets.FB_TEST_CUSTOMER_PHONE || '6000000004' }}
+          RIDER_PHONE: ${{ secrets.FB_TEST_RIDER_PHONE || '6000000003' }}
 
       - name: Scrub (OTP / number artifacts se hatao)
         if: always()
@@ -144,8 +145,8 @@ jobs:
           find "$D" -name '*.png' -path '*/old/*' -delete
         env:
           OTP: ${{ secrets.FB_TEST_OTP }}
-          PHONE: ${{ secrets.FB_TEST_CUSTOMER_PHONE }}
-          RIDER_PHONE: ${{ secrets.FB_TEST_RIDER_PHONE }}
+          PHONE: ${{ secrets.FB_TEST_CUSTOMER_PHONE || '6000000004' }}
+          RIDER_PHONE: ${{ secrets.FB_TEST_RIDER_PHONE || '6000000003' }}
 
       - uses: actions/upload-artifact@v4
         if: always()
