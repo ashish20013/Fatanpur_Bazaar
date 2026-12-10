@@ -17,6 +17,29 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-10 23:55 IST — P2.0 Platform upgrade — sandbox me bana + test pass; staging + emulator baaki
+Kya maanga gaya: owner (22:06) — alag security hotfix nahi, P2.0 ko prathmikta.
+Kya kiya: Node 26 LTS (engines, CI, Docker `node:26-bookworm-slim`; Dockerfiles ab git me — C65) · API: NestJS 11.2.12,
+  Socket.IO 4.8.4, sharp 0.35.6, zod 4.6.7 (env.ts `error` option), proxy-addr/multer/ws/engine.io aadi patched ·
+  API image me `apps/api/node_modules` bhi copy (warna image me sharp hi nahi tha — Docker test me pakda) · Web: Next 16.5.1
+  + React 19.2.9, `middleware.ts` → `proxy.ts` (Node runtime, `node:net` isIP), route config re-export hataya,
+  `scripts/measure-home.cjs` (budget naap), E2E spec ke purane selectors theek · App: React Native 0.88.2 (New Architecture),
+  React 19.3, Gradle 9.4.1/AGP 9/Kotlin 2.2, compileSdk 37 (targetSdk 36), MainApplication naye ReactHost par, GPS library
+  `@react-native-community/geolocation` (`services/geo.ts`, Fused), Firebase 27 modular API, keychain 11 aur baaki libraries,
+  mobile lockfile theek (`npm ci` chalta hai), mobile eslint config · harness mocks naye APIs ke liye.
+  Faisle: C62 ✅ (owner: hotfix nahi) · C66 🟡 naya (home JS 146 → 175 KB, Next 16 framework — owner se sawaal).
+Files: 52+ (dekho commits) — package.json/lockfiles, infra/docker/*, apps/web/src/proxy.ts, apps/mobile/android/*, apps/mobile/src/services/{geo,fcm,location}.ts,
+  docs/design/P2.0.md, docs/ENGINEERING.md, docs/TEST_REPORT.md §14, apps/mobile/BUILD-ANDROID.md, docs/DECISIONS_AND_CONFLICTS.md
+DB: koi migration nahi.
+Test (asli, sandbox): shared-types 26/26 · api unit 155/155 · api int 118/118 · web build ✅ · web E2E 24/24 (360 Pixel 5 + desktop) ·
+  home 0 h-scroll, 0 console error · harness smoke + partner + records 10/10 · release APK ✅ 35.2 MB, 16 KB 15/15 ·
+  Docker API + web images build + boot ✅ · npm audit root 0. Emulator/phone + staging: ABHI NAHI (sandbox me KVM nahi).
+ADMIN-GUIDE-HINDI: koi badlav nahi (admin ko dikhne wala kuch nahi badla).
+Kahan hai: sandbox commits 3cf65f5 · 31cf32b · a0819dc · 31e09fc · (docs) → PC repo v2-p2 (git am/fetch) · push owner (is session ko GitHub push ki ijazat nahi).
+Owner ko karna hai: (1) `git push origin v2-p2` · (2) staging: `vps-build fbstaging v2-p2` → `vps-deploy fbstaging sha-<tag>` ·
+  (3) PC par APK build + emulator checklist (DEV_LOG ke neeche wali entry ke saath diya) · (4) C66 par jawab.
+Baaki / agla: staging par har role test (Claude) → owner haan → production; phir P2.4.
+
 ## 2026-12-10 20:30 IST — P2.0 shuru — sync + baseline + design note; live par security bug mila
 Kya maanga gaya: v3.1 ke saath kaam shuru — docs padho, PC repo se sync, baseline, status, P2.0 design note.
 Kya kiya: Project Instructions, ALGORITHMS_V2, DECISIONS, CLAUDE.md, DEV_LOG, ENGINEERING, ASSUMPTIONS padhe. PC `v2-p2` (f4a99ed)

@@ -683,3 +683,34 @@ images / 169 KB on phone.
 ⚠️ One harness assertion was out of date, not the code: `features.mjs` still expected an immediate
 refresh-token replay to be 401. Since the parallel-tab fix it is 409 inside the 20 s window (no
 tokens handed out) and 401 + full revocation after it — the harness now checks both.
+
+## 14. P2.0 Platform upgrade — 10 Dec 2026 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.4)
+
+Environment: sandbox, MariaDB 10.11.14, Node 26.15.0, Chromium (Playwright 1.65), Android SDK 37 / NDK 27.1. Local API + local
+website (standalone build) on test data (`seed --demo`), staging-style test logins. **Staging aur asli phone/emulator par abhi nahi chala.**
+
+| Jaanch | Pehle (baseline, purane versions) | Baad (P2.0) |
+|---|---|---|
+| shared-types build + test | 26/26 | 26/26 |
+| `check:no-spread` | OK | OK |
+| API lint | 0 error (6 warning) | 0 error (6 warning) |
+| API unit | 155/155 | 155/155 |
+| API integration (real MariaDB) | 118/118 | 118/118 |
+| Web tsc + eslint + `next build` | ✅ | ✅ (Turbopack) |
+| Web E2E Playwright, mobile + desktop | spec purana tha (selectors) — Next 15 par bhi fail | 24/24 (selectors theek kiye; wahi spec Next 15 par bhi 12/12 mobile) |
+| Home 360 / 1280: h-scroll · console error | 0 · 0 | 0 · 0 |
+| Home HTML gzip | 26.2 KB | 26.0 KB |
+| Home JS gzip (`measure-home.cjs`) | 146.4 KB | **175.1 KB** (framework badha — C66) |
+| Home CSS gzip | 11.5 KB | 11.4 KB |
+| Mobile tsc | ✅ | ✅ |
+| Mobile lint | ❌ config nahi | 0 error (40 warning) |
+| Mobile `npm ci` | ❌ lockfile mel nahi | ✅ |
+| App harness: smoke · partner apply · records | ✅ · ✅ · 10/10 | ✅ · ✅ · 10/10 |
+| Release APK (arm64 + armv7) | — | ✅ 35.2 MB, targetSdk 36, compileSdk 37 |
+| 16 KB pages: `zipalign -c -P 16` · arm64 `.so` LOAD align 2**14 | — | ✅ · 15/15 |
+| Docker images (Node 26) build + boot | — | API ✅ (migrate 21/21 + /v1/health up) · web ✅ (200) |
+| `npm audit` root (website + API) | 5 critical, 16 high | **0** |
+| `npm audit` app | — | 0 high/critical (8 moderate, sab Firebase JS SDK ke andar — Android par istemaal nahi) |
+
+**Baaki (sandbox me mumkin nahi):** emulator/asli phone par app chalana (sandbox me KVM nahi) — ring alert, FCM push,
+rider foreground GPS, purane APK ke upar install karke login bana rehna; staging par har role ka flow.
