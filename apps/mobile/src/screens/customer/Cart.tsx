@@ -88,7 +88,7 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
             <View style={styles.rxBanner}>
               <Text style={styles.rxText}>💊 {hi.cart.needsPrescription}</Text>
             </View>
-          ) : null
+          ) : undefined
         }
       />
       <View style={styles.footer}>

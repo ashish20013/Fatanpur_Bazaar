@@ -1,5 +1,5 @@
 import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
-import Geolocation, { type GeoPosition } from 'react-native-geolocation-service';
+import { clearWatch, watchPosition, type GeoPosition } from './geo';
 import type { LocationPing } from '@fb/shared-types';
 import { api } from './api';
 import { getSocket, sendLocation } from './socket';
@@ -98,7 +98,7 @@ class LocationTrackerImpl {
 
   /** ⚠️ MUST be called when a delivery finishes/fails/is cancelled — clears the watch AND the service. */
   async stop(): Promise<void> {
-    if (this.watchId !== null) Geolocation.clearWatch(this.watchId);
+    if (this.watchId !== null) clearWatch(this.watchId);
     this.watchId = null;
     this.assignmentId = null;
     if (this.batteryTimer) clearInterval(this.batteryTimer);
@@ -107,7 +107,7 @@ class LocationTrackerImpl {
   }
 
   private beginWatch(): void {
-    this.watchId = Geolocation.watchPosition(
+    this.watchId = watchPosition(
       (pos) => void this.handlePosition(pos),
       () => undefined, // transient GPS errors are common in rural coverage — the next tick retries
       {
@@ -115,8 +115,6 @@ class LocationTrackerImpl {
         distanceFilter: 0,
         interval: this.intervalMs,
         fastestInterval: this.intervalMs,
-        forceRequestLocation: true,
-        showLocationDialog: true,
       },
     );
   }
@@ -137,7 +135,7 @@ class LocationTrackerImpl {
     this.highAccuracy = !nowLow;
     this.listeners.forEach((cb) => cb(nowLow));
     if (this.isActive()) {
-      Geolocation.clearWatch(this.watchId as number);
+      clearWatch(this.watchId as number);
       this.watchId = null;
       this.beginWatch();
     }

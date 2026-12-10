@@ -20,7 +20,7 @@ const otpFor = (p) => {
   const check = (ok, m) => { console.log(ok ? '  ✓' : '  ✗', m); if (!ok) fail++; };
   try {
     await page.waitForTimeout(2500);
-    await page.getByRole('link', { name: /प्रोफ़ाइल/ }).click();
+    await page.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल/ })).first().click();
     await page.waitForTimeout(1200);
     await page.getByText('लॉगिन करें', { exact: true }).first().click();
     await page.waitForTimeout(1200);
@@ -37,7 +37,7 @@ const otpFor = (p) => {
     if (await asStaff.count()) { await asStaff.first().click(); await page.waitForTimeout(3000); }
     step('staff home: ' + (await texts()).slice(0, 200));
     // Staff menu → Records
-    const menu = page.getByRole('link', { name: /Menu|मेनू/ });
+    const menu = page.getByRole('tab', { name: /Menu|मेनू/ }).or(page.getByRole('link', { name: /Menu|मेनू/ })).first();
     if (await menu.count()) { await menu.first().click(); await page.waitForTimeout(1500); }
     await page.getByText(/^(Records|Security \/ activity log|Audit log)$/).first().click();
     await page.waitForTimeout(3000);

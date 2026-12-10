@@ -1,4 +1,4 @@
-// react-native-geolocation-service stand-in: a fixed point near Fatanpur (or "no GPS" when the test sets it).
+// @react-native-community/geolocation stand-in: a fixed point near Fatanpur (or "no GPS" when the test sets it).
 type Pos = { coords: { latitude: number; longitude: number; accuracy: number; altitude: null; heading: null; speed: null }; timestamp: number };
 const w = globalThis as unknown as { __FB_GPS__?: { lat: number; lng: number; accuracy: number } | null };
 function fix(): Pos | null {
@@ -6,6 +6,8 @@ function fix(): Pos | null {
   return g ? { coords: { latitude: g.lat, longitude: g.lng, accuracy: g.accuracy, altitude: null, heading: null, speed: null }, timestamp: Date.now() } : null;
 }
 export type GeoPosition = Pos;
+export type GeolocationResponse = Pos;
+export type GeolocationOptions = Record<string, unknown>;
 const Geolocation = {
   getCurrentPosition(ok: (p: Pos) => void, err?: (e: { code: number; message: string }) => void): void {
     const p = fix();
@@ -18,6 +20,9 @@ const Geolocation = {
   },
   clearWatch(): void {},
   stopObserving(): void {},
-  requestAuthorization: async (): Promise<string> => 'granted',
+  requestAuthorization(ok?: () => void): void {
+    ok?.();
+  },
+  setRNConfiguration(): void {},
 };
 export default Geolocation;

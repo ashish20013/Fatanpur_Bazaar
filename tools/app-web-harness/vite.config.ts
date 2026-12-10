@@ -19,7 +19,7 @@ export default defineConfig({
       { find: 'react-native-config', replacement: m('config.ts') },
       { find: '@react-native-firebase/messaging', replacement: m('messaging.ts') },
       { find: '@react-native-firebase/app', replacement: m('messaging.ts') },
-      { find: 'react-native-geolocation-service', replacement: m('geolocation.ts') },
+      { find: '@react-native-community/geolocation', replacement: m('geolocation.ts') },
       { find: '@fb/shared-types', replacement: resolve(__dirname, '../../packages/shared-types/src/index.ts') },
       { find: /^react$/, replacement: resolve(appModules, 'react') },
       { find: /^react\/(.*)$/, replacement: resolve(appModules, 'react') + '/$1' },

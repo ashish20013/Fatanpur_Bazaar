@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Geolocation, { type GeoPosition } from 'react-native-geolocation-service';
+import { getCurrentPosition, type GeoPosition } from '../services/geo';
 import type { VillageOption } from '@fb/shared-types';
 import { api, ApiError } from '../services/api';
 import { requestLocationPermission } from '../services/location';
@@ -94,7 +94,7 @@ export function AddressForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const useMyLocation = async (): Promise<void> => {
+  const takeMyLocation = async (): Promise<void> => {
     setLocating(true);
     setGpsNote(null);
     setError(null);
@@ -105,7 +105,7 @@ export function AddressForm({
         return;
       }
       const pos = await new Promise<GeoPosition>((resolve, reject) =>
-        Geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000 }),
+        getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000 }),
       );
       const accuracyM = Math.round(pos.coords.accuracy ?? 999);
       // ⚠️ A8.3 rule 2: a weak fix is not a location. Keep it out rather than saving a lie.
@@ -275,7 +275,7 @@ export function AddressForm({
       </View>
       {atHome === false ? <Text style={styles.hint}>{site.loc.originOnly}</Text> : null}
 
-      <Pressable style={styles.gpsRow} onPress={() => void useMyLocation()} disabled={locating}>
+      <Pressable style={styles.gpsRow} onPress={() => void takeMyLocation()} disabled={locating}>
         <Icon name="current-location" size={18} color={colors.em700} />
         <Text style={styles.gpsText}>{locating ? site.loc.taking : gps ? site.loc.change : site.loc.take}</Text>
       </Pressable>

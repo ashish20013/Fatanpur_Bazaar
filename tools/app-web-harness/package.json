@@ -1,14 +1,14 @@
 {
   "name": "fb-app-web-harness",
   "private": true,
-  "description": "Runs the React Native app's real screens in a browser (react-native-web) so they can be tested in the sandbox without building an APK. Dev/test only — never shipped.",
+  "description": "Runs the React Native app's real screens in a browser (react-native-web) so they can be tested in the sandbox without building an APK. Dev/test only \u2014 never shipped.",
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
     "build": "vite build"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
-    "react-dom": "19.1.4",
+    "react-dom": "19.3.0",
     "react-native-web": "0.21.1",
     "vite": "6.0.7"
   }

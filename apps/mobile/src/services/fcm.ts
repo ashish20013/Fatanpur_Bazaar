@@ -1,4 +1,12 @@
-import messaging from '@react-native-firebase/messaging';
+import {
+  AuthorizationStatus,
+  getMessaging,
+  getToken,
+  hasPermission,
+  onMessage,
+  onTokenRefresh,
+  requestPermission,
+} from '@react-native-firebase/messaging';
 import { Platform, Vibration } from 'react-native';
 import { api } from './api';
 import { getOrCreateDeviceId } from './storage';
@@ -26,13 +34,13 @@ let unsubscribeRefresh: (() => void) | null = null;
  * again later (it should not — a decline here is respected).
  */
 export async function requestNotificationPermission(): Promise<boolean> {
-  const status = await messaging().requestPermission();
-  return status === messaging.AuthorizationStatus.AUTHORIZED || status === messaging.AuthorizationStatus.PROVISIONAL;
+  const status = await requestPermission(getMessaging());
+  return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
 }
 
 export async function hasNotificationPermission(): Promise<boolean> {
-  const status = await messaging().hasPermission();
-  return status === messaging.AuthorizationStatus.AUTHORIZED || status === messaging.AuthorizationStatus.PROVISIONAL;
+  const status = await hasPermission(getMessaging());
+  return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
 }
 
 /** Registers the current FCM token with the backend and keeps it fresh (POST /notifications/device-token). */
@@ -41,12 +49,12 @@ export async function registerDeviceToken(): Promise<void> {
   try {
     const granted = await hasNotificationPermission();
     if (!granted) return;
-    const token = await messaging().getToken();
+    const token = await getToken(getMessaging());
     lastKnownToken = token;
     const deviceId = await getOrCreateDeviceId();
     await api.post('/notifications/device-token', { token, platform: 'ANDROID', deviceId });
     if (!unsubscribeRefresh) {
-      unsubscribeRefresh = messaging().onTokenRefresh(async (next) => {
+      unsubscribeRefresh = onTokenRefresh(getMessaging(), async (next) => {
         lastKnownToken = next;
         await api.post('/notifications/device-token', { token: next, platform: 'ANDROID', deviceId }).catch(() => undefined);
       });
@@ -59,7 +67,7 @@ export async function registerDeviceToken(): Promise<void> {
 /** Called on logout so a stale token does not keep receiving another user's pushes. */
 export async function deactivateDeviceToken(): Promise<void> {
   try {
-    const token = lastKnownToken ?? (await messaging().getToken().catch(() => null));
+    const token = lastKnownToken ?? (await getToken(getMessaging()).catch(() => null));
     if (token) await api.post('/notifications/device-token/deactivate', { token });
   } finally {
     lastKnownToken = null;
@@ -72,7 +80,7 @@ export async function deactivateDeviceToken(): Promise<void> {
 
 /** Foreground pushes: OS does not show a banner automatically — surface it as an in-app toast. */
 export function onForegroundMessage(cb: (title: string, body: string, linkUrl?: string) => void): () => void {
-  return messaging().onMessage(async (msg) => {
+  return onMessage(getMessaging(), async (msg) => {
     const title = msg.notification?.title ?? '';
     const body = msg.notification?.body ?? '';
     const linkUrl = (msg.data?.linkUrl as string | undefined) ?? undefined;

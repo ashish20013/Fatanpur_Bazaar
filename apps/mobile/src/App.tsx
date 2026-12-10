@@ -12,7 +12,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { NetworkBanner } from './components/NetworkBanner';
 import { NotificationBanner } from './components/NotificationBanner';
 import { OrderAlerts } from './components/OrderAlerts';
-import { colors } from './theme/tokens';
 import { applyGlobalFont } from './theme/applyFont';
 
 // Before the first render, so nothing paints in the system font and then reflows into Mukta.
@@ -26,8 +25,9 @@ export default function App(): React.JSX.Element {
   return (
     <ErrorBoundary>
       <SafeAreaProvider>
-        {/* The site's header is the emerald band, and the status bar sits directly on it. */}
-        <StatusBar barStyle="light-content" backgroundColor={colors.band} translucent={false} />
+        {/* The site's header is the emerald band, and the status bar sits directly on it. Its colour
+            is set in android/app/src/main/res/values/styles.xml (RN 0.88 has no backgroundColor prop). */}
+        <StatusBar barStyle="light-content" />
         {/* The shop's own settings (prices, COD/UPI, delivery window) wrap everything, because
             the header and the first screen already need them. */}
         {/* Language outermost of the data providers: every screen under it, and the header's

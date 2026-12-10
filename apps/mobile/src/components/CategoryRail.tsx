@@ -39,7 +39,7 @@ export function CategoryRail({
 }): React.JSX.Element | null {
   const pick = useName();
   const site = useSite();
-  const box = useRef<ScrollView>(null);
+  const box = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [drift, setDrift] = useState(false);
   const [soon, setSoon] = useState<RootCategory | null>(null);
   const [failed, setFailed] = useState<Set<number>>(() => new Set());

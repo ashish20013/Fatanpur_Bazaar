@@ -7,35 +7,30 @@ import android.os.Build
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
-import com.facebook.react.ReactNativeHost
-import com.facebook.react.ReactPackage
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
-import com.facebook.react.defaults.DefaultReactNativeHost
 import com.facebook.soloader.SoLoader
 import com.facebook.react.soloader.OpenSourceMergedSoMapping
 
 class MainApplication : Application(), ReactApplication {
 
-    override val reactNativeHost: ReactNativeHost =
-        object : DefaultReactNativeHost(this) {
-            override fun getPackages(): List<ReactPackage> =
+    /*
+     * RN 0.82+ runs only on the New Architecture (bridgeless), so the old ReactNativeHost is gone
+     * and the host is built straight from the package list, the way the 0.88 template does it.
+     * Our three Kotlin modules are still classic NativeModules; RN's interop layer runs them
+     * unchanged under the New Architecture.
+     */
+    override val reactHost: ReactHost by lazy {
+        getDefaultReactHost(
+            context = applicationContext,
+            packageList =
                 PackageList(this).packages.apply {
                     add(FGLocationServicePackage())
                     add(DeviceBatteryPackage())
                     add(OrderAlertPackage())
-                }
-
-            override fun getJSMainModuleName(): String = "index"
-
-            override fun getUseDeveloperSupport(): Boolean = BuildConfig.DEBUG
-
-            override val isNewArchEnabled: Boolean = BuildConfig.IS_NEW_ARCHITECTURE_ENABLED
-            override val isHermesEnabled: Boolean = BuildConfig.IS_HERMES_ENABLED
-        }
-
-    override val reactHost: ReactHost
-        get() = getDefaultReactHost(applicationContext, reactNativeHost)
+                },
+        )
+    }
 
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
@@ -52,9 +47,7 @@ class MainApplication : Application(), ReactApplication {
         // is dead must find the channel it names, or Android drops it onto the default one.
         OrderAlertModule.createChannels(this)
         /*
-         * RN 0.81 ka naya entry point. Pehle yahan `DefaultNewArchitectureEntryPoint.load()`
-         * tha jo sirf New Arch par chalta tha; `loadReactNative` dono architecture par sahi
-         * cheez karta hai aur SoLoader bhi sambhaal leta hai.
+         * `loadReactNative` = RN ka entry point (New Architecture load + SoLoader).
          * (Upar attachBaseContext ka SoLoader.init jaan-boojhkar waisa hi rakha gaya hai —
          *  wo Firebase ke ContentProvider se pehle chalna zaroori hai.)
          */

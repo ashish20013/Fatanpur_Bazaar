@@ -10,7 +10,7 @@ const step = (m) => console.log('→', m);
   const texts = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300);
   try {
     await page.waitForTimeout(2500);
-    await page.getByRole('link', { name: /प्रोफ़ाइल/ }).click();
+    await page.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल/ })).first().click();
     await page.waitForTimeout(1500);
     step('profile (guest): ' + (await texts()).slice(0, 160));
     await page.getByText('लॉगिन करें', { exact: true }).first().click();
@@ -26,7 +26,7 @@ const step = (m) => console.log('→', m);
     await shot(page, dir, 'after_login');
     const later = page.getByText('बाद में', { exact: true });
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(2500); }
-    await page.getByRole('link', { name: /प्रोफ़ाइल/ }).click();
+    await page.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल/ })).first().click();
     await page.waitForTimeout(3000);
     await shot(page, dir, 'profile_customer');
     await page.getByText('सेलर / वर्कर / राइडर बनें').first().click();

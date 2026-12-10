@@ -1,13 +1,13 @@
 buildscript {
     ext {
-        buildToolsVersion = "36.0.0"
+        buildToolsVersion = "37.0.0"
         minSdkVersion = 24
         // ⚠️ Google Play ne 31 August 2026 se API 36 zaroori kar diya hai — new apps aur
         // updates dono ke liye. 35 par upload hi reject ho jaata hai.
-        compileSdkVersion = 36
+        compileSdkVersion = 37  // RN 0.88 template; targetSdk (Play) 36 hi rahega
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
-        kotlinVersion = "2.1.20"
+        kotlinVersion = "2.2.0"
     }
     repositories {
         google()
@@ -26,7 +26,7 @@ buildscript {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
-        classpath("com.google.gms:google-services:4.4.2")
+        classpath("com.google.gms:google-services:4.5.0")
     }
 }
 

@@ -91,7 +91,7 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
           key="search-empty"
           data={[]}
           keyExtractor={() => 'x'}
-          renderItem={null}
+          renderItem={() => null}
           ListHeaderComponent={
             <View style={styles.emptyWrap}>
               <Text style={styles.emptyTitle}>{site.search.zero}</Text>

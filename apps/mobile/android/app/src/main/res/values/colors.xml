@@ -8,4 +8,6 @@
     <color name="ink">#12211a</color>
     <color name="danger">#c0392b</color>
     <color name="white">#ffffff</color>
+    <!-- Header band (theme tokens `band`): the status bar sits directly on it. -->
+    <color name="band">#1d4c35</color>
 </resources>

@@ -8,11 +8,12 @@
 | Jagah | Kya |
 |---|---|
 | `apps/api` | NestJS 11 API. `src/modules/<feature>/` — controller (patla) → service (logic) → SQL (Knex) |
-| `apps/web` | Next.js 15. Public pages `src/app/(public)`, login ke baad `src/app/(app)` (mera / admin / supervisor / delivery) |
-| `apps/mobile` | React Native 0.81 — ek app, role se navigation (`src/navigation/RoleNavigator.tsx`) |
+| `apps/web` | Next.js 16 (P2.0). Public pages `src/app/(public)`, login ke baad `src/app/(app)` (mera / admin / supervisor / delivery) |
+| `apps/mobile` | React Native 0.88, New Architecture (P2.0) — ek app, role se navigation (`src/navigation/RoleNavigator.tsx`) |
 | `packages/shared-types` | Enums, order state machine, feature list — teeno apps yahin se import karte hain |
 | `tools/app-web-harness` | App ki asli screens browser me (react-native-web + Playwright) — bina APK test |
 | `infra/vps` | VPS par owner ke chalane wale scripts |
+| `infra/docker` | API + web ki production Docker images (Node 26). `vps-build` repo wali copy pehle uthata hai |
 
 DB badlav sirf `apps/api/src/database/migrations/NNN_*.sql` se, **sirf additive**. Production par migration
 deploy ka kaam hai, API khud nahi chalata (`src/main.ts`).
@@ -54,3 +55,23 @@ Do alag cheezen, jaanbujh kar:
 ### Staging test logins
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
+
+## v2 P2.0 — Platform upgrade (Dec 2026)
+
+Versions: Node **26 LTS** · Next.js **16.5** + React 19.2 (web) · React Native **0.88.2** + React 19.3 (app, New Architecture) ·
+Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35. Design note: `docs/design/P2.0.md`.
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Docker images repo me | `infra/docker/{api,web}.Dockerfile`, `.dockerignore`, `infra/ci/docker.yml` | Pehle PC par untracked the (C65). Base `node:26-bookworm-slim` — bookworm isliye ki `mariadb-client` 10.11 server se mel khaye |
+| API image me `apps/api/node_modules` bhi copy | `api.Dockerfile` runtime stage | Jo package root par hoist nahi hota (sharp — web ka next purana sharp maangta hai) wo wahin rehta hai; iske bina image me sharp hi nahi tha |
+| `proxy.ts` (purana `middleware.ts`) | `apps/web/src/proxy.ts` | Next 16 ka naam; ab Node runtime → `lib/edge.ts` asli `node:net` `isIP` use karta hai |
+| Route config re-export nahi | supervisor order page | Next 16 `dynamic` jaisi config static padhta hai; re-export par build rukta hai |
+| Home budget naap | `apps/web/scripts/measure-home.cjs` | Next 16 build "First Load JS" nahi dikhata. `node apps/web/scripts/measure-home.cjs <url>` → HTML/JS/CSS gzip + h-scroll, 360 + 1280. Hard budget tootne par exit 1 |
+| zod 4 | `apps/api/src/config/env.ts` | `required_error`/`errorMap` ki jagah `error` option; baaki schemas bina badlav |
+| GPS ek jagah | `apps/mobile/src/services/geo.ts` | `react-native-geolocation-service` (2022 se band, old arch) ki jagah `@react-native-community/geolocation` (TurboModule, Fused provider). Screens sirf `geo.ts` se lete hain |
+| Firebase modular API | `apps/mobile/src/services/fcm.ts` | RNFB 27: `getMessaging()` + `getToken(m)` aadi. Native side `firebase-bom` wahi jo RNFB use karta hai |
+| MainApplication | `android/.../MainApplication.kt` | RN 0.88 me `ReactNativeHost` nahi — `getDefaultReactHost(context, packageList)`; hamare 3 Kotlin modules interop layer se chalte hain |
+| Status bar rang | `android/app/src/main/res/values/styles.xml` | RN 0.88 `StatusBar` me `backgroundColor` nahi; band ka rang theme me |
+| Mobile lint | `apps/mobile/.eslintrc.js` | Pehle config hi nahi tha. 0 error; 40 warning (purane unused naam) screen-by-screen saaf honge |
+| Android toolchain | `android/build.gradle`, `gradle.properties`, wrapper | Gradle 9.4.1, AGP 9 (RN plugin se), Kotlin 2.2, compileSdk 37, targetSdk 36, `newArchEnabled=true` |
