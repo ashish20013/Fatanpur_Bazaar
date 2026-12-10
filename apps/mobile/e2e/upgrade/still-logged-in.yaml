@@ -1,0 +1,14 @@
+# Naya APK purane ke upar install hone ke baad: dobara login maange bina "मेरा खाता" khule (Keychain me token bacha).
+appId: com.fatanpurbazaar.app
+name: upgrade still logged in
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- tapOn: "प्रोफ़ाइल"
+- extendedWaitUntil:
+    visible: "मेरा खाता"
+    timeout: 30000
+- takeScreenshot: upgrade-logged-in

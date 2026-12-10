@@ -1,0 +1,29 @@
+# Rider login → "अपना पैनल खोलें" → duty card + available orders (API + socket ke saath rider panel chalta hai).
+appId: com.fatanpurbazaar.app
+name: 04 rider panel
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- tapOn: "प्रोफ़ाइल"
+- tapOn: "लॉगिन करें"
+- tapOn: "98765 43210"
+- inputText: ${RIDER_PHONE}
+- tapOn: "OTP भेजें"
+- extendedWaitUntil:
+    visible: "000000"
+    timeout: 30000
+- tapOn: "000000"
+- inputText: ${OTP}
+- hideKeyboard
+- tapOn: "लॉगिन करें"
+- extendedWaitUntil:
+    visible: "अपना पैनल खोलें"
+    timeout: 30000
+- tapOn: "अपना पैनल खोलें"
+- extendedWaitUntil:
+    visible: "(?i)(on duty|ड्यूटी)"
+    timeout: 30000
+- takeScreenshot: 04-rider

@@ -1,0 +1,36 @@
+# Customer login (staging test number + test OTP, dono GitHub secrets se) → प्रोफ़ाइल → मेरा खाता.
+appId: com.fatanpurbazaar.app
+name: 02 customer login
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- tapOn: "प्रोफ़ाइल"
+- tapOn: "लॉगिन करें"
+- tapOn: "98765 43210"
+- inputText: ${PHONE}
+- tapOn: "OTP भेजें"
+- extendedWaitUntil:
+    visible: "000000"
+    timeout: 30000
+- tapOn: "000000"
+- inputText: ${OTP}
+- hideKeyboard
+- tapOn: "लॉगिन करें"
+- runFlow:
+    when:
+      visible: "ग्राहक के रूप में.*"
+    commands:
+      - tapOn: "ग्राहक के रूप में.*"
+- runFlow:
+    when:
+      visible: "बाद में"
+    commands:
+      - tapOn: "बाद में"
+- tapOn: "प्रोफ़ाइल"
+- extendedWaitUntil:
+    visible: "मेरा खाता"
+    timeout: 30000
+- takeScreenshot: 02-profile

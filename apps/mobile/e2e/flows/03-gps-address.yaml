@@ -1,0 +1,31 @@
+# Logged-in customer (flow 02 ke baad, state rakhte hue) → naya pata → "मेरी लोकेशन" → GPS fix milna chahiye.
+# Emulator ki location workflow `adb emu geo fix` se Fatanpur par set karta hai. Permission dialog "Allow" se.
+appId: com.fatanpurbazaar.app
+name: 03 gps on address form
+---
+- launchApp:
+    clearState: false
+    permissions:
+      location: allow
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- tapOn: "प्रोफ़ाइल"
+- scrollUntilVisible:
+    element: ".*नया पता.*"
+    direction: DOWN
+- tapOn: ".*नया पता.*"
+- scrollUntilVisible:
+    element: "मेरी अभी की लोकेशन लें"
+    direction: DOWN
+- tapOn: "मेरी अभी की लोकेशन लें"
+- runFlow:
+    when:
+      visible: "(?i)(while using the app|only this time|allow)"
+    commands:
+      - tapOn: "(?i)(while using the app|only this time|allow)"
+# "लोकेशन मिल गई (±N मीटर)" = asli fix aaya (Fused provider). Kamzor/na mile to alag sandesh aata hai.
+- extendedWaitUntil:
+    visible: "लोकेशन मिल गई.*"
+    timeout: 45000
+- takeScreenshot: 03-gps
