@@ -1,8 +1,10 @@
-name: Build, Test & Deploy
+name: CI (lint, test, build)
 
+# Deploy ab yahan se NAHI (C05, owner 7 Dec): production/staging sirf VPS par `vps-build` + `vps-deploy`.
+# Purana Hostinger shared-hosting wala deploy job hata diya — main par push ab sirf jaanch karta hai.
 on:
   push:
-    branches: [main]
+    branches: [main, 'v2-*']
   pull_request:
   workflow_dispatch:
 
@@ -59,10 +61,7 @@ jobs:
       NEXT_PUBLIC_SITE_URL: https://fatanpurbazaar.com
       NEXT_PUBLIC_API_URL: https://api.fatanpurbazaar.com
       NEXT_PUBLIC_SOCKET_URL: https://api.fatanpurbazaar.com
-      # Hostinger shared hosting: Passenger assigns a dynamic port to each Node.js app.
-      # The API is NOT on localhost:3000 — so rewrites (baked at build) must use the public URL.
-      # This adds a TLS hop for /uploads and /socket proxying, but it is the only reliable path.
-      API_INTERNAL_URL: https://api.fatanpurbazaar.com
+      API_INTERNAL_URL: http://api:3000
       NEXT_BUILD_OFFLINE: '1'
     steps:
       - uses: actions/checkout@v4
@@ -71,153 +70,4 @@ jobs:
       - run: npm ci
       - run: npm run build:types
       - run: npm run lint --workspace=apps/web
-      - run: node scripts/make-release.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: api-release, path: release/api, retention-days: 7, include-hidden-files: true }
-      - uses: actions/upload-artifact@v4
-        with: { name: web-release, path: release/web, retention-days: 7, include-hidden-files: true }
-
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [api, web]
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: api-release, path: api-dist }
-      - uses: actions/download-artifact@v4
-        with: { name: web-release, path: web-standalone }
-
-      - name: Setup SSH
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p ${{ secrets.SSH_PORT || 65002 }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
-
-      - name: Deploy API
-        env:
-          R: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-          P: -p ${{ secrets.SSH_PORT || 65002 }}
-          DOMAIN: api.fatanpurbazaar.com
-        run: |
-          BASE="~/domains/$DOMAIN/hbuilds"
-          VER="deploy-$(date +%Y%m%d-%H%M%S)"
-
-          # 1. Create new version directory
-          ssh $P $R "mkdir -p $BASE/versions/$VER/nodejs/tmp"
-
-          # 2. Upload release files
-          rsync -az --delete --exclude tmp -e "ssh $P" api-dist/ "$R:$BASE/versions/$VER/nodejs/"
-
-          # 3. Setup .env symlink + storage symlink + npm install + migrate
-          ssh $P $R "
-            export PATH=/opt/alt/alt-nodejs24/root/usr/bin:\$PATH
-            cd $BASE/versions/$VER/nodejs
-            ln -sf $BASE/config/.env .env
-            ln -sf ~/storage/fatanpur storage
-            mkdir -p tmp
-            npm install --omit=dev --no-audit --no-fund 2>&1 | tail -5
-            node dist/cli.js migrate
-          "
-
-          # 3b. Deploy seed images + fix STORAGE_PATH + run seed
-          ssh $P $R "
-            export PATH=/opt/alt/alt-nodejs24/root/usr/bin:\$PATH
-            cd $BASE/versions/$VER/nodejs
-            SHARED=\$HOME/storage/fatanpur
-
-            # Ensure shared storage directories exist
-            mkdir -p \$SHARED/uploads/categories/seed \$SHARED/uploads/banners \$SHARED/uploads/products
-
-            # Copy seed category images from release to shared storage (never overwrite existing)
-            if [ -d storage-seed/uploads ]; then
-              cp -rn storage-seed/uploads/* \$SHARED/uploads/ 2>/dev/null || true
-            fi
-
-            # One-time migration: if old absolute-path storage has files, copy them across
-            OLD=\$HOME/domains/$DOMAIN/hbuilds/storage/uploads
-            if [ -d \"\$OLD\" ] && [ ! -L \"\$OLD\" ]; then
-              cp -rn \$OLD/* \$SHARED/uploads/ 2>/dev/null || true
-            fi
-
-            # Fix STORAGE_PATH to use the symlink (relative to app root)
-            sed -i \"s|^STORAGE_PATH=.*|STORAGE_PATH=./storage|\" $BASE/config/.env
-
-            # ⚠️ Seed yahan se JAAN-BOOJHKAR hata diya gaya (12 Nov 2026).
-            #
-            # Seed idempotent tha — par iska matlab sirf itna tha ki wo maujooda row ko
-            # overwrite nahi karta. Jo row thi hi nahi, use wo daal deta tha. 12 Nov ko isi ne
-            # catalog-v3 ke 54 product (fast-food, mithai, lab test) live dukaan me daal diye —
-            # seed ke daam aur stock ke saath, bina photo ke, bina kisi ke kahe.
-            #
-            # Live data ko deploy chhuega nahi. Seed chalana ho to maalik khud chalaye:
-            #   cd ~/domains/api.fatanpurbazaar.com/hbuilds/current/nodejs && node dist/cli.js seed
-          "
-
-          # 4. Atomic symlink swap (current -> new version)
-          ssh $P $R "ln -sfn $BASE/versions/$VER $BASE/current"
-
-          # 5. Update .htaccess startup file to match flat release structure
-          ssh $P $R "
-            H=~/domains/$DOMAIN/public_html/.htaccess
-            grep -q 'PassengerStartupFile dist/main.js' \$H 2>/dev/null ||
-            sed -i 's|PassengerStartupFile .*|PassengerStartupFile dist/main.js|' \$H
-          "
-
-          # 6. Restart Passenger
-          ssh $P $R "touch $BASE/current/nodejs/tmp/restart.txt"
-
-          # 7. Cleanup old versions (keep last 3)
-          ssh $P $R "cd $BASE/versions && ls -1t | tail -n +4 | xargs rm -rf 2>/dev/null || true"
-
-      - name: Deploy Web
-        env:
-          R: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-          P: -p ${{ secrets.SSH_PORT || 65002 }}
-          DOMAIN: fatanpurbazaar.com
-        run: |
-          BASE="~/domains/$DOMAIN/hbuilds"
-          VER="deploy-$(date +%Y%m%d-%H%M%S)"
-
-          # 1. Create new version directory
-          ssh $P $R "mkdir -p $BASE/versions/$VER/nodejs/tmp"
-
-          # 2. Upload release files (web includes node_modules — no install needed)
-          rsync -az --delete --exclude tmp -e "ssh $P" web-standalone/ "$R:$BASE/versions/$VER/nodejs/"
-
-          # 3. Setup .env symlink
-          ssh $P $R "
-            cd $BASE/versions/$VER/nodejs
-            ln -sf $BASE/config/.env .env
-            mkdir -p tmp
-          "
-
-          # 4. Atomic symlink swap
-          ssh $P $R "ln -sfn $BASE/versions/$VER $BASE/current"
-
-          # 5. Update .htaccess startup file to match flat release structure
-          ssh $P $R "
-            H=~/domains/$DOMAIN/public_html/.htaccess
-            grep -q 'PassengerStartupFile server.js' \$H 2>/dev/null ||
-            sed -i 's|PassengerStartupFile .*|PassengerStartupFile server.js|' \$H
-          "
-
-          # 6. Restart Passenger
-          ssh $P $R "touch $BASE/current/nodejs/tmp/restart.txt"
-
-          # 7. Cleanup old versions (keep last 3)
-          ssh $P $R "cd $BASE/versions && ls -1t | tail -n +4 | xargs rm -rf 2>/dev/null || true"
-
-      - name: Smoke check
-        env:
-          R: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-          P: -p ${{ secrets.SSH_PORT || 65002 }}
-        run: |
-          sleep 12
-          # Hit the API via the server itself (triggers Passenger spawn)
-          ssh $P $R "curl -fsS http://localhost:3000/v1/catalog/home > /dev/null 2>&1 || true"
-          sleep 5
-          curl -fsS https://api.fatanpurbazaar.com/v1/catalog/home | head -c 100
-          echo ""
-          curl -fsSI https://fatanpurbazaar.com | head -1
+      - run: npm run build --workspace=apps/web
