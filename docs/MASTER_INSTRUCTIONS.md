@@ -101,7 +101,7 @@ coordinates, policies) — **Global Admin panel me field banao**; owner wahan bh
 | Realtime | **Socket.IO 4.8.x** (latest patch) — tracking, ops, pool, alerts, chat, call signalling. Room sirf SERVER join karata hai | 4.x | P2.0 |
 | Shared | `packages/shared-types` — enums, state machine, permissions, features, API types, **design tokens**, i18n keys — teeno ka EK source | ✓ | — |
 | Push | FCM (app) + Web Push VAPID (web) — ek `NotificationService` | ✓ | — |
-| Payments | COD + Cashfree (saare online option; order, webhook, refund, payouts) — `IPaymentProvider` | COD + UPI direct | P4 |
+| Payments | COD + Cashfree (saare online option; order, webhook, refund) — `IPaymentProvider`. **Payout manual** (admin bank transfer, §8) | COD + UPI direct | P4 |
 | Email | Domain mailbox SMTP (panel se) | — | P6 |
 | Call/Chat | WebRTC in-app + apna TURN (coturn): **short-lived credentials, open/anonymous relay bilkul nahi**, connection + bandwidth limits, call ki max lambai (support 5 min, doctor 10 min — panel se) | — | P6 |
 | Maps | MapLibre + OpenStreetMap (UP extract), self-host tiles + routing (OSRM) — `IMapProvider` + `IRoutingProvider`; Google sirf GLOBAL_ADMIN approval se. Poora niyam §11 | OSM tiles | P2.5/P5 |
@@ -185,9 +185,10 @@ remove (archive)** ho sake. Naya feature banate waqt uska control screen saath m
 
 5.2 **Kya-kya:**
 - **brand:** naam hi/en, logo, address, support email, social links, footer blocks, testimonials, legal pages
-- **business:** gaon, ilake, zones · default ETA / min order / fee · free delivery above · **har category ke dukaan/store hours** (A53)
+- **business:** gaon, ilake, zones · default ETA / min order / fee · free delivery above · **har category AUR har product ke:
+  delivery samay, dukaan khulne-band ka samay ("अभी दुकान बंद है — सुबह 8 बजे खुलेगी"), COD on/off** (A53)
 - **payments:** Cashfree keys/mode + **har online option on/off** (UPI, QR, card, netbanking, wallet) · **COD on/off kahan aur kab:
-  category-wise, ilaka/gaon-wise, product/offer-wise, samay-khand (IST)** (A31 + A53) · refunds · payouts
+  category-wise, product/offer-wise, ilaka/gaon-wise, samay-khand (IST)** (A31 + A53) · refunds · **manual payouts** (§8)
 - **catalog:** categories, products, variants, sellers, offers, images limit, best-seller weights, commission %, synonyms, banners, dukan patti
 - **delivery:** dispatch mode, slots (category-wise bhi — building material 8 h / 24 h), rider earning, alerts/escalation timing, tracking
 - **communication:** customer care queue, call limits (support 5 min, doctor 10 min), TURN, chat retention
@@ -253,7 +254,10 @@ Har list: search, filter, pagination, add, edit, on/off, archive, history.
   trust gate. Ek bhi "nahi" → COD disabled + **wahi ek wajah** + khand khatam hone ka samay. Us samay sirf **Cashfree online**;
   order **payment pakka (webhook PAID) hone par hi CONFIRMED** (bina-verify auto-accept 0). Server quote **aur** POST /orders dono me
   check; client ka kuch nahi maana jaata. Niyam badalne se purane order par asar nahi.
-- **Store hours category-wise** (A53): har category ke khulne-band hone ka samay; band category ka item → agla khula slot ya saaf sandesh.
+- **Product + category niyam** (A53, owner 10 Dec): admin har **category aur har product** par alag-alag rakh sake — delivery samay,
+  dukaan khulne-band ka samay, COD on/off. Kram: **product → category → vertical → global**. Band ho to product par saaf likha dikhe
+  "अभी दुकान बंद है — {समय} बजे खुलेगी" (cart me daal sake, order agle khule slot ke liye). Delivery samay = gaon/ilaka ka samay aur
+  product/category ka samay — jo **zyada** ho wahi customer ko dikhe.
 - **Check teen jagah:** homepage (soft — browsing/cart kabhi block nahi) · address save (warn, save hone do) · checkout (hard block).
 - **Delivery slots:** 30–60 min default, 2/4/6 h — admin edit/disable; **category-wise slot set** (A54; building material: 8 h / 24 h);
   gaon ke min samay se pehle wala slot us gaon ko nahi; store/category band → agla khula slot.
@@ -277,6 +281,10 @@ Har list: search, filter, pagination, add, edit, on/off, archive, history.
 - Tracking: A19/A20 + LIVE_TRACKING.md (stale grey, purani location kabhi "live" nahi).
 - Returns: delivery par khol ke dekho/wahin wapas; delivery ke baad 3 min (setting) photo complaint window (A42).
 - Wallet append-only ledger, nightly reconcile (chup-chaap fix kabhi nahi).
+- **Payout (owner 10 Dec):** seller, worker, delivery boy aur rider ko paisa **admin khud bank se manually** bhejta hai, kaam ke
+  **24–48 ghante ke andar**. System ka kaam: har ek ka ledger (kamai − commission − pehle diya), "bhejna baaki" list (24 h par
+  yaad, 48 h par laal alert), admin "भेज दिया" dabaye (rakam, tareekh, UTR/reference, kisne) → audit, aur partner ko notification +
+  statement. Cashfree Payouts (auto) nahi — sirf baad me owner kahe to.
 
 ---
 
@@ -549,7 +557,7 @@ Phase ke ant me ek line status: `P2.5 done — 31 files, api 170/170, int 126/12
 2. 15–20 KB me 600×600 photo thodi naram ho sakti hai — machine sabse achhi quality nikalegi.
 3. Voice "har boli" ka vaada nahi — device recognizer jitna samjhe; galat samjhe to confirm screen.
 4. Haath ki parchi OCR kamzor → human-in-loop.
-5. Marketplace: GST TCS (Sec 52) / TDS — CA se salah. Seller ka paisa apne account me = regulatory risk → Cashfree payouts behtar.
+5. Marketplace: GST TCS (Sec 52) / TDS — CA se salah. Seller ka paisa apne account me lekar manual dena (owner ka faisla) = record saaf rakhna zaroori; regulatory salah CA se.
 6. Bike taxi: UP permit/licence + insurance — legal check ka record admin panel me; feature global admin flag se.
 7. Dawai/doctor app me: Play org account ban gaya; fir bhi health policy declarations + review lambi ho sakti hai.
 8. Plan ka pehle paisa = customer ka paisa hamare paas → saaf ledger + T&C.
@@ -560,9 +568,9 @@ Phase ke ant me ek line status: `P2.5 done — 31 files, api 170/170, int 126/12
 
 ---
 
-## 19. KHULE SAWAAL (owner)
+## 19. KHULE SAWAAL
 
-K2 seller payout: Cashfree Payouts vs manual (P7 se pehle) · K4 `DECISIONS_AND_CONFLICTS.md` ke 🟡 default (P2.5 se pehle) ·
-K5 store ke exact coordinates (P2.5) · K6 building material ka 24-ghante slot free ya charge (default free) · K7 India boundary data
-source (default: free Natural Earth / OSM admin boundary, repo me versioned).
-(Tay ho gaye 10 Dec: K1 image = 600×600 WebP 15–20 KB · K3 bike taxi = admin panel legal record + flag.)
+Koi blocking sawaal nahi (10 Dec). Tay ho gaye: K1 image 600×600 WebP 15–20 KB · K2 payout manual 24–48 h · K3 bike taxi = admin
+legal record + flag · K4 register ke saare default pakke (badalna ho to owner bataye) · K6 building material 24 h slot free (charge
+panel se) · K7 India boundary = free Natural Earth / OSM data, repo me versioned.
+Owner ka data-kaam (sawaal nahi): store ke exact coordinates admin map editor me bharna (P2.5 ke baad).

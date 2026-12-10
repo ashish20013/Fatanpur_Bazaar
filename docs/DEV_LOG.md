@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-10 IST — Khule sawaal band — payout manual, product-level samay/COD, saare default pakke
+Kya maanga gaya: owner ne bataya payout seller/worker/delivery boy/rider ko admin 24–48 h me manually bhejega; delivery samay,
+  dukaan ka samay aur COD admin har category AUR har product par set kar sake; baaki sawaal Claude khud confirm kare.
+Kya kiya: C60 (manual payout + ledger + 24 h yaad / 48 h alert + "भेज दिया" audit), C61 (product → category → vertical → global;
+  "अभी दुकान बंद है — {समय} बजे खुलेगी"; samay = gaon aur product me jo zyada). Register ke saare purane default ✅; K1–K7 band
+  (K5 = owner ka data-kaam, sawaal nahi). MASTER §3/§5.2/§7/§8/§18/§19, ALGORITHMS A41/A53, FIRST_PROMPT step 4.
+Files: docs/MASTER_INSTRUCTIONS.md · docs/DECISIONS_AND_CONFLICTS.md · docs/ALGORITHMS_V2.md · docs/FIRST_PROMPT.md · docs/DEV_LOG.md
+Kahan hai: sandbox commit · PC repo v2-p2 · push owner (VM me GitHub login nahi).
+Owner ko karna hai: Instructions box me naya MASTER paste; PC se `git push origin v2-p2`.
+Agla: P2.0 Platform upgrade design note.
+
 ## 2026-12-10 IST — Instructions v3.1 — owner ke edits jaanche, takraav hataye, 4 faisle liye
 Kya maanga gaya: owner ne v3 instructions edit karke dale (Cashfree se saare online payment, customer care hub, seller ring alert,
   bada location/maps section, Node 26/Next 16/RN 0.88, image 15–20 KB, building material 8 h/24 h slot, category COD + store hours,

@@ -1345,7 +1345,8 @@ Approve → role milta hai (application khud role nahi deta)
 Seller order: notify → packing → "पिकअप के लिए तैयार" → pool. 20 min (setting) jawab nahi → escalation
   (admin chat/call ya dusre seller ko reassign — offer swap, customer price wahi rahe ya customer ki haan)
 Commission: seller_ledger {order_id, gross, commission_pct, commission, net, status} — % admin se (default 10, default seller 0)
-Payout 24–48 h (setting): Cashfree Payouts ya manual (K2) — payout batch, statement, audit; TDS/TCS CA se (seema)
+⚡v3.1 (C60): Payout MANUAL — admin bank se 24–48 h me (seller, worker, delivery boy, rider); partner_ledger se "bhejna baaki";
+  24 h reminder, 48 h alert; "भेज दिया" {amount, paid_at, utr/reference, paid_by} → ledger entry + audit + partner notify + statement
 ```
 
 ### A42 — Returns / damage
@@ -1491,6 +1492,10 @@ Tests: MASTER §11.15 ki poori list
 ```
 categories (+ additive): cod_enabled TINYINT NULL (NULL = vertical/global se), open_time TIME NULL, close_time TIME NULL,
   days_mask NULL, slot_set_id NULL
+⚡ (C61) products/offers (+ additive) bhi: cod_enabled NULL, open_time NULL, close_time NULL, days_mask NULL, eta_minutes NULL
+resolve(item, field): offer → product → category → vertical → global (NULL = upar se)
+Delivery samay dikhana = MAX(AreaRules eta (A30), item eta); cart me sabse lamba item ka samay
+Band item: card/page par "अभी दुकान बंद है — {open_time} बजे खुलेगी" (cart allowed; order agle khule slot ke liye)
 COD shart (A31) me: har item ki category COD (NULL = upar se). Ek bhi category COD off → COD disabled + wajah
   "भवन सामग्री पर कैश ऑन डिलीवरी नहीं"
 Store hours: item ki category band (IST, server) → us item ke liye agla khula slot; cart me mixed → checkout batata hai

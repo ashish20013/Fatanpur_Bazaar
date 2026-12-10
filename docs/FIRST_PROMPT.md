@@ -20,8 +20,8 @@ Project Instructions ab v3 hain (MASTER_INSTRUCTIONS). Expert lead engineer ki t
 3. STATUS (10 line se kam): kaunsa phase kahan hai (staging / PC repo / push baaki), kya owner-action baaki hai
    (jaise P2.3 push + staging deploy, Gmail App Password, 5 purane test order).
 
-4. FAISLE: DECISIONS_AND_CONFLICTS.md ke saare 🟡 default ek hi baar me AskUserQuestion se poochho
-   (har sawaal me tumhara recommended option pehle). Jawab register me ✅ karo.
+4. FAISLE: DECISIONS_AND_CONFLICTS.md ke saare faisle pakke hain (10 Dec) — dobara mat poochho. Sirf koi NAYA takraav mile
+   tab register me naya C-number likh kar mujhse poochho.
 
 5. PLAN: pehle P2.0 Platform upgrade (Node 26, Next.js 16, React Native 0.88, Socket.IO 4.8.x — ALGORITHMS_V2 A58) ka
    design note `docs/design/P2.0.md` banao (kya badlega, kaunsi library badlegi, risk, rollback, tests, APK + emulator test)
