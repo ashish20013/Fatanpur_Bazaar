@@ -1,91 +1,17 @@
+@import './tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
- * Fatanpur Bazaar design tokens.
- * Emerald + champagne gold come straight from the logo; the page is a warm ivory (not pure white —
- * less glare on cheap screens in sunlight, easier on the eyes). One radius family, one shadow
- * family, 4px spacing rhythm, motion ≤150 ms.
+ * Fatanpur Bazaar styles. Token VALUES live in packages/shared-types/src/design-tokens.ts (one source with
+ * the app) and arrive here as CSS variables via tokens.css. Classic warm-white: page #F7F5F0, white cards,
+ * charcoal text, muted green, primary #166B3C. One radius family, one shadow family, 4px rhythm, motion ≤150 ms.
  */
 :root {
-  /*
-   * The green ramp, lifted.
-   *
-   * The old band (#143b25) was so close to black that the header read as a heavy slab rather than
-   * a colour, and everything under it looked like it was sitting in shade. These are a step
-   * lighter and a touch less saturated — saturation is what makes a green look cheap, and depth
-   * is what makes it look expensive, so the depth stays and the shout goes. White type still
-   * clears AA on the band and on the primary button; that is checked, not assumed.
-   */
-  --em-950: #0d2419;
-  --em-900: #123022;
-  --em-800: #1a4330; /* logo dark */
-  --band: #1d4c35; /* header / hero — a colour now, not a shadow */
-  --em-700: #215e3d; /* PRIMARY */
-  --em-600: #29714a; /* hover */
-  --em-500: #37885b;
-  --em-300: #a2c8b2;
-  --em-200: #cee3d6;
-  --em-100: #e8f2ea;
-  --em-50: #f4f9f5;
-
-  --au-800: #6b5117; /* gold text on ivory (AA) */
-  --au-700: #86661f;
-  --au-600: #a8843a;
-  --au-500: #cba954; /* logo */
-  --au-400: #e2c578;
-  --au-300: #ecd598;
-  --au-200: #f2dfac; /* logo light */
-  --au-100: #f8eed2;
-  --au-50: #fcf7e8;
-
-  /*
-   * The whites.
-   *
-   * A card that is pure #fff on a warm ivory page looks like a hole punched in it. Warming the
-   * card by a whisper puts the two on the same light, which is most of what reads as "designed"
-   * — and the page itself is cleaned up a shade so the ivory looks chosen rather than dingy.
-   * Lines go finer and cooler: on a card, a heavy border is the loudest thing on the screen.
-   */
-  --paper: #f8f6f2; /* page — soft ivory, a shade off white */
-  --paper-2: #f0ede6; /* quiet bands and skeletons */
-  --card: #fffefc;
-  --line: #eae6de;
-  --line-2: #dbd5c9;
-  --ink: #16261c;
-  --ink-2: #435248;
-  --ink-3: #5f6b62; /* ≥ 4.5:1 on --paper */
-  --night: #0e1512; /* footer */
-
-  --danger: #b3261e;
-  --warn: #9a6405;
-  --ok: #1e7a45;
-  --info: #1d6386;
-
-  /*
-   * Corners and edges.
-   *
-   * One radius family, each step a little rounder than before: at 12 px a card corner reads as
-   * "a box with the corners taken off", at 14 it reads as a shape someone chose. The shadows are
-   * the other half — two layers, a hairline contact shadow that anchors the card to the page and
-   * a wide soft one that lifts it, instead of a single grey blur that makes everything look like
-   * it is floating in fog.
-   */
-  --r-sm: 10px;
-  --r: 14px;
-  --r-lg: 18px;
-  --r-xl: 24px;
-  --r-full: 999px;
-  --sh-1: 0 1px 1px rgba(20, 35, 26, 0.04), 0 2px 6px -3px rgba(20, 35, 26, 0.08);
-  --sh-2: 0 1px 2px rgba(20, 35, 26, 0.05), 0 10px 28px -16px rgba(20, 35, 26, 0.24);
-  --sh-3: 0 -10px 36px -10px rgba(13, 36, 25, 0.26);
-  --sh-gold: 0 0 0 1px rgba(203, 169, 84, 0.35), 0 8px 24px -12px rgba(107, 81, 23, 0.35);
-
-  --header-h: 60px;
+  /* Colours, radius, shadow, layout: tokens.css (generated from packages/shared-types — one source with the app). */
   --bottomnav-h: 0px;
-  --bagbar-h: 72px;
-  --maxw: 1280px;
   color-scheme: light;
 }
 
@@ -122,7 +48,7 @@
     color: var(--em-700);
   }
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--g-600);
+    outline: 2px solid var(--em-600);
     outline-offset: 2px;
     border-radius: var(--r-sm);
   }

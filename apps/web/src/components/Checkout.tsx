@@ -140,7 +140,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   const stepCls = (on: boolean): string => `grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${on ? 'bg-em-700 text-au-200' : 'bg-paper-2 text-ink-3'}`;
   const payCard = (m: PaymentMethod, icon: string, title: string, hint: string): React.ReactNode => (
     <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors duration-150 ${method === m ? 'border-em-600 bg-em-50 ring-1 ring-em-600' : 'border-line-2 bg-card hover:border-em-300'}`}>
-      <input type="radio" name="pay" className="h-5 w-5 accent-[#1c5735]" checked={method === m} onChange={() => setMethod(m)} />
+      <input type="radio" name="pay" className="h-5 w-5 accent-em-700" checked={method === m} onChange={() => setMethod(m)} />
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-au-50 text-em-700 ring-1 ring-au-200">
         <Icon name={icon} size={20} />
       </span>
@@ -261,7 +261,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
                   {list.map((a) => (
                     <li key={a.id}>
                       <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors duration-150 ${addressId === a.id ? 'border-em-600 bg-em-50 ring-1 ring-em-600' : 'border-line-2 hover:border-em-300'} ${a.isServiceable ? '' : 'cursor-not-allowed bg-paper-2 text-ink-2'}`}>
-                        <input type="radio" name="address" className="mt-1 h-5 w-5 accent-[#1c5735]" checked={addressId === a.id} disabled={!a.isServiceable} onChange={() => setAddressId(a.id)} />
+                        <input type="radio" name="address" className="mt-1 h-5 w-5 accent-em-700" checked={addressId === a.id} disabled={!a.isServiceable} onChange={() => setAddressId(a.id)} />
                         <span className="min-w-0 flex-1">
                           <span className="block text-body font-semibold">
                             {a.receiverName}
@@ -292,7 +292,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
             </div>
             {Number(walletBalance) > 0 ? (
               <label className="mt-3 flex items-center gap-2 text-base">
-                <input type="checkbox" className="h-5 w-5 accent-[#1c5735]" checked={useWallet} onChange={(e) => setUseWallet(e.target.checked)} />
+                <input type="checkbox" className="h-5 w-5 accent-em-700" checked={useWallet} onChange={(e) => setUseWallet(e.target.checked)} />
                 {t.cart.wallet} ({rupees(walletBalance)})
               </label>
             ) : null}

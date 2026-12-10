@@ -127,10 +127,10 @@ export function DeliveryTimer({
           <svg suppressHydrationWarning width="128" height="128" viewBox="0 0 128 128" className="shrink-0" role="img" aria-label={`${mm}:${ss} ${t.timer.left}`}>
             <circle cx="64" cy="64" r={R} fill="none" stroke="#e8e2d0" strokeWidth="10" />
             <circle cx="64" cy="64" r={R} fill="none" stroke={color.ring} strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 64 64)" />
-            <text suppressHydrationWarning x="64" y="62" textAnchor="middle" fontSize="28" fontWeight="600" fill="#16261c" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            <text suppressHydrationWarning x="64" y="62" textAnchor="middle" fontSize="28" fontWeight="600" fill="var(--ink)" style={{ fontVariantNumeric: 'tabular-nums' }}>
               {mm}:{ss}
             </text>
-            <text x="64" y="84" textAnchor="middle" fontSize="12" fill="#5f6b62">
+            <text x="64" y="84" textAnchor="middle" fontSize="12" fill="var(--ink-3)">
               {t.timer.left}
             </text>
           </svg>

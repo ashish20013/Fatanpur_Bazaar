@@ -5,3 +5,4 @@ export * from './errors';
 export * from './api';
 export * from './uploads';
 export * from './features';
+export * from './design-tokens';

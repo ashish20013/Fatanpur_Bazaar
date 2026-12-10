@@ -29,7 +29,8 @@
     "dev:api": "npm run build:types && npm run dev --workspace=apps/api",
     "dev:web": "npm run build:types && npm run dev --workspace=apps/web",
     "check:no-spread": "node scripts/check-no-dto-spread.mjs",
-    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md}\"",
+    "build:tokens": "npm run build:types && node scripts/build-tokens.mjs"
   },
   "devDependencies": {
     "@react-native-community/cli": "^20.2.0",

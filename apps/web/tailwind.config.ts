@@ -1,16 +1,19 @@
 import type { Config } from 'tailwindcss';
 
+import { color as c } from '@fb/shared-types';
+
 /**
- * Design tokens — the SAME values as the CSS variables in globals.css (kept as hex here so Tailwind's
- * opacity modifiers like `bg-em-900/40` work).
- *
- * Palette is taken from the logo: deep emerald (#1C5735 → #174429) + champagne gold
- * (#F2DFAC → #CBA954) on a warm, low-glare ivory page. Light only (`color-scheme: light`).
- * The old `g-*` / `a-*` names are kept as aliases so existing screens keep compiling.
+ * Colours come from packages/shared-types/src/design-tokens.ts — the one source shared with the app.
+ * Hex here (not CSS vars) so Tailwind's opacity modifiers like `bg-em-900/40` work.
+ * The old `g-*` / `a-*` names stay as aliases so existing screens keep compiling.
  */
 const em = {
-  950: '#0b2618', 900: '#103220', 800: '#174429', 700: '#1c5735', 600: '#22693f',
-  500: '#2e8050', 300: '#9bc3a8', 200: '#c9dfd0', 100: '#e4efe7', 50: '#f1f6f2',
+  950: c.em950, 900: c.em900, 800: c.em800, 700: c.em700, 600: c.em600,
+  500: c.em500, 300: c.em300, 200: c.em200, 100: c.em100, 50: c.em50,
+};
+const au = {
+  800: c.au800, 700: c.au700, 600: c.au600, 500: c.au500, 400: c.au400,
+  300: c.au300, 200: c.au200, 100: c.au100, 50: c.au50,
 };
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
@@ -19,22 +22,19 @@ const config: Config = {
       colors: {
         em,
         g: em,
-        au: {
-          800: '#6b5117', 700: '#86661f', 600: '#a8843a', 500: '#cba954', 400: '#e2c578',
-          300: '#ecd598', 200: '#f2dfac', 100: '#f8eed2', 50: '#fcf7e8',
-        },
-        a: { 700: '#6b5117', 600: '#a8843a', 100: '#f8eed2' },
-        ink: { DEFAULT: '#16261c', 2: '#435248', 3: '#5f6b62' },
-        paper: { DEFAULT: '#f7f5f0', 2: '#efece4' },
-        surface: '#f7f5f0',
-        card: '#ffffff',
-        band: '#143b25',
-        line: { DEFAULT: '#e7e3da', 2: '#d5cfc2' },
-        night: '#0e1512',
-        danger: '#b3261e',
-        warn: '#9a6405',
-        ok: '#1e7a45',
-        info: '#1d6386',
+        au,
+        a: { 700: au[800], 600: au[600], 100: au[100] },
+        ink: { DEFAULT: c.ink, 2: c.ink2, 3: c.ink3 },
+        paper: { DEFAULT: c.paper, 2: c.paper2 },
+        surface: c.paper,
+        card: c.card,
+        band: c.band,
+        line: { DEFAULT: c.line, 2: c.line2 },
+        night: c.night,
+        danger: c.danger,
+        warn: c.warn,
+        ok: c.ok,
+        info: c.info,
       },
       borderRadius: { sm: 'var(--r-sm)', DEFAULT: 'var(--r)', lg: 'var(--r-lg)', full: 'var(--r-full)' },
       boxShadow: { 1: 'var(--sh-1)', 2: 'var(--sh-2)', 3: 'var(--sh-3)', gold: 'var(--sh-gold)' },

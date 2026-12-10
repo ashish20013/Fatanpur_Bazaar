@@ -17,6 +17,27 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-11 03:10 IST — P2.0 CI + Android emulator E2E — API/web CI pass; emulator 01–02 pass, 03–04 test ki galti theek; P2.4 design note
+Kya maanga gaya: owner APK khud test nahi karega — mobile testing kisi aur tareeke se, kam token/samay (C67).
+Kya kiya: GitHub Actions me Android 13 emulator + Maestro (flows 01–04 + notification channel + crash/logcat jaanch);
+  nateeja commit comment + commit status `mobile-e2e` (Actions screen ke bina padhne layak). CI (lint/test/build) fail
+  ho to log ki aakhri 80 line commit comment me. Purana Hostinger deploy job hataya (deploy sirf VPS se, C05).
+  Pehle run (b2b653c): emulator 01 guest + 02 customer login ✅, 03 GPS ❌ (emulator ko ek hi baar location gayi; app
+  taaza fix maangta hai), 04 rider ❌ (assert ki galti — Maestro poora text milata hai, rider "Off duty" par tha).
+  ⚠️ Scrub step folder naam ke space par toota (exit 123) → artifact me staging test OTP reh gaya ho sakta hai.
+  Owner ne dono run ke artifact delete kiye; faisla (11 Dec 03:04): OTP badalne ki zaroorat nahi (staging-only, kuch
+  minute hi raha). Fix 4239ffd: scrub space wale naam par bhi chalta hai + aakhri jaanch, bacha to artifact upload nahi;
+  har 2 s GPS fix; flow 03/04 assert theek. Git history scan: asli staging OTP repo me kahin nahi (sirf test fixtures).
+  API CI 7da0782 par pass (b2b653c wala ek baar ka fail dobara nahi dikha).
+  P2.4 design note `docs/design/P2.4.md`.
+Files: .github/workflows/{deploy,mobile-e2e}.yml, apps/mobile/e2e/** , docs/design/P2.4.md
+DB: koi badlav nahi
+Test: CI api ✅ web ✅ (7da0782) · emulator 01 ✅ 02 ✅ 03/04 fix ke baad agla run · scrub local test (space wala path) ✅
+Kahan hai: PC repo 4239ffd (push baaki) · staging 1fb2a90 · live f045436
+Owner ko karna hai: `git push origin v2-p2` · Claude GitHub App sirf Fatanpur_Bazaar repo par install (tab Claude khud
+  v2-* push karega) · C66 jawab
+Baaki / agla kadam: emulator run ka nateeja padhna → P2.4 build
+
 ## 2026-12-10 23:55 IST — P2.0 Platform upgrade — sandbox me bana + test pass; staging + emulator baaki
 Kya maanga gaya: owner (22:06) — alag security hotfix nahi, P2.0 ko prathmikta.
 Kya kiya: Node 26 LTS (engines, CI, Docker `node:26-bookworm-slim`; Dockerfiles ab git me — C65) · API: NestJS 11.2.12,

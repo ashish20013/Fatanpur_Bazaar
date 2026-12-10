@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import '@/styles/globals.css';
 import { SITE_URL } from '@/lib/env';
 import { currentLang } from '@/lib/session';
+import { color } from '@fb/shared-types';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -32,7 +33,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#1c5735',
+  themeColor: color.band,
   colorScheme: 'light',
 };
 

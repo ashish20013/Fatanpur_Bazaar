@@ -1,74 +1,75 @@
+import { color as c, radius as sharedRadius, space as sharedSpace } from '@fb/shared-types';
+
 /**
- * The SAME tokens as the website — copied value-for-value from
- * `apps/web/src/styles/globals.css` `:root`, which is the live site's source of truth.
- * The app and fatanpurbazaar.com must look like one product, so nothing here is "close to"
- * the site: if a value changes there, change it here and nowhere else.
+ * Design tokens for the app. VALUES come from packages/shared-types/src/design-tokens.ts — the one
+ * source shared with fatanpurbazaar.com (the web build generates its CSS from the same file). Never put a
+ * hex here: change it there, and both the site and the app follow.
  *
- * Palette: deep emerald + champagne gold on a warm ivory page (light only).
+ * Look: classic warm-white — page #F7F5F0, white cards, charcoal text, muted green, primary #166B3C.
  */
 export const colors = {
-  // ── the green ramp ────────────────────────────────────────────────────────
-  em950: '#0d2419',
-  em900: '#123022',
-  em800: '#1a4330', // logo dark
-  band: '#1d4c35', // header band / hero
-  em700: '#215e3d', // PRIMARY
-  em600: '#29714a', // pressed
-  em500: '#37885b',
-  em300: '#a2c8b2',
-  em200: '#cee3d6',
-  em100: '#e8f2ea',
-  em50: '#f4f9f5',
+  // ── green ─────────────────────────────────────────────────────────────────
+  em950: c.em950,
+  em900: c.em900,
+  em800: c.em800,
+  band: c.band, // header band / hero (android colors.xml `band` must match — shared-types test)
+  em700: c.em700, // PRIMARY
+  em600: c.em600,
+  em500: c.em500,
+  em300: c.em300,
+  em200: c.em200,
+  em100: c.em100,
+  em50: c.em50,
 
   // ── gold ──────────────────────────────────────────────────────────────────
-  au800: '#6b5117', // gold text on ivory (AA)
-  au700: '#86661f',
-  au600: '#a8843a',
-  au500: '#cba954', // logo
-  au400: '#e2c578',
-  au300: '#ecd598',
-  au200: '#f2dfac', // logo light
-  au100: '#f8eed2',
-  au50: '#fcf7e8',
+  au800: c.au800,
+  au700: c.au700,
+  au600: c.au600,
+  au500: c.au500,
+  au400: c.au400,
+  au300: c.au300,
+  au200: c.au200,
+  au100: c.au100,
+  au50: c.au50,
 
-  // ── the whites ────────────────────────────────────────────────────────────
-  paper: '#f8f6f2', // page — soft ivory, a shade off white
-  paper2: '#f0ede6', // quiet bands and skeletons
-  card: '#fffefc', // warmed a whisper so it sits on the same light as the page
-  line: '#eae6de',
-  line2: '#dbd5c9',
-  ink: '#16261c',
-  ink2: '#435248',
-  ink3: '#5f6b62', // ≥ 4.5:1 on paper
-  night: '#0e1512', // footer
+  // ── whites + charcoal ─────────────────────────────────────────────────────
+  paper: c.paper,
+  paper2: c.paper2,
+  card: c.card,
+  line: c.line,
+  line2: c.line2,
+  ink: c.ink,
+  ink2: c.ink2,
+  ink3: c.ink3,
+  night: c.night,
 
-  danger: '#b3261e',
-  warn: '#9a6405',
-  ok: '#1e7a45',
-  info: '#1d6386',
+  danger: c.danger,
+  warn: c.warn,
+  ok: c.ok,
+  info: c.info,
 
-  white: '#ffffff',
+  white: c.white,
 
   // ── aliases kept so screens written against the old names keep compiling ──
-  g950: '#0d2419',
-  g900: '#123022',
-  g800: '#1a4330',
-  g700: '#215e3d',
-  g600: '#29714a',
-  g500: '#37885b',
-  g200: '#cee3d6',
-  g100: '#e8f2ea',
-  g50: '#f4f9f5',
-  a700: '#6b5117',
-  a600: '#a8843a',
-  a100: '#f8eed2',
-  surface: '#f8f6f2',
+  g950: c.em950,
+  g900: c.em900,
+  g800: c.em800,
+  g700: c.em700,
+  g600: c.em600,
+  g500: c.em500,
+  g200: c.em200,
+  g100: c.em100,
+  g50: c.em50,
+  a700: c.au800,
+  a600: c.au600,
+  a100: c.au100,
+  surface: c.paper,
 } as const;
 
 /** One radius family. Each step a little rounder than a plain box — site values exactly. */
-export const radius = { sm: 10, md: 14, lg: 18, xl: 24, full: 999 } as const;
+export const radius = sharedRadius;
 
-export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
+export const space = sharedSpace;
 
 /**
  * The site's type scale (px). `body` is 16 and is the smallest size used for anything a
@@ -110,7 +111,7 @@ export const layout = {
  */
 export const shadow1 = {
   elevation: 1,
-  shadowColor: '#14231a',
+  shadowColor: c.ink,
   shadowOpacity: 0.08,
   shadowRadius: 6,
   shadowOffset: { width: 0, height: 2 },
@@ -118,7 +119,7 @@ export const shadow1 = {
 
 export const shadow2 = {
   elevation: 3,
-  shadowColor: '#14231a',
+  shadowColor: c.ink,
   shadowOpacity: 0.16,
   shadowRadius: 14,
   shadowOffset: { width: 0, height: 6 },
@@ -127,7 +128,7 @@ export const shadow2 = {
 /** Gold ring used on medallions and the bag bar — `--sh-gold`. */
 export const shadowGold = {
   elevation: 2,
-  shadowColor: '#6b5117',
+  shadowColor: c.au800,
   shadowOpacity: 0.3,
   shadowRadius: 12,
   shadowOffset: { width: 0, height: 4 },
