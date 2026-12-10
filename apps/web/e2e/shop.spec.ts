@@ -10,6 +10,8 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const OTP = process.env.FB_TEST_OTP ?? '123456';
 const CUSTOMER = process.env.FB_TEST_CUSTOMER_PHONE ?? '9000000011';
+// A second shopper: the same number may ask for a fresh OTP only once a minute (A2 cooldown).
+const CUSTOMER2 = process.env.FB_TEST_CUSTOMER2_PHONE ?? '9000000012';
 const ADMIN = process.env.FB_TEST_ADMIN_PHONE ?? '9616038670';
 const RIDER = process.env.FB_TEST_RIDER_PHONE ?? '9000000002';
 
@@ -19,7 +21,15 @@ async function login(page: Page, phone: string): Promise<void> {
   await page.getByRole('button', { name: /OTP भेजें|Send OTP/ }).click();
   await page.getByLabel('OTP', { exact: true }).fill(OTP);
   await page.getByRole('button', { name: /आगे बढ़ें|Continue/ }).click();
-  await page.waitForURL(/\/(mera|admin|delivery|supervisor)/);
+  // Staff numbers are asked AFTER the OTP whether to open the panel or shop as a customer (A3);
+  // a customer number goes straight through.
+  const asStaff = page.getByRole('button', { name: /स्टाफ़ के रूप में|अपना पैनल खोलें|as staff|open your panel/i });
+  const landed = page.waitForURL(/\/(mera|admin|delivery|supervisor)/).then(() => 'url' as const);
+  const asked = asStaff.waitFor().then(() => 'choice' as const);
+  if ((await Promise.race([landed, asked])) === 'choice') {
+    await asStaff.click();
+    await page.waitForURL(/\/(admin|delivery|supervisor)/);
+  }
 }
 
 test.describe('customer journey', () => {
@@ -29,11 +39,13 @@ test.describe('customer journey', () => {
 
     // browsing kabhi block nahi hoti (A8.4 §1)
     await page.goto('/sabzi');
-    const firstAdd = page.getByRole('button', { name: /कार्ट में डालें|Add to cart/ }).first();
+    const firstAdd = page.getByRole('button', { name: /खरीदें|Buy|कार्ट में डालें|Add to cart/ }).first();
     await firstAdd.click();
+    // "खरीदें" opens the how-much sheet; keep shopping closes it with the item in the bag.
+    await page.getByRole('button', { name: /और सामान खरीदना है|बस इतना ही|Continue shopping|That's all/i }).first().click();
 
     await page.goto('/cart');
-    await expect(page.getByRole('link', { name: /ऑर्डर करें|Place order/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /ऑर्डर करें|आगे बढ़ें|Place order|Continue/ }).first()).toBeVisible();
 
     await login(page, CUSTOMER);
     await page.goto('/checkout');
@@ -42,7 +54,7 @@ test.describe('customer journey', () => {
 
   test('out-of-area address shows the sorry screen with served areas', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: /अपना क्षेत्र चुनें|Choose your area|किमी|delivery/ }).first().click();
+    await page.getByRole('button', { name: /अपना पता चुनें|अपना क्षेत्र चुनें|Choose your area|डिलीवरी|delivery/i }).first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: /मेरा गाँव इसमें नहीं है|not in this list/ }).click();
     // GPS nahi milega headless me → block nahi hona chahiye, picker hi dikhna chahiye (A8.3 niyam 2)
@@ -66,7 +78,7 @@ test.describe('staff', () => {
   });
 
   test('customer cannot open /admin (server-side guard redirects)', async ({ page }) => {
-    await login(page, CUSTOMER);
+    await login(page, CUSTOMER2);
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/mera/);
   });

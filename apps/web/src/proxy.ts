@@ -5,7 +5,7 @@ import { clientIpFrom, edgeHeaders } from '@/lib/edge';
 import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE } from '@/lib/session';
 
 /**
- * Middleware do kaam karta hai:
+ * Proxy (Next 16 me `middleware.ts` ka naya naam; ab hamesha Node runtime par chalta hai) do kaam karta hai:
  *  1. Access token expire hone par refresh (A4 rotation) — server components ko hamesha taaza token mile.
  *  2. Role ke hisaab se dashboard routing. ⚠️ Sirf UX — asli suraksha backend guards me hai (§8).
  * Aur guest cart key (X-Guest-Key) pehli visit pe bana deta hai.
@@ -99,7 +99,7 @@ function roleFromJwt(token: string): Role | null {
   }
 }
 
-export async function middleware(req: NextRequest): Promise<NextResponse> {
+export async function proxy(req: NextRequest): Promise<NextResponse> {
   const { pathname, search } = req.nextUrl;
   let access = req.cookies.get(AT_COOKIE)?.value ?? null;
   const refreshTok = req.cookies.get(RT_COOKIE)?.value ?? null;

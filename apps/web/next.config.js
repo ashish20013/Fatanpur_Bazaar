@@ -57,7 +57,6 @@ const nextConfig = {
   // counts (HOSTING_CAPACITY — 4 Node apps in 3 GB). Disk reads of a few KB are cheap.
   cacheMaxMemorySize: 0,
   productionBrowserSourceMaps: false,
-  eslint: { ignoreDuringBuilds: true },
   images: {
     // Sab images upload pe hi resize ho chuki hain (A27) — request-time resize kabhi nahi.
     unoptimized: true,

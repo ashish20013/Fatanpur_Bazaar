@@ -93,7 +93,7 @@ export async function savedAddressId(): Promise<number | null> {
 
 /**
  * ⚠️ Ye sirf UX hai — asli suraksha backend guards me hai (§8).
- * Token invalid ho to null; middleware refresh kar chuka hota hai.
+ * Token invalid ho to null; proxy (src/proxy.ts) refresh kar chuka hota hai.
  */
 export async function currentUser(): Promise<MeResponse | null> {
   const token = await accessToken();

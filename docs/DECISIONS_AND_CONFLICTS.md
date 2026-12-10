@@ -126,9 +126,10 @@
 | C63 | Owner: "React Native 0.88" vs npm par 0.89.0 stable bhi aa gaya | Owner ka 0.88 — **0.88.2** (aakhri patch). 0.89 baad me alag kaam | ✅ (owner ka shabd) |
 | C64 | MASTER §3 "NestJS 11", TS strict vs npm par NestJS 12 aur TypeScript 7 aa gaye | P2.0 me **major nahi**: NestJS 11 aur TS 5.9 ka aakhri patch. Badalna = owner ka naya faisla | ✅ (MASTER §3) |
 | C65 | `vps-build` repo ki `infra/docker/*.Dockerfile` pehle uthata hai, warna VPS par `vps-setup.sh` ki copy — par PC repo me `infra/docker/`, `infra/ci/docker.yml`, `.dockerignore` **untracked** (git me nahi), Node 24 image | P2.0 slice 1 me Node 26 ke saath **commit** (ek source of truth). VPS par koi script nahi badlegi | ✅ technical |
+| C66 | MASTER §10 home JS hard budget **150 KB gzip** vs owner ka Next 16 (C47). Naap (sandbox, same data, `scripts/measure-home.cjs`): Next 15.5 = **146 KB**, Next 16.5 Turbopack = **175 KB**, Next 16.5 webpack = 179 KB. Badhat poori framework ki hai (react-dom chunk 53→63 KB, Next client runtime 45→67 KB); hamara apna code wahi | Next 16 (owner faisla) + Turbopack rakha. Budget toota hua darj; P2.4 me apna JS ghatana (home ke client components, lazy blocks). Budget ko 150 par rakhna hai ya framework ke hisaab se badalna — **owner se poochha** | 🟡 owner ka jawab baaki |
 
 ## G. Khule sawaal (10 Dec)
 
 K1 ✅ 600×600 WebP 15–20 KB (C51) · K2 ✅ manual payout (C60) · K3 ✅ bike taxi flag (C59) · K4 ✅ saare default pakke ·
 K5 = owner ka data-kaam (store coordinates admin map editor me) · K6 ✅ 24 h slot free, charge panel se · K7 ✅ Natural Earth / OSM boundary, repo me versioned.
-**Khula:** koi nahi (C62 tay: hotfix nahi, P2.0 pehle).
+**Khula:** C66 (home JS budget, Next 16 ki wajah se 150 → ~175 KB).
