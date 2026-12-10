@@ -806,7 +806,7 @@ Admin "COD जमा": ⚠️ rider ke WALLET se debit MAT karna — wo paisa wa
   (wallet_transactions 'PAYOUT' sirf tab jab rider ki KAMAI cash me di jaaye)
   Admin alert jab kisi rider ka cod_in_hand > ₹3000 ya 3 din purana ho
 
---- UPI (HDFC direct, 0% fee) ---
+--- UPI (HDFC direct, 0% fee) ---  ⚡v3.1 (C44): SIRF Cashfree live hone tak; uske baad naye order ke liye band (verify screen record ke liye rahe)
 create: intent = `upi://pay?pa={vpa}&pn={payee}&am={amount}&cu=INR&tn={orderNumber}`
   Mobile → intent button (GPay/PhonePe/Paytm khulta hai)
   Desktop → QR (server-side generate) + VPA copy button
@@ -1111,6 +1111,7 @@ weekly Mon  : admin digest (orders, GMV, zero-result searches, low stock,
 ```
 Upload: max 8 MB, real mime, dimensions <= 6000px
 sharp: EXIF strip → resize → WebP q82
+  ⚡v3.1 (C51): product = master 600×600 WebP 15–20 KB (quality auto-tune loop) + thumb 300×300; 1200w zoom NAHI
   product: 200w (grid), 600w (detail), 1200w (zoom)   supplier logo: 120w
   ⚡v2: ek common MASTER image per product (sab sellers), target 10–20 KB WebP, exact size owner tay kare (K1);
        default 1 image, global admin 6 tak allow kare; seller ka YouTube link offer par (A35)
@@ -1321,6 +1322,7 @@ Customer ka pehle diya paisa = ledger (plan_ledger) + saaf T&C; cancel → bacha
 ### A40 — Chat, helpdesk, WebRTC call
 
 ```
+⚡v3.1 (C45): ab A57 customer-care model — ORDER kind sirf rider↔customer CALL (active order); baaki sab HELPDESK thread
 conversations {id, kind HELPDESK|ORDER|SELLER, order_id?, status, created_by}
 participants {conversation_id, user_id, role} · messages {id, conversation_id, sender_id, body, attachment?, created_at}
 Access: SIRF participants (+ admin with support.view). Socket room `conv:{id}` — SERVER join karata hai (A20 niyam)
@@ -1361,6 +1363,7 @@ Abuse guard: per customer complaint rate, admin flag
 referral_events {code, event LINK_OPEN|INSTALL|SIGNUP|FIRST_ORDER|DELIVERED|REWARDED|FLAGGED, user_id?, ip_hash, ua_hash, at}
 Link: /r/{code} (web) + Play install referrer (app). Dashboard: har step ki ginti, conversion, flagged.
 Reward sirf A22 ke saare guards ke baad. Feature flag `referral`.
+⚡v3.1 (C56): reward default ₹10 (settings.referral_reward), trigger = referred ka pehla DELIVERED + PAID order; wallet me credit, kisi bhi order me use
 ```
 
 ### A44 — "आपके लिए" smart shelf (in-house, paid AI nahi)
@@ -1443,4 +1446,110 @@ Payments: webhook HMAC + idempotent; client ka paid/price kabhi nahi maana
 Monitoring: 401/403/429 spike, naye admin login, setting change, payout change → global admin alert
 Har phase ke end: OWASP Top 10 + API Top 10 self-pentest (IDOR, auth bypass, mass assignment, injection, SSRF,
   upload, rate limit, business logic) → asli result TEST_REPORT me. "100% unhackable" ka vaada NAHI.
+```
+
+
+---
+
+## Part 3 — v3.1 algorithms (10 Dec 2026)
+
+### A52 — Location system (MASTER §11 ka algorithm)
+
+```
+Tables (additive): location_fixes {id, user_id, role, lat DECIMAL(10,7), lng DECIMAL(10,7), accuracy_m, captured_at,
+  platform WEB|ANDROID|IOS, source DEVICE_GPS, ip_hash}
+  addresses (+ additive cols): pin_source MAP_PIN|MANUAL|CUSTOMER_CONFIRMED, pin_confirmed_at, pin_confirmed_by, device_fix_id
+  seller pickup pin: sellers.lat/lng + same confirm cols
+  approach_points {id, owner_type ADDRESS|SELLER, owner_id, lat, lng, source AUTO_CANDIDATE|RIDER|ADMIN,
+    status UNVERIFIED|VERIFIED|REJECTED, verified_by, verified_at, note}
+  order_location_snapshots {order_id, pin_lat, pin_lng, pin_source, pin_confirmed_at, address_text, village_id,
+    locality_id, approach_point_id NULL, seller_pickup_lat/lng}  — INSERT ek baar, UPDATE sirf audited destination-change flow
+Client acquire: web watchPosition(highAccuracy, maximumAge 0, timeout setting) / Android Fused current location —
+  N readings (setting, default 3, ya timeout) → sabse taaza + kam accuracy wala; stale (> setting s) drop
+  accuracy > settings.gps_accuracy_threshold_m (500) → IGNORE (sujhav bhi nahi) → map gaon/ilaka ke center par
+Pin: user drag → "यही सही जगह है" → POST pin {lat,lng,source, deviceFixId?}
+Server validate(pt): finite + range → India bbox (sasta) → India boundary geometry (repo me versioned GeoJSON, K7) →
+  service check: village active → allow (bahar zone ho to admin flag 'PIN_OUTSIDE_ZONE', A8 niyam 1);
+  unlisted village → sirf allow_unlisted_gps_orders ON par
+  DEVICE_GPS: accuracy + captured_at zaroori
+  manual pin par GPS accuracy kabhi copy nahi
+GeoJSON validate (zones, boundary): [lng,lat]; Point; Polygon/MultiPolygon har ring >=4, first==last, exterior+interior,
+  self-intersection (open-source lib), India ke andar; galat → 422 + kaunsi ring/position galat; auto-fix nahi
+Precision: DB DECIMAL(10,7); API string/number as-stored; client kabhi toFixed se coordinate nahi banata;
+  rider ke dono map + admin + customer map ek hi API field padhein (test: deep-equal)
+Routing (P5): IRoutingProvider → OSRM (UP extract ya service-area + buffer extract, RAM pehle naapo)
+  no route → {kind:'STRAIGHT_LINE', label hi/en, straightKm} — jhootha route kabhi nahi
+  approach candidate: nearest routable road points (motorcycle profile) → UNVERIFIED → rider/admin verify
+Order snapshot: placement transaction me INSERT; address edit purane order ko nahi chhoota;
+  active order destination change: customer confirm + audit; ASSIGNED ke baad sirf admin + customer confirm
+Rider live GPS: A19 + India check; zone ke bahar reject NAHI (sirf flag); mock-location/jump flag
+Tests: MASTER §11.15 ki poori list
+```
+
+### A53 — Category-wise COD + store hours (PaymentRules + AreaRules extension)
+
+```
+categories (+ additive): cod_enabled TINYINT NULL (NULL = vertical/global se), open_time TIME NULL, close_time TIME NULL,
+  days_mask NULL, slot_set_id NULL
+COD shart (A31) me: har item ki category COD (NULL = upar se). Ek bhi category COD off → COD disabled + wajah
+  "भवन सामग्री पर कैश ऑन डिलीवरी नहीं"
+Store hours: item ki category band (IST, server) → us item ke liye agla khula slot; cart me mixed → checkout batata hai
+  kaunsa item kab aayega (ya alag order group me split — design note me tay)
+```
+
+### A54 — Category slot sets (building material 8 h / 24 h)
+
+```
+slot_sets {id, name} · delivery_slots (A38) + slot_set_id
+Building material default set: "8 घंटे में" (fee = settings.bm_fast_fee, panel) · "24 घंटे में" (fee = settings.bm_slow_fee, default 0 — K6)
+Category ka slot_set → checkout par sirf wahi slots; gaon ka min samay (A30) se chhota slot nahi
+Building material: COD nahi (vertical prepaid-only, A31)
+Category page par: "दुकान/सामान जोड़ें" (seller apply, category pre-filled) + seller ho to "सामान लिस्ट करें"
+```
+
+### A55 — Seller order ring alert
+
+```
+Naya order (seller ka) → alerts module (rider wala) → seller ke devices: urgent channel, ringtone, on-screen card
+  [पैक करना शुरू करें] — accept = PREPARING; settings: ring repeat, expiry, escalation (default 20 min → admin/customer care)
+Seller ACCEPT ke baad "पिकअप के लिए तैयार" → READY_FOR_PICKUP → pool (A18 ⚡v2)
+Web seller panel: sound + browser notification (permission soft-ask)
+```
+
+### A56 — Cashfree: saare online option
+
+```
+IPaymentProvider (Cashfree): createOrder(amount, orderGroup, allowedMethods[]) — allowedMethods = settings
+  (upi, qr, card, netbanking, wallet, paylater) ∩ PaymentRules
+Webhook: raw body HMAC → webhook_events dedupe → PAID / FAILED → order CONFIRMED / PAYMENT_FAILED (A15)
+Return URL par sirf "status jaanch raha hai" — PAID kabhi client se nahi; poll + webhook
+Refund full/partial (A16, A42), reconciliation cron (Cashfree settlement vs payments) → mismatch alert
+UPI direct cutover: settings.upi_direct_enabled → Cashfree verified live hone par owner OFF kare (audit)
+```
+
+### A57 — Customer care hub (chat + call)
+
+```
+support_threads {id, user_id, user_role, status OPEN|PENDING|CLOSED, last_message_at, unread_for_care, assigned_to}
+  — ek user ki ek khuli thread (order ref messages me)
+List: ORDER BY last_message_at DESC; filter role/status/assigned; search naam/order number
+Allowed: user → care (chat + call) · care → koi bhi · rider → active order customer (call only, number hidden,
+  order DELIVERED/CANCELLED par turant band) · baaki seedha nahi (server enforce)
+Call: WebRTC + TURN short-lived creds; max duration settings (support 300 s, doctor 600 s) → server end + client timer;
+  bandwidth cap; log {from, to, kind, started, ended, seconds, ended_by} — recording nahi
+Rate limit + abuse report + plain-text sanitize; attachments A21 niyam
+```
+
+### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
+
+```
+1 Baseline: saare test + build + harness + bundle size + home gzip + API p95 naapo (purane versions par)
+2 Node 26: engines, Docker base image, CI; native deps (sharp, argon2/bcrypt, mysql2) rebuild + test
+3 Next 16: middleware.ts → proxy.ts (Node runtime; lib/edge.ts ke edge-only niyam dobara jaancho), async cookies/headers/params,
+  next lint → eslint CLI, revalidateTag 2-arg, images defaults, build output se JS size ki jagah apna naap script
+4 RN 0.88 (New Arch only): react-native-geolocation-service → New-Arch-compatible open-source library (Fused provider);
+  OrderAlertModule/OrderAlertPackage/FbMessagingService → TurboModule/compat jaanch; react-native-config, keychain,
+  firebase, screens, svg versions; targetSdk 36, 16 KB pages dobara verify (objdump + zipalign)
+5 Socket.IO server + clients 4.8.x latest patch (npm se version pakka)
+6 Poora regression + harness + Playwright + APK build + owner emulator test + staging; rollback = purana image tag
 ```

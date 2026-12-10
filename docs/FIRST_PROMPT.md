@@ -23,12 +23,13 @@ Project Instructions ab v3 hain (MASTER_INSTRUCTIONS). Expert lead engineer ki t
 4. FAISLE: DECISIONS_AND_CONFLICTS.md ke saare 🟡 default ek hi baar me AskUserQuestion se poochho
    (har sawaal me tumhara recommended option pehle). Jawab register me ✅ karo.
 
-5. PLAN: P2.4 ka design note `docs/design/P2.4.md` banao (kya badlega web + app + API, tables, screens,
-   permissions, tests, risk) aur mujhe 5 line me batao. Meri "haan" ke baad P2.4 → P2.5 → P2.6 bina ruke banao.
+5. PLAN: pehle P2.0 Platform upgrade (Node 26, Next.js 16, React Native 0.88, Socket.IO 4.8.x — ALGORITHMS_V2 A58) ka
+   design note `docs/design/P2.0.md` banao (kya badlega, kaunsi library badlegi, risk, rollback, tests, APK + emulator test)
+   aur mujhe 5 line me batao. Meri "haan" ke baad P2.0 → P2.4 → P2.5 → P2.6 bina ruke banao.
 
 Har slice ke ant me: saare test asli chalao · web 360 + 1280 px aur app harness se khud dekho · docs/DEV_LOG.md entry ·
-ENGINEERING.md + ADMIN-GUIDE-HINDI.md update · PC repo me commit (git am) · mujhe push + vps-build/vps-deploy ke exact
-command do aur kya badlega/rollback likho. Staging par deploy ke baad test numbers se har role ka flow khud test karo.
+ENGINEERING.md + ADMIN-GUIDE-HINDI.md update · PC repo me commit (git am) + `git push origin v2-pN` (sirf feature branch) ·
+mujhe vps-build/vps-deploy ke exact command do aur kya badlega/rollback likho. Staging par deploy ke baad test numbers se har role ka flow khud test karo.
 Production ya live data ko mere "haan" ke bina kabhi mat chhoona. Kahin takraav dikhe to register me likh kar poochho.
 ```
 

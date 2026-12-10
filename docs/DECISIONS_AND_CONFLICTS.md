@@ -53,7 +53,7 @@
 | C18 | "Mera gaon list me nahi": v1 GPS andar → SERVE + flag; owner (Sep H) "sirf list, doosra option nahi"; code: request form | List ke bahar wala **order nahi** de sakta → sirf "हमें बताएं" lead form. GPS-only serve ka switch `allow_unlisted_gps_orders` = **OFF** (global admin chahe to ON) | ✅ Sep + 🟡 switch |
 | C19 | Rider assign: v1 A18 manual; owner 2 Oct broadcast pool (rider khud le); v2 §7.5 "admin rider assign" | `dispatch_mode` setting: **POOL + manual fallback** (abhi jaisa). Default seller ke order CONFIRMED par pool me; dusre seller ke order **READY_FOR_PICKUP** par pool me. Admin kabhi bhi manual assign | 🟡 |
 | C20 | Escalation "assign nahi hua" 120 s baad — packing ke dauraan bhi bajta (PEHLA_UPDATE §3) | Timer **pool me aane ke waqt** se chalega (seller order: ready ke baad). Saari timing global admin Alerts screen se | 🟡 |
-| C21 | COD-band samay + UPI direct: v1 GATE-PAY-CONFIRM ₹500 tak UPI bina verify CONFIRMED kar deta | COD-band khand me (aur prepaid-only vertical me) `upi_auto_accept_limit` **0 maana jaayega** → payment pakka hone par hi CONFIRMED. UPI direct + Cashfree dono chalenge | 🟡 |
+| C21 | (⚡10 Dec: online ab Cashfree; ye niyam Cashfree webhook PAID par laagu) COD-band samay + UPI direct: v1 GATE-PAY-CONFIRM ₹500 tak UPI bina verify CONFIRMED kar deta | COD-band khand me (aur prepaid-only vertical me) `upi_auto_accept_limit` **0 maana jaayega** → payment pakka hone par hi CONFIRMED. UPI direct + Cashfree dono chalenge | 🟡 |
 | C22 | Store band hone ka samay (v1 A12.3) vs delivery slots (v2) vs gaon ka min samay | Store band → agar slots ON to **agla khula slot** chun ke order; slots OFF to v1 jaisa 422 + agla khulne ka samay. Gaon ke min samay se pehle ka slot us gaon ko dikhe hi nahi | 🟡 |
 | C23 | Customer cancel windows teen jagah: v1 (PENDING_PAYMENT/CONFIRMED), A16 adjust ke baad 5 min, v2 "delivery ke baad 3 min" | Teen alag cheezein: (1) cancel = PICKED_UP se pehle; (2) adjust ke baad 5 min cancel; (3) **delivery ke baad 3 min = return/complaint window** (cancel nahi). Teeno minute admin se | 🟡 |
 | C24 | Address form example hints (v1 A8.7) vs owner (Nov) "hint hatao" | **Koi example placeholder nahi**, sirf label. (Landmark hint wapas chahiye to owner bataye) | ✅ Nov |
@@ -92,12 +92,36 @@
 | C42 | Order item quantity INT vs taul (900 g) | Quantity INT; taul ka farak `final_line_total` se | ✅ ASSUMPTIONS A4 |
 | C43 | Permission count "31/34" | Count fix nahi — DB me jo seeded hain wahi; naye permission migration se, ROLE_PERMISSION_MATRIX update ke saath | ✅ |
 
+
+## H. 10 Dec 2026 — owner ke edits (v3.1) aur unke takraav
+
+| # | Takraav | Faisla | Status |
+|---|---|---|---|
+| C44 | Online payment: v1/v3 UPI direct (HDFC VPA + UTR verify) vs 10 Dec "UPI aur saare online option Cashfree se" | Saare online option **Cashfree** se (har option panel se on/off). UPI direct **sirf Cashfree live hone tak**, phir band; purane UPI orders ka verify/record screen rahega | ✅ 10 Dec |
+| C45 | Chat/call: v3 "order chat customer↔rider↔admin" vs 10 Dec "sab sirf customer care se" | **Customer care hub** (sabse naya upar). Sab customer care se; care sabse. **Apvaad:** rider apne active order ke customer ko in-app call (number chhupa), order khatam → band. Customer↔seller, seller↔rider seedha nahi | ✅ 10 Dec |
+| C46 | "MRP DB me bhi nahi" vs additive-only migration | Code MRP na padhe, na likhe (naye offers me MRP nahi). Purana `mrp` column hatana = destructive → owner approval + 2-step, baad me | 🟡 |
+| C47 | Versions: v3 Node 24 / Next 15 / RN 0.81 vs 10 Dec Node 26 / Next 16 / RN 0.88 / Socket.IO 4.8.4 | Naya **P2.0 Platform upgrade abhi** (P2.4 se pehle). RN 0.82+ sirf New Architecture → location library + native alert modules badalne/jaanchne; Next 16 → `proxy.ts`, async APIs, ESLint CLI; APK + emulator test zaroori. Socket.IO "4.8.x latest patch" (4.8.4 npm par maujood hone ka sanket, register me pakka karna) | ✅ 10 Dec |
+| C48 | Push: v3 "Claude kabhi push nahi" vs 10 Dec "Claude push kar sakta hai" (aur usi section me purani line) | Claude **sirf `v2-pN` branch** push karega; `main` nahi; staging build/deploy owner | ✅ 10 Dec |
+| C49 | "Argon2id password hashing, server sessions" vs project me koi password nahi (OTP only), OTP hash niyam 6 | Argon2id sirf naye secret-hash ke liye; OTP hash jaisa hai; session = JWT + DB refresh sessions (bana hua) + CSRF token BFF par | 🟡 |
+| C50 | GLOBAL_ADMIN "UI/UX, DB aur backend sab control" vs suraksha | Sab control **panel features se**; raw SQL/shell console panel me kabhi nahi | 🟡 |
+| C51 | Image: "10–20 KB, owner size tay kare" vs 10 Dec "15–20 KB strict, dimension Claude set kare" | **600×600 WebP, 15–20 KB** (quality auto-tune), grid thumb 300×300 isi se; K1 band | ✅ 10 Dec |
+| C52 | Dawai/doctor app me band (Play personal account) vs 10 Dec "organization account ban gaya" | App me bhi chal sakte hain — alag `_app` flag; health declarations ke baad on | ✅ 10 Dec |
+| C53 | COD control: v3 product/offer/vertical/ilaka/samay vs 10 Dec "category-wise bhi" + "har category ke store hours" | PaymentRules me **category COD** jodo; **category store hours** (A53); band category → agla khula slot | ✅ 10 Dec |
+| C54 | Building material: v3 sirf "COD nahi" vs 10 Dec "8–24 ghante, 8 h slot charge ke saath, 24 h slot" + page par registration/listing | Category-wise slots (A38/A54); 24 h slot charge default 0 (K6); registration + list button category page par | ✅ + 🟡 K6 |
+| C55 | Location: v1 A8 (village-first, GPS optional) vs 10 Dec §11 (pin pushti zaroori, India boundary, approach point, OSRM) | Dono: village-first gate wahi; har naye pate par **pin pushti** (GPS ≤500 m se sujhav, warna gaon ka center); checkout par saved pin ki pushti ek tap; active gaon + pin zone ke bahar → order + admin flag (A8 niyam 1); sakht validation server par (A52) | 🟡 |
+| C56 | Referral: A22 (amount setting, kai guard) vs 10 Dec "₹10, koi bhi safal kharid" | ₹10 default (panel se); "safal" = pehla DELIVERED + PAID order; A22 ke fraud guard bane rahenge | ✅ |
+| C57 | Seller notification: v3 sirf notify vs 10 Dec "seller phone par ring wala on-screen alert" | Rider alert jaisa (urgent channel, ring, accept) — alerts module reuse | ✅ 10 Dec |
+| C58 | Load: 50–100/din vs 50–300/din | 50–300; design 5x tak na atke; budget wahi | ✅ 10 Dec |
+| C59 | Bike taxi: "legal check pehle" vs "legal check admin panel se, flag se on/off" | Legal record (permit/insurance doc, tareekh) admin panel me; feature flag global admin; K3 band | ✅ 10 Dec |
+
 ## G. Owner se poochhna baaki (Khule)
 
 | # | Sawaal | Kab tak |
 |---|---|---|
-| K1 | Exact image dimension(s) | P3 se pehle |
+| ~~K1~~ | ~~Exact image dimension~~ → ✅ 600×600, 15–20 KB (C51) | — |
 | K2 | Seller payout: Cashfree Payouts vs manual | P7 se pehle |
-| K3 | Bike taxi: kab, kis legal setup ke saath | P10 se pehle |
+| ~~K3~~ | ~~Bike taxi~~ → ✅ admin panel legal record + flag (C59) | — |
 | K4 | Is file ke saare 🟡 default — haan ya badlav | P2.5 se pehle |
 | K5 | Store ke exact coordinates (Mappls par ~15 km farak dikha — ASSUMPTIONS G) | P2.5 me |
+| K6 | Building material 24-ghante slot: free ya charge (default free) | P5 se pehle |
+| K7 | India boundary data source (default free Natural Earth / OSM, repo me versioned) | P2.5 |

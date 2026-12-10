@@ -17,6 +17,21 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-10 IST — Instructions v3.1 — owner ke edits jaanche, takraav hataye, 4 faisle liye
+Kya maanga gaya: owner ne v3 instructions edit karke dale (Cashfree se saare online payment, customer care hub, seller ring alert,
+  bada location/maps section, Node 26/Next 16/RN 0.88, image 15–20 KB, building material 8 h/24 h slot, category COD + store hours,
+  referral ₹10, code ka dhancha/safai, Claude push kare) — "check karke lo".
+Kya kiya: versions web se jaanche (Node 26 Oct 2026 se LTS; RN 0.82+ sirf New Architecture; Next 16 me middleware→proxy, next lint
+  hata, sync cookies hata). 16 naye takraav C44–C59 register me. Owner se 4 faisle: UPI direct Cashfree live hone tak (C44) ·
+  rider active order ke customer ko in-app call (C45) · upgrade ABHI, P2.4 se pehle → naya P2.0 (C47) · Claude sirf v2-pN push
+  (C48). MASTER_INSTRUCTIONS v3.1 (numbering theek, owner ka maps section §11 me poora, duplicate/ulte niyam hataye),
+  ALGORITHMS_V2 Part 3 (A52 location · A53 category COD + store hours · A54 category slots · A55 seller ring · A56 Cashfree ·
+  A57 customer care · A58 upgrade). K1 (600×600, 15–20 KB) aur K3 (bike taxi flag) band; naye K6, K7.
+Files: docs/MASTER_INSTRUCTIONS.md · docs/ALGORITHMS_V2.md · docs/DECISIONS_AND_CONFLICTS.md · docs/FIRST_PROMPT.md · docs/DEV_LOG.md
+Test: docs only. Kahan hai: sandbox commit · PC repo v2-p2 · push (owner ne ab Claude ko feature branch push ki ijazat di).
+Owner ko karna hai: Instructions box me v3.1 dobara paste (purana edited text hata kar); K4/K6/K7 + 🟡 faisle.
+Agla: P2.0 Platform upgrade design note.
+
 ## 2026-12-08 (raat) IST — Instructions v3 — saare prompt/faisle padh kar ek takraav-mukt MASTER_INSTRUCTIONS
 Kya maanga gaya: shuru se aaj tak ke saare instruction, prompt, chat padh kar ek polished end-to-end instruction; Global Admin se
   sab kuch edit/disable/remove; insaan + AI hacker se suraksha; mobile-first kam click; dev diary file; kahan kya paste karna;
