@@ -5,7 +5,7 @@ import { color as c, radius as sharedRadius, space as sharedSpace } from '@fb/sh
  * source shared with fatanpurbazaar.com (the web build generates its CSS from the same file). Never put a
  * hex here: change it there, and both the site and the app follow.
  *
- * Look: classic warm-white — page #F7F5F0, white cards, charcoal text, muted green, primary #166B3C.
+ * Look: page + cards pure white (owner, 11 Dec), charcoal text, muted green, primary #166B3C.
  */
 export const colors = {
   // ── green ─────────────────────────────────────────────────────────────────

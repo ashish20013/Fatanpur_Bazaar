@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react';
+import { ProductArt, type ProductArtProps } from './ProductArt';
 
 /**
  * Drop-in replacement for <img> that survives the React hydration race AND shows a loading
@@ -19,11 +20,17 @@ import { useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } f
  */
 export function SafeImg({
   fallback,
+  fallbackArt,
   onFail,
   ...props
 }: ImgHTMLAttributes<HTMLImageElement> & {
   /** Rendered in place of the broken image. */
   fallback?: ReactNode;
+  /**
+   * A product's label tile, described by its few props instead of passed as a rendered tree — the
+   * tree would be sent as page data for every product on the page, though it shows only on failure.
+   */
+  fallbackArt?: ProductArtProps;
   /** Optional callback when the image fails. */
   onFail?: () => void;
 }): ReactNode {
@@ -66,24 +73,18 @@ export function SafeImg({
   }, []);
 
   if (failed) {
-    return fallback ?? null;
+    return fallbackArt ? <ProductArt {...fallbackArt} /> : (fallback ?? null);
   }
 
   return (
-    <span className="relative inline-flex h-full w-full">
+    <span className="fb-img-box">
       {/* Shimmer pulse — visible until image loads. Disappears the instant pixels arrive. */}
-      {!loaded ? (
-        <span
-          className="absolute inset-0 animate-pulse rounded bg-paper-2"
-          aria-hidden="true"
-        />
-      ) : null}
+      {!loaded ? <span className="fb-img-wait" aria-hidden="true" /> : null}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         {...props}
         ref={ref}
-        className={`${props.className ?? ''} ${loaded ? '' : 'opacity-0'}`}
-        style={{ ...props.style, transition: 'opacity 200ms ease-out' }}
+        className={`fb-img ${props.className ?? ''}${loaded ? '' : ' opacity-0'}`}
         onLoad={() => setLoaded(true)}
         onError={() => {
           setFailed(true);

@@ -25,8 +25,8 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
        * Just the picture. The discount ribbon that used to sit in this corner is gone on the
        * owner's instruction — the shop shows one honest price rather than a saving.
        */}
-      <Link href={href} className="relative block overflow-hidden" tabIndex={-1} aria-hidden="true">
-        <div className="aspect-[4/3] w-full lg:aspect-[5/3]">
+      <Link href={href} className="fb-pcard-pic" tabIndex={-1} aria-hidden="true">
+        <div>
           <ProductVisual name={p.name} nameHi={p.nameHi} image={p.image?.urlSm ?? p.image?.url ?? null} icon={p.icon} family={p.family} lang={lang} priority={priority} />
         </div>
       </Link>
@@ -44,20 +44,20 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
          * on the same baseline, which is what makes the row read as one line instead of two things
          * that happen to be side by side.
          */}
-        <div className="flex items-baseline gap-1.5">
-          <Link href={href} className="fb-pcard-name min-w-0 flex-1">
+        <div className="fb-pcard-row">
+          <Link href={href} className="fb-pcard-name">
             {title}
           </Link>
           {quote ? (
-            <span className="shrink-0 text-[12px] font-semibold text-au-800 lg:text-[11px]">{t.buy.rateOnCall}</span>
+            <span className="fb-pcard-quote">{t.buy.rateOnCall}</span>
           ) : (
-            <span className="fb-price shrink-0 text-[14px] text-ink sm:text-[15px] lg:text-[14px]">{rupees(p.price)}</span>
+            <span className="fb-price fb-pcard-price">{rupees(p.price)}</span>
           )}
         </div>
         {/* Unit and supplier share the next line for the same reason — two facts, one row. */}
-        <p className="flex items-baseline gap-1 text-[11px] text-ink-3 sm:text-[13px] lg:text-[11px]">
-          <span className="shrink-0">{isService ? sub || t.home.services : p.unit}</span>
-          {p.supplierName ? <span className="hidden min-w-0 flex-1 truncate text-right text-xs sm:block">{p.supplierName}</span> : null}
+        <p className="fb-pcard-meta">
+          <span>{isService ? sub || t.home.services : p.unit}</span>
+          {p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
         </p>
         {p.prescriptionRequired ? <span className="fb-rx mt-1 w-fit">{t.product.rxRequired}</span> : null}
         {/*
@@ -68,7 +68,7 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
          * is rendered ONCE per card (a compact copy for phones and a hidden wide copy cost twice
          * the markup and twice the hydration data for a control nobody could see).
          */}
-        <div className="mt-auto pt-0.5 sm:pt-1 lg:pt-0.5">
+        <div className="fb-pcard-cta">
           {isService ? (
             <BookLink lang={lang} href={href} />
           ) : (

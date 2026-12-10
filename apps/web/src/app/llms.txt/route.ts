@@ -8,7 +8,8 @@ import { BRAND, SITE_URL } from '@/lib/env';
  * built from live data so it never drifts from the site: what the shop is, where it delivers,
  * what it sells, how to order and how to reach it.
  */
-export const revalidate = 3600;
+// Per request (API answers cached 1 h by safeApi): a build-time copy would be built without the API — empty villages/categories.
+export const dynamic = 'force-dynamic';
 
 export async function GET(): Promise<Response> {
   const [settings, areas, home] = await Promise.all([

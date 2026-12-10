@@ -4,8 +4,8 @@
  * The web build turns this into CSS variables (`npm run build:tokens` → apps/web/src/styles/tokens.css)
  * and Tailwind colours; the app imports it directly. Change a value here and nowhere else.
  *
- * Look (owner, 7 Dec 2026): classic warm-white — page #F7F5F0, white cards, charcoal text,
- * muted green accents, primary #166B3C. Light only. Every text colour below is checked for
+ * Look: classic and clean — page AND cards pure white (owner, 11 Dec 2026; was #F7F5F0 page), charcoal
+ * text, muted green accents, primary #166B3C. On a white page a card is set apart by its line + shadow. Light only. Every text colour below is checked for
  * WCAG AA against the page and the card in test/design-tokens.test.js.
  *
  * Token NAMES are the ones every screen already uses (em-700, ink-2, paper …) so a value change
@@ -37,9 +37,9 @@ export const color = {
   au100: '#f8eed2',
   au50: '#fcf7e8',
 
-  // ── warm white + charcoal ──────────────────────────────────────────────────
-  paper: '#f7f5f0', // page
-  paper2: '#efece4', // quiet bands, skeletons
+  // ── white + charcoal ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  paper: '#ffffff', // page — pure white (owner, 11 Dec 2026)
+  paper2: '#f3f2ee', // quiet bands, skeletons, image wells
   card: '#ffffff',
   line: '#e7e3da',
   line2: '#d5cfc2',

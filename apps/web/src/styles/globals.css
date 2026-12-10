@@ -6,7 +6,7 @@
 
 /*
  * Fatanpur Bazaar styles. Token VALUES live in packages/shared-types/src/design-tokens.ts (one source with
- * the app) and arrive here as CSS variables via tokens.css. Classic warm-white: page #F7F5F0, white cards,
+ * the app) and arrive here as CSS variables via tokens.css. Classic and clean: page + cards pure white (owner, 11 Dec), cards set apart by line + shadow,
  * charcoal text, muted green, primary #166B3C. One radius family, one shadow family, 4px rhythm, motion ≤150 ms.
  */
 :root {
@@ -94,6 +94,52 @@
 }
 
 @layer components {
+  /* Line icons (icons.tsx). */
+  .fb-i {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Buttons (ui.tsx buttonClass). One family: radius, weight, 150 ms, press scale, disabled state. */
+  .fb-btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded font-semibold no-underline transition duration-150 active:scale-[0.985];
+    @apply disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+  .fb-btn-primary {
+    @apply bg-em-700 text-white shadow-1 hover:bg-em-600 active:bg-em-800 disabled:bg-em-200 disabled:text-ink-3 disabled:shadow-none;
+  }
+  .fb-btn-gold {
+    @apply bg-[linear-gradient(180deg,theme(colors.au.300)_0%,theme(colors.au.400)_55%,theme(colors.au.500)_100%)] text-em-900 shadow-gold hover:brightness-[1.04] active:brightness-95 disabled:opacity-60;
+  }
+  .fb-btn-secondary {
+    @apply border border-line-2 bg-card text-em-800 hover:border-em-300 hover:bg-em-50 active:bg-em-100 disabled:text-ink-3;
+  }
+  .fb-btn-ghost {
+    @apply bg-transparent text-ink-2 hover:bg-paper-2 active:bg-line;
+  }
+  .fb-btn-danger {
+    @apply bg-danger text-white hover:opacity-90 active:opacity-100 disabled:opacity-50;
+  }
+  .fb-btn-sm {
+    @apply h-10 px-3.5 text-base;
+  }
+  .fb-btn-md {
+    @apply h-12 px-5 text-body;
+  }
+  /* Product-card "खरीदें": 30 px tall and a point smaller on a phone so two full rows fit on 390 × 844. */
+  .fb-btn-tight {
+    @apply !h-[30px] !gap-1 !text-[12px] sm:!h-9 sm:!gap-1.5 sm:!text-body lg:!h-[28px] lg:!text-[12px];
+  }
+  .fb-btn-tight > .fb-i {
+    @apply h-[15px] w-[15px] sm:h-[18px] sm:w-[18px];
+  }
+  .fb-btn-lg {
+    @apply h-14 px-6 text-lg;
+  }
+
   .fb-container {
     width: 100%;
     max-width: var(--maxw);
@@ -320,6 +366,45 @@
     /* The name column must be allowed to shrink so the price beside it is never pushed off the
        card — without this the flex item refuses to go below its longest word. */
     overflow-wrap: anywhere;
+    @apply min-w-0 flex-1;
+  }
+  /* The rest of the tile as short classes: these strings were printed once per product, twice (HTML + page data). */
+  /* SafeImg: box, loading shimmer, fade-in (were inline utilities + a style attribute on every image). */
+  .fb-img-box {
+    @apply relative inline-flex h-full w-full;
+  }
+  .fb-img-wait {
+    @apply absolute inset-0 animate-pulse rounded bg-paper-2;
+  }
+  .fb-img {
+    transition: opacity 150ms ease-out;
+  }
+  .fb-pcard-pic {
+    @apply relative block overflow-hidden;
+  }
+  .fb-pcard-pic > div {
+    @apply aspect-[4/3] w-full lg:aspect-[5/3];
+  }
+  .fb-pcard-row {
+    @apply flex items-baseline gap-1.5;
+  }
+  .fb-pcard-price {
+    @apply shrink-0 text-[14px] text-ink sm:text-[15px] lg:text-[14px];
+  }
+  .fb-pcard-quote {
+    @apply shrink-0 text-[12px] font-semibold text-au-800 lg:text-[11px];
+  }
+  .fb-pcard-meta {
+    @apply flex items-baseline gap-1 text-[11px] text-ink-3 sm:text-[13px] lg:text-[11px];
+  }
+  .fb-pcard-meta > span:first-child {
+    @apply shrink-0;
+  }
+  .fb-pcard-shop {
+    @apply hidden min-w-0 flex-1 truncate text-right text-xs sm:block;
+  }
+  .fb-pcard-cta {
+    @apply mt-auto pt-0.5 sm:pt-1 lg:pt-0.5;
   }
   .fb-off {
     @apply absolute left-2 top-2 rounded-full bg-[linear-gradient(180deg,#efdba2,#cba954)] px-2 py-0.5 text-[11px] font-bold text-em-900 shadow-1;

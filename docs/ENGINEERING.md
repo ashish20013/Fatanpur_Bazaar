@@ -56,6 +56,27 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P2.4 — Design tokens, halka home (Dec 2026)
+
+**Rang ek jagah:** `packages/shared-types/src/design-tokens.ts` — page + card `#FFFFFF` (owner 11 Dec, C68), charcoal
+text, primary `#166B3C`. Web: `npm run build:tokens` → `apps/web/src/styles/tokens.css` (generated, commit hota hai;
+stale ho to shared-types test fail) + `tailwind.config.ts` wahi object import karta hai. App: `theme/tokens.ts` re-export;
+`android/.../colors.xml` test se jaancha jaata hai. **Naya rang = sirf design-tokens.ts badlo + build:tokens.**
+Test TOKENS-02 har text/bg jodi ka WCAG AA naapta hai.
+
+**Home ka HTML halka (har product card do baar jaata hai — HTML + page data):**
+- Button = CSS class (`.fb-btn .fb-btn-primary .fb-btn-sm`, `globals.css`), utility ki lambi line nahi. `ui.tsx` me
+  class naam poore likhe hain (template string se banaye to Tailwind ka scan unhe nahi dekhta aur CSS gayab).
+- Icon (`.fb-i`): fill/stroke/caps CSS se, har `<svg>` par attribute nahi. Product card ke hisse `.fb-pcard-*`.
+- `ProductArt` (photo na ho to label tile) alag file; `SafeImg` ko `fallbackArt` (chhote props) milte hain, poora tile
+  nahi — pehle har photo wale product ka fallback tile bhi page data me jaata tha.
+- Naap (staging data, gzip -6): live purana build 22.6 KB → naya 20.5 KB; raw 255 → 184 KB.
+  ⚠️ Live 60.8 KB isliye dikhta hai ki live raste par compression kamzor hai (same HTML gzip-6 par 22.6 KB) —
+  staging par deploy ke baad naapna.
+
+**Sitemap + llms.txt** ab `force-dynamic`: build ke waqt API nahi hoti, to build-time sitemap me sirf 3 URL bante the
+aur deploy ke baad wahi chalta (staging "3 URL" bug). Ab har request par bante hain (API jawab safeApi 1 h cache).
+
 ## v2 P2.0 — Platform upgrade (Dec 2026)
 
 Versions: Node **26 LTS** · Next.js **16.5** + React 19.2 (web) · React Native **0.88.2** + React 19.3 (app, New Architecture) ·

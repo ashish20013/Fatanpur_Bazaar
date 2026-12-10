@@ -3,7 +3,7 @@
     <color name="primary">#166b3c</color>
     <color name="primary_dark">#0f4a29</color>
     <color name="accent">#a9660b</color>
-    <color name="surface">#f7f5f0</color>
+    <color name="surface">#ffffff</color>
     <color name="card">#ffffff</color>
     <color name="ink">#1f2421</color>
     <color name="danger">#b3261e</color>

@@ -116,8 +116,8 @@ export function BuyButton({
         aria-label={label}
         className={`${buttonClass('primary', size === 'md' ? 'md' : 'sm', true)} tracking-wide ${tight ? TIGHT : ''}`}
       >
-        <Icon name="shopping-bag" size={tight ? 15 : 18} className={tight ? 'sm:hidden' : ''} />
-        {tight ? <Icon name="shopping-bag" size={18} className="hidden sm:block" /> : null}
+        {/* One icon; on a product card .fb-btn-tight sizes it 15 px on a phone and 18 px from sm up. */}
+        <Icon name="shopping-bag" size={18} />
         {t.buy.buy}
       </button>
       {open ? <BuySheet lang={lang} product={product} onClose={() => setOpen(false)} /> : null}
@@ -132,7 +132,7 @@ const ROUND =
  * Product-card sizing on a phone: 34 px tall and a point smaller, so the word still fits on a
  * 115 px card and two complete rows still fit on a 390 × 844 screen. Full size from `sm` up.
  */
-const TIGHT = '!h-[30px] !gap-1 !text-[12px] sm:!h-9 sm:!gap-1.5 sm:!text-body lg:!h-[28px] lg:!text-[12px]';
+const TIGHT = 'fb-btn-tight'; // globals.css — same sizes as before, one short class
 
 function BuySheet({
   lang,

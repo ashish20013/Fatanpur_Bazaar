@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { PUBLIC_API_URL } from '@/lib/env';
 import { imageUrl } from '@/lib/format';
-import { tileLook } from '@/lib/tones';
-import { ColourArt } from './icons';
+import { ProductArt } from './ProductArt';
 import { SafeImg } from './SafeImg';
 
 /**
@@ -34,56 +33,19 @@ export function ProductVisual({
   width?: number;
 }): ReactNode {
   const src = imageUrl(image, PUBLIC_API_URL);
-  const title = lang === 'hi' ? (nameHi ?? name) : name;
-
-  // Build the fallback tile FIRST so it can be passed to SafeImg as the fallback.
-  // Seeded with the product's own English name so the same item always looks the same.
-  const tone = tileLook(family, name);
-  const short = (nameHi ?? name).replace(/\s*\(.*\)\s*$/, '');
-  const en = name.replace(/\s*\(.*\)\s*$/, '');
-  const artSize = { xs: 28, sm: 38, md: 60, lg: 150 }[size];
-  const iconSize = { xs: 20, sm: 26, md: 32, lg: 108 }[size];
-  const tile = (
-    <div
-      className="fb-tile aspect-square h-full w-full"
-      style={{ '--tile-bg': tone.bg, '--tile-fg': tone.fg, backgroundImage: tone.gradient } as React.CSSProperties}
-      role="img"
-      aria-label={title}
-    >
-      <div className="fb-tile-in">
-        <ColourArt
-          name={`art-${icon ?? ''}`}
-          fallback={icon ?? 'basket'}
-          size={artSize}
-          fallbackSize={iconSize}
-          fallbackStroke={size === 'lg' ? 1.25 : 1.4}
-          className={size === 'md' ? 'fb-art-md' : ''}
-        />
-        {size === 'lg' ? (
-          <>
-            <span className="fb-tile-name fb-tile-name-lg">{short}</span>
-            <span className="fb-tile-en fb-tile-en-lg">{en}</span>
-          </>
-        ) : null}
-      </div>
-    </div>
+  const art = { name, nameHi, icon, family, lang, size };
+  if (!src) return <ProductArt {...art} />;
+  return (
+    <SafeImg
+      src={src}
+      alt={lang === 'hi' ? (nameHi ?? name) : name}
+      width={width}
+      height={width}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding={priority ? 'sync' : 'async'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      className="aspect-square h-full w-full bg-white object-contain"
+      fallbackArt={art}
+    />
   );
-
-  if (src) {
-    return (
-      <SafeImg
-        src={src}
-        alt={title}
-        width={width}
-        height={width}
-        loading={priority ? 'eager' : 'lazy'}
-        decoding={priority ? 'sync' : 'async'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        className="aspect-square h-full w-full bg-white object-contain"
-        fallback={tile}
-      />
-    );
-  }
-
-  return tile;
 }

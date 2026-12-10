@@ -21,20 +21,17 @@ export function Icon({
   title?: string;
 }): ReactNode {
   const id = ICON_NAMES.has(name) ? name : 'basket';
+  // Fill, stroke colour, caps and the default width come from the `.fb-i` class (globals.css), not
+  // from attributes repeated on every icon — about 150 bytes less per icon in the HTML and the page data.
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={stroke}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
+      className={className ? `fb-i ${className}` : 'fb-i'}
+      style={stroke === 1.75 ? undefined : { strokeWidth: stroke }}
       aria-hidden={title ? undefined : true}
       role={title ? 'img' : undefined}
-      focusable="false"
     >
       {title ? <title>{title}</title> : null}
       <use href={`${SPRITE_URL}#${id}`} />

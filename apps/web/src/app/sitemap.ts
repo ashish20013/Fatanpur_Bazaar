@@ -4,8 +4,14 @@ import { safeApi } from '@/lib/api';
 import { getSettings } from '@/lib/data';
 import { SITE_URL } from '@/lib/env';
 
-/** §11 — sitemap.ts: products, categories, areas, blog, legal, home. */
-export const revalidate = 3600;
+/**
+ * §11 — sitemap.ts: products, categories, areas, blog, legal, home.
+ *
+ * Rendered per request (the API answers are cached for an hour by safeApi), NOT prerendered at build:
+ * the image is built where the API is not reachable, so a build-time sitemap had only the 3 fixed
+ * URLs and kept serving them after deploy (the "staging sitemap has 3 URLs" bug).
+ */
+export const dynamic = 'force-dynamic';
 
 interface CatalogSitemap {
   products: { slug: string; updatedAt: string; itemType?: string }[];

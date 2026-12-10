@@ -17,8 +17,8 @@ function ratio(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-test('TOKENS-01 owner colours: page #F7F5F0, card #FFF, primary #166B3C', () => {
-  assert.equal(t.color.paper, '#f7f5f0');
+test('TOKENS-01 owner colours: page + card pure white (11 Dec), primary #166B3C', () => {
+  assert.equal(t.color.paper, '#ffffff');
   assert.equal(t.color.card, '#ffffff');
   assert.equal(t.color.em700, '#166b3c');
 });

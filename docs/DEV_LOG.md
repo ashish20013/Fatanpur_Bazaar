@@ -17,6 +17,23 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-11 04:30 IST — P2.4 slice 1–2 — rang ek source (page + card pure white), home halka, sitemap bug theek
+Kya maanga gaya: P2.4 (design note). Owner 04:00: "website background aur card pure white" (C68).
+Kya kiya: design-tokens.ts ek source (web CSS generated + Tailwind + app + colors.xml); page/card #FFFFFF; button/icon/
+  product card ke lambe class → chhoti CSS class; photo ke fallback tile ab page data me nahi; sitemap + llms.txt
+  dynamic (build-time 3-URL bug — staging wali shikayat yahi thi).
+Files: packages/shared-types/src/design-tokens.ts (+), test/design-tokens.test.js (+), scripts/build-tokens.mjs (+),
+  apps/web: styles/{tokens.css (+), globals.css}, tailwind.config.ts, components/{ui,icons,product,ProductVisual,
+  ProductArt (+),SafeImg,cart-buttons,Checkout,DeliveryTimer,VillageStrip}.tsx, app/{layout,manifest,sitemap}.ts,
+  llms.txt/route.ts · apps/mobile: theme/tokens.ts, colors.xml · docs (P2.4.md, C68, ENGINEERING)
+DB: koi badlav nahi
+Test: shared-types 32/32 · web lint + build ✅ · web E2E 24/24 (mobile 12 + desktop 12) · mobile tsc ✅ · harness smoke
+  ✅ · 360/1280 screenshot khud dekhe (web + app), h-scroll 0 · home (staging data, gzip-6) 22.6 → 20.5 KB ·
+  local sitemap 3 → 416 URL
+Kahan hai: sandbox → PC repo (neeche commit) · push baaki · staging 1fb2a90 · live f045436
+Owner ko karna hai: push · C66
+Baaki / agla kadam: text override (migration 022) · rider panel Hindi · 360 px list · #418
+
 ## 2026-12-11 03:10 IST — P2.0 CI + Android emulator E2E — API/web CI pass; emulator 01–02 pass, 03–04 test ki galti theek; P2.4 design note
 Kya maanga gaya: owner APK khud test nahi karega — mobile testing kisi aur tareeke se, kam token/samay (C67).
 Kya kiya: GitHub Actions me Android 13 emulator + Maestro (flows 01–04 + notification channel + crash/logcat jaanch);
