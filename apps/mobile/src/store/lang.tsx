@@ -61,7 +61,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }): R
     void getTextOverridesCache().then((raw) => {
       if (!live || !raw) return;
       try {
-        setOverrides((JSON.parse(raw) as { items: TextOverride[] }).items ?? []);
+        const items = (JSON.parse(raw) as { items: TextOverride[] }).items ?? [];
+        if (items.length) setOverrides(items);
       } catch {
         // a broken cache is ignored; the live list below replaces it
       }
@@ -70,7 +71,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }): R
       .get<{ v: string; items: TextOverride[] }>('/content/i18n')
       .then((r) => {
         if (!live) return;
-        setOverrides(r.items ?? []);
+        // Only re-render the whole app when the list actually changed (usually it is empty).
+        const items = r.items ?? [];
+        setOverrides((prev) => (JSON.stringify(prev) === JSON.stringify(items) ? prev : items));
         void setTextOverridesCache(JSON.stringify(r));
       })
       .catch(() => undefined);

@@ -43,7 +43,13 @@ run_flow() { # name file [env...]
   local name=$1 file=$2; shift 2
   local slug; slug=$(tr ' ' '-' <<<"${name%% *}-$(basename "$file" .yaml | cut -d- -f2-)")   # e.g. 02-customer-login (space nahi)
   if maestro test "$@" "$file" --test-output-dir "$OUT/$slug" >"$OUT/$slug.log" 2>&1; then row "$name" "✅" ""
-  else row "$name" "❌" "$(grep -m1 -E 'FAILED|Assertion|not found|Element' "$OUT/$slug.log" | cut -c1-120)"; fail=1; fi
+  else
+    # What was on the screen when it failed (visible texts, scrubbed later with the rest) — the artifact
+    # is not readable from the commit, so the table carries enough to see the reason.
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/$slug-screen.xml" >/dev/null 2>&1
+    local seen; seen=$(grep -oE 'text="[^"]+"' "$OUT/$slug-screen.xml" 2>/dev/null | sed 's/text="//; s/"$//' | grep -vE '^[0-9 +]{6,}$' | head -12 | tr '\n' '·' | cut -c1-300)
+    row "$name" "❌" "$(grep -m1 -E 'FAILED|Assertion|not found|Element' "$OUT/$slug.log" | cut -c1-120) — screen: ${seen:-?}"; fail=1
+  fi
 }
 run_flow "01 guest home + buy → login" "$FLOWS/01-guest-home.yaml"
 if [[ -n ${OTP:-} ]]; then
