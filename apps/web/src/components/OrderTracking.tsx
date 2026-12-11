@@ -6,7 +6,11 @@ import type { OrderStatus, TrackingSnapshot } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import { PUBLIC_API_URL, SOCKET_PATH } from '@/lib/env';
 import { minutesAgo } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
 import { Icon } from './icons';
 import { Badge } from './ui';
 
@@ -29,7 +33,7 @@ interface Live {
 }
 
 export function OrderTracking({ lang, orderNumber, initial }: { lang: Lang; orderNumber: string; initial: TrackingSnapshot | null }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { checkout: nsCheckout, common: nsCommon, order: nsOrder });
   const router = useRouter();
   const [live, setLive] = useState<Live | null>(
     initial ? { lat: initial.lat, lng: initial.lng, at: initial.lastPingAt, status: initial.status, labelHi: initial.labelHi, rider: initial.rider, etaMinutes: initial.etaMinutes } : null,

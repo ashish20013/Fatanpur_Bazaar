@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { header as nsHeader } from '@/lib/i18n/ns/header';
 import { Icon } from '../icons';
 
 /** Minimal typing for the Web Speech API (Chrome on Android ships it as webkitSpeechRecognition). */
@@ -37,7 +40,7 @@ function recognizerCtor(): RecognizerCtor | null {
  * where the browser has no speech support.
  */
 export function SearchBar({ lang, initial = '' }: { lang: Lang; initial?: string }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { common: nsCommon, header: nsHeader });
   const router = useRouter();
   const [q, setQ] = useState(initial);
   const [listening, setListening] = useState(false);

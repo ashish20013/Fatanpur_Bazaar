@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 import { Icon } from '../icons';
 
@@ -31,7 +34,7 @@ export interface SettingRow {
  * ⚠️ Sirf badle hue fields bheje jaate hain, aur har badlaav audit log me jaata hai.
  */
 export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows: SettingRow[]; owner?: boolean }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [changes, setChanges] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);

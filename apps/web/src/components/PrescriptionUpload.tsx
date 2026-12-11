@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { product as nsProduct } from '@/lib/i18n/ns/product';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { buttonClass } from './ui';
 import { Icon } from './icons';
 
@@ -15,7 +20,7 @@ const MAX_MB = 5;
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
 export function PrescriptionUpload({ lang, orderId }: { lang: Lang; orderId?: number }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { checkout: nsCheckout, common: nsCommon, product: nsProduct, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

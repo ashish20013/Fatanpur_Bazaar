@@ -1,0 +1,39 @@
+import type { Widen } from '../widen';
+
+const hi = {
+  hello: (n: string): string => `नमस्ते, ${n}`,
+  guest: 'नमस्ते!',
+  guestHint: 'ऑर्डर के लिए लॉगिन करें',
+  login: 'लॉगिन करें',
+  orders: 'मेरे ऑर्डर',
+  addresses: 'पता-पुस्तिका',
+  bag: 'मेरा थैला',
+  wallet: 'वॉलेट',
+  notifications: 'सूचनाएं',
+  profile: 'प्रोफ़ाइल',
+  support: 'संपर्क / मदद',
+  callUs: 'फ़ोन करें',
+  whatsapp: 'WhatsApp पर लिखें',
+  logout: 'लॉगआउट',
+  close: 'बंद करें',
+};
+
+const en: Widen<typeof hi> = {
+  hello: (n: string): string => `Hello, ${n}`,
+  guest: 'Hello!',
+  guestHint: 'Log in to see your orders and save addresses',
+  login: 'Log in',
+  orders: 'My orders',
+  addresses: 'Address book',
+  bag: 'My bag',
+  wallet: 'Wallet',
+  notifications: 'Notifications',
+  profile: 'Profile',
+  support: 'Contact / Help',
+  callUs: 'Call us',
+  whatsapp: 'Message on WhatsApp',
+  logout: 'Log out',
+  close: 'Close',
+};
+
+export const menu = { hi, en };

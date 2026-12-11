@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ServiceabilityResult, VillageOption } from '@fb/shared-types';
 import { call, getPosition, savePrefs } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { area as nsArea } from '@/lib/i18n/ns/area';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { Icon } from './icons';
 import { Sheet } from './Sheet';
 import { Skeleton } from './ui';
@@ -54,7 +57,7 @@ function matches(v: VillageOption, q: string): boolean {
 let cache: VillageOption[] | null = null;
 
 export function VillageList({ lang, active, onPicked, remember = true, selectedId = null, allowNotListed = true }: ListProps): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { area: nsArea, common: nsCommon });
   const [villages, setVillages] = useState<VillageOption[] | null>(cache);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -203,7 +206,7 @@ interface Props extends Omit<ListProps, 'active'> {
 
 /** The standalone sheet — used by the address form, where the list is the whole screen. */
 export function VillagePicker({ lang, open, onClose, onPicked, title, remember = true, selectedId = null, allowNotListed = true }: Props): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { area: nsArea, common: nsCommon });
   return (
     <Sheet open={open} onClose={onClose} title={title ?? t.area.picker} closeLabel={t.common.close}>
       <VillageList lang={lang} active={open} onPicked={onPicked} remember={remember} selectedId={selectedId} allowNotListed={allowNotListed} />

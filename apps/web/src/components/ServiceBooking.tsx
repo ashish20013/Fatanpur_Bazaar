@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { buy as nsBuy } from '@/lib/i18n/ns/buy';
+import { service as nsService } from '@/lib/i18n/ns/service';
 import { Icon } from './icons';
 import { buttonClass, Skeleton } from './ui';
 
@@ -16,7 +19,7 @@ interface Slot {
 
 /** Pick a day (today + 6) and a free slot → straight to checkout for this one service. */
 export function ServiceBooking({ lang, slug }: { lang: Lang; slug: string }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { buy: nsBuy, service: nsService });
   const router = useRouter();
   const days = useMemo(() => {
     const out: { iso: string; label: string; sub: string }[] = [];

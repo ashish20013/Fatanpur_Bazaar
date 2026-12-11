@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-11 07:30 IST — P2.4 slice 3 — home JS 175 → 158 KB (C66: 150 rakhna hai)
+Kya maanga gaya: owner 06:00 — home JS budget 150 KB hi (C66 tay). Staging f205008 par deploy (owner).
+Kya kiya: shabdkosh 39 namespace file me (hi + en saath); browser components sirf apne namespace lete hain
+  (pickNs) — pehle dono bhasha ka poora shabdkosh (17 KB gzip) home par aata tha. 6 sheets pehle tap par load.
+  `import { type Lang }` → `import type` (side-effect import poora shabdkosh khinchta tha).
+  Source map se naapa: framework ≈ 141 KB, apna code ≈ 15–17 KB.
+Files: apps/web/src/lib/i18n/{ns/*.ts (+39), hi.ts, en.ts, widen.ts (+), pick.ts (+)}, 38 client components,
+  components/{header/AddressSheet,header/ProfileSheet,BuySheet,BagSheet,RailSoonSheet,AutoLocatePrompt}.tsx (+),
+  lib/cart-api.ts (+) · docs
+DB: koi badlav nahi
+Test: hi/en shabdkosh split se pehle/baad JSON same ✅ · web lint + tsc + build ✅ · E2E 24/24 · lazy sheets click
+  test 4/4 (profile, address + gaon list, buy, bag), page error 0 · home JS 175.1 → 158.1 KB, HTML 24.8 KB
+Kahan hai: sandbox → PC repo (neeche) · staging f205008 (CI api/web ✅, android chal raha tha)
+Owner ko karna hai: push · 150 ke liye feature-faisla (neeche)
+Baaki / agla kadam: text override (022) · rider panel Hindi · 360 px · #418
+
 ## 2026-12-11 04:30 IST — P2.4 slice 1–2 — rang ek source (page + card pure white), home halka, sitemap bug theek
 Kya maanga gaya: P2.4 (design note). Owner 04:00: "website background aur card pure white" (C68).
 Kya kiya: design-tokens.ts ek source (web CSS generated + Tailwind + app + colors.xml); page/card #FFFFFF; button/icon/

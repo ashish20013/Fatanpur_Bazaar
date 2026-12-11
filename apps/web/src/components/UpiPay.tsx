@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import type { UpiDetails } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { payment as nsPayment } from '@/lib/i18n/ns/payment';
 import { Icon } from './icons';
 import { SafeImg } from './SafeImg';
 import { buttonClass } from './ui';
@@ -30,7 +32,7 @@ import { buttonClass } from './ui';
  * (`gateway_enabled`).
  */
 export function UpiPay({ lang, orderNumber, upi }: { lang: Lang; orderNumber: string; upi: UpiDetails }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { payment: nsPayment });
   const router = useRouter();
   const [utr, setUtr] = useState('');
   const [showUtr, setShowUtr] = useState(false);

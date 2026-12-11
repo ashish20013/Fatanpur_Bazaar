@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import type { ProductCard as Card } from '@fb/shared-types';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { buy as nsBuy } from '@/lib/i18n/ns/buy';
+import { home as nsHome } from '@/lib/i18n/ns/home';
+import { product as nsProduct } from '@/lib/i18n/ns/product';
 import { BookLink, BuyButton } from './cart-buttons';
 import { ProductVisual } from './ProductVisual';
 import { Skeleton } from './ui';
@@ -13,7 +17,7 @@ type CartMap = Map<number, { itemId: number; quantity: number }>;
  * ⚠️ Fixed aspect-ratio box + width/height on images → zero layout shift.
  */
 export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; lang: Lang; priority?: boolean; inCart?: { itemId: number; quantity: number } }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { buy: nsBuy, home: nsHome, product: nsProduct });
   const isService = p.itemType === 'SERVICE';
   const href = isService ? `/service/${p.slug}` : `/product/${p.slug}`;
   const title = lang === 'hi' ? (p.nameHi ?? p.name) : p.name;

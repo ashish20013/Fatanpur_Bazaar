@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { partner as nsPartner } from '@/lib/i18n/ns/partner';
 import { formatDate } from '@/lib/format';
 import { Badge, buttonClass } from './ui';
 
@@ -30,7 +32,7 @@ const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: '
  * the account's role changes only when an admin approves it. So nothing here is a security gate.
  */
 export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: MyApplication[]; defaultName: string }): React.ReactNode {
-  const t = dict(lang).partner;
+  const t = pickNs(lang, { partner: nsPartner }).partner;
   const router = useRouter();
   const [role, setRole] = useState<PartnerRoleKey>('SELLER');
   const [fullName, setFullName] = useState(defaultName);

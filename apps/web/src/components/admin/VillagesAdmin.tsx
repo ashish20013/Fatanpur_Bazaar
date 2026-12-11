@@ -5,7 +5,11 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { call, errText } from '@/lib/client';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
 
@@ -34,7 +38,7 @@ const on = (v: VillageRow['isActive']): boolean => v === 1 || v === true;
  * ⚠️ Zone badalne par is_active apne aap NAHI badalta (A8.6) — wo sirf suggestion deta hai.
  */
 export function VillagesAdmin({ lang, rows }: { lang: Lang; rows: VillageRow[] }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [list, setList] = useState(rows);
   const [busyId, setBusyId] = useState<number | null>(null);

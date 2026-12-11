@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AuthUser, OtpSendResponse } from '@fb/shared-types';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { safeNext } from '@/lib/safe-next';
 import { Icon } from './icons';
 import { buttonClass } from './ui';
@@ -42,7 +45,7 @@ async function post<T>(action: string, body: Record<string, unknown>): Promise<T
 }
 
 export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon });
   const router = useRouter();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');

@@ -4,13 +4,16 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { OrderDetail } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
 import { Icon } from './icons';
 import { buttonClass } from './ui';
 
 /** Cancel / reorder / review — teeno actions server pe validate hote hain (A15 §PERMISSIONS). */
 export function OrderActions({ lang, order, supportPhone }: { lang: Lang; order: OrderDetail; supportPhone: string }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { common: nsCommon, order: nsOrder });
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

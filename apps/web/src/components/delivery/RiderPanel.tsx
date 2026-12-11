@@ -6,7 +6,9 @@ import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { PUBLIC_API_URL, SOCKET_PATH } from '@/lib/env';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { Icon } from '../icons';
 
@@ -25,7 +27,7 @@ import { Icon } from '../icons';
 const ASSIGNMENT_LABEL: Record<string, string> = { OFFERED: 'New — accept?', ACCEPTED: 'Accepted', PICKED_UP: 'On the way', DELIVERED: 'Delivered', REJECTED: 'Rejected', CANCELLED: 'Cancelled', FAILED: 'Failed' };
 
 export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);

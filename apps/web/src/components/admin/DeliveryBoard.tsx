@@ -6,7 +6,12 @@ import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
 import { PUBLIC_API_URL, SOCKET_PATH } from '@/lib/env';
 import { minutesAgo, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
 
@@ -19,7 +24,7 @@ export interface BoardData {
 /** A18 — assignment MANUAL hai (2 rider pe auto-algorithm waste hai). Ek order pe ek hi active assignment. */
 export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData }): React.ReactNode {
   const base = useAreaBase();
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, cart: nsCart, order: nsOrder, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);

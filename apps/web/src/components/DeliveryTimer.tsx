@@ -5,7 +5,11 @@ import { useRouter } from 'next/navigation';
 import type { OrderDetail, OrderStatus } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import { formatDate } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
+import { payment as nsPayment } from '@/lib/i18n/ns/payment';
+import { timer as nsTimer } from '@/lib/i18n/ns/timer';
 import { Icon } from './icons';
 
 const DONE: OrderStatus[] = ['DELIVERED', 'COMPLETED'];
@@ -41,7 +45,7 @@ export function DeliveryTimer({
   minutes: number;
   supportPhone: string;
 }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { order: nsOrder, payment: nsPayment, timer: nsTimer });
   const router = useRouter();
   const offset = useRef(new Date(serverNow).getTime() - Date.now());
   const [now, setNow] = useState(() => Date.now() + offset.current);

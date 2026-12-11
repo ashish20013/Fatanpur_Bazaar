@@ -5,7 +5,12 @@ import { useAreaBase } from './area-base';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
 import { formatDate, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
 
@@ -33,7 +38,7 @@ export interface PendingPayments {
 
 export function PaymentsAdmin({ lang, data, canVerify }: { lang: Lang; data: PendingPayments; canVerify: boolean }): React.ReactNode {
   const base = useAreaBase();
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, cart: nsCart, order: nsOrder, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);

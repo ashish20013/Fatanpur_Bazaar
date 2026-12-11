@@ -6,7 +6,12 @@ import type { AddressView, PaymentMethod, PlaceOrderResponse, QuoteResponse, Ser
 import { publishCart } from '@/lib/cart-bus';
 import { call, ClientError, errText, newIdempotencyKey, savePrefs } from '@/lib/client';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { area as nsArea } from '@/lib/i18n/ns/area';
+import { bag as nsBag } from '@/lib/i18n/ns/bag';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
 import { AddressForm, type AddressDefaults } from './AddressForm';
 import { SorryScreen } from './area';
 import { Icon } from './icons';
@@ -50,7 +55,7 @@ const addrText = (a: AddressView): string => [a.line1, a.landmark, a.villageName
  * Every rupee shown comes from the server quote (A12) — the client never computes totals.
  */
 export function Checkout({ lang, lines, addresses, preferredAddressId, walletBalance, codEnabled, upiEnabled, supportPhone, defaults, slot = null }: Props): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { area: nsArea, bag: nsBag, cart: nsCart, checkout: nsCheckout });
   const router = useRouter();
   const [list, setList] = useState(addresses);
   const firstOk = (id: number | null): number | null =>

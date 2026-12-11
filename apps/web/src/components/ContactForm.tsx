@@ -2,12 +2,16 @@
 
 import { useState } from 'react';
 import { call, ClientError } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { contact as nsContact } from '@/lib/i18n/ns/contact';
 import { buttonClass } from './ui';
 
 /** §8 item 5 — contact page ka form. Cart/order jaisa hi pattern: BFF ko call, chhota client bundle. */
 export function ContactForm({ lang }: { lang: Lang }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon, contact: nsContact });
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [subject, setSubject] = useState('');

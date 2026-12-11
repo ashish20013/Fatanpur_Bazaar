@@ -1,7 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { PageMeta, ProductCard } from '@fb/shared-types';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { nav as nsNav } from '@/lib/i18n/ns/nav';
+import { search as nsSearch } from '@/lib/i18n/ns/search';
 import { ProductGrid } from './product';
 import { EmptyState, buttonClass } from './ui';
 
@@ -33,7 +38,7 @@ export function SortChips({ lang, basePath, active }: { lang: Lang; basePath: st
 }
 
 export function Pagination({ lang, basePath, meta, query = '' }: { lang: Lang; basePath: string; meta: PageMeta; query?: string }): ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { cart: nsCart, common: nsCommon, nav: nsNav, search: nsSearch });
   const last = Math.max(1, Math.ceil(meta.total / Math.max(1, meta.perPage)));
   if (last <= 1) return null;
   const link = (p: number): string => `${basePath}?${query ? `${query}&` : ''}page=${p}`;
@@ -91,7 +96,7 @@ export function ListBody({
   sort?: string;
   cartMap?: Map<number, { itemId: number; quantity: number }>;
 }): ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { cart: nsCart, common: nsCommon, nav: nsNav, search: nsSearch });
   return (
     <div className="space-y-3">
       <h1 className="fb-display text-3xl leading-tight">{title}</h1>

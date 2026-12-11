@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText, ClientError } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 
 /**
@@ -36,7 +39,7 @@ interface Impact {
 }
 
 export function ZoneEditor({ lang, zone }: { lang: Lang; zone: ZoneRow }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { cart: nsCart, staff: nsStaff });
   const router = useRouter();
   const [mode, setMode] = useState<'RADIUS' | 'POLYGON'>(zone.mode);
   const [centerLat, setCenterLat] = useState(String(zone.centerLat ?? '25.7420'));

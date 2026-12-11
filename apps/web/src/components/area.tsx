@@ -4,7 +4,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ServiceabilityResult } from '@fb/shared-types';
 import { call, getPosition } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { area as nsArea } from '@/lib/i18n/ns/area';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { sorry as nsSorry } from '@/lib/i18n/ns/sorry';
 import { buttonClass } from './ui';
 import { VillagePicker, type PickResult } from './VillagePicker';
 import { Icon } from './icons';
@@ -22,7 +28,7 @@ export function AreaStrip({
   initialVillage: { id: number; name: string } | null;
   supportPhone: string;
 }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, area: nsArea, auth: nsAuth, common: nsCommon, sorry: nsSorry });
   const router = useRouter();
   const [village, setVillage] = useState(initialVillage);
   const [check, setCheck] = useState<ServiceabilityResult | null>(null);
@@ -120,7 +126,7 @@ export function SorryScreen({
   onPickAnother?: () => void;
   source?: 'HOMEPAGE' | 'CHECKOUT' | 'ADDRESS';
 }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, area: nsArea, auth: nsAuth, common: nsCommon, sorry: nsSorry });
   const [phone, setPhone] = useState('');
   const [area, setArea] = useState('');
   const [done, setDone] = useState(false);

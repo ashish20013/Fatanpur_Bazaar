@@ -2,15 +2,18 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import type { RootCategory } from '@fb/shared-types';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { rail as nsRail } from '@/lib/i18n/ns/rail';
 import { toneFor } from '@/lib/tones';
 import { imageUrl } from '@/lib/format';
 import { PUBLIC_API_URL } from '@/lib/env';
-import { ColourArt, Icon } from './icons';
+import { ColourArt } from './icons';
 import { SafeImg } from './SafeImg';
-import { Sheet } from './Sheet';
 
 /** Pixels per second the rail travels on its own. One medallion crosses a phone in ~8 s. */
 const DRIFT_PX_PER_S = 11;
@@ -33,8 +36,11 @@ const DRIFT_PX_PER_S = 11;
  *  • with "reduce motion", with fewer than five categories, on a category page, or with no JS at
  *    all, it never drifts and is simply a scrollable row.
  */
+// "Coming soon" sheet for a category that is not open yet — loaded only when one is tapped.
+const RailSoonSheet = dynamic(() => import('./RailSoonSheet'), { ssr: false });
+
 export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: { lang: Lang; roots: RootCategory[]; active?: string | null; supportPhone: string }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { common: nsCommon, rail: nsRail });
   const path = usePathname();
   const seg = path.split('/')[1] ?? '';
   const active = activeProp ?? (roots.some((r) => r.slug === seg) ? seg : null);
@@ -180,16 +186,7 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
           {drift ? roots.map((c) => item(c, true)) : null}
         </ul>
       </div>
-      <Sheet open={!!soon} onClose={() => setSoon(null)} title={soon ? t.rail.upcomingTitle(name(soon)) : ''} closeLabel={t.common.close}>
-        <div className="space-y-4 px-5 py-5">
-          <p className="text-body text-ink-2">{t.rail.upcomingBody}</p>
-          {supportPhone ? (
-            <a href={`tel:+91${supportPhone}`} className="flex h-12 items-center justify-center gap-2 rounded bg-em-700 text-body font-semibold text-white no-underline">
-              <Icon name="phone" size={18} /> +91 {supportPhone}
-            </a>
-          ) : null}
-        </div>
-      </Sheet>
+      {soon ? <RailSoonSheet lang={lang} title={t.rail.upcomingTitle(name(soon))} supportPhone={supportPhone} onClose={() => setSoon(null)} /> : null}
     </nav>
   );
 }

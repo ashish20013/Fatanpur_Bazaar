@@ -4,7 +4,13 @@ import { useState } from 'react';
 import type { AddressView, LocationMethod, ServiceabilityResult, VillageOption } from '@fb/shared-types';
 import { call, ClientError, errText, getPosition, type GeoFix } from '@/lib/client';
 import { BRAND } from '@/lib/env';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { addr2 as nsAddr2 } from '@/lib/i18n/ns/addr2';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { area as nsArea } from '@/lib/i18n/ns/area';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { loc as nsLoc } from '@/lib/i18n/ns/loc';
 import { Icon } from './icons';
 import { MapPicker } from './MapPicker';
 import { buttonClass } from './ui';
@@ -45,7 +51,7 @@ export function AddressForm({
   onCancel?: () => void;
   onOutOfArea?: (r: ServiceabilityResult) => void;
 }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { addr2: nsAddr2, address: nsAddress, area: nsArea, common: nsCommon, loc: nsLoc });
   const [village, setVillage] = useState<{ id: number | null; name: string; lat?: number | null; lng?: number | null } | null>(
     initial?.villageId ? { id: initial.villageId, name: (lang === 'hi' ? initial.villageNameHi : initial.villageName) ?? initial.villageName ?? '' } : null,
   );

@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { loc as nsLoc } from '@/lib/i18n/ns/loc';
 import { Icon } from './icons';
 import { Sheet } from './Sheet';
 
@@ -40,7 +43,7 @@ export function MapPicker({
   onPick: (p: { lat: number; lng: number }) => void;
   start: { lat: number; lng: number };
 }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { common: nsCommon, loc: nsLoc });
   const box = useRef<HTMLDivElement>(null);
   const [z, setZ] = useState(16);
   const [c, setC] = useState(() => project(start.lat, start.lng, 16));

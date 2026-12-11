@@ -74,6 +74,19 @@ Test TOKENS-02 har text/bg jodi ka WCAG AA naapta hai.
   ⚠️ Live 60.8 KB isliye dikhta hai ki live raste par compression kamzor hai (same HTML gzip-6 par 22.6 KB) —
   staging par deploy ke baad naapna.
 
+**Shabd (i18n) ab namespace-wise:** `apps/web/src/lib/i18n/ns/<naam>.ts` — har file me Hindi aur theek neeche English
+(`Widen` type har key jaanchta hai). `hi.ts`/`en.ts` sirf jodte hain; server `dict(lang)` se poora leta hai.
+**Browser wala component (`'use client'`) kabhi `dict()` nahi** — `pickNs(lang, { cart: nsCart })` (`lib/i18n/pick.ts`),
+warna dono bhasha ke saare shabd (17 KB gzip) home ke JS me chale jaate hain. `Lang` hamesha `import type` se
+(`import { type Lang }` side-effect import rakhta hai aur poora shabdkosh khinch laata hai).
+
+**Sheets pehle tap par load (`next/dynamic`, `ssr: false`):** AddressSheet, ProfileSheet, BuySheet, BagSheet,
+RailSoonSheet, AutoLocatePrompt. Button wahi component me, sheet ka code + shabd alag file me. Naya sheet banao to
+yahi pattern.
+
+**Home JS (C66: 150 KB gzip, owner 11 Dec):** 175 → **158 KB**. Naap (source map se): framework (Next 16 + React 19 +
+Turbopack runtime) ≈ 141 KB — hamara apna code ab ≈ 15–17 KB. 150 ke liye apna code ≈ 9 KB karna padega.
+
 **Sitemap + llms.txt** ab `force-dynamic`: build ke waqt API nahi hoti, to build-time sitemap me sirf 3 URL bante the
 aur deploy ke baad wahi chalta (staging "3 URL" bug). Ab har request par bante hain (API jawab safeApi 1 h cache).
 

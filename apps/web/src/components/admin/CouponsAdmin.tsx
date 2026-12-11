@@ -4,7 +4,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
 import { formatDate, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
 
@@ -31,7 +34,7 @@ const plusDays = (n: number): string => new Date(Date.now() + n * 86400000).toIS
 
 /** A13 — coupon ka poora hisaab server pe hota hai; yahan sirf banana/band karna hai. */
 export function CouponsAdmin({ lang, rows }: { lang: Lang; rows: CouponRow[] }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);

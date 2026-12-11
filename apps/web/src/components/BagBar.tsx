@@ -2,16 +2,22 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import type { CartView } from '@fb/shared-types';
 import { useCart } from '@/lib/cart-bus';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
-import { QtyStepper } from './cart-buttons';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { bag as nsBag } from '@/lib/i18n/ns/bag';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { Icon } from './icons';
 import { ProductVisual } from './ProductVisual';
-import { Sheet } from './Sheet';
 import { buttonClass } from './ui';
+
+// The line list loads on the first tap of the bar (BagSheet.tsx).
+const BagSheet = dynamic(() => import('./BagSheet'), { ssr: false });
 
 const HIDE_ON = ['/cart', '/checkout', '/login', '/mera/order/'];
 
@@ -22,10 +28,11 @@ const HIDE_ON = ['/cart', '/checkout', '/login', '/mera/order/'];
  * Same on phone and desktop (desktop had no way to reach the cart before — that was the bug).
  */
 export function BagBar({ lang, initial }: { lang: Lang; initial: CartView | null }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { bag: nsBag, cart: nsCart, common: nsCommon });
   const cart = useCart(initial);
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const count = cart?.itemCount ?? 0;
   const visible = Boolean(cart) && count > 0 && !HIDE_ON.some((p) => path === p || path.startsWith(p));
 
@@ -54,7 +61,13 @@ export function BagBar({ lang, initial }: { lang: Lang; initial: CartView | null
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 10px + var(--fb-strip-h, 0px))' }}
       >
         <div className="fb-sheet pointer-events-auto mx-auto flex max-w-2xl items-center gap-3 rounded-[20px] bg-em-800 p-2 pl-3 text-white shadow-3 ring-1 ring-au-500/40">
-          <button type="button" onClick={() => setOpen(true)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={t.bag.open}>
+          <button
+            type="button"
+            onClick={() => {
+              setLoaded(true);
+              setOpen(true);
+            }}
+            className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={t.bag.open}>
             <span className="flex shrink-0 -space-x-3">
               {thumbs.map((i) => (
                 <span key={i.id} className="block h-10 w-10 overflow-hidden rounded-full ring-2 ring-em-800">
@@ -77,42 +90,7 @@ export function BagBar({ lang, initial }: { lang: Lang; initial: CartView | null
         </div>
       </aside>
 
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t.bag.title}
-        closeLabel={t.common.close}
-        footer={
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-ink-3">{t.cart.itemsTotal}</p>
-              <p className="fb-price text-xl">{rupees(cart.itemsTotal)}</p>
-            </div>
-            <Link href="/checkout" onClick={() => setOpen(false)} className={`${buttonClass('primary', 'lg')} flex-1`}>
-              {t.bag.proceed} <Icon name="arrow-right" size={18} />
-            </Link>
-          </div>
-        }
-      >
-        <ul className="divide-y divide-line px-4">
-          {cart.items.map((i) => (
-            <li key={i.id} className="flex items-center gap-3 py-3">
-              <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-line">
-                <ProductVisual name={i.name} nameHi={i.nameHi} image={i.image} icon={i.icon} family={i.family} lang={lang} size="sm" width={112} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-semibold">{lang === 'hi' ? (i.nameHi ?? i.name) : i.name}</span>
-                <span className="block text-sm text-ink-3">
-                  {i.unit} · <span className="fb-price text-ink">{rupees(i.lineTotal)}</span>
-                </span>
-              </span>
-              <span className="w-[112px] shrink-0">
-                <QtyStepper lang={lang} productId={i.productId} itemId={i.id} quantity={i.quantity} max={i.maxQty} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
+      {loaded ? <BagSheet lang={lang} cart={cart} open={open} setOpen={setOpen} /> : null}
     </>
   );
 }

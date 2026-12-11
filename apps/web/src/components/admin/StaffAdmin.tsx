@@ -5,7 +5,11 @@ import { useRouter } from 'next/navigation';
 import { ALL_PERMISSIONS, PERMISSIONS, type Role } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { formatDate, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 import { Icon } from '../icons';
 import { TableWrap, Td, Th } from './table';
@@ -34,7 +38,7 @@ export interface StaffRow {
  * ⚠️ Aakhri ACTIVE ADMIN disable nahi hota — API 409 deti hai, message यहीं दिखता है.
  */
 export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { lang: Lang; rows: StaffRow[]; allowAdminCreation: boolean; viewerIsOwner: boolean }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -200,7 +204,7 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
  * save is what he will have.
  */
 function PermissionEditor({ lang, staff, canEdit, onDone }: { lang: Lang; staff: StaffRow; canEdit: boolean; onDone: () => void }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [grants, setGrants] = useState<Record<string, boolean> | null>(null);
   const [busy, setBusy] = useState(false);
