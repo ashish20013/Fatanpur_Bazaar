@@ -3,6 +3,11 @@ import type { Widen } from '../widen';
 const hi = {
   // v2 P2.4 — rider panel in both languages (C28)
   panelDelivery: 'डिलीवरी',
+  villagesWithOrders: 'ऑर्डर वाले गाँव',
+  zeroVillages: 'चालू गाँव जिनसे अभी 0 ऑर्डर',
+  noneYet: 'अभी कोई नहीं',
+  topVillages: 'सबसे ज़्यादा ऑर्डर वाले गाँव',
+  topRequests: 'सबसे ज़्यादा माँगे गए बंद गाँव',
   panelAdmin: 'एडमिन',
   panelSupervisor: 'सुपरवाइज़र',
   navToday: 'आज',
@@ -133,6 +138,11 @@ const hi = {
 
 const en: Widen<typeof hi> = {
   panelDelivery: 'Delivery',
+  villagesWithOrders: 'Villages with orders',
+  zeroVillages: 'Active villages with 0 orders',
+  noneYet: 'None yet',
+  topVillages: 'Villages with the most orders',
+  topRequests: 'Most-requested closed villages',
   panelAdmin: 'Admin',
   panelSupervisor: 'Supervisor',
   navToday: 'Today',

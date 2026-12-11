@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-11 16:40 IST — P2.4 slice 6 — 360 px admin fixes; #418 local par nahi mila
+Kya kiya: 360 px par 7 page (customer /mera, /mera/partner, /mera/orders, home; admin dashboard, reports, orders)
+  har element ki right edge naapi — page scroll 0, console/hydration error 0 (browser timezone IST aur New York dono).
+  #418 (P2_PLAN, purane Next 15 build par) Next 16 build me local par nahi aaya — staging par phir dekhna.
+  Theek kiya: admin dashboard + reports ki 3-column tables 360 px par poori dikhti (TableWrap `compact`, pehle 640 px
+  zabardasti → sirf pehla column dikhta tha) · "Villages" ginti ka galat label → "Villages with orders" · khaali list par
+  "None yet" · teeno headings hi/en · header search placeholder chhota (360 par kat-ta tha): "सामान खोजें".
+Test: web lint ✅ · E2E 24/24 · 360 px audit 7/7 page overflow 0, error 0
+Kahan hai: sandbox → PC repo (neeche)
+
 ## 2026-12-11 17:30 IST — P2.4 slice 5 — rider panel Hindi (C28) web + app; staging 50eb6ad
 Kya maanga gaya: owner ne staging deploy kiya (50eb6ad). P2.4: staff screens dono bhasha, rider default Hindi.
 Kya kiya: staging jaancha — health ok (commit 50eb6ad), /content/i18n chalu, bina login PUT /admin/texts = 401; CI

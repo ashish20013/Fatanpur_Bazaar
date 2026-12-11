@@ -48,12 +48,12 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
         />
         <StatCard label={t.account.prescriptions} value={d.prescriptionsPending} />
         <StatCard label={t.staff.areaRequests} value={d.villages.mostRequestedInactive.length} href="/admin/area-requests" />
-        <StatCard label={t.staff.villages} value={d.villages.top.length} href={`${base}/villages`} />
+        <StatCard label={t.staff.villagesWithOrders} value={d.villages.top.length} href={`${base}/villages`} />
       </div>
 
       <section>
         <h2 className="mb-2 text-lg">{t.staff.reports}</h2>
-        <TableWrap>
+        <TableWrap compact>
           <thead>
             <tr>
               <Th>{t.order.placedAt}</Th>
@@ -76,8 +76,9 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
       {/* A8.11 — teen list jo admin ko har hafte dekhni hain */}
       <section className="grid gap-3 md:grid-cols-3">
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Villages with the most orders</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.topVillages}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.top.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.top.map((v) => (
               <li key={v.name}>
                 {v.name} · <span className="tabular-nums">{v.orderCount}</span>
@@ -86,16 +87,18 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
           </ul>
         </div>
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Active villages with 0 orders</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.zeroVillages}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.zeroActive.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.zeroActive.map((v) => (
               <li key={v.name}>{v.name}</li>
             ))}
           </ul>
         </div>
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Most-requested closed villages</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.topRequests}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.mostRequestedInactive.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.mostRequestedInactive.map((v) => (
               <li key={v.villageGuess}>
                 {v.villageGuess} · <span className="tabular-nums">{v.requests}</span>
@@ -280,7 +283,7 @@ export async function ReportsScreen({ lang }: { lang: Lang }): Promise<ReactNode
 
       <section>
         <h2 className="mb-1 text-lg">{t.home.popular}</h2>
-        <TableWrap>
+        <TableWrap compact>
           <thead>
             <tr>
               <Th>{t.staff.products}</Th>
@@ -302,7 +305,7 @@ export async function ReportsScreen({ lang }: { lang: Lang }): Promise<ReactNode
 
       <section>
         <h2 className="mb-1 text-lg">{t.checkout.payment}</h2>
-        <TableWrap>
+        <TableWrap compact>
           <thead>
             <tr>
               <Th>{t.checkout.payment}</Th>

@@ -786,8 +786,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Deliver to"
   },
   "header.searchPlaceholder": {
-    "hi": "जो सामान खरीदना है, यहाँ खोजें",
-    "en": "Search for anything you want to buy"
+    "hi": "सामान खोजें",
+    "en": "Search products"
   },
   "header.searchShort": {
     "hi": "सामान खोजें",
@@ -1736,6 +1736,26 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "staff.panelDelivery": {
     "hi": "डिलीवरी",
     "en": "Delivery"
+  },
+  "staff.villagesWithOrders": {
+    "hi": "ऑर्डर वाले गाँव",
+    "en": "Villages with orders"
+  },
+  "staff.zeroVillages": {
+    "hi": "चालू गाँव जिनसे अभी 0 ऑर्डर",
+    "en": "Active villages with 0 orders"
+  },
+  "staff.noneYet": {
+    "hi": "अभी कोई नहीं",
+    "en": "None yet"
+  },
+  "staff.topVillages": {
+    "hi": "सबसे ज़्यादा ऑर्डर वाले गाँव",
+    "en": "Villages with the most orders"
+  },
+  "staff.topRequests": {
+    "hi": "सबसे ज़्यादा माँगे गए बंद गाँव",
+    "en": "Most-requested closed villages"
   },
   "staff.panelAdmin": {
     "hi": "एडमिन",
