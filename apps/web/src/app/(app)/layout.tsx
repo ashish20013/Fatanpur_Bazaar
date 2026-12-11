@@ -13,6 +13,8 @@ import { Icon } from '@/components/icons';
 import { getMe } from '@/lib/data';
 import { dict, type Lang } from '@/lib/i18n';
 import { getShell } from '@/lib/shell';
+import { staffLang } from '@/lib/session';
+import { StaffLangToggle } from '@/components/admin/StaffLangToggle';
 
 /** Dashboards are never indexed (§11 robots). */
 export const metadata: Metadata = { robots: { index: false, follow: false, nocache: true } };
@@ -22,14 +24,15 @@ export const dynamic = 'force-dynamic';
  * ⚠️ These menus are UX only — a hidden link is not security.
  * The real gate is the API guards (JwtAuth → Roles → Permissions → Ownership).
  */
-function staffLinks(me: MeResponse): StaffLink[] {
+function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
   const has = (p: Permission): boolean => me.role === 'ADMIN' || me.permissions.includes(p);
+  const r = dict(lang).staff;
   if (me.role === 'DELIVERY_BOY') {
     return [
-      { href: '/delivery', label: 'Today', icon: 'layout-dashboard', group: 'Deliveries' },
-      { href: '/delivery/assignments', label: 'My deliveries', icon: 'truck-delivery', group: 'Deliveries' },
-      { href: '/delivery/history', label: 'History', icon: 'history', group: 'Deliveries' },
-      { href: '/delivery/earnings', label: 'Earnings', icon: 'wallet', group: 'Deliveries' },
+      { href: '/delivery', label: r.navToday, icon: 'layout-dashboard', group: r.navGroupDeliveries },
+      { href: '/delivery/assignments', label: r.navMyDeliveries, icon: 'truck-delivery', group: r.navGroupDeliveries },
+      { href: '/delivery/history', label: r.navHistory, icon: 'history', group: r.navGroupDeliveries },
+      { href: '/delivery/earnings', label: r.navEarnings, icon: 'wallet', group: r.navGroupDeliveries },
     ];
   }
   const b = me.role === 'ADMIN' ? '/admin' : '/supervisor';
@@ -101,10 +104,20 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   // their own panels exist — the staff sidebar would only show them links the API refuses.
   const isStaff = me.role === 'ADMIN' || me.role === 'SUPERVISOR' || me.role === 'DELIVERY_BOY';
   if (isStaff && !inCustomerArea) {
-    const title = me.role === 'ADMIN' ? 'Admin' : me.role === 'SUPERVISOR' ? 'Supervisor' : 'Delivery';
+    // C28 — both languages, toggle; default Hindi for riders, English for admin/supervisor.
+    const slang = await staffLang(me.role);
+    const st = dict(slang);
+    const title = me.role === 'ADMIN' ? st.staff.panelAdmin : me.role === 'SUPERVISOR' ? st.staff.panelSupervisor : st.staff.panelDelivery;
+    const labels = { store: st.nav.home, logout: st.nav.logout, menu: st.header.menu, openMenu: st.header.menu, close: st.common.close };
     return (
-      <div lang="en" className="min-h-dvh bg-[#f3f1ea] lg:flex">
-        <StaffNav links={staffLinks(me)} title={title} who={`${me.name ?? ''} · ${me.phone}`} />
+      <div lang={slang} className="min-h-dvh bg-paper lg:flex">
+        <StaffNav
+          links={staffLinks(me, slang)}
+          title={title}
+          who={`${me.name ?? ''} · ${me.phone}`}
+          langToggle={<StaffLangToggle lang={slang} title={st.staff.langToggle} />}
+          labels={labels}
+        />
         <main id="main" className="min-w-0 flex-1 px-3 py-5 pb-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1180px]">{children}</div>
         </main>

@@ -1733,6 +1733,90 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "धन्यवाद — आपका नंबर दर्ज हो गया। जैसे ही हम वहाँ पहुँचेंगे, आपको बताएंगे।",
     "en": "Thank you — your number is saved. We will tell you as soon as we reach there."
   },
+  "staff.panelDelivery": {
+    "hi": "डिलीवरी",
+    "en": "Delivery"
+  },
+  "staff.panelAdmin": {
+    "hi": "एडमिन",
+    "en": "Admin"
+  },
+  "staff.panelSupervisor": {
+    "hi": "सुपरवाइज़र",
+    "en": "Supervisor"
+  },
+  "staff.navToday": {
+    "hi": "आज",
+    "en": "Today"
+  },
+  "staff.navMyDeliveries": {
+    "hi": "मेरी डिलीवरी",
+    "en": "My deliveries"
+  },
+  "staff.navHistory": {
+    "hi": "पुरानी डिलीवरी",
+    "en": "History"
+  },
+  "staff.navEarnings": {
+    "hi": "कमाई",
+    "en": "Earnings"
+  },
+  "staff.navGroupDeliveries": {
+    "hi": "डिलीवरी",
+    "en": "Deliveries"
+  },
+  "staff.langToggle": {
+    "hi": "पैनल की भाषा",
+    "en": "Panel language"
+  },
+  "staff.asgOffered": {
+    "hi": "नया — लेंगे?",
+    "en": "New — accept?"
+  },
+  "staff.asgAccepted": {
+    "hi": "ले लिया",
+    "en": "Accepted"
+  },
+  "staff.asgPickedUp": {
+    "hi": "रास्ते में",
+    "en": "On the way"
+  },
+  "staff.asgDelivered": {
+    "hi": "पहुँचा दिया",
+    "en": "Delivered"
+  },
+  "staff.asgRejected": {
+    "hi": "मना किया",
+    "en": "Rejected"
+  },
+  "staff.asgCancelled": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "staff.asgFailed": {
+    "hi": "नहीं हो पाया",
+    "en": "Failed"
+  },
+  "staff.totalDeliveries": {
+    "hi": "कुल डिलीवरी",
+    "en": "Total deliveries"
+  },
+  "staff.depositAtShop": {
+    "hi": "दुकान पर जमा करें",
+    "en": "Deposit at the shop"
+  },
+  "staff.colEarning": {
+    "hi": "कमाई",
+    "en": "Earning"
+  },
+  "staff.colCashCollected": {
+    "hi": "लिया गया कैश",
+    "en": "Cash collected"
+  },
+  "staff.colWhen": {
+    "hi": "कब",
+    "en": "When"
+  },
   "staff.newItemsTotal": {
     "hi": "सामान का नया जोड़ (डिलीवरी, कूपन अलग)",
     "en": "New items total (delivery fee and coupon settled separately)"

@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'History'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -27,6 +27,7 @@ interface HistoryRow {
 
 
 export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const bottomPad = useScrollBottomPad();
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);

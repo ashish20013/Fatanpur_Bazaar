@@ -144,6 +144,9 @@ export const en = {
     locationPermissionTitle: 'Location permission needed',
     locationPermissionHelp: 'The customer can only see you on the map with this on',
     batteryLow: 'Battery is low — location updates slowed down',
+    shopAsCustomer: 'Shop as a customer',
+    logout: 'Log out',
+    roleRider: 'Delivery partner',
   },
 
   staff: {

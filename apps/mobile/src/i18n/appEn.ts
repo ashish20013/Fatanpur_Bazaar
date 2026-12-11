@@ -9,6 +9,7 @@
  * register the website's own en.ts uses. No "proceed to checkout", no "initiate".
  */
 import type { Hi } from './hi';
+import { en as staffEn } from './en';
 
 type Widen<T> = T extends string
   ? string
@@ -351,6 +352,19 @@ export const appEn: AppDict = {
     locationPermissionTitle: 'Location permission is needed',
     locationPermissionHelp: 'This is needed to show the customer your live location',
     batteryLow: 'Battery is low — location updates have been slowed down',
+    // Same English as the rider/staff dictionary for the lines added with the Hindi rider panel (C28).
+    itemsCount: staffEn.delivery.itemsCount,
+    kmAway: staffEn.delivery.kmAway,
+    attemptsLeft: staffEn.delivery.attemptsLeft,
+    historyEmpty: staffEn.delivery.historyEmpty,
+    sharingOn: staffEn.delivery.sharingOn,
+    sharingOff: staffEn.delivery.sharingOff,
+    sharingHelp: staffEn.delivery.sharingHelp,
+    pickedUpHelp: staffEn.delivery.pickedUpHelp,
+    items: staffEn.delivery.items,
+    shopAsCustomer: staffEn.delivery.shopAsCustomer,
+    logout: staffEn.delivery.logout,
+    roleRider: staffEn.delivery.roleRider,
   },
   staff: {
     dashTitle: 'Dashboard',
@@ -376,9 +390,33 @@ export const appEn: AppDict = {
     filterActive: 'Active',
     filterDone: 'Completed',
     searchPlaceholder: 'Search order number or village',
+    settleCod: staffEn.staff.settleCod,
+    changeStatus: staffEn.staff.changeStatus,
+    assign: staffEn.staff.assign,
+    adjust: staffEn.staff.adjust,
+    adjustHint: staffEn.staff.adjustHint,
+    newItemsTotal: staffEn.staff.newItemsTotal,
+    edit: staffEn.staff.edit,
+    newTotal: staffEn.staff.newTotal,
+    noRows: staffEn.staff.noRows,
+    saved: staffEn.staff.saved,
+    ordersN: staffEn.staff.ordersN,
+    requestsN: staffEn.staff.requestsN,
+    activeN: staffEn.staff.activeN,
+    openOrders: staffEn.staff.openOrders,
+    areaRequests: staffEn.staff.areaRequests,
+    villages: staffEn.staff.villages,
+    topVillages: staffEn.staff.topVillages,
+    topRequests: staffEn.staff.topRequests,
+    assignPick: staffEn.staff.assignPick,
+    whoWillTake: staffEn.staff.whoWillTake,
+    noRiderOnDuty: staffEn.staff.noRiderOnDuty,
+    codTooMuch: staffEn.staff.codTooMuch,
+    paymentLabel: staffEn.staff.paymentLabel,
   },
   errors: {
     sessionExpired: 'Your session has ended — please log in again',
     permissionDenied: 'Permission is needed for this',
   },
+  assignment: staffEn.assignment,
 };

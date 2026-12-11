@@ -56,7 +56,7 @@ export function newIdempotencyKey(): string {
 }
 
 /** Prefs (gaon, bhasha) cookies — 30 din (A8.4). */
-export async function savePrefs(prefs: { village?: { id: number; name: string } | null; lang?: 'hi' | 'en'; addressId?: number | null }): Promise<void> {
+export async function savePrefs(prefs: { village?: { id: number; name: string } | null; lang?: 'hi' | 'en'; staffLang?: 'hi' | 'en'; addressId?: number | null }): Promise<void> {
   await fetch('/api/prefs', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'fb-web' }, body: JSON.stringify(prefs), credentials: 'same-origin' });
 }
 

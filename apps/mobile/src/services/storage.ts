@@ -59,7 +59,9 @@ const KEYS = {
   locationQueue: 'fb.locationQueue', // offline rider pings, capped at 20 (A19)
   staffMode: 'fb.staffMode', // 'customer' | 'staff' — which side a staff member last used
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
-  textOverrides: 'fb.textOverrides', // owner's text overrides (A32), last copy for offline starts
+  textOverrides: 'fb.textOverrides',
+  staffLang: 'fb.staffLang', // rider panel language (C28) — separate from the shop's
+ // owner's text overrides (A32), last copy for offline starts
 } as const;
 
 function randomId(): string {
@@ -232,6 +234,23 @@ export async function getTextOverridesCache(): Promise<string | null> {
 export async function setTextOverridesCache(json: string): Promise<void> {
   try {
     await AsyncStorage.setItem(KEYS.textOverrides, json);
+  } catch {
+    // best effort
+  }
+}
+
+/** C28 — the rider panel's own language ('hi' | 'en'); null = not chosen (Hindi default for riders). */
+export async function getStaffLang(): Promise<string | null> {
+  try {
+    return await withTimeout(AsyncStorage.getItem(KEYS.staffLang), 1500);
+  } catch {
+    return null;
+  }
+}
+
+export async function setStaffLangPref(lang: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.staffLang, lang);
   } catch {
     // best effort
   }

@@ -5,11 +5,12 @@ import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
 import { LocationTracker } from '../../services/location';
 import { Button } from '../../components/Button';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
 
 /** Rider-side mirror of A19: no map bundled (§9 keeps low-end devices light) — just proof that
  * sharing is active, so the rider knows the customer can see them. */
 export default function LiveLocationScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'LiveLocation'>): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const { assignmentId, orderNumber } = route.params;
   const [active, setActive] = useState(LocationTracker.isActive());
   const [lowBattery, setLowBattery] = useState(LocationTracker.isLowBattery());

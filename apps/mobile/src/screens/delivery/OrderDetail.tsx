@@ -11,10 +11,11 @@ import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
 
 /** Rider's action hub for one job — every state transition of A18 happens from here. */
 export default function DeliveryOrderDetailScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'OrderDetail'>): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const { assignmentId } = route.params;
   const [assignment, setAssignment] = useState<AssignmentView | null>(null);
   const [error, setError] = useState<string | null>(null);

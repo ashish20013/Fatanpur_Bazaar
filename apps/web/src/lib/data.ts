@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { CartView, HomeResponse, MeResponse, VillageOption } from '@fb/shared-types';
 import { api, safeApi } from './api';
 import { accessToken, guestKey } from './session';
@@ -107,7 +108,8 @@ export async function getCart(): Promise<CartView | null> {
   }
 }
 
-export async function getMe(): Promise<MeResponse | null> {
+/** The signed-in user. Request-scoped `cache`: layout, page and staffLang() share one API call. */
+export const getMe = cache(async (): Promise<MeResponse | null> => {
   const token = await accessToken();
   if (!token) return null;
   try {
@@ -115,7 +117,7 @@ export async function getMe(): Promise<MeResponse | null> {
   } catch {
     return null;
   }
-}
+});
 
 /** Authed GET — dashboard pages isi se data lete hain. */
 export async function authed<T>(path: string): Promise<T> {

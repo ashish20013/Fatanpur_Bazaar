@@ -21,8 +21,11 @@ const OPTIONS: { lang: Lang; label: string }[] = [
  * who cannot read the current language cannot read a button that says what it will switch TO.
  * Both scripts are on screen, so either reader can find their own.
  */
-export function LangToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }): React.JSX.Element {
-  const { lang, setLang } = useLang();
+export function LangToggle({ tone = 'dark', scope = 'shop' }: { tone?: 'dark' | 'light'; scope?: 'shop' | 'rider' }): React.JSX.Element {
+  // scope 'rider' (C28): the rider panel's own language — Hindi by default, not shared with the shop.
+  const ctx = useLang();
+  const lang: Lang = scope === 'rider' ? (ctx.staffLang ?? 'hi') : ctx.lang;
+  const setLang = scope === 'rider' ? ctx.setStaffLang : ctx.setLang;
   const dark = tone === 'dark';
   return (
     <View
@@ -38,7 +41,7 @@ export function LangToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }): Reac
             key={o.lang}
             onPress={() => {
               setLang(o.lang);
-              syncLang(o.lang); // so the same choice is there on the website next time
+              if (scope === 'shop') syncLang(o.lang); // so the same choice is there on the website next time
             }}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}

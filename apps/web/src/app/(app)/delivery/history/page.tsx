@@ -34,9 +34,9 @@ export default async function Page(): Promise<ReactNode> {
           <tr>
             <Th>{t.order.number}</Th>
             <Th>{t.address.village}</Th>
-            <Th align="right">Earning</Th>
-            <Th align="right">Cash collected</Th>
-            <Th>When</Th>
+            <Th align="right">{t.staff.colEarning}</Th>
+            <Th align="right">{t.staff.colCashCollected}</Th>
+            <Th>{t.staff.colWhen}</Th>
           </tr>
         </thead>
         <tbody>

@@ -95,6 +95,12 @@ audit). Allowlist `apps/api/src/modules/content/i18n-keys.ts` — generated: `np
 ko deta hai (hydration same). App: `store/lang.tsx` start par laata + storage me rakhta hai; `useSite()` lagata hai
 (`applyNamespaceOverrides`, shared-types). Screen: web `/admin/texts`, app `AdminTexts`.
 
+**Staff panel ki bhasha (C28):** web `staffLang(role)` (`lib/session.ts`) — cookie `fb_staff_lang`, warna role se
+default: rider/seller/worker **Hindi**, admin/supervisor English. Toggle `StaffLangToggle` (staff header). Rider ke
+saare shabd `ns/staff.ts` me. App: `useRiderDict()` (`store/lang.tsx`) — rider screens + DeliveryStack titles; apna
+storage pref `fb.staffLang`, `LangToggle scope="rider"` Dashboard par. App `hi.ts` me rider/staff ki jo lines sirf
+English me thi wo jodi (`en.ts` ke barabar). Admin/supervisor screens abhi English hardcode — agla tukda.
+
 **Sitemap + llms.txt** ab `force-dynamic`: build ke waqt API nahi hoti, to build-time sitemap me sirf 3 URL bante the
 aur deploy ke baad wahi chalta (staging "3 URL" bug). Ab har request par bante hain (API jawab safeApi 1 h cache).
 

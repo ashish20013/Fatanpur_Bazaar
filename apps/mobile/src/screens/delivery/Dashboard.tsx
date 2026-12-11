@@ -15,7 +15,8 @@ import { useScrollBottomPad } from '../../navigation/useScrollPad';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { useAuth } from '../../store/auth';
 import { Icon } from '../../components/Icon';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
+import { LangToggle } from '../../components/LangToggle';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'Dashboard'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -35,6 +36,7 @@ interface Earnings {
  * even if the precise stop() call at the end of a delivery was ever missed.
  */
 export default function DeliveryDashboardScreen({ navigation }: Props): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
   const bottomPad = useScrollBottomPad();
@@ -149,6 +151,9 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       contentContainerStyle={{ padding: space[4], paddingBottom: bottomPad }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}
     >
+      <View style={styles.langRow}>
+        <LangToggle tone="light" scope="rider" />
+      </View>
       <View style={styles.dutyCard}>
         <View style={{ flex: 1 }}>
           <Text style={styles.dutyTitle}>{earnings?.onDuty ? en.delivery.onDuty : en.delivery.offDuty}</Text>
@@ -214,16 +219,16 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       */}
       <View style={styles.account}>
         <Text style={styles.who}>{user?.name || user?.phone}</Text>
-        <Text style={styles.whoRole}>{user?.role}</Text>
+        <Text style={styles.whoRole}>{user?.role === 'DELIVERY_BOY' ? en.delivery.roleRider : user?.role}</Text>
         {canSwitch ? (
           <Pressable style={styles.accountBtn} onPress={() => switchTo('customer')}>
             <Icon name="building-store" size={16} color={colors.em700} />
-            <Text style={styles.accountBtnText}>Shop as a customer</Text>
+            <Text style={styles.accountBtnText}>{en.delivery.shopAsCustomer}</Text>
           </Pressable>
         ) : null}
         <Pressable style={styles.accountBtn} onPress={() => void logout()}>
           <Icon name="logout" size={16} color={colors.danger} />
-          <Text style={[styles.accountBtnText, { color: colors.danger }]}>Log out</Text>
+          <Text style={[styles.accountBtnText, { color: colors.danger }]}>{en.delivery.logout}</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -240,6 +245,7 @@ function Kpi({ label, value }: { label: string; value: React.ReactNode }): React
 }
 
 const styles = StyleSheet.create({
+  langRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: space[3] },
   screen: { flex: 1, backgroundColor: colors.surface },
   dutyCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: space[4], marginBottom: space[4] },
   dutyTitle: { fontSize: t.lg, fontWeight: '700', color: colors.ink },

@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { getMe } from './data';
 import type { AuthResponse, MeResponse } from '@fb/shared-types';
 import { api, ApiError } from './api';
 import { COOKIE_DOMAIN, IS_PROD } from './env';
@@ -63,12 +64,19 @@ export async function currentLang(): Promise<Lang> {
   return isLang(v) ? v : DEFAULT_LANG;
 }
 
+/** C28 — staff panel language, separate from the shop's `fb_lang`. */
+export const STAFF_LANG_COOKIE = 'fb_staff_lang';
+
 /**
- * Owner's rule: ADMIN / SUPERVISOR / DELIVERY panels are English-only (customers keep Hindi by
- * default). Every staff page asks for its language here, so it can never flip to Hindi.
+ * C28 (owner 10 Dec): every staff screen works in both languages, with a toggle. Default by role —
+ * rider, seller and worker Hindi (they are from the villages); admin and supervisor English.
+ * The chosen language is remembered in `fb_staff_lang` (a year).
  */
-export async function staffLang(): Promise<Lang> {
-  return 'en';
+export async function staffLang(role?: string | null): Promise<Lang> {
+  const v = (await cookies()).get(STAFF_LANG_COOKIE)?.value;
+  if (v === 'hi' || v === 'en') return v;
+  const r = role ?? (await getMe())?.role;
+  return r === 'DELIVERY_BOY' || r === 'SELLER' || r === 'WORKER' ? 'hi' : 'en';
 }
 
 /** 30 din ka chuna hua gaon (A8.4) — homepage strip aur address form isse pre-fill hote hain. */

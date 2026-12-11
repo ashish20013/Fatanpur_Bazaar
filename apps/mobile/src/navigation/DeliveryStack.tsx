@@ -4,7 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
-import { en } from '../i18n/en';
+import { useRiderDict } from '../store/lang';
 
 import DashboardScreen from '../screens/delivery/Dashboard';
 import AssignedOrdersScreen from '../screens/delivery/AssignedOrders';
@@ -39,6 +39,7 @@ function icon(emoji: string) {
 }
 
 function Tabs(): React.JSX.Element {
+  const en = useRiderDict(); // C28 — rider panel Hindi by default
   const tabBarStyle = useTabBarStyle();
   return (
     <Tab.Navigator
@@ -60,6 +61,7 @@ function Tabs(): React.JSX.Element {
 
 /** Everything a DELIVERY_BOY can reach. Mounted only when role === DELIVERY_BOY. */
 export function DeliveryNavigator(): React.JSX.Element {
+  const en = useRiderDict(); // C28 — rider panel Hindi by default
   return (
     <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.ink, headerTitleStyle: { fontSize: 16 } }}>
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />

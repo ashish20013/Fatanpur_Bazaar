@@ -24,10 +24,18 @@ import { Icon } from '../icons';
  *    (फ़ोन के पहले touch के बाद — browser की autoplay नीति)। Socket न चले तो हर 20s पे खुद refresh।
  *  • हर फ़ैसला API पे होता है (A15 GATE-OTP/GATE-PAY-PICKUP) — UI सिर्फ़ button दिखाता है।
  */
-const ASSIGNMENT_LABEL: Record<string, string> = { OFFERED: 'New — accept?', ACCEPTED: 'Accepted', PICKED_UP: 'On the way', DELIVERED: 'Delivered', REJECTED: 'Rejected', CANCELLED: 'Cancelled', FAILED: 'Failed' };
 
 export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean }): React.ReactNode {
   const t = pickNs(lang, { staff: nsStaff });
+  const ASSIGNMENT_LABEL: Record<string, string> = {
+    OFFERED: t.staff.asgOffered,
+    ACCEPTED: t.staff.asgAccepted,
+    PICKED_UP: t.staff.asgPickedUp,
+    DELIVERED: t.staff.asgDelivered,
+    REJECTED: t.staff.asgRejected,
+    CANCELLED: t.staff.asgCancelled,
+    FAILED: t.staff.asgFailed,
+  };
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);

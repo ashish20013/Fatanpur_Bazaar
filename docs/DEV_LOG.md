@@ -17,6 +17,25 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-11 17:30 IST — P2.4 slice 5 — rider panel Hindi (C28) web + app; staging 50eb6ad
+Kya maanga gaya: owner ne staging deploy kiya (50eb6ad). P2.4: staff screens dono bhasha, rider default Hindi.
+Kya kiya: staging jaancha — health ok (commit 50eb6ad), /content/i18n chalu, bina login PUT /admin/texts = 401; CI
+  api/web ✅, emulator 03 GPS ek baar ❌ (pehle 2 baar ✅) → fail par screen ke texts table me aayenge + app ab
+  override list same ho to re-render nahi karta. Rider panel: web `staffLang(role)` + toggle (`fb_staff_lang`),
+  rider nav/status/table Hindi; app `useRiderDict` + rider toggle + DeliveryStack titles; app hi.ts me 33 kami lines
+  jodi. Staff shell background white (C68). Emulator flow 04 ab Hindi default + EN switch bhi jaanchta hai.
+Files: web/src/{lib/session.ts, lib/data.ts (getMe cache), app/api/prefs/route.ts, lib/client.ts, app/(app)/layout.tsx,
+  components/admin/{StaffNav,StaffLangToggle (+)}.tsx, components/delivery/RiderPanel.tsx, app/(app)/delivery/
+  {earnings,history}/page.tsx, lib/i18n/ns/staff.ts} · api i18n-keys.ts (regen) · mobile/src/{store/lang.tsx,
+  services/storage.ts, i18n/{hi,en,appEn}.ts, components/LangToggle.tsx, navigation/DeliveryStack.tsx,
+  screens/delivery/*.tsx} · e2e flow 04 · harness flow-rider-lang.cjs (+) · docs
+DB: koi badlav nahi
+Test: web lint + build ✅ · E2E 24/24 · rider web 360 px: Hindi default (lang=hi, "डैशबोर्ड"), EN toggle → "Dashboard",
+  console error 0, overflow 0 · app harness flow-rider-lang PASS (Hindi → EN → हिं) · mobile tsc ✅ · api tsc ✅
+Kahan hai: sandbox → PC repo (neeche) · staging 50eb6ad
+Owner ko karna hai: push + staging deploy
+Baaki / agla kadam: admin/supervisor screens Hindi (bada — tukdon me) · 360 px list · #418
+
 ## 2026-12-11 15:30 IST — P2.4 slice 4 — text override (A32) web + app; JS budget 160 (C66)
 Kya maanga gaya: owner 12:52 — JS budget 160 KB (Next 16 + saare features). P2.4 me text override.
 Kya kiya: migration 022 `i18n_overrides` (sirf naya table) · API public GET /content/i18n + owner GET/PUT/DELETE

@@ -24,7 +24,15 @@ name: 04 rider panel
     visible: "अपना पैनल खोलें"
     timeout: 30000
 - tapOn: "अपना पैनल खोलें"
+# C28 — the rider panel opens in Hindi by default…
 - extendedWaitUntil:
-    visible: "(?i).*(on duty|off duty|ड्यूटी).*"
+    visible: "ड्यूटी पर.*"
     timeout: 30000
 - takeScreenshot: 04-rider
+# …and its own हिं / EN switch turns it to English.
+- tapOn:
+    text: "EN"
+- extendedWaitUntil:
+    visible: "(?i).*(on duty|off duty).*"
+    timeout: 15000
+- takeScreenshot: 04-rider-en
