@@ -69,6 +69,22 @@ test.describe('staff', () => {
     await expect(page.getByRole('heading', { name: /ऑर्डर|Orders/ })).toBeVisible();
     await page.goto('/admin/villages');
     await expect(page.getByRole('heading', { name: /गाँव|Villages/ })).toBeVisible();
+
+    // v2 P2.4 (A32) — the owner changes a line, sees it marked, and Reset brings the original back.
+    // (Same test as above: one admin login, because a number may ask for an OTP only once a minute.)
+    const r = await page.goto('/admin/texts');
+    // Only when this database's admin is the global admin (local/staging); otherwise the screen is 404 by design.
+    if (r?.status() === 404) return;
+    await page.getByRole('searchbox', { name: 'Search texts' }).fill('bag.open');
+    const box = page.getByRole('textbox', { name: 'bag.open हिंदी' });
+    await expect(box).toBeVisible();
+    await box.fill('थैला देखें (जाँच)');
+    await box.locator('xpath=..').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('हिंदी: saved.')).toBeVisible();
+    await expect(page.getByText('changed').first()).toBeVisible();
+    await box.locator('xpath=..').getByRole('button', { name: 'Reset' }).click();
+    await expect(page.getByText('हिंदी: back to the original.')).toBeVisible();
+    await expect(box).toHaveValue('थैला खोलें');
   });
 
   test('rider sees the duty toggle', async ({ page }) => {

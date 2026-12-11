@@ -340,7 +340,7 @@ Default: customer/rider/seller/worker/doctor Hindi, admin/supervisor/customer ca
 Button par exact kaam ("कार्ट में डालें", "ऑर्डर करें"). `<html lang>` sahi, har field label, har image alt, keyboard se poora checkout.
 
 **Performance budget (har PR par naapo):** home HTML gzip ≤35 KB (hard 50 — abhi ~61) · JS jo home par load ho ≤110 KB gzip
-(hard 150; Next 16 build "First Load JS" nahi dikhata → browser se naapo) · CSS ≤20 KB · thumb ≤8 KB, master ≤20 KB · public page
+(hard **160** — owner 11 Dec, C66: Next 16 framework ~141 KB; Next 16 build "First Load JS" nahi dikhata → browser se naapo) · CSS ≤20 KB · thumb ≤8 KB, master ≤20 KB · public page
 DB queries ≤8 · API p95 ≤150 ms (50 concurrent) · Next/API RSS ≤150 MB · Lighthouse mobile ≥90, SEO 100, a11y ≥95 ·
 LCP ≤2.5 s (4G mid Android) · CLS ≤0.05 · app cold start < 3 s (mid phone).
 

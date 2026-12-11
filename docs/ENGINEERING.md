@@ -87,6 +87,14 @@ yahi pattern.
 **Home JS (C66: 150 KB gzip, owner 11 Dec):** 175 → **158 KB**. Naap (source map se): framework (Next 16 + React 19 +
 Turbopack runtime) ≈ 141 KB — hamara apna code ab ≈ 15–17 KB. 150 ke liye apna code ≈ 9 KB karna padega.
 
+**Text overrides (A32 / C32):** table `i18n_overrides` (migration 022, additive) · API `TextOverridesService`
+(`modules/content`) — public `GET /content/i18n`, owner `GET/PUT/DELETE /admin/texts` (sirf GLOBAL_ADMIN, plain text,
+audit). Allowlist `apps/api/src/modules/content/i18n-keys.ts` — generated: `npm run build:i18n-keys -w apps/web`
+(shabdkosh me nayi line jodo to ye chalao; test I18N-07 purani list pakadta hai). Web: root layout list laata hai
+(60 s) → `lib/i18n/overrides.ts` (`dict()` aur `pickNs()` dono lagate hain) + `TextOverrides.tsx` wahi list browser
+ko deta hai (hydration same). App: `store/lang.tsx` start par laata + storage me rakhta hai; `useSite()` lagata hai
+(`applyNamespaceOverrides`, shared-types). Screen: web `/admin/texts`, app `AdminTexts`.
+
 **Sitemap + llms.txt** ab `force-dynamic`: build ke waqt API nahi hoti, to build-time sitemap me sirf 3 URL bante the
 aur deploy ke baad wahi chalta (staging "3 URL" bug). Ab har request par bante hain (API jawab safeApi 1 h cache).
 

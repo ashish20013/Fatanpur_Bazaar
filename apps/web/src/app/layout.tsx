@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 import '@/styles/globals.css';
 import { SITE_URL } from '@/lib/env';
 import { currentLang } from '@/lib/session';
+import { safeApi } from '@/lib/api';
+import { setTextOverrides, type OverrideList } from '@/lib/i18n/overrides';
+import { TextOverrides } from '@/components/TextOverrides';
 import { color } from '@fb/shared-types';
 
 export const metadata: Metadata = {
@@ -39,6 +42,9 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
   const lang = await currentLang();
+  // A32 — owner's text overrides: set for this server process and handed to the browser (same list).
+  const overrides = await safeApi<OverrideList | null>('/content/i18n', null, 60);
+  setTextOverrides(overrides);
   return (
     <html lang={lang} dir="ltr">
       <head>
@@ -58,7 +64,7 @@ export default async function RootLayout({ children }: { children: ReactNode }):
         >
           {lang === 'hi' ? 'मुख्य सामग्री पर जाएं' : 'Skip to content'}
         </a>
-        {children}
+        <TextOverrides list={overrides}>{children}</TextOverrides>
       </body>
     </html>
   );

@@ -255,6 +255,19 @@ Errors: `OUT_OF_SERVICE_AREA` · `MIN_ORDER_NOT_MET` · `STOCK_INSUFFICIENT` ·
 🔒 Ye **ekmatra** rasta hai staff banane ka. `role: "ADMIN"` ke liye
 `settings.allow_admin_creation` bhi ON hona chahiye (default OFF).
 
+
+### Text overrides (v2 P2.4 — A32 / C32)
+
+| Method | Path | Kaun | Kya |
+|---|---|---|---|
+| GET | `/content/i18n` | public | `{ v, items: [{ key, lang, text }] }` — owner ke badle shabd; web + app apne shabdkosh par lagate hain. Cache 60 s; save par turant saaf |
+| GET | `/admin/texts?q=&page=` | **sirf GLOBAL_ADMIN** (baaki 403) | har allow-listed line: `{ key, hi, en, overrideHi, overrideEn }`, badle hue pehle, 50/page |
+| PUT | `/admin/texts/:key/:lang` | sirf GLOBAL_ADMIN | body `{ text }` — 1–500 chars, plain text (`<` `>` aur control char = 400). Anjaan key = 404. Audit `text_override.set` |
+| DELETE | `/admin/texts/:key/:lang` | sirf GLOBAL_ADMIN | default par wapas (row delete). Audit `text_override.reset` |
+
+Allowlist = `apps/api/src/modules/content/i18n-keys.ts` (generated: `npm run build:i18n-keys -w apps/web`).
+Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo abhi nahi badalti.
+
 ---
 
 ## 9. Baaki

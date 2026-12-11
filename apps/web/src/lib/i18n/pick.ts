@@ -1,4 +1,5 @@
 import type { Lang } from './index';
+import { withOverrides } from './overrides';
 
 type Pair = { hi: unknown; en: unknown };
 
@@ -11,6 +12,7 @@ type Pair = { hi: unknown; en: unknown };
  */
 export function pickNs<T extends Record<string, Pair>>(lang: Lang, ns: T): { [K in keyof T]: T[K]['en'] } {
   const out = {} as { [K in keyof T]: T[K]['en'] };
-  for (const k in ns) out[k] = (lang === 'en' ? ns[k].en : ns[k].hi) as T[typeof k]['en'];
+  // The property name IS the namespace name ({ cart: nsCart }) — that is how overrides find their lines.
+  for (const k in ns) out[k] = withOverrides(lang, k, lang === 'en' ? ns[k].en : ns[k].hi) as T[typeof k]['en'];
   return out;
 }

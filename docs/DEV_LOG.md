@@ -17,6 +17,26 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-11 15:30 IST — P2.4 slice 4 — text override (A32) web + app; JS budget 160 (C66)
+Kya maanga gaya: owner 12:52 — JS budget 160 KB (Next 16 + saare features). P2.4 me text override.
+Kya kiya: migration 022 `i18n_overrides` (sirf naya table) · API public GET /content/i18n + owner GET/PUT/DELETE
+  /admin/texts (sirf GLOBAL_ADMIN; plain text; anjaan key 404; audit set/reset) · allowlist 556 line web shabdkosh se
+  generated · web: dict + pickNs dono par lagta hai, layout wahi list browser ko deta hai (hydration error 0) ·
+  app: start par laata + offline copy · Text / शब्द screen web + app · measure-home hard 160 · C66 register.
+Files: api/src/database/migrations/022_i18n_overrides.sql (+), api/src/modules/content/{text-overrides.service.ts (+),
+  i18n-keys.ts (+, generated), content.controller.ts, content.module.ts}, api/test/integration/texts.spec.ts (+),
+  web/{scripts/build-i18n-keys.mts (+), src/lib/i18n/{overrides.ts (+), pick.ts, index.ts}, src/components/
+  {TextOverrides.tsx (+), admin/TextsAdmin.tsx (+)}, src/app/{layout.tsx, (app)/layout.tsx, (app)/admin/texts (+)},
+  e2e/shop.spec.ts}, mobile/src/{store/lang.tsx, services/storage.ts, screens/staff/AdminTexts.tsx (+),
+  navigation/StaffStack.tsx, screens/staff/Menu.tsx}, shared-types/src/text-overrides.ts (+), harness flow-texts.cjs (+)
+DB: migration 022 (additive, naya table) — staging/live par deploy ke migrate se; backup pehle (deploy script)
+Test: shared-types 33/33 · api unit 155/155 · int 125/125 (I18N-01..07 naye) · web lint + build ✅ · E2E 24/24
+  (admin text badle + reset) · local par override → web (18 बटन) + app harness (screenshot) me dikha, console error 0 ·
+  app harness flow-texts PASS (search, save, changed, reset, overflow 0) · mobile tsc ✅ · home JS 158.4 KB
+Kahan hai: sandbox → PC repo (neeche) · staging f205008
+Owner ko karna hai: push + staging deploy (migration 022 chalegi)
+Baaki / agla kadam: rider panel Hindi (staff i18n) · 360 px · #418
+
 ## 2026-12-11 07:30 IST — P2.4 slice 3 — home JS 175 → 158 KB (C66: 150 rakhna hai)
 Kya maanga gaya: owner 06:00 — home JS budget 150 KB hi (C66 tay). Staging f205008 par deploy (owner).
 Kya kiya: shabdkosh 39 namespace file me (hi + en saath); browser components sirf apne namespace lete hain

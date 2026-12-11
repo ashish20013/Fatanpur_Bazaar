@@ -55,3 +55,21 @@ test('TOKENS-06 cssVarName: em700 → --em-700, paper2 → --paper-2, ink → --
   assert.equal(t.cssVarName('ink'), '--ink');
   assert.equal(t.cssVarName('line2'), '--line-2');
 });
+
+test('TEXT-01 applyNamespaceOverrides: replaces only existing plain-text lines, never a function, never the base', () => {
+  const base = { title: 'थैला', nested: { a: 'x' }, fn: (n) => `${n}` };
+  const out = t.applyNamespaceOverrides(base, 'bag', 'hi', [
+    { key: 'bag.title', lang: 'hi', text: 'झोला' },
+    { key: 'bag.nested.a', lang: 'hi', text: 'y' },
+    { key: 'bag.fn', lang: 'hi', text: 'nope' },
+    { key: 'bag.missing.deep', lang: 'hi', text: 'nope' },
+    { key: 'bag.title', lang: 'en', text: 'Bag' },
+    { key: 'cart.title', lang: 'hi', text: 'other ns' },
+  ]);
+  assert.equal(out.title, 'झोला');
+  assert.equal(out.nested.a, 'y');
+  assert.equal(typeof out.fn, 'function');
+  assert.equal(base.title, 'थैला', 'base untouched');
+  assert.equal(base.nested.a, 'x', 'base nested untouched');
+  assert.equal(t.applyNamespaceOverrides(base, 'bag', 'hi', []), base, 'no overrides → same object');
+});

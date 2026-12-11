@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
 
 const BUDGET = {
   htmlGzipKB: { target: 35, hard: 50 },
-  jsGzipKB: { target: 110, hard: 150 },
+  jsGzipKB: { target: 150, hard: 160 }, // C66 (owner 11 Dec 12:52): Next 16 framework alone is ~141 KB
   cssGzipKB: { target: 20, hard: 20 },
 };
 

@@ -63,6 +63,8 @@ const LINKS: StaffLink[] = [
   { route: 'AdminAudit', label: 'Records', icon: 'shield-check', group: 'System', adminOnly: true },
   { route: 'AdminSettings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
   { route: 'AdminFeatures', label: 'Features (owner)', icon: 'bolt', group: 'System', adminOnly: true, globalOnly: true },
+  // v2 P2.4 (A32) — change any UI wording, Hindi or English.
+  { route: 'AdminTexts', label: 'Text / शब्द (owner)', icon: 'language', group: 'System', adminOnly: true, globalOnly: true },
   { route: 'AdminAlerts', label: 'Alerts & notifications', icon: 'bell', group: 'System', adminOnly: true },
 ];
 

@@ -59,6 +59,7 @@ const KEYS = {
   locationQueue: 'fb.locationQueue', // offline rider pings, capped at 20 (A19)
   staffMode: 'fb.staffMode', // 'customer' | 'staff' — which side a staff member last used
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
+  textOverrides: 'fb.textOverrides', // owner's text overrides (A32), last copy for offline starts
 } as const;
 
 function randomId(): string {
@@ -216,5 +217,22 @@ export async function setLangPref(lang: string): Promise<void> {
     await AsyncStorage.setItem(KEYS.lang, lang);
   } catch {
     // Remembering it for next launch is a bonus; the switch itself has already happened.
+  }
+}
+
+/** A32 — the last text-override list from the API, so an offline start still shows the owner's words. */
+export async function getTextOverridesCache(): Promise<string | null> {
+  try {
+    return await withTimeout(AsyncStorage.getItem(KEYS.textOverrides), 1500);
+  } catch {
+    return null;
+  }
+}
+
+export async function setTextOverridesCache(json: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.textOverrides, json);
+  } catch {
+    // best effort
   }
 }

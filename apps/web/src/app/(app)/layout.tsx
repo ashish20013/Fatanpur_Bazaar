@@ -55,7 +55,13 @@ function staffLinks(me: MeResponse): StaffLink[] {
     { href: '/admin/audit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
     { href: '/admin/settings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
     // v2 P2.2 — the owner's switchboard. Only the global admin sees it; the API enforces the same.
-    ...(me.isGlobalAdmin ? [{ href: '/admin/features', label: 'Features (owner)', icon: 'bolt', group: 'System' }] : []),
+    ...(me.isGlobalAdmin
+      ? [
+          { href: '/admin/features', label: 'Features (owner)', icon: 'bolt', group: 'System' },
+          // v2 P2.4 (A32) — change any UI wording, Hindi or English.
+          { href: '/admin/texts', label: 'Text / शब्द (owner)', icon: 'language', group: 'System' },
+        ]
+      : []),
   ];
   return all.filter((l) => (l.adminOnly ? me.role === 'ADMIN' : !l.perm || has(l.perm))).filter((l) => !(me.role === 'ADMIN' && l.href === '/supervisor/riders'));
 }
