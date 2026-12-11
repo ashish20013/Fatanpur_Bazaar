@@ -291,6 +291,22 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Area / payment rules (P2.5a — A30/A31/A53)
+
+| Method | Path | Auth | Kya |
+|---|---|---|---|
+| PATCH | `/admin/villages/:id` | ADMIN + villages.manage | ab `ruleEtaMinutes`, `ruleMinOrder`, `ruleDeliveryFee`, `ruleCodEnabled` bhi (null = upar se) |
+| GET/POST | `/admin/villages/:id/localities` | ADMIN + villages.manage | ilake list / naya (naam hi/en + wahi rule fields) |
+| PATCH | `/admin/villages/:id/localities/:lid` | ADMIN + villages.manage | ilaka badlo / band |
+| GET/POST | `/admin/cod-windows` | ADMIN + settings.manage | COD-band khand `{start:"HH:MM", end, daysMask?, isActive?, labelHi?, labelEn?}` |
+| PATCH/DELETE | `/admin/cod-windows/:id` | ADMIN + settings.manage | badlo / hatao (audit) |
+| PATCH | `/admin/categories/:id/rules` | categories.manage | `{codEnabled, etaMinutes, openTime, closeTime}` (time joda me) |
+| PATCH | `/admin/products/:id/rules` | products.manage | wahi, product par |
+
+Quote response me naya: `cod: {allowed, code, reasonHi, reasonEn, until}` aur `closedItems: [{productId, opensAt}]`.
+COD mana ho aur `paymentMethod:"COD"` → `422 BUSINESS_RULE` (wajah ke saath). Product card me `hours` (ya null).
+Village picker option me `minOrder`, serviceability me `codEnabled`.
+
 ### Service area (6 km boundary — algorithm A8)
 
 | Method | Path | Auth | Kya |

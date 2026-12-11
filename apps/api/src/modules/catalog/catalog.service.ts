@@ -93,6 +93,17 @@ export interface ProductForOrder {
   image_url: string | null;
   icon: string | null;
   family: string | null;
+  /** A53 / C61 — product then category rule columns (NULL = from the level above). */
+  p_cod: number | null;
+  p_eta: number | null;
+  p_open: string | null;
+  p_close: string | null;
+  p_days: number | null;
+  c_cod: number | null;
+  c_eta: number | null;
+  c_open: string | null;
+  c_close: string | null;
+  c_days: number | null;
 }
 
 @Injectable()
@@ -515,6 +526,16 @@ export class CatalogService {
         'p.visiting_charge',
         'c.vertical',
         'c.is_active as cat_active',
+        'p.cod_enabled as p_cod',
+        'p.eta_minutes as p_eta',
+        'p.open_time as p_open',
+        'p.close_time as p_close',
+        'p.days_mask as p_days',
+        'c.cod_enabled as c_cod',
+        'c.eta_minutes as c_eta',
+        'c.open_time as c_open',
+        'c.close_time as c_close',
+        'c.days_mask as c_days',
         this.db.raw('COALESCE(s.name_hi, s.name) AS supplier_name'),
       )
       .select(this.db.raw('CASE WHEN s.show_on_product = 1 THEN s.mediator_note END AS supplier_note'))

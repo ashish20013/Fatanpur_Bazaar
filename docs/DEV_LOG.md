@@ -17,6 +17,28 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-11 20:30 IST — P2.5a — AreaRules + PaymentRules + category/product niyam (A30/A31/A53)
+Kya maanga gaya: P2.5 — ilaka, gaon ka samay picker me, min order, COD niyam, COD-band samay, category/product ka samay + dukaan ke ghante.
+Kya kiya: ek niyam-engine `packages/shared-types/src/rules.ts` (web, app, API teeno ka ek sach): kram ilaka → gaon → zone → setting
+  (NULL = upar se, 0 = kuch nahi); COD tabhi jab sab "haan" — global · category/product · vertical (prepaid) · ilaka/gaon · COD-band
+  samay-khand (IST, aadhi raat paar) · trust/risk — pehli "nahi" ki ek wajah (hi/en) + khand khatam hone ka samay. Product → category
+  → vertical → global (A53); dukaan band → cart me daal sake, checkout par "बंद — {समय} बजे खुलेगी"; dikhne wala samay = gaon ka aur
+  item ka jo zyada. Server quote aur POST /orders dono me check (POST /orders wahi `build` chalata hai).
+  Web: checkout COD band ho to wajah + UPI par switch, band item ki line; gaon picker me "कम से कम N मिनट · ₹X से ऊपर" (km hata,
+  area page ka km card bhi); admin gaon ki "Rules" row (gaon ke niyam + ilake), category form me COD/samay/ghante, naya page
+  /admin/cod-windows (nav "COD off times"); product card par "अभी दुकान बंद है — 8 बजे खुलेगी" (browser me naapa — card cached hain).
+  App: picker me samay/min, checkout COD wajah + band item, admin gaon niyam, naya "COD off times" screen, product tile par band ki line.
+  Concurrency fix: COD-khand ki query order ke transaction (`trx`) me — alag connection maangne se 10 saath ke order par pool bhar gaya tha.
+Files: docs/design/P2.5.md · migration 023 · shared-types rules.ts (+test RULES-01..09) · api serviceability/service-area/catalog/quote ·
+  test/integration/rules.spec.ts (RULE-01..07) · web Checkout, VillagePicker, area page, VillageRulesPanel, VillagesAdmin, CategoriesAdmin,
+  CodWindowsAdmin, ShopClosedNote · app VillagePicker, Checkout, AdminVillages, AdminCodWindows, ProductTile
+DB: migration 023 — sirf ADD COLUMN/CREATE TABLE (localities, cod_blackout_windows; NULL default = purana bartaav). Deploy backup leta hai.
+Test: shared-types 42/42 · api unit 155/155 · int 132/132 · web tsc/lint/build ✅ · E2E 24/24 · harness smoke + flow-rules PASS ·
+  360 + 1280 px: /admin/villages, /admin/cod-windows, /admin/categories, /sabzi — overflow 0, console error 0 · home JS 158.7 KB, HTML 24.9 KB
+Kahan hai: sandbox v2-p2 · PC repo (git am) · push owner
+Owner ko karna hai: push v2-p2 → vps-build + vps-deploy fbstaging (migration 023 chalegi) → staging par gaon ke niyam/COD-khand try.
+Baaki / agla kadam: P2.5b location §11 (pin confirm, DEVICE_FIX / PIN / APPROACH, India boundary, Zone Editor validation).
+
 ## 2026-12-11 16:40 IST — P2.4 slice 6 — 360 px admin fixes; #418 local par nahi mila
 Kya kiya: 360 px par 7 page (customer /mera, /mera/partner, /mera/orders, home; admin dashboard, reports, orders)
   har element ki right edge naapi — page scroll 0, console/hydration error 0 (browser timezone IST aur New York dono).

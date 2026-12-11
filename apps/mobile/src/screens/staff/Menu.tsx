@@ -40,6 +40,7 @@ interface StaffLink {
 
 const LINKS: StaffLink[] = [
   { route: 'AdminPayments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
+  { route: 'AdminCodWindows', label: 'COD off times', icon: 'clock', group: 'Sales', perm: 'settings.manage' },
   { route: 'AdminCustomers', label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
 
   { route: 'AdminProducts', label: 'Products', icon: 'basket', group: 'Catalog', adminOnly: true },

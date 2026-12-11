@@ -1,6 +1,8 @@
 import type { Widen } from '../widen';
 
 const hi = {
+  itemOpensAt: (t: string): string => `अभी दुकान बंद है — ${t} बजे खुलेगी, तब आएगा`,
+  codOffBecause: 'कैश ऑन डिलीवरी अभी नहीं',
   closedNow: (t: string): string =>
     `अभी दुकान बंद है — ऑर्डर ले लिया जाएगा और आपका सामान सुबह ${t} तक पहुँच जाएगा।`,
   title: 'ऑर्डर पक्का करें',
@@ -26,6 +28,8 @@ const hi = {
 };
 
 const en: Widen<typeof hi> = {
+  itemOpensAt: (t: string): string => `Shop closed now — opens at ${t}, comes then`,
+  codOffBecause: 'Cash on delivery not available now',
   closedNow: (t: string): string =>
     `The shop is closed right now — we will still take your order, and it will reach you by ${t} in the morning.`,
   title: 'Confirm your order',

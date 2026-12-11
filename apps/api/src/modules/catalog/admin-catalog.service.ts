@@ -265,6 +265,32 @@ export class AdminCatalogService {
    * "Remove" a category. Empty (no products, no sub-categories) → really deleted. Otherwise it is
    * switched OFF instead, so no product or order history is orphaned; the admin sees which happened.
    */
+  /** A53 / C61 — COD, delivery time and opening hours for one category or product (audited). */
+  async saveItemRules(
+    table: 'categories' | 'products',
+    id: number,
+    b: { codEnabled?: boolean | null; etaMinutes?: number | null; openTime?: string | null; closeTime?: string | null; daysMask?: number | null },
+    actor: AuthUser,
+    ip: string,
+  ): Promise<{ ok: true }> {
+    const cols = ['cod_enabled', 'eta_minutes', 'open_time', 'close_time', 'days_mask'];
+    const before = await this.db(table).where({ id }).first(cols);
+    if (!before) throw notFound();
+    const row: Record<string, unknown> = {};
+    if (b.codEnabled !== undefined) row.cod_enabled = b.codEnabled === null ? null : b.codEnabled ? 1 : 0;
+    if (b.etaMinutes !== undefined) row.eta_minutes = b.etaMinutes;
+    if (b.openTime !== undefined) row.open_time = b.openTime === null ? null : `${b.openTime}:00`;
+    if (b.closeTime !== undefined) row.close_time = b.closeTime === null ? null : `${b.closeTime}:00`;
+    if (b.daysMask !== undefined) row.days_mask = b.daysMask;
+    if (!Object.keys(row).length) return { ok: true };
+    await this.db.transaction(async (trx) => {
+      await trx(table).where({ id }).update(row);
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: `${table === 'categories' ? 'category' : 'product'}.rules`, entityType: table === 'categories' ? 'category' : 'product', entityId: String(id), before, after: row, ip }, trx);
+    });
+    this.catalog.invalidate();
+    return { ok: true };
+  }
+
   async removeCategory(id: number, actor: AuthUser, ip: string): Promise<{ deleted: boolean; deactivated: boolean }> {
     const c = await this.db('categories').where({ id }).first('id', 'name', 'slug', 'is_active');
     if (!c) throw notFound();

@@ -171,7 +171,11 @@ export function VillageList({ lang, active, onPicked, remember = true, selectedI
                     <span className="block text-body font-semibold text-ink">{name(v)}</span>
                     <span className="block text-sm text-ink-3">{lang === 'hi' ? v.name : (v.nameHi ?? '')}</span>
                   </span>
-                  <span className="shrink-0 text-sm tabular-nums text-ink-3">{v.distanceKm !== null ? t.area.distanceKm(v.distanceKm) : ''}</span>
+                  {/* A30 — time (and minimum, if any) next to every village. Never km to the customer (MASTER §7). */}
+                  <span className="shrink-0 text-right text-sm tabular-nums text-ink-3">
+                    <span className="block">{t.area.atLeast(v.etaMinutes)}</span>
+                    {v.minOrder && Number(v.minOrder) > 0 ? <span className="block">{t.area.aboveRs(String(Number(v.minOrder)))}</span> : null}
+                  </span>
                 </button>
               </li>
             );

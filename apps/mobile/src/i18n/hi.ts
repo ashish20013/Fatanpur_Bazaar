@@ -104,6 +104,7 @@ export const hi = {
     noReviews: 'अभी कोई राय नहीं',
     bookService: 'बुक करें',
     visitingCharge: 'आने का चार्ज',
+    closedOpensAt: (t: string) => `अभी दुकान बंद है — ${t} बजे खुलेगी`,
   },
   service: {
     selectSlot: 'समय चुनें',
@@ -160,6 +161,9 @@ export const hi = {
     notListed: 'मेरा गाँव इसमें नहीं है',
     locating: 'लोकेशन ढूंढ रहे हैं…',
     nearestLabel: 'आपके पास के गाँव',
+    // A30 — next to each village (time + minimum; never km)
+    atLeast: (min: number) => (min >= 60 && min % 60 === 0 ? `कम से कम ${min / 60} घंटे` : min > 60 ? `कम से कम ${Math.floor(min / 60)} घंटे ${min % 60} मिनट` : `कम से कम ${min} मिनट`),
+    aboveRs: (rs: string) => `₹${rs} से ऊपर`,
   },
   serviceArea: {
     sorryTitle: 'माफ़ करें — अभी यहाँ डिलीवरी नहीं',
@@ -211,6 +215,8 @@ export const hi = {
     quoteLoading: 'कीमत निकाली जा रही है…',
     addAddressFirst: 'आगे बढ़ने के लिए पता जोड़ें',
     utrClaimed: 'भुगतान की जानकारी मिल गई — जल्द जाँच होगी',
+    codOff: 'कैश ऑन डिलीवरी अभी नहीं',
+    itemOpensAt: (t: string) => `अभी दुकान बंद है — ${t} बजे खुलेगी, तब आएगा`,
   },
   orders: {
     title: 'मेरे ऑर्डर',

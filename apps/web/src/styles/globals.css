@@ -394,6 +394,10 @@
   .fb-pcard-quote {
     @apply shrink-0 text-[12px] font-semibold text-au-800 lg:text-[11px];
   }
+  /* A53 — shop shut right now */
+  .fb-pcard-closed {
+    @apply mt-1 text-xs font-semibold leading-snug text-danger;
+  }
   .fb-pcard-meta {
     @apply flex items-baseline gap-1 text-[11px] text-ink-3 sm:text-[13px] lg:text-[11px];
   }

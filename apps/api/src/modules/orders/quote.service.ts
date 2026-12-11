@@ -1,3 +1,5 @@
+import { displayEta, evaluateCod, istNow, openState, resolveItemRules, type CodDecision } from '@fb/shared-types';
+import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { QuoteResponse } from '@fb/shared-types';
@@ -31,6 +33,10 @@ export interface QuoteContext {
   etaMinutes: number;
   orderType: 'DELIVERY' | 'SERVICE';
   warnings: string[];
+  /** A31 decision for this cart, now (v2 P2.5a) */
+  cod: CodDecision;
+  /** A53 items closed now and when they open */
+  closedItems: { productId: number; opensAt: string }[];
 }
 
 /** A12 — server-only pricing. Nothing monetary is read from the client. */
@@ -38,12 +44,24 @@ export interface QuoteContext {
 export class QuoteService {
   constructor(
     @Inject(KNEX) private readonly db: Knex,
+    @Inject(CACHE) private readonly cache: ICacheProvider,
     private readonly settings: SettingsService,
     private readonly sa: ServiceAreaService,
     private readonly catalog: CatalogService,
     private readonly coupons: CouponsService,
     private readonly wallet: WalletService,
   ) {}
+
+  /** A31 — active COD-off windows (IST), cached 60 s; any save clears `rules:cod-windows`. */
+  private async codWindows(trx?: Knex.Transaction): Promise<{ start: string; end: string; daysMask: number }[]> {
+    return this.cache.wrap('rules:cod-windows', 60_000, async () =>
+      ((await (trx ?? this.db)('cod_blackout_windows').where({ is_active: 1 }).select('start_time', 'end_time', 'days_mask')) as { start_time: string; end_time: string; days_mask: number }[]).map((w) => ({
+        start: String(w.start_time),
+        end: String(w.end_time),
+        daysMask: Number(w.days_mask),
+      })),
+    );
+  }
 
   async build(userId: number, input: QuoteInput, trx?: Knex.Transaction): Promise<QuoteContext> {
     const conn = trx ?? this.db;
@@ -56,6 +74,7 @@ export class QuoteService {
       lat: address.latitude !== null ? Number(address.latitude) : undefined,
       lng: address.longitude !== null ? Number(address.longitude) : undefined,
       accuracyM: address.gps_accuracy_m ?? undefined,
+      localityId: address.locality_id ?? null,
     });
     const villageName = check.village ? check.village.nameHi ?? check.village.name : null;
     if (!check.serviceable) throw this.sa.outOfAreaError(check, villageName ?? 'इस पते');
@@ -130,9 +149,39 @@ export class QuoteService {
       throw e;
     }
     if (input.paymentMethod === 'WALLET' && out.grandTotal > 0) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
-    // 13. ETA (A8.8 — never empty)
-    const etaMinutes = check.etaMinutes;
-    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings };
+
+    // 13. A53 / C61 item rules (product → category → global) and A31 COD — decided here, so the quote
+    //     and POST /orders (which rebuilds this) can never disagree: a quote at 7:59 and an order at 8:01
+    //     get different answers, and the order gets the right one.
+    const now = istNow();
+    const itemRules = new Map(
+      [...products.values()].map((p) => [
+        p.id,
+        resolveItemRules([
+          { codEnabled: nb(p.p_cod), etaMinutes: p.p_eta, openTime: p.p_open, closeTime: p.p_close, daysMask: p.p_days },
+          { codEnabled: nb(p.c_cod), etaMinutes: p.c_eta, openTime: p.c_open, closeTime: p.c_close, daysMask: p.c_days },
+        ]),
+      ]),
+    );
+    const cod = evaluateCod({
+      globalCod: await this.settings.bool('cod_enabled', true),
+      items: [...products.values()].map((p) => ({ name: p.name_hi ?? p.name, codEnabled: itemRules.get(p.id)?.codEnabled ?? true, vertical: p.vertical })),
+      areaCod: check.codEnabled,
+      windows: await this.codWindows(trx), // inside the order's transaction: a second pool connection here can starve under load
+      now,
+      trustOk: true, // the v1 trust gate is computeQuote's (COD_LIMIT error above, unchanged)
+      riskOk: true,
+    });
+    if (input.paymentMethod === 'COD' && !cod.allowed) throw new AppError('BUSINESS_RULE', { reason: cod.reasonHi ?? '' });
+    const closedItems: { productId: number; opensAt: string }[] = [];
+    for (const [id, r] of itemRules) {
+      const st = openState(now, r.hours);
+      if (!st.open && st.opensAt) closedItems.push({ productId: id, opensAt: st.opensAt });
+    }
+
+    // 14. ETA (A8.8 — never empty): the LONGER of the area time and every item's own time (A53)
+    const etaMinutes = displayEta(check.etaMinutes, [...itemRules.values()].map((r) => r.etaMinutes));
+    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems };
   }
 
   toResponse(ctx: QuoteContext): QuoteResponse {
@@ -146,8 +195,15 @@ export class QuoteService {
       grandTotal: fromPaise(o.grandTotal),
       needsPrescription: o.needsPrescription,
       etaMinutes: ctx.etaMinutes,
+      cod: ctx.cod,
+      closedItems: ctx.closedItems,
       breakdown: quoteBreakdown(o),
       warnings: ctx.warnings,
     };
   }
+}
+
+/** NULL-able TINYINT → boolean | null */
+function nb(v: number | null | undefined): boolean | null {
+  return v === null || v === undefined ? null : Number(v) === 1;
 }

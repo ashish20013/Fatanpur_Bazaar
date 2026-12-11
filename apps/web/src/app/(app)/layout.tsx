@@ -41,6 +41,8 @@ function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
     { href: `${b}/orders`, label: 'Orders', icon: 'package', group: 'Sales', perm: 'orders.view_all' },
     { href: `${b}/delivery`, label: 'Delivery board', icon: 'truck-delivery', group: 'Sales', perm: 'delivery.assign' },
     { href: '/admin/payments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
+    // v2 P2.5a (A31) — times when cash on delivery is off
+    { href: '/admin/cod-windows', label: 'COD off times', icon: 'clock', group: 'Sales', adminOnly: true },
     { href: `${b}/customers`, label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
     { href: '/admin/products', label: 'Products', icon: 'basket', group: 'Catalog', adminOnly: true },
     { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },

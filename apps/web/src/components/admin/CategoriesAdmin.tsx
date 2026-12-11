@@ -34,6 +34,11 @@ export interface CategoryRow {
   parent_name: string | null;
   product_count: number | string;
   child_count: number | string;
+  // A53 / C61 rule columns (NULL = from above)
+  cod_enabled?: 0 | 1 | null;
+  eta_minutes?: number | null;
+  open_time?: string | null;
+  close_time?: string | null;
 }
 
 interface CatForm {
@@ -48,9 +53,24 @@ interface CatForm {
   seoTitle: string;
   seoDescription: string;
   introHtml: string;
+  /** A53 — '' = from above, '1' on, '0' off */
+  cod: '' | '1' | '0';
+  etaMinutes: string;
+  openTime: string;
+  closeTime: string;
 }
 
-const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '' };
+const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '' };
+
+/** A53 / C61 — the rule fields go to their own audited endpoint (blank = from above). */
+function rulesBody(f: CatForm): Record<string, unknown> {
+  return {
+    codEnabled: f.cod === '' ? null : f.cod === '1',
+    etaMinutes: f.etaMinutes.trim() ? Number(f.etaMinutes) : null,
+    openTime: f.openTime || null,
+    closeTime: f.closeTime || null,
+  };
+}
 
 function fromRow(c: CategoryRow): CatForm {
   return {
@@ -65,6 +85,10 @@ function fromRow(c: CategoryRow): CatForm {
     seoTitle: c.seo_title ?? '',
     seoDescription: c.seo_description ?? '',
     introHtml: c.intro_html ?? '',
+    cod: c.cod_enabled === null || c.cod_enabled === undefined ? '' : c.cod_enabled === 1 ? '1' : '0',
+    etaMinutes: c.eta_minutes ? String(c.eta_minutes) : '',
+    openTime: c.open_time ? c.open_time.slice(0, 5) : '',
+    closeTime: c.close_time ? c.close_time.slice(0, 5) : '',
   };
 }
 
@@ -160,6 +184,23 @@ function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: {
       <Field label="Intro HTML" hint="Shown at the top of the category page. Unsafe tags are removed on save." wide>
         <textarea maxLength={20000} value={f.introHtml} onChange={(e) => set('introHtml', e.target.value)} className={`${textareaCls} font-mono text-sm`} />
       </Field>
+      {/* A53 / C61 — rules for everything in this category (a product can still override) */}
+      <Field label="Cash on delivery" hint="From above = the global switch decides.">
+        <select value={f.cod} onChange={(e) => set('cod', e.target.value as CatForm['cod'])} className={inputCls}>
+          <option value="">From above</option>
+          <option value="1">On</option>
+          <option value="0">Off (online payment only)</option>
+        </select>
+      </Field>
+      <Field label="Delivery time (minutes)" hint="Blank = village time. The customer sees the longer one (e.g. building material 480).">
+        <input inputMode="numeric" value={f.etaMinutes} onChange={(e) => set('etaMinutes', e.target.value.replace(/\D/g, ''))} className={inputCls} />
+      </Field>
+      <Field label="Shop opens (IST)" hint="Both blank = always open. Closed → “अभी दुकान बंद है — 8 बजे खुलेगी”.">
+        <input type="time" value={f.openTime} onChange={(e) => set('openTime', e.target.value)} className={inputCls} />
+      </Field>
+      <Field label="Shop closes (IST)">
+        <input type="time" value={f.closeTime} onChange={(e) => set('closeTime', e.target.value)} className={inputCls} />
+      </Field>
       <Check label="Active (visible on the website)" checked={f.isActive} onChange={(v) => set('isActive', v)} />
       <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
         <button type="button" onClick={onCancel} className={buttonClass('ghost', 'sm')}>
@@ -251,7 +292,15 @@ export function CategoriesAdmin({ rows }: { rows: CategoryRow[] }): React.ReactN
   const [editId, setEditId] = useState<number | null>(null);
 
   async function save(id: number | null, f: CatForm): Promise<void> {
-    const r = await a.run(id ? `save-${id}` : 'create', () => call<{ id: number }>(id ? `/admin/categories/${id}` : '/admin/categories', { method: id ? 'PUT' : 'POST', body: toBody(f) }), id ? 'Category saved.' : 'Category created.');
+    const r = await a.run(
+      id ? `save-${id}` : 'create',
+      async () => {
+        const saved = await call<{ id: number }>(id ? `/admin/categories/${id}` : '/admin/categories', { method: id ? 'PUT' : 'POST', body: toBody(f) });
+        await call(`/admin/categories/${id ?? saved.id}/rules`, { method: 'PATCH', body: rulesBody(f) });
+        return saved;
+      },
+      id ? 'Category saved.' : 'Category created.',
+    );
     if (r) {
       setAdding(false);
       setEditId(null);

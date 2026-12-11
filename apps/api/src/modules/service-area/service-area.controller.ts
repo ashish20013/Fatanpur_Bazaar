@@ -32,7 +32,15 @@ const ZoneSchema = z.object({
   confirm: z.boolean().optional(),
 });
 const VillageCreate = z.object({ name: z.string().trim().min(2).max(120), nameHi: z.string().trim().max(120).optional(), lat, lng, deliveryFee: money.optional(), minOrder: money.optional(), etaMinutes: z.number().int().min(0).max(600).optional(), isActive: z.boolean().optional(), introHtml: z.string().max(20000).optional() });
-const VillagePatch = VillageCreate.partial().extend({ distanceKm: z.number().min(0).max(100).optional(), isPopular: z.boolean().optional(), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), confirm: z.boolean().optional() });
+// A30 rule fields: null = "take from above" (zone / settings); 0 = "nothing" (free, no minimum).
+const RuleFields = {
+  ruleEtaMinutes: z.number().int().min(1).max(1440).nullable().optional(),
+  ruleMinOrder: money.nullable().optional(),
+  ruleDeliveryFee: money.nullable().optional(),
+  ruleCodEnabled: z.boolean().nullable().optional(),
+};
+const VillagePatch = VillageCreate.partial().extend({ distanceKm: z.number().min(0).max(100).optional(), isPopular: z.boolean().optional(), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), confirm: z.boolean().optional(), ...RuleFields });
+const LocalityBody = z.object({ name: z.string().trim().min(2).max(120), nameHi: z.string().trim().max(120).nullable().optional(), isActive: z.boolean().optional(), sort: z.number().int().min(0).max(999).optional(), ...RuleFields });
 const AliasSchema = z.object({ alias: z.string().trim().min(2).max(140), type: z.enum(['SPELLING', 'HAMLET', 'LANDMARK', 'OLD_NAME']).default('SPELLING') });
 const ActivateSchema = z.object({ villageGuess: z.string().trim().min(2).max(120), nameHi: z.string().trim().max(120).optional(), lat: lat.optional(), lng: lng.optional() });
 
@@ -153,5 +161,62 @@ export class AdminVillagesController {
   async removeAlias(@Param('aliasId', ParseIntPipe) aliasId: number): Promise<{ ok: true }> {
     await this.sa.removeAlias(aliasId);
     return { ok: true };
+  }
+
+  // ── A30 ilake (tola / mohalla) inside a village ──
+  @Get(':id/localities')
+  localities(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.sa.localities(id);
+  }
+  @Post(':id/localities')
+  addLocality(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(LocalityBody)) b: z.infer<typeof LocalityBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.saveLocality(id, null, b, u, clientIp(req));
+  }
+  @Patch(':id/localities/:lid')
+  editLocality(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('lid', ParseIntPipe) lid: number,
+    @Body(new ZodPipe(LocalityBody.partial())) b: Partial<z.infer<typeof LocalityBody>>,
+    @CurrentUser() u: AuthUser,
+    @Req() req: AppRequest,
+  ): Promise<unknown> {
+    return this.sa.saveLocality(id, lid, b, u, clientIp(req));
+  }
+}
+
+// ── A31 COD-off windows (IST). Admin with settings.manage (owner always). ──
+const Hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const CodWindowBody = z
+  .object({
+    start: Hhmm,
+    end: Hhmm,
+    daysMask: z.number().int().min(1).max(127).optional(),
+    isActive: z.boolean().optional(),
+    labelHi: z.string().trim().max(120).nullable().optional(),
+    labelEn: z.string().trim().max(120).nullable().optional(),
+  })
+  .refine((v) => v.start !== v.end, { message: 'start and end must differ' });
+
+@Controller('admin/cod-windows')
+@Roles('ADMIN')
+@RequirePermission('settings.manage')
+export class AdminCodWindowsController {
+  constructor(private readonly sa: ServiceAreaService) {}
+
+  @Get()
+  list(): Promise<unknown> {
+    return this.sa.codWindows();
+  }
+  @Post()
+  add(@Body(new ZodPipe(CodWindowBody)) b: z.infer<typeof CodWindowBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.saveCodWindow(null, b, u, clientIp(req));
+  }
+  @Patch(':id')
+  edit(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(CodWindowBody)) b: z.infer<typeof CodWindowBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.saveCodWindow(id, b, u, clientIp(req));
+  }
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.removeCodWindow(id, u, clientIp(req));
   }
 }

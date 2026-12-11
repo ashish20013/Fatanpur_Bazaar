@@ -10,3 +10,14 @@ export const PermissionsAndroid = {
 export const ToastAndroid = { SHORT: 0, LONG: 1, show: (m: string): void => console.log('[toast]', m) };
 export const BackHandler = { addEventListener: () => ({ remove: (): void => undefined }), removeEventListener: (): void => undefined, exitApp: (): void => undefined };
 export type { GestureResponderEvent, KeyboardTypeOptions, StyleProp, ViewStyle, TextStyle, ImageStyle, ListRenderItem, LayoutChangeEvent } from 'react-native-web';
+// react-native-web's Alert.alert does nothing — confirmations would silently never run. Stand-in:
+// a browser confirm(); OK presses the last (destructive) button, Cancel the "cancel" one.
+type AlertButton = { text?: string; style?: string; onPress?: () => void };
+export const Alert = {
+  alert: (title: string, message?: string, buttons?: AlertButton[]): void => {
+    if (!buttons || buttons.length === 0) return void window.alert([title, message].filter(Boolean).join('\n'));
+    const ok = window.confirm([title, message].filter(Boolean).join('\n'));
+    const pick = ok ? buttons[buttons.length - 1] : buttons.find((b) => b.style === 'cancel');
+    pick?.onPress?.();
+  },
+};

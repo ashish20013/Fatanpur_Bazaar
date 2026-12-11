@@ -18,8 +18,18 @@ const RIDER = process.env.FB_TEST_RIDER_PHONE ?? '9000000002';
 async function login(page: Page, phone: string): Promise<void> {
   await page.goto('/login');
   await page.getByLabel(/मोबाइल नंबर|Mobile number/).fill(phone);
-  await page.getByRole('button', { name: /OTP भेजें|Send OTP/ }).click();
-  await page.getByLabel('OTP', { exact: true }).fill(OTP);
+  const send = page.getByRole('button', { name: /OTP भेजें|Send OTP/ });
+  await send.click();
+  // The same test number is used by the phone and desktop projects; the API allows one OTP per
+  // number per minute (otp_resend_cooldown_sec). If the other project just used it, wait it out once.
+  const otpBox = page.getByLabel('OTP', { exact: true });
+  const cooldown = page.getByRole('alert').filter({ hasText: /दोबारा भेजें|try again/i });
+  if ((await Promise.race([otpBox.waitFor().then(() => 'otp' as const), cooldown.waitFor().then(() => 'wait' as const)])) === 'wait') {
+    test.info().setTimeout(test.info().timeout + 70_000);
+    await page.waitForTimeout(61_000);
+    await send.click();
+  }
+  await otpBox.fill(OTP);
   await page.getByRole('button', { name: /आगे बढ़ें|Continue/ }).click();
   // Staff numbers are asked AFTER the OTP whether to open the panel or shop as a customer (A3);
   // a customer number goes straight through.

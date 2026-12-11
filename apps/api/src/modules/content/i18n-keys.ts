@@ -513,6 +513,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "यह श्रेणी अभी बंद है",
     "en": "This category is currently closed"
   },
+  "checkout.codOffBecause": {
+    "hi": "कैश ऑन डिलीवरी अभी नहीं",
+    "en": "Cash on delivery not available now"
+  },
   "checkout.title": {
     "hi": "ऑर्डर पक्का करें",
     "en": "Confirm your order"
@@ -1748,6 +1752,66 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "staff.noneYet": {
     "hi": "अभी कोई नहीं",
     "en": "None yet"
+  },
+  "staff.rules": {
+    "hi": "नियम",
+    "en": "Rules"
+  },
+  "staff.rulesHelp": {
+    "hi": "खाली = ऊपर से (ज़ोन / सेटिंग)। 0 = कुछ नहीं (फ़्री / कोई न्यूनतम नहीं)। समय मिनट में (24 घंटे = 1440)।",
+    "en": "Empty = from above (zone / settings). 0 = nothing (free / no minimum). Time in minutes (24 h = 1440)."
+  },
+  "staff.villageRules": {
+    "hi": "इस गाँव के नियम",
+    "en": "This village’s rules"
+  },
+  "staff.localities": {
+    "hi": "इलाके (टोला / मोहल्ला)",
+    "en": "Localities (tola / mohalla)"
+  },
+  "staff.localityName": {
+    "hi": "इलाके का नाम",
+    "en": "Locality name"
+  },
+  "staff.addLocality": {
+    "hi": "इलाका जोड़ें",
+    "en": "Add locality"
+  },
+  "staff.ruleEta": {
+    "hi": "डिलीवरी समय (मिनट)",
+    "en": "Delivery time (min)"
+  },
+  "staff.ruleMinOrder": {
+    "hi": "कम से कम ऑर्डर ₹",
+    "en": "Minimum order ₹"
+  },
+  "staff.ruleFee": {
+    "hi": "डिलीवरी शुल्क ₹",
+    "en": "Delivery fee ₹"
+  },
+  "staff.fromAbove": {
+    "hi": "ऊपर से",
+    "en": "From above"
+  },
+  "staff.codWindows": {
+    "hi": "COD बंद रहने का समय",
+    "en": "Cash-on-delivery off times"
+  },
+  "staff.codWindowsHelp": {
+    "hi": "इस समय कैश ऑन डिलीवरी नहीं — सिर्फ़ ऑनलाइन भुगतान। समय IST में; रात 10 से सुबह 2 जैसा आधी रात पार वाला भी चलेगा।",
+    "en": "No cash on delivery in these times — online payment only. IST; a window across midnight (22:00–02:00) works."
+  },
+  "staff.codNow": {
+    "hi": "अभी COD",
+    "en": "COD now"
+  },
+  "staff.addWindow": {
+    "hi": "समय जोड़ें",
+    "en": "Add a time"
+  },
+  "staff.remove": {
+    "hi": "हटाएँ",
+    "en": "Remove"
   },
   "staff.topVillages": {
     "hi": "सबसे ज़्यादा ऑर्डर वाले गाँव",

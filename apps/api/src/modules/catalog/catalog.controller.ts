@@ -253,6 +253,20 @@ const CategorySchema = z.object({
   introHtml: z.string().max(20000).optional(),
   icon: z.string().max(40).optional(),
 });
+// A53 / C61 — per-category and per-product rules. null = "from the level above" (category → vertical → global).
+const HhmmZ = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const ItemRulesSchema = z
+  .object({
+    codEnabled: z.boolean().nullable().optional(),
+    etaMinutes: z.number().int().min(1).max(1440).nullable().optional(),
+    openTime: HhmmZ.nullable().optional(),
+    closeTime: HhmmZ.nullable().optional(),
+    daysMask: z.number().int().min(1).max(127).nullable().optional(),
+  })
+  .refine((v) => (v.openTime === undefined) === (v.closeTime === undefined) && (v.openTime === null) === (v.closeTime === null), {
+    message: 'खुलने और बंद होने का समय साथ में दें (या दोनों खाली)',
+    path: ['closeTime'],
+  });
 const SupplierSchema = z.object({
   name: z.string().trim().min(2).max(160),
   nameHi: z.string().max(160).optional(),
@@ -404,6 +418,16 @@ export class AdminCatalogController {
     @Req() req: AppRequest,
   ): Promise<unknown> {
     return this.admin.saveCategory(id, b, u, clientIp(req));
+  }
+  @Patch('categories/:id/rules')
+  @RequirePermission('categories.manage')
+  categoryRules(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ItemRulesSchema)) b: z.infer<typeof ItemRulesSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.admin.saveItemRules('categories', id, b, u, clientIp(req));
+  }
+  @Patch('products/:id/rules')
+  @RequirePermission('products.manage')
+  productRules(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ItemRulesSchema)) b: z.infer<typeof ItemRulesSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.admin.saveItemRules('products', id, b, u, clientIp(req));
   }
   @Delete('categories/:id')
   @RequirePermission('categories.manage')

@@ -121,6 +121,11 @@ export interface ProductCard {
   icon: string | null;
   /** Slug of the ROOT category — decides the tile colour family on the web. */
   family: string | null;
+  /**
+   * A53 — shop hours (IST) for this item, product's own pair else its category's; null = always open.
+   * Sent as hours, not as "open now": cards are cached, so the client works out open/closed itself.
+   */
+  hours?: { start: string; end: string; daysMask: number | null } | null;
 }
 export interface ProductImage {
   url: string;
@@ -225,6 +230,8 @@ export interface VillageOption {
   distanceKm: number | null;
   etaMinutes: number;
   deliveryFee: MoneyString;
+  /** A30 — "₹150 से ऊपर" next to the village when > 0 (v2 P2.5a) */
+  minOrder?: MoneyString;
   isPopular: boolean;
   aliases: string[];
   lat: number | null;
@@ -250,6 +257,8 @@ export interface ServiceabilityResult {
   etaMinutes: number;
   deliveryFee: MoneyString;
   minOrder: MoneyString;
+  /** A30 — COD allowed in this ilaka/gaon/zone (A31 decides the order as a whole in the quote). */
+  codEnabled?: boolean;
   servedAreas: string[];
   nearestServedKm: number | null;
 }
@@ -345,6 +354,10 @@ export interface QuoteResponse {
   etaMinutes: number;
   breakdown: QuoteLine[];
   warnings: string[];
+  /** A31 — can this order be paid on delivery? One reason when not (v2 P2.5a). */
+  cod?: { allowed: boolean; reasonHi?: string; reasonEn?: string; until?: string };
+  /** A53 — items whose shop/category is closed now: they come after it opens. */
+  closedItems?: { productId: number; opensAt: string }[];
 }
 export interface PlaceOrderRequest extends QuoteRequest {
   prescriptionId?: number;

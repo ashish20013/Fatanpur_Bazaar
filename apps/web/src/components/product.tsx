@@ -8,6 +8,7 @@ import { home as nsHome } from '@/lib/i18n/ns/home';
 import { product as nsProduct } from '@/lib/i18n/ns/product';
 import { BookLink, BuyButton } from './cart-buttons';
 import { ProductVisual } from './ProductVisual';
+import { ShopClosedNote } from './ShopClosedNote';
 import { Skeleton } from './ui';
 
 type CartMap = Map<number, { itemId: number; quantity: number }>;
@@ -64,6 +65,8 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
           {p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
         </p>
         {p.prescriptionRequired ? <span className="fb-rx mt-1 w-fit">{t.product.rxRequired}</span> : null}
+        {/* A53 — shop shut now: still addable (the order goes in the next open slot), but said plainly. */}
+        {p.hours ? <ShopClosedNote hours={p.hours} lang={lang} /> : null}
         {/*
          * The word "खरीदें", on every screen — the owner's instruction, and he is right about his
          * customers: a bare "+" is a convention you learn from other apps, and plenty of people

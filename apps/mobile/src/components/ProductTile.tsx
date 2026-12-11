@@ -1,11 +1,11 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { ProductCard as Card } from '@fb/shared-types';
+import { inWindow, istNow, type ProductCard as Card } from '@fb/shared-types';
 import { assetUrl } from '../config';
 import { rupees } from '../utils/format';
 import { colors, font, radius, shadow1, space, type as t } from '../theme/tokens';
 import { toneFor } from '../theme/tones';
-import { useName, useSite, useUnitLabel } from '../store/lang';
+import { useName, useSite, useT, useUnitLabel } from '../store/lang';
 import { ColourArt } from './Icon';
 import { QtyStepper } from './QtyStepper';
 
@@ -41,6 +41,7 @@ export function ProductTile({
   const pick = useName();
   const unitOf = useUnitLabel();
   const site = useSite();
+  const dict = useT();
   const isService = p.itemType === 'SERVICE';
   const quote = isService && Number(p.price) === 0;
   const title = pick(p.name, p.nameHi);
@@ -102,6 +103,8 @@ export function ProductTile({
         </View>
 
         {p.prescriptionRequired ? <Text style={styles.rx}>{site.product.rxRequired}</Text> : null}
+        {/* A53 — shop shut right now: still addable, said plainly (server re-checks at checkout). */}
+        {p.hours && p.hours.start !== p.hours.end && !inWindow(istNow(), p.hours) ? <Text style={styles.closed}>{dict.product.closedOpensAt(p.hours.start)}</Text> : null}
 
         <View style={styles.action}>
           {isService ? (
@@ -122,6 +125,7 @@ export function ProductTile({
 }
 
 const styles = StyleSheet.create({
+  closed: { marginTop: 2, fontSize: 12, fontWeight: '600', color: colors.danger },
   card: {
     flex: 1,
     backgroundColor: colors.card,

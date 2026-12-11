@@ -57,6 +57,8 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const [prescriptionId, setPrescriptionId] = useState<number | null>(null);
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
   const [quoteError, setQuoteError] = useState<ApiError | null>(null);
+  // A31 — why COD is off for this cart right now (one reason, from the server). null = COD fine.
+  const [codBlock, setCodBlock] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState<PlaceOrderResponse | null>(null);
@@ -118,9 +120,16 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       // FIX C1: Include orderType in quote request
       const q = await api.post<QuoteResponse>('/orders/quote', { addressId, items, couponCode: appliedCoupon, useWallet, paymentMethod: method, orderType });
       setQuote(q);
+      setCodBlock(q.cod && !q.cod.allowed ? (q.cod.reasonHi ?? hi.checkout.codOff) : null);
     } catch (e) {
-      setQuote(null);
       const err = e instanceof ApiError ? e : new ApiError('UNKNOWN', 0, hi.common.somethingWrong);
+      // A31 — COD refused for this cart: say why on the COD chip and move to online payment.
+      if (err.code === 'BUSINESS_RULE' && method === 'COD') {
+        setCodBlock(err.messageHi);
+        setMethod('UPI');
+        return;
+      }
+      setQuote(null);
       if (err.code === 'COUPON_INVALID') {
         // Drop the bad code so the quote can recover on its own, but keep telling the user why.
         setCouponError(err.messageHi);
@@ -242,13 +251,21 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
 
       <Text style={styles.section}>{hi.checkout.paymentMethod}</Text>
       <View style={styles.methodRow}>
-        <Pressable style={[styles.methodChip, method === 'COD' && styles.methodChipActive]} onPress={() => setMethod('COD')}>
-          <Text style={[styles.methodText, method === 'COD' && styles.methodTextActive]}>{hi.checkout.cod}</Text>
+        <Pressable
+          style={[styles.methodChip, method === 'COD' && !codBlock && styles.methodChipActive, codBlock ? styles.methodChipOff : null]}
+          onPress={() => (codBlock ? undefined : setMethod('COD'))}
+          accessibilityState={{ disabled: Boolean(codBlock) }}
+        >
+          <Text style={[styles.methodText, method === 'COD' && !codBlock && styles.methodTextActive]}>{hi.checkout.cod}</Text>
         </Pressable>
         <Pressable style={[styles.methodChip, method === 'UPI' && styles.methodChipActive]} onPress={() => setMethod('UPI')}>
           <Text style={[styles.methodText, method === 'UPI' && styles.methodTextActive]}>{hi.checkout.upi}</Text>
         </Pressable>
       </View>
+
+      {/* Disabled never silently vanishes — one line saying why (MASTER §10). */}
+      {codBlock ? <Text style={styles.codBlock}>{codBlock}</Text> : null}
+      {quote?.closedItems?.length ? <Text style={styles.codBlock}>{hi.checkout.itemOpensAt(quote.closedItems[0].opensAt)}</Text> : null}
 
       {/* FIX H1: Wallet toggle UI */}
       {walletBalance > 0 ? (
@@ -363,6 +380,8 @@ function QuoteRow({ label, value }: { label: string; value: string }): React.JSX
 }
 
 const styles = StyleSheet.create({
+  methodChipOff: { backgroundColor: colors.paper2, borderColor: colors.line },
+  codBlock: { color: colors.danger, fontSize: 14, marginTop: 6 },
   screen: { flex: 1, backgroundColor: colors.surface },
   section: { fontSize: t.base, fontWeight: '700', color: colors.ink, marginTop: space[6], marginBottom: space[2] },
   addBox: { borderWidth: 1, borderColor: colors.g200, borderRadius: radius.md, padding: space[4], alignItems: 'center', backgroundColor: colors.g50 },

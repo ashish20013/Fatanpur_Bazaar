@@ -74,6 +74,8 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   const [placeErr, setPlaceErr] = useState<string | null>(null);
   // ONE idempotency key for the whole checkout — a retry never makes a second order (A14 §3).
   const [idemKey] = useState(() => newIdempotencyKey());
+  // A31 — why COD is off for this cart right now (one reason, from the server). null = COD fine.
+  const [codBlock, setCodBlock] = useState<string | null>(null);
 
   const items = useMemo(() => lines.map((l) => ({ productId: l.productId, quantity: l.quantity })), [lines]);
   const current = list.find((a) => a.id === addressId) ?? null;
@@ -87,7 +89,14 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
         body: { addressId, items, couponCode: appliedCoupon ?? undefined, useWallet, paymentMethod: method, orderType: slot ? 'SERVICE' : undefined },
       });
       setQuote(q);
+      setCodBlock(q.cod && !q.cod.allowed ? ((lang === 'hi' ? q.cod.reasonHi : q.cod.reasonEn) ?? t.checkout.codOffBecause) : null);
     } catch (e) {
+      // A31 — COD refused for this cart: show the reason on the COD card and move to online payment.
+      if (e instanceof ClientError && e.code === 'BUSINESS_RULE' && method === 'COD' && upiEnabled) {
+        setCodBlock(errText(e, lang));
+        setMethod('UPI');
+        return;
+      }
       setQuote(null);
       if (e instanceof ClientError && e.code === 'OUT_OF_SERVICE_AREA') {
         setSorry({
@@ -108,7 +117,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
       if (e instanceof ClientError && e.code === 'COUPON_INVALID') setAppliedCoupon(null);
       setQuoteErr(errText(e, lang));
     }
-  }, [addressId, appliedCoupon, useWallet, method, items, slot, lang]);
+  }, [addressId, appliedCoupon, useWallet, method, items, slot, lang, upiEnabled, t.checkout.codOffBecause]);
 
   useEffect(() => {
     void refreshQuote();
@@ -143,15 +152,16 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   }
 
   const stepCls = (on: boolean): string => `grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${on ? 'bg-em-700 text-au-200' : 'bg-paper-2 text-ink-3'}`;
-  const payCard = (m: PaymentMethod, icon: string, title: string, hint: string): React.ReactNode => (
-    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors duration-150 ${method === m ? 'border-em-600 bg-em-50 ring-1 ring-em-600' : 'border-line-2 bg-card hover:border-em-300'}`}>
-      <input type="radio" name="pay" className="h-5 w-5 accent-em-700" checked={method === m} onChange={() => setMethod(m)} />
+  const payCard = (m: PaymentMethod, icon: string, title: string, hint: string, blockedBecause: string | null = null): React.ReactNode => (
+    <label className={`flex items-center gap-3 rounded-xl border p-3.5 transition-colors duration-150 ${blockedBecause ? 'cursor-not-allowed border-line-2 bg-paper-2 text-ink-2' : method === m ? 'cursor-pointer border-em-600 bg-em-50 ring-1 ring-em-600' : 'cursor-pointer border-line-2 bg-card hover:border-em-300'}`}>
+      <input type="radio" name="pay" className="h-5 w-5 accent-em-700" checked={method === m && !blockedBecause} disabled={Boolean(blockedBecause)} onChange={() => setMethod(m)} />
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-au-50 text-em-700 ring-1 ring-au-200">
         <Icon name={icon} size={20} />
       </span>
       <span>
         <span className="block text-body font-semibold">{title}</span>
-        <span className="block text-sm text-ink-3">{hint}</span>
+        {/* Disabled never silently vanishes — it says why (MASTER §10). */}
+        <span className={`block text-sm ${blockedBecause ? 'text-danger' : 'text-ink-3'}`}>{blockedBecause ?? hint}</span>
       </span>
     </label>
   );
@@ -169,6 +179,9 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               <span className="block text-sm text-ink-3">
                 {slot ? slot.label : `${l.quantity} × ${l.unit}`}
               </span>
+              {quote?.closedItems?.some((c) => c.productId === l.productId) ? (
+                <span className="block text-sm text-warn">{t.checkout.itemOpensAt(quote.closedItems.find((c) => c.productId === l.productId)?.opensAt ?? '')}</span>
+              ) : null}
             </span>
             {!slot ? <span className="fb-price text-base">{rupees(l.lineTotal)}</span> : null}
           </li>
@@ -292,7 +305,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               <Icon name="wallet" size={20} className="text-au-600" /> {t.checkout.payment}
             </h2>
             <div className="grid gap-2 sm:grid-cols-2">
-              {codEnabled ? payCard('COD', 'cash-banknote', t.checkout.cod, t.checkout.codHint) : null}
+              {codEnabled ? payCard('COD', 'cash-banknote', t.checkout.cod, t.checkout.codHint, codBlock) : null}
               {upiEnabled ? payCard('UPI', 'qrcode', t.checkout.upi, t.checkout.upiHint) : null}
             </div>
             {Number(walletBalance) > 0 ? (

@@ -11,14 +11,35 @@ import { sanitizeHtml } from '../../common/utils/sanitize';
 import { parseJson } from '../jobs/queue.service';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
-import { checkServiceability, type CheckInput, type CheckResult, type ServiceSettings, type VillageForCheck, type ZoneForCheck } from '../../domain/serviceability';
+import type { AreaLevel } from '@fb/shared-types';
+import { checkServiceability, feeAndMin, type CheckInput, type CheckResult, type ServiceSettings, type VillageForCheck, type ZoneForCheck } from '../../domain/serviceability';
 import { nearestFirst, pickerOrder, searchVillages, type PickerVillage } from '../../domain/village-search';
 import { validateZone, type ZoneDraft } from '../../domain/zone-validate';
 import type { AuthUser } from '../../common/types';
 
 const VILLAGES_KEY = 'sa:villages';
 const ZONES_KEY = 'sa:zones';
+const LOCALITIES_KEY = 'sa:localities';
+
+/** A30 rule fields as the admin sends them (rupees as strings; null = "from above"). */
+export interface AreaRulePatch {
+  ruleEtaMinutes?: number | null;
+  ruleMinOrder?: string | null;
+  ruleDeliveryFee?: string | null;
+  ruleCodEnabled?: boolean | null;
+}
 const TTL = 5 * 60_000;
+
+/** rule_* columns → an AreaLevel (money in paise, NULL stays "not set"). */
+function ruleLevel(r: Record<string, unknown>): AreaLevel {
+  const n = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+  return {
+    etaMinutes: n(r.rule_eta_minutes),
+    minOrder: r.rule_min_order === null || r.rule_min_order === undefined ? null : toPaise(r.rule_min_order as string),
+    deliveryFee: r.rule_delivery_fee === null || r.rule_delivery_fee === undefined ? null : toPaise(r.rule_delivery_fee as string),
+    codEnabled: r.rule_cod_enabled === null || r.rule_cod_enabled === undefined ? null : Number(r.rule_cod_enabled) === 1,
+  };
+}
 
 export interface VillageFull extends VillageForCheck, PickerVillage {
   slug: string;
@@ -39,7 +60,7 @@ export class ServiceAreaService {
   async villages(): Promise<VillageFull[]> {
     return this.cache.wrap(VILLAGES_KEY, TTL, async () => {
       const [rows, aliases] = await Promise.all([
-        this.db('villages').select('id', 'name', 'name_hi', 'slug', 'latitude', 'longitude', 'distance_km', 'delivery_fee', 'min_order', 'eta_minutes', 'is_active', 'is_popular', 'order_count', 'zone_id'),
+        this.db('villages').select('id', 'name', 'name_hi', 'slug', 'latitude', 'longitude', 'distance_km', 'delivery_fee', 'min_order', 'eta_minutes', 'is_active', 'is_popular', 'order_count', 'zone_id', 'rule_eta_minutes', 'rule_min_order', 'rule_delivery_fee', 'rule_cod_enabled'),
         this.db('village_aliases').select('village_id', 'alias'),
       ]);
       const byVillage = new Map<number, string[]>();
@@ -60,6 +81,7 @@ export class ServiceAreaService {
         etaMinutes: Number(r.eta_minutes),
         zoneId: r.zone_id === null ? null : Number(r.zone_id),
         aliases: byVillage.get(Number(r.id)) ?? [],
+        rules: ruleLevel(r),
       }));
     });
   }
@@ -85,6 +107,7 @@ export class ServiceAreaService {
           deliveryFee: toPaise(z.delivery_fee as string),
           minOrder: toPaise(z.min_order as string),
           etaMinutes: Number(z.eta_minutes),
+          rules: ruleLevel(z),
         };
       });
     });
@@ -100,11 +123,13 @@ export class ServiceAreaService {
       minutesPerKm: await this.settings.int('minutes_per_km', 4),
       etaBufferMinutes: await this.settings.int('eta_buffer_minutes', 10),
       store: { lat: await this.settings.num('center_lat', 25.742), lng: await this.settings.num('center_lng', 81.954) },
+      codEnabled: await this.settings.bool('cod_enabled', true),
     };
   }
 
   invalidate(): void {
     this.cache.del(VILLAGES_KEY);
+    this.cache.del(LOCALITIES_KEY);
     this.cache.del(ZONES_KEY);
     this.cache.delPrefix('sa:public');
   }
@@ -119,7 +144,15 @@ export class ServiceAreaService {
       this.cache.del(VILLAGES_KEY);
       villages = await this.villages();
     }
-    return checkServiceability(input, pickerOrder(villages), await this.zones(), await this.serviceSettings());
+    return checkServiceability(input, pickerOrder(villages), await this.zones(), await this.serviceSettings(), await this.localityLevel(input.localityId ?? null, input.villageId ?? null));
+  }
+
+  /** A30 — the ilaka's own rules (only when it belongs to the chosen village and is active). */
+  async localityLevel(localityId: number | null, villageId: number | null): Promise<AreaLevel> {
+    if (!localityId || !villageId) return {};
+    const all = await this.cache.wrap(LOCALITIES_KEY, TTL, async () => (await this.db('localities').where({ is_active: 1 }).select('id', 'village_id', 'rule_eta_minutes', 'rule_min_order', 'rule_delivery_fee', 'rule_cod_enabled')) as Record<string, unknown>[]);
+    const row = all.find((l) => Number(l.id) === localityId && Number(l.village_id) === villageId);
+    return row ? ruleLevel(row) : {};
   }
 
   toApi(r: CheckResult): ServiceabilityResult {
@@ -134,6 +167,7 @@ export class ServiceAreaService {
       etaMinutes: r.etaMinutes,
       deliveryFee: fromPaise(r.deliveryFee),
       minOrder: fromPaise(r.minOrder),
+      codEnabled: r.codEnabled,
       servedAreas: r.servedAreas,
       nearestServedKm: r.nearestServedKm,
     };
@@ -166,9 +200,81 @@ export class ServiceAreaService {
 
   private villageOption(v: VillageFull, s: ServiceSettings, zones: ZoneForCheck[]): VillageOption {
     const zone = (v.zoneId !== null ? zones.find((z) => z.id === v.zoneId) : undefined) ?? zones.find((z) => zoneContains(z, { lat: v.lat as number, lng: v.lng as number })) ?? null;
-    const fee = v.deliveryFee > 0 ? v.deliveryFee : zone ? zone.deliveryFee : s.defaultDeliveryFee;
-    const eta = v.distanceKm !== null ? s.prepMinutes + Math.ceil(v.distanceKm * s.minutesPerKm) + s.etaBufferMinutes : v.etaMinutes || s.defaultEtaMinutes;
-    return { id: v.id, name: v.name, nameHi: v.nameHi, slug: v.slug, distanceKm: v.distanceKm, etaMinutes: eta, deliveryFee: fromPaise(fee), isPopular: v.isPopular, aliases: v.aliases, lat: v.lat, lng: v.lng };
+    // A30 — same resolution the quote uses, so the picker never promises a different time or minimum.
+    const r = feeAndMin(zone, v, s);
+    const eta = r.etaOverride ?? (v.distanceKm !== null ? s.prepMinutes + Math.ceil(v.distanceKm * s.minutesPerKm) + s.etaBufferMinutes : v.etaMinutes || s.defaultEtaMinutes);
+    return { id: v.id, name: v.name, nameHi: v.nameHi, slug: v.slug, distanceKm: v.distanceKm, etaMinutes: eta, deliveryFee: fromPaise(r.deliveryFee), minOrder: fromPaise(r.minOrder), isPopular: v.isPopular, aliases: v.aliases, lat: v.lat, lng: v.lng };
+  }
+
+  // ── A30 ilake ──
+  async localities(villageId: number): Promise<unknown[]> {
+    if (!(await this.db('villages').where({ id: villageId }).first('id'))) throw notFound();
+    const rows = (await this.db('localities').where({ village_id: villageId }).orderBy([{ column: 'sort' }, { column: 'name' }])) as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: Number(r.id),
+      name: r.name,
+      nameHi: r.name_hi,
+      isActive: Number(r.is_active) === 1,
+      sort: Number(r.sort),
+      ruleEtaMinutes: r.rule_eta_minutes === null ? null : Number(r.rule_eta_minutes),
+      ruleMinOrder: r.rule_min_order,
+      ruleDeliveryFee: r.rule_delivery_fee,
+      ruleCodEnabled: r.rule_cod_enabled === null ? null : Number(r.rule_cod_enabled) === 1,
+    }));
+  }
+
+  async saveLocality(villageId: number, id: number | null, b: Partial<{ name: string; nameHi: string | null; isActive: boolean; sort: number }> & AreaRulePatch, actor: AuthUser, ip: string): Promise<{ id: number }> {
+    if (!(await this.db('villages').where({ id: villageId }).first('id'))) throw notFound();
+    const row: Record<string, unknown> = {};
+    if (b.name !== undefined) row.name = b.name;
+    if (b.nameHi !== undefined) row.name_hi = b.nameHi;
+    if (b.isActive !== undefined) row.is_active = b.isActive ? 1 : 0;
+    if (b.sort !== undefined) row.sort = b.sort;
+    if (b.ruleEtaMinutes !== undefined) row.rule_eta_minutes = b.ruleEtaMinutes;
+    if (b.ruleMinOrder !== undefined) row.rule_min_order = b.ruleMinOrder;
+    if (b.ruleDeliveryFee !== undefined) row.rule_delivery_fee = b.ruleDeliveryFee;
+    if (b.ruleCodEnabled !== undefined) row.rule_cod_enabled = b.ruleCodEnabled === null ? null : b.ruleCodEnabled ? 1 : 0;
+    let lid = id;
+    const before = id ? await this.db('localities').where({ id, village_id: villageId }).first() : null;
+    if (id && !before) throw notFound();
+    await this.db.transaction(async (trx) => {
+      if (id) await trx('localities').where({ id, village_id: villageId }).update(row);
+      else [lid] = await trx('localities').insert({ ...row, village_id: villageId });
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: id ? 'locality.update' : 'locality.create', entityType: 'locality', entityId: String(lid), before: before ?? null, after: row, ip }, trx);
+    });
+    this.invalidate();
+    return { id: Number(lid) };
+  }
+
+  // ── A31 COD-off windows ──
+  async codWindows(): Promise<unknown[]> {
+    const rows = (await this.db('cod_blackout_windows').orderBy('start_time')) as Record<string, unknown>[];
+    return rows.map((r) => ({ id: Number(r.id), start: String(r.start_time).slice(0, 5), end: String(r.end_time).slice(0, 5), daysMask: Number(r.days_mask), isActive: Number(r.is_active) === 1, labelHi: r.label_hi, labelEn: r.label_en }));
+  }
+
+  async saveCodWindow(id: number | null, b: { start: string; end: string; daysMask?: number; isActive?: boolean; labelHi?: string | null; labelEn?: string | null }, actor: AuthUser, ip: string): Promise<{ id: number }> {
+    const row = { start_time: `${b.start}:00`, end_time: `${b.end}:00`, days_mask: b.daysMask ?? 127, is_active: b.isActive === false ? 0 : 1, label_hi: b.labelHi ?? null, label_en: b.labelEn ?? null };
+    const before = id ? await this.db('cod_blackout_windows').where({ id }).first() : null;
+    if (id && !before) throw notFound();
+    let wid = id;
+    await this.db.transaction(async (trx) => {
+      if (id) await trx('cod_blackout_windows').where({ id }).update(row);
+      else [wid] = await trx('cod_blackout_windows').insert({ ...row, created_by: actor.id });
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: id ? 'cod_window.update' : 'cod_window.create', entityType: 'cod_window', entityId: String(wid), before: before ?? null, after: row, ip }, trx);
+    });
+    this.cache.del('rules:cod-windows');
+    return { id: Number(wid) };
+  }
+
+  async removeCodWindow(id: number, actor: AuthUser, ip: string): Promise<{ ok: true }> {
+    const before = await this.db('cod_blackout_windows').where({ id }).first();
+    if (!before) throw notFound();
+    await this.db.transaction(async (trx) => {
+      await trx('cod_blackout_windows').where({ id }).delete();
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'cod_window.delete', entityType: 'cod_window', entityId: String(id), before, after: null, ip }, trx);
+    });
+    this.cache.del('rules:cod-windows');
+    return { ok: true };
   }
 
   async summary(): Promise<unknown> {
@@ -278,6 +384,7 @@ export class ServiceAreaService {
     const rows = await this.db.raw(
       `SELECT v.id, v.name, v.name_hi AS nameHi, v.slug, v.latitude AS lat, v.longitude AS lng, v.distance_km AS distanceKm,
               v.delivery_fee AS deliveryFee, v.min_order AS minOrder, v.eta_minutes AS etaMinutes, v.is_active AS isActive,
+              v.rule_eta_minutes AS ruleEtaMinutes, v.rule_min_order AS ruleMinOrder, v.rule_delivery_fee AS ruleDeliveryFee, v.rule_cod_enabled AS ruleCodEnabled,
               v.is_popular AS isPopular, v.order_count AS orderCount30d, v.intro_html AS introHtml,
               (SELECT GROUP_CONCAT(a.alias SEPARATOR '|') FROM village_aliases a WHERE a.village_id = v.id) AS aliases
          FROM villages v ORDER BY v.is_active DESC, v.is_popular DESC, v.order_count DESC, v.distance_km ASC`,
@@ -301,7 +408,7 @@ export class ServiceAreaService {
     return { id, zoneId: zone?.id ?? null, distanceKm };
   }
 
-  async updateVillage(id: number, b: Partial<{ name: string; nameHi: string; lat: number; lng: number; distanceKm: number; deliveryFee: string; minOrder: string; etaMinutes: number; isActive: boolean; isPopular: boolean; introHtml: string; seoTitle: string; seoDescription: string }> & { confirm?: boolean }, actor: AuthUser, ip: string): Promise<{ ok: true }> {
+  async updateVillage(id: number, b: Partial<{ name: string; nameHi: string; lat: number; lng: number; distanceKm: number; deliveryFee: string; minOrder: string; etaMinutes: number; isActive: boolean; isPopular: boolean; introHtml: string; seoTitle: string; seoDescription: string }> & { confirm?: boolean } & AreaRulePatch, actor: AuthUser, ip: string): Promise<{ ok: true }> {
     const before = await this.db('villages').where({ id }).first();
     if (!before) throw notFound();
     if (b.isActive === false && Number(before.is_active) === 1 && !b.confirm) {
@@ -326,6 +433,11 @@ export class ServiceAreaService {
     if (b.deliveryFee !== undefined) patch.delivery_fee = b.deliveryFee;
     if (b.minOrder !== undefined) patch.min_order = b.minOrder;
     if (b.etaMinutes !== undefined) patch.eta_minutes = b.etaMinutes;
+    // A30 rule fields (null clears = "from above")
+    if (b.ruleEtaMinutes !== undefined) patch.rule_eta_minutes = b.ruleEtaMinutes;
+    if (b.ruleMinOrder !== undefined) patch.rule_min_order = b.ruleMinOrder;
+    if (b.ruleDeliveryFee !== undefined) patch.rule_delivery_fee = b.ruleDeliveryFee;
+    if (b.ruleCodEnabled !== undefined) patch.rule_cod_enabled = b.ruleCodEnabled === null ? null : b.ruleCodEnabled ? 1 : 0;
     if (b.isActive !== undefined) patch.is_active = b.isActive ? 1 : 0;
     if (b.isPopular !== undefined) patch.is_popular = b.isPopular ? 1 : 0;
     if (b.introHtml !== undefined) patch.intro_html = sanitizeHtml(b.introHtml);

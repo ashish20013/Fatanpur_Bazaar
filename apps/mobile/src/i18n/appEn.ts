@@ -119,6 +119,7 @@ export const appEn: AppDict = {
     noReviews: 'No reviews yet',
     bookService: 'Book',
     visitingCharge: 'Visiting charge',
+    closedOpensAt: (t: string) => `Shop closed now — opens at ${t}`,
   },
   service: {
     selectSlot: 'Choose a time',
@@ -175,6 +176,8 @@ export const appEn: AppDict = {
     notListed: 'My village is not in this list',
     locating: 'Finding your location…',
     nearestLabel: 'Villages near you',
+    atLeast: (min: number) => (min >= 60 && min % 60 === 0 ? `at least ${min / 60} h` : min > 60 ? `at least ${Math.floor(min / 60)} h ${min % 60} min` : `at least ${min} min`),
+    aboveRs: (rs: string) => `orders above ₹${rs}`,
   },
   serviceArea: {
     sorryTitle: 'Sorry — no delivery here yet',
@@ -226,6 +229,8 @@ export const appEn: AppDict = {
     quoteLoading: 'Working out the price…',
     addAddressFirst: 'Add an address to go ahead',
     utrClaimed: 'We have your payment details — it will be checked shortly',
+    codOff: 'Cash on delivery not available now',
+    itemOpensAt: (t: string) => `Shop closed now — opens at ${t}, comes then`,
   },
   orders: {
     title: 'My orders',

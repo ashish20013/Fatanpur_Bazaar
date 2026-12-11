@@ -56,6 +56,18 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P2.5a — AreaRules, PaymentRules, item niyam (Dec 2026)
+
+**Ek niyam-engine:** `packages/shared-types/src/rules.ts` — `resolveAreaRules` (ilaka → gaon → zone → setting; NULL = upar se,
+0 = kuch nahi), `resolveItemRules` (product → category; ghante joda me), `evaluateCod` (codes COD_OFF, ITEM_NO_COD, PREPAID_VERTICAL,
+AREA_NO_COD, COD_WINDOW, TRUST, RISK — pehli "nahi" jeetti, hi/en wajah), `inWindow` (IST, aadhi raat paar; din = jis din khand shuru),
+`openState`, `displayEta` (zyada wala). Test: `packages/shared-types/test/rules.test.js`.
+**API:** `domain/serviceability.ts` `feeAndMin()` kram lagata hai; `orders/quote.service.ts` COD + band item + ETA tay karta hai
+(POST /orders wahi `build` — dobara jaanch apne aap). COD-khand cache 60 s (`rules:cod-windows`), order ke `trx` ke andar padha jaata hai.
+Admin: `PATCH /admin/villages/:id` (rule*), `/admin/villages/:id/localities`, `/admin/cod-windows`, `PATCH /admin/categories|products/:id/rules`.
+**DB:** migration 023 (additive). **Web:** `VillageRulesPanel`, `CodWindowsAdmin`, `CategoriesAdmin` (rules alag endpoint),
+`ShopClosedNote` (browser me khula/band — product card cached hote hain; home bundle ke liye apni chhoti copy). **App:** same screens.
+
 ## v2 P2.4 — Design tokens, halka home (Dec 2026)
 
 **Rang ek jagah:** `packages/shared-types/src/design-tokens.ts` — page + card `#FFFFFF` (owner 11 Dec, C68), charcoal

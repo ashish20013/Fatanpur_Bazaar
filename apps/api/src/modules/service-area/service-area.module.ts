@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
-import { AdminServiceAreaController, AdminVillagesController, ServiceAreaController } from './service-area.controller';
+import { AdminCodWindowsController, AdminServiceAreaController, AdminVillagesController, ServiceAreaController } from './service-area.controller';
 import { ServiceAreaService } from './service-area.service';
 
 @Global()
-@Module({ controllers: [ServiceAreaController, AdminServiceAreaController, AdminVillagesController], providers: [ServiceAreaService], exports: [ServiceAreaService] })
+@Module({ controllers: [ServiceAreaController, AdminServiceAreaController, AdminVillagesController, AdminCodWindowsController], providers: [ServiceAreaService], exports: [ServiceAreaService] })
 export class ServiceAreaModule {}

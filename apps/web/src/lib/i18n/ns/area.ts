@@ -1,6 +1,9 @@
 import type { Widen } from '../widen';
 
 const hi = {
+  // A30 — next to each village in the picker (never km to the customer — MASTER §7)
+  atLeast: (min: number): string => (min >= 60 && min % 60 === 0 ? `कम से कम ${min / 60} घंटे` : min > 60 ? `कम से कम ${Math.floor(min / 60)} घंटे ${min % 60} मिनट` : `कम से कम ${min} मिनट`),
+  aboveRs: (rs: string): string => `₹${rs} से ऊपर`,
   autoTitle: 'क्या आप यहीं हैं?',
   autoBody: (v: string): string => `आपकी लोकेशन से लगता है आप ${v} में हैं। सामान यहीं भेजें?`,
   autoYes: 'हाँ, यहीं भेजें',
@@ -22,6 +25,8 @@ const hi = {
 };
 
 const en: Widen<typeof hi> = {
+  atLeast: (min: number): string => (min >= 60 && min % 60 === 0 ? `at least ${min / 60} h` : min > 60 ? `at least ${Math.floor(min / 60)} h ${min % 60} min` : `at least ${min} min`),
+  aboveRs: (rs: string): string => `orders above ₹${rs}`,
   autoTitle: 'Are you here right now?',
   autoBody: (v: string): string => `Your location looks like ${v}. Deliver here?`,
   autoYes: 'Yes, deliver here',
