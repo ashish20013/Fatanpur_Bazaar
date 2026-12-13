@@ -301,6 +301,12 @@ export interface AddressView extends AddressExtras {
   isDefault: boolean;
   /** Google Maps link of the saved pin (null when the route is only described). */
   mapsUrl: string | null;
+  /**
+   * A52 — how the pin was set: GPS_CONFIRMED (GPS suggestion confirmed unmoved) · MAP_PIN (placed by hand) ·
+   * MANUAL (admin correction) · LEGACY (older app, never confirmed) · null = no pin / older data.
+   */
+  pinSource?: 'GPS_CONFIRMED' | 'MAP_PIN' | 'MANUAL' | 'LEGACY' | null;
+  pinConfirmedAt?: string | null;
 }
 
 // ───────────────────────── Cart / quote / order ─────────────────────────

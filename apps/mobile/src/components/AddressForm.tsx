@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { getCurrentPosition, type GeoPosition } from '../services/geo';
 import type { VillageOption } from '@fb/shared-types';
 import { api, ApiError } from '../services/api';
 import { requestLocationPermission } from '../services/location';
+import { acquireFix, registerFix } from '../services/pin';
+import { MapPin } from './MapPin';
 import { useSettings } from '../store/settings';
 import { Input } from './Input';
 import { Button } from './Button';
@@ -28,6 +29,9 @@ export interface AddressFormValue {
   district?: string | null;
   pincode?: string | null;
   deliveryNote?: string | null;
+  /** the saved pin (A52) — shown as confirmed; re-sent unchanged so the server keeps how it was confirmed */
+  lat?: number | null;
+  lng?: number | null;
 }
 
 interface SaveResult {
@@ -35,8 +39,6 @@ interface SaveResult {
   serviceability: { serviceable: boolean };
 }
 
-/** Anything over this is a reading from inside a concrete house, not a location (A8.3 rule 2). */
-const GPS_ACCURACY_LIMIT_M = 500;
 /** Written directions shorter than this are not directions. Same bar as the website's form. */
 const MIN_DIRECTIONS = 10;
 
@@ -86,7 +88,18 @@ export function AddressForm({
 
   /** null until answered — the website refuses to save until it is. */
   const [atHome, setAtHome] = useState<boolean | null>(null);
-  const [gps, setGps] = useState<{ lat: number; lng: number; accuracyM: number } | null>(null);
+  /*
+   * A52 / §11.6 — kept apart: `origin` is the phone's reading (where the order was placed from); `pin` is the
+   * spot the customer placed on the map and confirmed ("यही सही जगह है"). GPS only opens the map (`suggest`).
+   */
+  const [origin, setOrigin] = useState<{ lat: number; lng: number; accuracyM: number } | null>(null);
+  const [pin, setPin] = useState<{ lat: number; lng: number; fromGps: boolean; fixId: number | null } | null>(
+    typeof initial?.lat === 'number' && typeof initial?.lng === 'number' ? { lat: initial.lat, lng: initial.lng, fromGps: false, fixId: null } : null,
+  );
+  const [suggest, setSuggest] = useState<{ lat: number; lng: number; accuracyM: number; fixId: number | null } | null>(null);
+  const [villageAt, setVillageAt] = useState<{ lat: number; lng: number } | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapNote, setMapNote] = useState<string | null>(null);
   const [gpsNote, setGpsNote] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
 
@@ -94,6 +107,7 @@ export function AddressForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** §11.2–11.4: several fresh readings → the best; >500 m ignored; a usable one opens the map THERE. */
   const takeMyLocation = async (): Promise<void> => {
     setLocating(true);
     setGpsNote(null);
@@ -102,20 +116,24 @@ export function AddressForm({
       const granted = await requestLocationPermission();
       if (!granted) {
         setGpsNote(site.loc.denied);
+        // no GPS is never a dead end: the map opens on the village and the pin is placed by hand
+        if (atHome !== false) openMap(null, site.loc.noGpsMap);
         return;
       }
-      const pos = await new Promise<GeoPosition>((resolve, reject) =>
-        getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000 }),
-      );
-      const accuracyM = Math.round(pos.coords.accuracy ?? 999);
-      // ⚠️ A8.3 rule 2: a weak fix is not a location. Keep it out rather than saving a lie.
-      if (accuracyM > GPS_ACCURACY_LIMIT_M) {
-        setGps(null);
-        setGpsNote(site.loc.weak(accuracyM));
+      const m = settings.map;
+      const r = await acquireFix({ readings: m.gpsReadings, timeoutMs: 15_000, maxAgeMs: m.gpsMaxAgeSec * 1000, thresholdM: m.gpsThresholdM });
+      if (!r.ok) {
+        setGpsNote(r.reason === 'TOO_INACCURATE' && r.accuracyM !== null ? site.loc.weak(r.accuracyM) : site.loc.denied);
+        if (atHome !== false) openMap(null, site.loc.noGpsMap);
         return;
       }
-      setGps({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM });
-      setGpsNote(atHome === false ? site.loc.originSaved(accuracyM) : site.loc.taken(accuracyM));
+      setOrigin({ lat: r.reading.lat, lng: r.reading.lng, accuracyM: r.reading.accuracyM });
+      if (atHome === false) {
+        setGpsNote(site.loc.originSaved(r.reading.accuracyM));
+        return;
+      }
+      const fixId = await registerFix(r.reading);
+      openMap({ lat: r.reading.lat, lng: r.reading.lng, accuracyM: r.reading.accuracyM, fixId }, site.loc.gpsSuggest(r.reading.accuracyM));
     } catch {
       setGpsNote(site.loc.denied);
     } finally {
@@ -123,9 +141,17 @@ export function AddressForm({
     }
   };
 
+  const openMap = (from: typeof suggest, note: string | null): void => {
+    setSuggest(from);
+    setMapNote(note);
+    setMapOpen(true);
+  };
+  const mapStart = suggest ?? pin ?? villageAt ?? { lat: 25.742, lng: 81.954 };
+
   const onPickVillage = (v: VillageOption): void => {
     setVillageId(v.id);
     setVillageName(pick(v.name, v.nameHi));
+    if (typeof v.lat === 'number' && typeof v.lng === 'number') setVillageAt({ lat: v.lat, lng: v.lng });
     setNotListed(false);
     setPickerOpen(false);
   };
@@ -140,7 +166,7 @@ export function AddressForm({
     if (altPhone && !/^[6-9]\d{9}$/.test(altPhone)) e.altPhone = site.addr2.phoneWrong;
     if (pincode && !/^[1-9]\d{5}$/.test(pincode)) e.pincode = site.addr2.pinWrong;
     if (atHome === null) e.loc = site.loc.needAnswer;
-    else if (settings.requireLocation && !gps && directions.trim().length < MIN_DIRECTIONS) e.loc = site.loc.need;
+    else if (settings.requireLocation && !pin && directions.trim().length < MIN_DIRECTIONS) e.loc = site.loc.need;
     setErrs(e);
     return Object.keys(e).length === 0;
   }
@@ -151,13 +177,9 @@ export function AddressForm({
     setSaving(true);
     try {
       /*
-       * "Are you here right now?" decides what the GPS fix means:
-       *   yes → it is the delivery point (lat/lng), method GPS
-       *   no  → it only says where the order came from (originLat/originLng); the delivery point
-       *         is whatever was written down. Saving it as the address would send the rider to
-       *         the wrong house.
+       * A52: the delivery point is the pin the customer confirmed on the map (the server decides whether it was the
+       * GPS suggestion unmoved or a hand-placed pin). The phone's reading is only the order's origin.
        */
-      const hereNow = atHome === true && gps !== null;
       const body = {
         receiverName: receiverName.trim(),
         guardianName: guardianName.trim(),
@@ -171,13 +193,11 @@ export function AddressForm({
         deliveryNote: deliveryNote.trim() || null,
         villageId,
         areaText: notListed ? areaText.trim() || null : null,
-        lat: hereNow ? gps.lat : null,
-        lng: hereNow ? gps.lng : null,
-        accuracyM: hereNow ? gps.accuracyM : null,
-        locationMethod: hereNow ? ('GPS' as const) : ('DESCRIBED' as const),
-        originLat: gps?.lat ?? null,
-        originLng: gps?.lng ?? null,
-        originAccuracyM: gps?.accuracyM ?? null,
+        pin: pin ? { lat: pin.lat, lng: pin.lng, deviceFixId: pin.fixId } : null,
+        locationMethod: pin ? (pin.fromGps ? ('GPS' as const) : ('MAP_PIN' as const)) : ('DESCRIBED' as const),
+        originLat: origin?.lat ?? null,
+        originLng: origin?.lng ?? null,
+        originAccuracyM: origin?.accuracyM ?? null,
         orderedFromHere: atHome,
       };
       const res = initial?.id
@@ -275,11 +295,35 @@ export function AddressForm({
       </View>
       {atHome === false ? <Text style={styles.hint}>{site.loc.originOnly}</Text> : null}
 
+      {pin ? (
+        <View style={styles.gpsRow}>
+          <Icon name="circle-check" size={20} color={colors.ok} />
+          <Text style={[styles.gpsText, { color: colors.ok }]}>{pin.fromGps ? site.loc.confirmedGps : site.loc.mapChosen}</Text>
+        </View>
+      ) : null}
       <Pressable style={styles.gpsRow} onPress={() => void takeMyLocation()} disabled={locating}>
         <Icon name="current-location" size={18} color={colors.em700} />
-        <Text style={styles.gpsText}>{locating ? site.loc.taking : gps ? site.loc.change : site.loc.take}</Text>
+        <Text style={styles.gpsText}>{locating ? site.loc.taking : site.loc.take}</Text>
       </Pressable>
+      {atHome !== null ? (
+        <Pressable style={styles.gpsRow} onPress={() => openMap(null, null)}>
+          <Icon name="map-2" size={18} color={colors.em700} />
+          <Text style={styles.gpsText}>{pin ? site.loc.change : site.loc.map}</Text>
+        </Pressable>
+      ) : null}
       {gpsNote ? <Text style={styles.hint}>{gpsNote}</Text> : null}
+      <MapPin
+        visible={mapOpen}
+        start={mapStart}
+        note={mapNote}
+        onClose={() => setMapOpen(false)}
+        onPick={(p) => {
+          const fromGps = suggest !== null && !p.moved;
+          setPin({ lat: p.lat, lng: p.lng, fromGps, fixId: suggest?.fixId ?? null });
+          setSuggest(null);
+          setMapOpen(false);
+        }}
+      />
 
       <Input
         label={site.addr2.directions}

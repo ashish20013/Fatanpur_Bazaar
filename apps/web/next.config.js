@@ -25,7 +25,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://tile.openstreetmap.org ${apiOrigin}`.trim(),
+  `img-src 'self' data: blob: ${process.env.MAP_TILE_ORIGIN ?? 'https://tile.openstreetmap.org'} ${apiOrigin}`.trim(),
   "font-src 'self'",
   `connect-src 'self' ${apiOrigin} ${wsOrigin}${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
   "media-src 'self'",

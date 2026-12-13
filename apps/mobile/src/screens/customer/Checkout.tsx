@@ -5,13 +5,14 @@ import type { PaymentMethod, PlaceOrderResponse, QuoteResponse } from '@fb/share
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError, newIdempotencyKey } from '../../services/api';
 import { useCart } from '../../store/cart';
+import { PinPreview } from '../../components/MapPin';
 import { AddressForm } from '../../components/AddressForm';
 import { UpiPayment } from '../../components/UpiPayment';
 import { Money } from '../../components/Money';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
-import { colors, radius, space, type as t } from '../../theme/tokens';
+import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useT } from '../../store/lang';
 
 interface AddressRow {
@@ -25,6 +26,9 @@ interface AddressRow {
   villageNameHi: string | null;
   isDefault: boolean;
   isServiceable: boolean;
+  /** A52 — the saved pin, exactly as the API sends it */
+  lat: number | null;
+  lng: number | null;
 }
 interface PrescriptionRow {
   id: number;
@@ -47,6 +51,8 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const [addresses, setAddresses] = useState<AddressRow[] | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [addressId, setAddressId] = useState<number | null>(null);
+  // A52 / §10 — "इसी जगह डिलीवरी": the saved pin on a small map, confirmed for THIS order (asked again on another address)
+  const [hereFor, setHereFor] = useState<number | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('COD');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | undefined>(undefined);
@@ -147,8 +153,12 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
     void runQuote();
   }, [runQuote]);
 
+  const selected = addresses?.find((a) => a.id === addressId) ?? null;
+  const needsHere = Boolean(selected && selected.lat !== null && selected.lng !== null);
+  const hereOk = !needsHere || hereFor === addressId;
+
   const place = async (): Promise<void> => {
-    if (!addressId || !quote) return;
+    if (!addressId || !quote || !hereOk) return;
     if (quote.needsPrescription && !prescriptionId) return;
     setPlacing(true);
     try {
@@ -165,6 +175,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           // FIX C1: Include orderType in order placement
           orderType,
           slot: serviceSlotItem?.slotDate && serviceSlotItem.slotStart ? { date: serviceSlotItem.slotDate, start: serviceSlotItem.slotStart } : undefined,
+          locationConfirmed: needsHere ? hereFor === addressId : undefined,
         },
         { 'X-Idempotency-Key': idemKey.current },
       );
@@ -243,6 +254,15 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
               </View>
             </Pressable>
           ))}
+          {selected && selected.lat !== null && selected.lng !== null ? (
+            <View style={{ gap: space[2] }}>
+              <PinPreview lat={selected.lat} lng={selected.lng} label={hi.checkout.deliverHere} />
+              <View style={[styles.hereRow, hereFor === selected.id && styles.hereRowOn]}>
+                <Text style={styles.hereText}>{hi.checkout.deliverHere}</Text>
+                <Switch value={hereFor === selected.id} onValueChange={(v) => setHereFor(v ? selected.id : null)} trackColor={{ true: colors.g500, false: colors.line }} accessibilityLabel={hi.checkout.deliverHere} />
+              </View>
+            </View>
+          ) : null}
           <Pressable onPress={() => setMode('add-address')}>
             <Text style={styles.link}>{hi.address.addNew}</Text>
           </Pressable>
@@ -359,11 +379,12 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       ) : null}
 
       <View style={{ height: space[4] }} />
+      {!hereOk ? <Text style={styles.hereNeed}>{hi.checkout.deliverHereNeed}</Text> : null}
       <Button
         label={placing ? hi.checkout.placing : hi.checkout.placeOrder}
         onPress={() => void place()}
         loading={placing}
-        disabled={!quote || quoting || (quote.needsPrescription && !prescriptionId)}
+        disabled={!quote || quoting || (quote.needsPrescription && !prescriptionId) || !hereOk}
       />
       <View style={{ height: space[8] }} />
     </ScrollView>
@@ -380,6 +401,10 @@ function QuoteRow({ label, value }: { label: string; value: string }): React.JSX
 }
 
 const styles = StyleSheet.create({
+  hereRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.au300, backgroundColor: colors.au50 },
+  hereRowOn: { borderColor: colors.em600, backgroundColor: colors.em50 },
+  hereText: { flex: 1, fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
+  hereNeed: { color: colors.ink2, fontSize: t.body, marginBottom: space[2] },
   methodChipOff: { backgroundColor: colors.paper2, borderColor: colors.line },
   codBlock: { color: colors.danger, fontSize: 14, marginTop: 6 },
   screen: { flex: 1, backgroundColor: colors.surface },

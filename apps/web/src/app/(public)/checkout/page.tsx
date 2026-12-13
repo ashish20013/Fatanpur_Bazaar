@@ -73,7 +73,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
       codEnabled={s.settings.codEnabled}
       upiEnabled={s.settings.upiEnabled}
       supportPhone={s.settings.supportPhone}
-      defaults={{ receiverName: s.me?.name ?? '', phone: s.me?.phone ?? '', district: s.settings.defaultDistrict, pincode: s.settings.defaultPincode, requireLocation: s.settings.requireLocation }}
+      defaults={{ receiverName: s.me?.name ?? '', phone: s.me?.phone ?? '', district: s.settings.defaultDistrict, pincode: s.settings.defaultPincode, requireLocation: s.settings.requireLocation, map: s.settings.map }}
       slot={service?.slot ?? null}
     />
   );

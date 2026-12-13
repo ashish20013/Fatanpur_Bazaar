@@ -32,6 +32,7 @@ const QuoteSchema = z.object({
   useWallet: z.boolean().optional(),
   paymentMethod: z.enum(['COD', 'UPI', 'WALLET', 'GATEWAY']),
   orderType: z.enum(['DELIVERY', 'SERVICE']).optional(),
+  locationConfirmed: z.boolean().optional(),
 });
 const PlaceSchema = QuoteSchema.extend({
   prescriptionId: z.number().int().positive().optional(),

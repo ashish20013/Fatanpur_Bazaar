@@ -22,6 +22,11 @@ export interface QuoteInput {
   useWallet?: boolean;
   paymentMethod: 'COD' | 'UPI' | 'WALLET' | 'GATEWAY';
   orderType?: 'DELIVERY' | 'SERVICE';
+  /**
+   * A52 / §10 — "इसी जगह डिलीवरी" ticked for THIS order (saved pin shown on a small map). New clients always send it;
+   * `false` blocks the order; missing = an older app build (C69) — allowed, recorded as not confirmed.
+   */
+  locationConfirmed?: boolean;
 }
 export interface QuoteContext {
   out: QuoteOutput;

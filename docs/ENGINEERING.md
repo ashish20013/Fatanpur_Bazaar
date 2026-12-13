@@ -56,6 +56,21 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P2.5b — Location system (A52, MASTER §11) (Dec 2026)
+
+**Teen cheezein alag (§11.6):** DEVICE_FIX = `location_fixes` (phone ki reading) · DELIVERY_PIN = `addresses.latitude/longitude` +
+`pin_source/pin_confirmed_*` (map par rakha + pakka) · APPROACH_POINT = `approach_points` (sadak). Dukaan ka pickup pin =
+settings `center_lat/lng` + `store_pin_*`. Order par `order_location_snapshots` (ek baar, kabhi nahi badalta).
+**Ek niyam-code:** `packages/shared-types/src/geo.ts` (checkPoint, bestFix, validateGeometry, pointInGeometry, samePoint).
+India outline sirf API me: `apps/api/src/common/utils/india.ts` + `src/data/india-boundary.geojson` (build par copy, C72).
+**API:** `modules/location/` (fixes, store pin, approach points, pin review) · `users.service.saveAddress` pin decide karta hai
+(`LocationService.decidePin`) · `orders/order-placement.service.ts` step 10a snapshot · `domain/zone-validate.ts` sakht GeoJSON.
+**Web:** `lib/map-tiles.ts` (tile maths), `lib/client.ts` `acquireFix/registerFix`, `MapPicker` (exact pin, moved flag), `PinPreview`,
+`AddressForm` (GPS → map → pushti), `Checkout` (map + "इसी जगह डिलीवरी करें"), `admin/LocationsAdmin`.
+**App:** `components/MapPin.tsx` (MapPin + PinPreview, bina native library), `services/pin.ts`, `utils/mapTiles.ts`, AddressForm, Checkout,
+`screens/staff/AdminLocations.tsx`. Tiles: Global Admin `map_tile_url` (C73) — host badle to web build env `MAP_TILE_ORIGIN` (CSP) bhi.
+**Kabhi round nahi (§11.7):** client poori value bhejta hai, DB DECIMAL(10,7), API/link me DB string jaisi ki taisi.
+
 ## v2 P2.5a — AreaRules, PaymentRules, item niyam (Dec 2026)
 
 **Ek niyam-engine:** `packages/shared-types/src/rules.ts` — `resolveAreaRules` (ilaka → gaon → zone → setting; NULL = upar se,

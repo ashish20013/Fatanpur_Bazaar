@@ -17,6 +17,40 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-13 IST — P2.5b — Location system (A52, MASTER §11): pin pushti, DEVICE_FIX / PIN / APPROACH, India boundary
+Kya maanga gaya: §11 — GPS kabhi final nahi, map par pin + "यही सही जगह है", >500 m ignore, teen cheezein alag, kabhi round nahi,
+  server validation (India + zone), GeoJSON sakht (khula ring reject, MultiPolygon + holes), order snapshot, approach points, admin sudhaar.
+Kya kiya (takraav C69–C74):
+  · DB 024 (sirf jodna): `location_fixes` (DEVICE_FIX) · addresses + `pin_source/pin_confirmed_at/by/device_fix_id` · `approach_points` ·
+    `order_location_snapshots` · settings (gps_max_age_sec, gps_readings, map_tile_url/attribution, store_pin_*).
+  · shared-types `geo.ts`: checkPoint, bestFix, validateGeometry (kaunsa hissa/ring/bindu galat), pointInGeometry, samePoint.
+  · India boundary: Natural Earth 1:10m (`apps/api/src/data/india-boundary.geojson`, world-atlas 2.0.2 ISC) + 5 km buffer (C72) —
+    sirf API me. TopoJSON apne chhote script se data ki tarah padha (package ka code nahi chalaya).
+  · API: `POST /location/fixes` · address save me `pin` — source server tay karta hai (GPS par bina khiskaye = GPS_CONFIRMED,
+    warna MAP_PIN bina accuracy, C70); purana app → LEGACY (C69); same pin dobara = purani pushti bani rahe · checkout
+    `locationConfirmed` (false = 422) · har order ka location snapshot (placement transaction) · zone: khula ring 422 + where,
+    MultiPolygon/holes save + serviceability · `/admin/store-location` (zone ke andar hi, gaon ki doori dobara, audit) ·
+    `/admin/approach-points` (add/verify/reject, audit) · `/admin/locations/review` · rider ping India ke bahar reject ·
+    `mapsUrl/navUrl` me DB ki value jaisi ki taisi (C74).
+  · Web: GPS = watchPosition (maximumAge 0) 3 readings → best → server → map usi jagah → "यही सही जगह है"; >500 m → map gaon par;
+    rounding hata; tiles + credit Global Admin se (C73), CSP host `MAP_TILE_ORIGIN`; checkout par chhota map + "इसी जगह डिलीवरी करें";
+    admin `/admin/locations` (dukaan pin, jaanchne wale pin, approach points). Zone editor Feature/FeatureCollection/MultiPolygon leta hai.
+  · App: bina native library chhota map (`MapPin`, `PinPreview`), Fused GPS se kai readings (`services/pin.ts`), pata form + checkout
+    wahi flow, admin "Locations" screen. Maestro flow 03 naye flow par (map → "यही सही जगह है").
+Files: docs/design/P2.5.md · migration 024 · shared-types geo.ts (+GEO-01..07) · api common/utils/india.ts, data/, modules/location/*,
+  users, orders, service-area, tracking, zone-validate · test unit india.spec + zone.spec · int location.spec (LOC-01..09) ·
+  web lib/map-tiles, client, data, MapPicker, PinPreview, AddressForm, Checkout, LocationsAdmin, ZoneEditor · app MapPin, services/pin,
+  AddressForm, Checkout, Profile, AdminLocations · harness flow-location + GPS mock
+DB: migration 024 — sirf CREATE TABLE / ADD COLUMN (NULL) / INSERT IGNORE settings. Purane order par koi asar nahi.
+Test: shared-types 49/49 · api unit 159/159 · int 141/141 (LOC-01..09 naye) · lint/tsc api+web+app (0 error) · web build ✅ · E2E 24/24
+  (checkout me map + "इसी जगह डिलीवरी" ka check chala) · harness smoke + flow-location + flow-rules + flow-rider-lang + flow-texts PASS ·
+  360/1280 px: checkout, pata-map, /admin/locations — overflow 0, console error 0 · home JS 158.7 KB, HTML 24.9 KB.
+  Sandbox note: `up.sh` purani copy (fb3) ka harness chalata tha — theek kiya; aaj ke saare harness flow current build par.
+Kahan hai: sandbox v2-p2 · PC repo (git am) · push owner
+Owner ko karna hai: push → vps-build + vps-deploy fbstaging (migration 024) → staging par Admin → Locations me dukaan ka pin
+  map par pakka karna (K5) · asli gaon me phone se pin field test (sadak se door ghar).
+Baaki / agla kadam: P2.6 Global Admin control plane. Rider ke do map + OSRM + self-host tiles = P5 (owner approval, C73).
+
 ## 2026-12-11 20:30 IST — P2.5a — AreaRules + PaymentRules + category/product niyam (A30/A31/A53)
 Kya maanga gaya: P2.5 — ilaka, gaon ka samay picker me, min order, COD niyam, COD-band samay, category/product ka samay + dukaan ke ghante.
 Kya kiya: ek niyam-engine `packages/shared-types/src/rules.ts` (web, app, API teeno ka ek sach): kram ilaka → gaon → zone → setting

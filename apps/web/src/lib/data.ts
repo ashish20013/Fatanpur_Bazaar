@@ -24,6 +24,8 @@ export interface PublicSettings {
   defaultDistrict: string;
   defaultPincode: string;
   requireLocation: boolean;
+  /** A52 — map tiles (C73) and the GPS rules for a delivery pin (§11.2/11.4). */
+  map: { tileUrl: string; attribution: string; gpsReadings: number; gpsMaxAgeSec: number; gpsThresholdM: number };
   /** The thin strip under the header. The shopkeeper owns all of it from Settings. */
   strip: { enabled: boolean; imageUrl: string | null; title: string | null; subtitle: string | null };
   /** Footer credit line — name, e-mail and optional site, all editable from the admin panel. */
@@ -55,6 +57,13 @@ export async function getSettings(): Promise<PublicSettings> {
     defaultDistrict: s('default_district', 'प्रतापगढ़') || 'प्रतापगढ़',
     defaultPincode: s('default_pincode', ''),
     requireLocation: s('require_location', '1') === '1',
+    map: {
+      tileUrl: /^https:\/\/[^\s"'<>]+\{z\}[^\s"'<>]*\{x\}[^\s"'<>]*\{y\}/.test(s('map_tile_url')) ? s('map_tile_url') : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: s('map_tile_attribution', '© OpenStreetMap contributors') || '© OpenStreetMap contributors',
+      gpsReadings: Math.min(10, Math.max(1, Number(s('gps_readings', '3')) || 3)),
+      gpsMaxAgeSec: Math.min(600, Math.max(10, Number(s('gps_max_age_sec', '120')) || 120)),
+      gpsThresholdM: Math.min(5000, Math.max(20, Number(s('gps_accuracy_threshold_m', '500')) || 500)),
+    },
     strip: {
       enabled: s('strip_enabled', '1') === '1',
       imageUrl: s('strip_image_url') || null,

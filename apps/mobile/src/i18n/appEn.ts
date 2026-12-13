@@ -231,6 +231,8 @@ export const appEn: AppDict = {
     utrClaimed: 'We have your payment details — it will be checked shortly',
     codOff: 'Cash on delivery not available now',
     itemOpensAt: (t: string) => `Shop closed now — opens at ${t}, comes then`,
+    deliverHere: 'Deliver to this spot',
+    deliverHereNeed: 'Check the spot on the map and tick "Deliver to this spot" before ordering',
   },
   orders: {
     title: 'My orders',

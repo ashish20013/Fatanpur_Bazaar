@@ -291,6 +291,21 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Location (P2.5b — A52, MASTER §11)
+
+| Method | Path | Auth | Kya |
+|---|---|---|---|
+| POST | `/location/fixes` | login (60/h) | DEVICE_FIX `{lat, lng, accuracyM, capturedAt(ms), platform, purpose?}` → `{usable:true, fixId}` ya `{usable:false, reason: TOO_INACCURATE/STALE/INVALID/OUTSIDE_INDIA}` (kharab reading save nahi) |
+| POST/PUT | `/users/me/addresses[/:id]` | login | naya `pin: {lat, lng, deviceFixId?}` — source server tay kare; India ke bahar 400 `field:pin`. Purana `lat/lng/accuracyM` abhi bhi chalta hai (LEGACY) |
+| POST | `/orders` (+ quote) | login | naya `locationConfirmed` — pin wale pate par `false` = 422; na bheje = purana app (chalne do) |
+| GET/PUT | `/admin/store-location` | ADMIN/SUPERVISOR + service_area.manage | dukaan pin `{lat, lng}` — kisi chalu zone ke andar hi; audit |
+| GET/POST | `/admin/approach-points` | wahi | list (`?status=`) / naya `{ownerType, ownerId, lat, lng, note?}` (UNVERIFIED) |
+| PATCH | `/admin/approach-points/:id` | wahi | `{status: VERIFIED/REJECTED, note?}` (audit) |
+| GET | `/admin/locations/review` | wahi | bina pushti (LEGACY/purane) ya zone ke bahar wale pin (paged) |
+
+Address view me naya `pinSource`, `pinConfirmedAt`. Zone save/preview: `polygon` = Polygon **ya** MultiPolygon (holes ke saath);
+galat par 422 `data.code` (OPEN_RING, SWAPPED, SELF_INTERSECT, FEW_POINTS, HOLE_OUTSIDE, OUTSIDE_INDIA, …) + `data.where {polygon, ring, position}`.
+
 ### Area / payment rules (P2.5a — A30/A31/A53)
 
 | Method | Path | Auth | Kya |

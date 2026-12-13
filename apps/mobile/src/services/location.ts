@@ -42,7 +42,9 @@ const LOW_BATTERY_THRESHOLD = 0.15;
 const BATTERY_CHECK_MS = 30_000;
 
 export async function requestLocationPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android') return false;
+  // Android asks here (own Hindi text). Elsewhere (the browser harness; iOS later) the geolocation call itself
+  // asks/fails — and a failure is handled there (map by hand), so do not refuse up front.
+  if (Platform.OS !== 'android') return true;
   const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, {
     title: 'लोकेशन की अनुमति',
     message: 'ग्राहक को लाइव लोकेशन दिखाने के लिए यह ज़रूरी है',

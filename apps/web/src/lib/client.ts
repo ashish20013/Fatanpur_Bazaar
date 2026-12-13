@@ -76,7 +76,9 @@ export function getPosition(timeoutMs = 8000): Promise<GeoFix | null> {
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy ?? 9999) }),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60_000 },
+      // §11.2 — never a cached reading: this only ever lifts nearby villages to the top, but it must be fresh.
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 },
     );
   });
 }
+

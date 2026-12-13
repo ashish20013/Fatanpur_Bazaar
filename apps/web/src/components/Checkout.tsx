@@ -13,6 +13,7 @@ import { bag as nsBag } from '@/lib/i18n/ns/bag';
 import { cart as nsCart } from '@/lib/i18n/ns/cart';
 import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
 import { AddressForm, type AddressDefaults } from './AddressForm';
+import { PinPreview } from './PinPreview';
 import { SorryScreen } from './area';
 import { Icon } from './icons';
 import { ProductVisual } from './ProductVisual';
@@ -76,6 +77,9 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   const [idemKey] = useState(() => newIdempotencyKey());
   // A31 — why COD is off for this cart right now (one reason, from the server). null = COD fine.
   const [codBlock, setCodBlock] = useState<string | null>(null);
+  // A52 / §10 — "इसी जगह डिलीवरी": the customer sees the saved pin on a small map and confirms it for THIS order.
+  // One tap; asked again whenever another address is chosen.
+  const [hereFor, setHereFor] = useState<number | null>(null);
 
   const items = useMemo(() => lines.map((l) => ({ productId: l.productId, quantity: l.quantity })), [lines]);
   const current = list.find((a) => a.id === addressId) ?? null;
@@ -140,6 +144,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
           note: note.trim() || undefined,
           orderType: slot ? 'SERVICE' : undefined,
           slot: slot ? { date: slot.date, start: slot.start } : undefined,
+          locationConfirmed: needsHere ? hereFor === addressId : undefined,
         },
       });
       if (!slot) publishCart({ items: [], itemsTotal: '0.00', itemCount: 0, needsPrescription: false, warnings: [] });
@@ -235,7 +240,9 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
     </div>
   );
 
-  const canPlace = Boolean(quote && current?.isServiceable && !placing && !adding);
+  const needsHere = Boolean(current && current.lat !== null && current.lng !== null);
+  const hereOk = !needsHere || hereFor === current?.id;
+  const canPlace = Boolean(quote && current?.isServiceable && !placing && !adding && hereOk);
 
   return (
     <div className="fb-container pb-32 pt-4 lg:pb-10">
@@ -293,6 +300,15 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
                     </li>
                   ))}
                 </ul>
+                {current && current.lat !== null && current.lng !== null ? (
+                  <div className="mt-3 space-y-2">
+                    <PinPreview lat={current.lat} lng={current.lng} tileUrl={defaults.map?.tileUrl} attribution={defaults.map?.attribution} label={t.checkout.pinMapLabel} />
+                    <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 ${hereFor === current.id ? 'border-em-600 bg-em-50' : 'border-au-300 bg-au-50'}`}>
+                      <input type="checkbox" className="h-5 w-5 accent-em-700" checked={hereFor === current.id} onChange={(e) => setHereFor(e.target.checked ? current.id : null)} />
+                      <span className="text-body font-semibold text-ink">{t.checkout.deliverHere}</span>
+                    </label>
+                  </div>
+                ) : null}
                 <button type="button" onClick={() => setAdding(true)} className={`${buttonClass('secondary', 'md')} mt-3`}>
                   <Icon name="plus" size={18} /> {t.checkout.addAddress.replace(/^\+\s*/, '')}
                 </button>
@@ -357,6 +373,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
             </h2>
             {summary}
             {placeErr ? <p className="mt-3 rounded-lg bg-[#fdf3f2] px-3 py-2 text-base font-semibold text-danger">{placeErr}</p> : null}
+            {!hereOk && !adding ? <p className="mt-3 text-base text-ink-2">{t.checkout.deliverHereNeed}</p> : null}
             <button type="button" disabled={!canPlace} onClick={() => void place()} className={`${buttonClass('primary', 'lg', true)} mt-4 hidden lg:inline-flex`}>
               {placing ? t.checkout.placing : t.checkout.place} <Icon name="arrow-right" size={18} />
             </button>

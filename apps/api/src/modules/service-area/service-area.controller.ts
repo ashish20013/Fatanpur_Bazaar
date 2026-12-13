@@ -5,6 +5,7 @@ import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
 import { ServiceAreaService } from './service-area.service';
+import type { ZoneDraft } from '../../domain/zone-validate';
 
 const lat = z.coerce.number().min(-90).max(90);
 const lng = z.coerce.number().min(-180).max(180);
@@ -18,13 +19,29 @@ const RequestSchema = z.object({
   lng: lng.optional(),
   source: z.enum(['CHECKOUT', 'ADDRESS', 'HOMEPAGE', 'APP']).default('HOMEPAGE'),
 });
+function countPositions(v: unknown): number {
+  if (!Array.isArray(v)) return 0;
+  if (v.length > 0 && typeof v[0] === 'number') return 1;
+  let n = 0;
+  for (const x of v) {
+    n += countPositions(x);
+    if (n > 3000) return n;
+  }
+  return n;
+}
 const ZoneSchema = z.object({
   name: z.string().trim().max(120).optional(),
   mode: z.enum(['RADIUS', 'POLYGON']),
   centerLat: lat,
   centerLng: lng,
   radiusKm: z.number().min(1).max(15).nullable().optional(),
-  polygon: z.object({ type: z.literal('Polygon'), coordinates: z.array(z.array(z.array(z.number()).min(2).max(3)).min(4).max(500)).min(1).max(1) }).nullable().optional(),
+  // Shape is checked loosely here; the exact rules (closed ring, [lng,lat], holes, India…) and the message that
+  // says WHICH point is wrong come from validateZone (§11.11, C71). Size capped: self-intersection is O(n²).
+  polygon: z
+    .object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()).min(1).max(50) })
+    .refine((g) => countPositions(g.coordinates) <= 3000, { message: 'Boundary has too many points (max 3000)' })
+    .nullable()
+    .optional(),
   deliveryFee: money,
   minOrder: money,
   etaMinutes: z.number().int().min(5).max(600),
@@ -96,14 +113,13 @@ export class AdminServiceAreaController {
   @HttpCode(200)
   @RequirePermission('service_area.manage')
   async preview(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ZoneSchema)) b: z.infer<typeof ZoneSchema>): Promise<unknown> {
-    const ring = b.mode === 'POLYGON' && b.polygon ? (b.polygon.coordinates[0].map((p) => [p[0], p[1]]) as [number, number][]) : null;
-    return this.sa.impact(id, { ...b, ring });
+    return this.sa.previewZone(id, b as unknown as ZoneDraft);
   }
 
   @Put('zones/:id')
   @RequirePermission('service_area.manage')
   save(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ZoneSchema)) b: z.infer<typeof ZoneSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
-    return this.sa.saveZone(id, b, u, clientIp(req));
+    return this.sa.saveZone(id, b as typeof b & ZoneDraft, u, clientIp(req)); // geometry checked strictly inside (validateZone)
   }
 
   @Get('requests')

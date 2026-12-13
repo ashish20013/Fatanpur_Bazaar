@@ -33,6 +33,8 @@ export interface PublicSettings {
   defaultPincode: string;
   /** When on, an address needs a GPS fix or written directions before it can be saved. */
   requireLocation: boolean;
+  /** A52 — map tiles (C73) + GPS rules for a delivery pin (§11.2/11.4). */
+  map: { tileUrl: string; attribution: string; gpsReadings: number; gpsMaxAgeSec: number; gpsThresholdM: number };
   /** The advertising strip above the goods: off until the owner switches it on. */
   bannerEnabled: boolean;
   /** How long one banner holds before the next, in seconds (the website clamps 2–30). */
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   defaultDistrict: 'प्रतापगढ़',
   defaultPincode: '',
   requireLocation: true,
+  map: { tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors', gpsReadings: 3, gpsMaxAgeSec: 120, gpsThresholdM: 500 },
   bannerEnabled: false,
   bannerSeconds: 5,
   serviceRadiusKm: 6,
@@ -93,6 +96,13 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     defaultDistrict: s('default_district', DEFAULT_SETTINGS.defaultDistrict) || DEFAULT_SETTINGS.defaultDistrict,
     defaultPincode: s('default_pincode'),
     requireLocation: s('require_location', '1') === '1',
+    map: {
+      tileUrl: /^https:\/\/[^\s"'<>]+\{z\}[^\s"'<>]*\{x\}[^\s"'<>]*\{y\}/.test(s('map_tile_url', '')) ? s('map_tile_url', '') : DEFAULT_SETTINGS.map.tileUrl,
+      attribution: s('map_tile_attribution', '') || DEFAULT_SETTINGS.map.attribution,
+      gpsReadings: Math.min(10, Math.max(1, Number(s('gps_readings', '3')) || 3)),
+      gpsMaxAgeSec: Math.min(600, Math.max(10, Number(s('gps_max_age_sec', '120')) || 120)),
+      gpsThresholdM: Math.min(5000, Math.max(20, Number(s('gps_accuracy_threshold_m', '500')) || 500)),
+    },
     bannerEnabled: s('home_banner_enabled', '0') === '1',
     bannerSeconds: Math.min(30, Math.max(2, num('home_banner_seconds', DEFAULT_SETTINGS.bannerSeconds))),
     serviceRadiusKm: num('service_radius_km', DEFAULT_SETTINGS.serviceRadiusKm),

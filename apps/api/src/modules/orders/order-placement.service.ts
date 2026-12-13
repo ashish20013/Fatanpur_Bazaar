@@ -8,6 +8,7 @@ import { Log } from '../../common/logger';
 import { fromPaise, mulQty, toPaise } from '../../common/utils/money';
 import { orderNumber as makeOrderNumber } from '../../common/utils/ids';
 import { istYmd } from '../../common/utils/time';
+import { LocationService } from '../location/location.service';
 import { SettingsService } from '../settings/settings.service';
 import { InventoryService } from '../catalog/inventory.service';
 import { WalletService } from '../wallet/wallet.service';
@@ -36,6 +37,7 @@ export class OrderPlacementService {
     @Inject(KNEX) private readonly db: Knex,
     @Inject(ENV) private readonly env: Env,
     private readonly settings: SettingsService,
+    private readonly location: LocationService,
     private readonly quotes: QuoteService,
     private readonly inventory: InventoryService,
     private readonly wallet: WalletService,
@@ -122,6 +124,10 @@ export class OrderPlacementService {
       // 4. quote — recomputed inside the transaction (address/geo/stock/coupon all re-checked: GEO-11)
       const q = await this.quotes.build(userId, input, trx);
       if (q.orderType === 'SERVICE' && !input.slot) throw new AppError('SLOT_UNAVAILABLE');
+      // A52 / §11.3 — the customer looked at the saved pin and said "deliver HERE" for this order.
+      if (input.locationConfirmed === false && q.address.latitude !== null) {
+        throw new AppError('BUSINESS_RULE', { reason: 'पहले नक्शे पर अपनी जगह देखकर "इसी जगह डिलीवरी" पर टिक करें', reasonEn: 'Check your location on the map and tick "Deliver here" first' }, { field: 'locationConfirmed' });
+      }
 
       // 5. prescription gate
       let rxStatus: 'PENDING_REVIEW' | 'APPROVED' | null = null;
@@ -179,6 +185,26 @@ export class OrderPlacementService {
         customer_note: input.note?.slice(0, 500) ?? null,
         eta_minutes: q.etaMinutes,
         confirmed_at: status === 'CONFIRMED' ? trx.fn.now() : null,
+      });
+
+      // 10a. location snapshot (A52, §11.10) — written once; a later address edit never changes this order.
+      //      Coordinates copied DB → DB as strings: no rounding, no geocoding, no road-snap (§11.7).
+      const store = (await trx('settings').whereIn('key', ['center_lat', 'center_lng', 'store_pin_source']).select('key', 'value')) as { key: string; value: string }[];
+      const sv = (k: string): string | null => store.find((r) => r.key === k)?.value || null;
+      await trx('order_location_snapshots').insert({
+        order_id: orderId,
+        pin_lat: a.latitude,
+        pin_lng: a.longitude,
+        pin_source: (a.pin_source as string | null) ?? null,
+        pin_confirmed_at: (a.pin_confirmed_at as Date | null) ?? null,
+        confirmed_for_order: input.locationConfirmed === true && a.latitude !== null ? 1 : 0,
+        address_text: [a.line1, a.landmark, q.villageName].filter(Boolean).join(', ').slice(0, 600),
+        village_id: (a.village_id as number | null) ?? null,
+        locality_id: (a.locality_id as number | null) ?? null,
+        approach_point_id: await this.location.verifiedApproachFor(a.id, trx),
+        pickup_lat: sv('center_lat'),
+        pickup_lng: sv('center_lng'),
+        pickup_source: sv('store_pin_source') ?? 'SETTINGS',
       });
 
       // 10b. rural details snapshot (guardian, alt phone, route, note) — rider sees what was true at order time

@@ -517,6 +517,18 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कैश ऑन डिलीवरी अभी नहीं",
     "en": "Cash on delivery not available now"
   },
+  "checkout.deliverHere": {
+    "hi": "इसी जगह डिलीवरी करें",
+    "en": "Deliver to this spot"
+  },
+  "checkout.deliverHereNeed": {
+    "hi": "ऑर्डर से पहले नक्शे पर जगह देखकर \"इसी जगह डिलीवरी करें\" पर टिक करें",
+    "en": "Check the spot on the map and tick \"Deliver to this spot\" before ordering"
+  },
+  "checkout.pinMapLabel": {
+    "hi": "आपके पते की जगह नक्शे पर",
+    "en": "Your address on the map"
+  },
   "checkout.title": {
     "hi": "ऑर्डर पक्का करें",
     "en": "Confirm your order"
@@ -938,16 +950,24 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Pick the spot on a map"
   },
   "loc.mapHint": {
-    "hi": "नक्शा खिसकाकर पिन को घर के ऊपर लाएं",
-    "en": "Drag the map until the pin sits on the house"
+    "hi": "नक्शा खिसकाकर पिन को घर के दरवाज़े / आँगन पर लाएं",
+    "en": "Drag the map until the pin sits on the door / courtyard"
   },
   "loc.mapDone": {
-    "hi": "यही जगह पक्की करें",
-    "en": "Confirm this spot"
+    "hi": "यही सही जगह है",
+    "en": "This is the right spot"
   },
   "loc.mapChosen": {
-    "hi": "नक्शे पर जगह चुन ली",
-    "en": "Spot chosen on the map"
+    "hi": "जगह पक्की हो गई",
+    "en": "Spot confirmed"
+  },
+  "loc.noGpsMap": {
+    "hi": "नक्शे पर अपने गाँव से पिन को अपने घर तक लाएं",
+    "en": "Move the pin from your village to your house"
+  },
+  "loc.confirmedGps": {
+    "hi": "जगह पक्की हो गई (GPS से)",
+    "en": "Spot confirmed (from GPS)"
   },
   "loc.describe": {
     "hi": "नक्शा नहीं चल रहा? आने का रास्ता लिखें",
@@ -1736,6 +1756,70 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "sorry.leadDone": {
     "hi": "धन्यवाद — आपका नंबर दर्ज हो गया। जैसे ही हम वहाँ पहुँचेंगे, आपको बताएंगे।",
     "en": "Thank you — your number is saved. We will tell you as soon as we reach there."
+  },
+  "staff.locations": {
+    "hi": "जगहें (लोकेशन)",
+    "en": "Locations"
+  },
+  "staff.locationsHelp": {
+    "hi": "दुकान का पिकअप पिन, ग्राहकों के बिना पुष्टि वाले पिन, और सड़क वाले पहुँच-बिंदु। पुराने ऑर्डर की जगह कभी नहीं बदलती।",
+    "en": "The shop pickup pin, customer pins never confirmed, and road approach points. An old order's location never changes."
+  },
+  "staff.storePin": {
+    "hi": "दुकान (पिकअप) की जगह",
+    "en": "Shop (pickup) location"
+  },
+  "staff.storePinHelp": {
+    "hi": "नक्शे पर पिन को दुकान के दरवाज़े पर लाएं और \"यही सही जगह है\" दबाएं। गाँवों की दूरी फिर से निकलेगी।",
+    "en": "Move the pin to the shop door and press \"This is the right spot\". Village distances are recomputed."
+  },
+  "staff.changeOnMap": {
+    "hi": "नक्शे पर बदलें",
+    "en": "Change on map"
+  },
+  "staff.pinNotConfirmed": {
+    "hi": "अभी पुष्टि नहीं हुई",
+    "en": "Not confirmed yet"
+  },
+  "staff.pinsToReview": {
+    "hi": "जाँचने वाले पिन",
+    "en": "Pins to review"
+  },
+  "staff.pinsHelp": {
+    "hi": "पुराने ऐप से आए (बिना पुष्टि) या किसी क्षेत्र के बाहर वाले पिन। ग्राहक का पिन यहाँ से नहीं बदलता — पास की सड़क पर पहुँच-बिंदु जोड़ें।",
+    "en": "From older app builds (never confirmed) or outside every zone. A customer pin is never moved from here — add an approach point on the nearest road."
+  },
+  "staff.addApproach": {
+    "hi": "पहुँच-बिंदु जोड़ें",
+    "en": "Add approach point"
+  },
+  "staff.approachPoints": {
+    "hi": "पहुँच-बिंदु (सड़क पर)",
+    "en": "Approach points (on the road)"
+  },
+  "staff.approachHelp": {
+    "hi": "जहाँ गाड़ी पहुँच सके। जाँच के बाद ही राइडर को \"पक्का\" दिखता है। ग्राहक का असली पिन अलग रहता है।",
+    "en": "Where a vehicle can reach. Shown to riders as verified only after review. The customer's real pin stays separate."
+  },
+  "staff.apVerify": {
+    "hi": "पक्का करें",
+    "en": "Verify"
+  },
+  "staff.apReject": {
+    "hi": "रद्द करें",
+    "en": "Reject"
+  },
+  "staff.pinLabel": {
+    "hi": "असली पिन",
+    "en": "Real pin"
+  },
+  "staff.approachLabel": {
+    "hi": "पहुँच-बिंदु",
+    "en": "Approach point"
+  },
+  "staff.noneToReview": {
+    "hi": "जाँचने को कुछ नहीं",
+    "en": "Nothing to review"
   },
   "staff.panelDelivery": {
     "hi": "डिलीवरी",

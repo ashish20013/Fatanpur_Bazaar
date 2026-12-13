@@ -1,6 +1,24 @@
 import type { Widen } from '../widen';
 
 const hi = {
+  // v2 P2.5b (A52) — locations
+  locations: 'जगहें (लोकेशन)',
+  locationsHelp: 'दुकान का पिकअप पिन, ग्राहकों के बिना पुष्टि वाले पिन, और सड़क वाले पहुँच-बिंदु। पुराने ऑर्डर की जगह कभी नहीं बदलती।',
+  storePin: 'दुकान (पिकअप) की जगह',
+  storePinHelp: 'नक्शे पर पिन को दुकान के दरवाज़े पर लाएं और "यही सही जगह है" दबाएं। गाँवों की दूरी फिर से निकलेगी।',
+  changeOnMap: 'नक्शे पर बदलें',
+  pinConfirmed: (d: string): string => `पुष्टि: ${d}`,
+  pinNotConfirmed: 'अभी पुष्टि नहीं हुई',
+  pinsToReview: 'जाँचने वाले पिन',
+  pinsHelp: 'पुराने ऐप से आए (बिना पुष्टि) या किसी क्षेत्र के बाहर वाले पिन। ग्राहक का पिन यहाँ से नहीं बदलता — पास की सड़क पर पहुँच-बिंदु जोड़ें।',
+  addApproach: 'पहुँच-बिंदु जोड़ें',
+  approachPoints: 'पहुँच-बिंदु (सड़क पर)',
+  approachHelp: 'जहाँ गाड़ी पहुँच सके। जाँच के बाद ही राइडर को "पक्का" दिखता है। ग्राहक का असली पिन अलग रहता है।',
+  apVerify: 'पक्का करें',
+  apReject: 'रद्द करें',
+  pinLabel: 'असली पिन',
+  approachLabel: 'पहुँच-बिंदु',
+  noneToReview: 'जाँचने को कुछ नहीं',
   // v2 P2.4 — rider panel in both languages (C28)
   panelDelivery: 'डिलीवरी',
   villagesWithOrders: 'ऑर्डर वाले गाँव',
@@ -152,6 +170,23 @@ const hi = {
 };
 
 const en: Widen<typeof hi> = {
+  locations: 'Locations',
+  locationsHelp: 'The shop pickup pin, customer pins never confirmed, and road approach points. An old order\'s location never changes.',
+  storePin: 'Shop (pickup) location',
+  storePinHelp: 'Move the pin to the shop door and press "This is the right spot". Village distances are recomputed.',
+  changeOnMap: 'Change on map',
+  pinConfirmed: (d: string): string => `Confirmed: ${d}`,
+  pinNotConfirmed: 'Not confirmed yet',
+  pinsToReview: 'Pins to review',
+  pinsHelp: 'From older app builds (never confirmed) or outside every zone. A customer pin is never moved from here — add an approach point on the nearest road.',
+  addApproach: 'Add approach point',
+  approachPoints: 'Approach points (on the road)',
+  approachHelp: 'Where a vehicle can reach. Shown to riders as verified only after review. The customer\'s real pin stays separate.',
+  apVerify: 'Verify',
+  apReject: 'Reject',
+  pinLabel: 'Real pin',
+  approachLabel: 'Approach point',
+  noneToReview: 'Nothing to review',
   panelDelivery: 'Delivery',
   villagesWithOrders: 'Villages with orders',
   zeroVillages: 'Active villages with 0 orders',

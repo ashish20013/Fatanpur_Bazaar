@@ -5,7 +5,8 @@ import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import { fromPaise, toPaise } from '../../common/utils/money';
-import { bboxOf, haversineKm, roundKm, zoneContains, type Ring } from '../../common/utils/geo';
+import type { AreaGeometry } from '@fb/shared-types';
+import { bboxOf, haversineKm, roundKm, zoneContains, type BBox, type Ring } from '../../common/utils/geo';
 import { slugify } from '../../common/utils/translit';
 import { sanitizeHtml } from '../../common/utils/sanitize';
 import { parseJson } from '../jobs/queue.service';
@@ -90,8 +91,10 @@ export class ServiceAreaService {
     return this.cache.wrap(ZONES_KEY, TTL, async () => {
       const rows = (await this.db('service_zones').where({ is_active: 1 }).orderBy('priority')) as Record<string, unknown>[];
       return rows.map((z) => {
-        const geo = z.polygon_geojson ? parseJson<{ coordinates?: number[][][] }>(z.polygon_geojson) : null;
-        const ring = geo?.coordinates?.[0] ? (geo.coordinates[0].map((p) => [p[0], p[1]]) as Ring) : null;
+        const geo = z.polygon_geojson ? parseJson<AreaGeometry>(z.polygon_geojson) : null;
+        // v2 P2.5b: Polygon or MultiPolygon (with holes) — the full geometry decides; ring = first outer ring (bbox/legacy).
+        const outer = geo?.type === 'MultiPolygon' ? geo.coordinates?.[0]?.[0] : geo?.type === 'Polygon' ? geo.coordinates?.[0] : undefined;
+        const ring = outer ? (outer.map((p) => [p[0], p[1]]) as Ring) : null;
         const bbox = z.bbox_min_lat !== null && z.bbox_min_lat !== undefined
           ? { minLat: Number(z.bbox_min_lat), maxLat: Number(z.bbox_max_lat), minLng: Number(z.bbox_min_lng), maxLng: Number(z.bbox_max_lng) }
           : ring ? bboxOf(ring) : null;
@@ -102,6 +105,7 @@ export class ServiceAreaService {
           centerLng: Number(z.center_lng),
           radiusKm: z.radius_km === null ? null : Number(z.radius_km),
           ring,
+          geometry: geo && (geo.type === 'Polygon' || geo.type === 'MultiPolygon') ? geo : null,
           bbox: z.mode === 'POLYGON' ? bbox : null,
           priority: Number(z.priority),
           deliveryFee: toPaise(z.delivery_fee as string),
@@ -318,10 +322,18 @@ export class ServiceAreaService {
   }
 
   /** Which ACTIVE villages would fall outside ALL active zones if `draft` replaced zone `id`. */
-  async impact(zoneId: number | null, draft: ZoneDraft & { ring: Ring | null }): Promise<{ inside: { id: number; name: string; distanceKm: number | null }[]; goingOut: { id: number; name: string }[]; customersAffected: number }> {
+  /** Preview = the same strict validation as save (no silent fixes), then the village impact. */
+  async previewZone(zoneId: number, draft: ZoneDraft): Promise<unknown> {
+    const s = await this.serviceSettings();
+    const v = validateZone(draft, s.store);
+    if (!v.ok) throw new AppError('BUSINESS_RULE', { reason: v.messageHi }, { data: { code: v.code, where: v.where ?? null } });
+    return this.impact(zoneId, { ...draft, ring: v.ring, geometry: v.geometry, bbox: v.bbox });
+  }
+
+  async impact(zoneId: number | null, draft: ZoneDraft & { ring: Ring | null; geometry?: AreaGeometry | null; bbox?: BBox | null }): Promise<{ inside: { id: number; name: string; distanceKm: number | null }[]; goingOut: { id: number; name: string }[]; customersAffected: number }> {
     const villages = await this.villages();
     const others = (await this.zones()).filter((z) => z.id !== zoneId);
-    const shape = { mode: draft.mode, centerLat: draft.centerLat, centerLng: draft.centerLng, radiusKm: draft.radiusKm ?? null, ring: draft.ring, bbox: draft.ring ? bboxOf(draft.ring) : null };
+    const shape = { mode: draft.mode, centerLat: draft.centerLat, centerLng: draft.centerLng, radiusKm: draft.radiusKm ?? null, ring: draft.ring, geometry: draft.geometry ?? null, bbox: draft.bbox ?? (draft.ring ? bboxOf(draft.ring) : null) };
     const inside: { id: number; name: string; distanceKm: number | null }[] = [];
     const goingOut: { id: number; name: string }[] = [];
     const current = await this.zones();
@@ -345,8 +357,8 @@ export class ServiceAreaService {
     if (!before) throw notFound();
     const s = await this.serviceSettings();
     const v = validateZone(body, s.store);
-    if (!v.ok) throw new AppError('BUSINESS_RULE', { reason: v.messageHi }, { data: { code: v.code } });
-    const impact = await this.impact(id, { ...body, ring: v.ring });
+    if (!v.ok) throw new AppError('BUSINESS_RULE', { reason: v.messageHi }, { data: { code: v.code, where: v.where ?? null } });
+    const impact = await this.impact(id, { ...body, ring: v.ring, geometry: v.geometry, bbox: v.bbox });
     if (impact.goingOut.length && !body.confirm) {
       // A8.6(e): never silently switch villages off — ask the admin to confirm first.
       throw new AppError('CONFIRM_REQUIRED', {
@@ -359,7 +371,8 @@ export class ServiceAreaService {
       center_lat: body.centerLat,
       center_lng: body.centerLng,
       radius_km: body.mode === 'RADIUS' ? body.radiusKm : null,
-      polygon_geojson: body.mode === 'POLYGON' && v.ring ? JSON.stringify({ type: 'Polygon', coordinates: [v.ring] }) : null,
+      // Stored exactly as validated — never re-ordered, closed or simplified (§11.5).
+      polygon_geojson: body.mode === 'POLYGON' && v.geometry ? JSON.stringify(v.geometry) : null,
       bbox_min_lat: v.bbox.minLat,
       bbox_max_lat: v.bbox.maxLat,
       bbox_min_lng: v.bbox.minLng,

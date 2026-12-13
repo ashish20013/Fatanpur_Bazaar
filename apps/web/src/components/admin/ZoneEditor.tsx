@@ -58,9 +58,15 @@ export function ZoneEditor({ lang, zone }: { lang: Lang; zone: ZoneRow }): React
     let polygon: unknown = null;
     if (mode === 'POLYGON' && geojson.trim()) {
       try {
-        const parsed = JSON.parse(geojson) as { type?: string; coordinates?: unknown; geometry?: { type: string; coordinates: unknown } };
-        // geojson.io ek Feature deta hai — uske andar se geometry nikal lo
-        polygon = parsed.type === 'Polygon' ? parsed : parsed.geometry ?? null;
+        const parsed = JSON.parse(geojson) as { type?: string; coordinates?: unknown; geometry?: { type: string; coordinates: unknown }; features?: { geometry?: unknown }[] };
+        // geojson.io Feature ya FeatureCollection deta hai — andar se geometry nikal lo. Ring jaisi hai waisi jaati hai:
+        // server khula ring, ulta [lat,lng] ya katti rekha kabhi chup-chaap theek nahi karta, saaf batata hai kahan galat (C71).
+        polygon =
+          parsed.type === 'Polygon' || parsed.type === 'MultiPolygon'
+            ? parsed
+            : parsed.type === 'FeatureCollection' && parsed.features?.length === 1
+              ? (parsed.features[0].geometry ?? null)
+              : (parsed.geometry ?? null);
       } catch {
         polygon = null;
       }

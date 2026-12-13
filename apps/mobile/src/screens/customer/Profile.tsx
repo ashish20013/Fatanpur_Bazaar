@@ -38,6 +38,10 @@ interface AddressRow {
   areaText: string | null;
   isDefault: boolean;
   isServiceable: boolean;
+  lat: number | null;
+  lng: number | null;
+  directions?: string | null;
+  guardianName?: string | null;
 }
 
 /**
@@ -337,6 +341,11 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           villageId: editing.villageId,
           villageName: editing.villageNameHi || editing.villageName || '',
           areaText: editing.areaText ?? '',
+          // A52 — the saved pin comes back unchanged, so the server keeps how it was confirmed
+          lat: editing.lat,
+          lng: editing.lng,
+          directions: editing.directions ?? null,
+          guardianName: editing.guardianName ?? null,
         }
       : undefined;
     return (

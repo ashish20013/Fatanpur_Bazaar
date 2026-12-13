@@ -28,6 +28,7 @@ import { PrescriptionsModule } from './modules/prescriptions/prescriptions.modul
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { ContentModule } from './modules/content/content.module';
+import { LocationModule } from './modules/location/location.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { HealthModule } from './modules/health/health.module';
 import { TasksModule } from './modules/jobs/tasks.module';
@@ -72,6 +73,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     ReviewsModule,
     ReferralsModule,
     ContentModule,
+    LocationModule,
     AdminModule,
     HealthModule,
     TasksModule,

@@ -6,11 +6,12 @@ import { localPhone } from '../../common/utils/phone';
 import { mapsUrl } from '../../common/utils/geo';
 import { Log } from '../../common/logger';
 import { AppError } from '../../common/errors';
-import { TERMINAL_STATUSES, type AddressView } from '@fb/shared-types';
+import { samePoint, TERMINAL_STATUSES, type AddressView } from '@fb/shared-types';
 import { EXTRA_COLUMNS, extrasRow, extrasView, type ExtrasInput } from './address-extras';
 import { SettingsService } from '../settings/settings.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
 import { IdentityService } from '../identity/identity.service';
+import { assertPointInIndia, LocationService, type PinDecision } from '../location/location.service';
 
 export interface AddressInput extends ExtrasInput {
   label?: string;
@@ -23,6 +24,8 @@ export interface AddressInput extends ExtrasInput {
   lat?: number | null;
   lng?: number | null;
   accuracyM?: number | null;
+  /** A52 — confirmed map pin (new clients). */
+  pin?: { lat: number; lng: number; deviceFixId?: number | null } | null;
   isDefault?: boolean;
 }
 
@@ -33,6 +36,7 @@ export class UsersService {
     private readonly sa: ServiceAreaService,
     private readonly settings: SettingsService,
     private readonly identity: IdentityService,
+    private readonly location: LocationService,
   ) {}
 
   async profile(userId: number): Promise<unknown> {
@@ -59,7 +63,7 @@ export class UsersService {
       .whereNull('a.deleted_at')
       .orderBy('a.is_default', 'desc')
       .orderBy('a.id', 'desc')
-      .select('a.id', 'a.label', 'a.receiver_name as receiverName', 'a.phone', 'a.line1', 'a.landmark', 'a.village_id as villageId', 'v.name as villageName', 'v.name_hi as villageNameHi', 'v.is_active as villageActive', 'a.latitude as lat', 'a.longitude as lng', 'a.distance_km as distanceKm', 'a.is_serviceable as isServiceable', 'a.is_default as isDefault', 'f.area_text as areaText')
+      .select('a.id', 'a.label', 'a.receiver_name as receiverName', 'a.phone', 'a.line1', 'a.landmark', 'a.village_id as villageId', 'v.name as villageName', 'v.name_hi as villageNameHi', 'v.is_active as villageActive', 'a.latitude as lat', 'a.longitude as lng', 'a.distance_km as distanceKm', 'a.is_serviceable as isServiceable', 'a.is_default as isDefault', 'f.area_text as areaText', 'a.pin_source as pinSource', 'a.pin_confirmed_at as pinConfirmedAt')
       .select(EXTRA_COLUMNS.map((c) => `x.${c}`));
     if (onlyId) q.where('a.id', onlyId);
     const rows = (await q) as Record<string, unknown>[];
@@ -83,7 +87,9 @@ export class UsersService {
         // Live re-evaluation: a village switched off after saving must also disable the address at checkout.
         isServiceable: Number(r.isServiceable) === 1 && (r.villageId === null || Number(r.villageActive) === 1),
         isDefault: Number(r.isDefault) === 1,
-        mapsUrl: mapsUrl(lat, lng),
+        mapsUrl: mapsUrl(r.lat as string | null, r.lng as string | null),
+        pinSource: (r.pinSource as AddressView['pinSource']) ?? null,
+        pinConfirmedAt: r.pinConfirmedAt ? new Date(r.pinConfirmedAt as string).toISOString() : null,
         ...extrasView(r),
       };
     });
@@ -95,15 +101,37 @@ export class UsersService {
    */
   async saveAddress(userId: number, id: number | null, b: AddressInput): Promise<AddressView & { serviceability: unknown }> {
     const threshold = await this.settings.int('gps_accuracy_threshold_m', 500);
-    // A map pin is placed by the customer on purpose → treated as exact (accuracy 0).
-    if (b.locationMethod === 'MAP_PIN' && typeof b.lat === 'number' && typeof b.lng === 'number') b.accuracyM = 0;
-    const gpsOk = typeof b.lat === 'number' && typeof b.lng === 'number' && typeof b.accuracyM === 'number' && b.accuracyM <= threshold;
+    /*
+     * v2 P2.5b (A52, §11.3/11.6) — a confirmed pin. The server decides its source (C70): on the customer's own fresh
+     * GPS reading, unmoved → GPS_CONFIRMED with that accuracy; anything else → MAP_PIN with NO accuracy.
+     */
+    let pin: PinDecision | null = b.pin ? await this.location.decidePin(userId, b.pin) : null;
+    // Editing other fields of an address re-sends the same pin: an UNCHANGED pin keeps how it was confirmed
+    // (source, accuracy, confirmed-at) — re-saving must not turn a GPS-confirmed pin into a "hand pin".
+    let keepPin: Record<string, unknown> | null = null;
+    if (pin && id && !b.pin?.deviceFixId) {
+      const old = (await this.db('addresses').where({ id, user_id: userId }).first('latitude', 'longitude', 'pin_source', 'pin_confirmed_at', 'pin_confirmed_by', 'device_fix_id', 'gps_accuracy_m')) as Record<string, unknown> | undefined;
+      if (old && old.latitude !== null && old.pin_source && old.pin_source !== 'LEGACY' && samePoint(pin, { lat: Number(old.latitude), lng: Number(old.longitude) })) {
+        keepPin = old;
+        pin = { ...pin, source: old.pin_source as PinDecision['source'], accuracyM: old.gps_accuracy_m === null ? null : Number(old.gps_accuracy_m), deviceFixId: (old.device_fix_id as number | null) ?? null };
+      }
+    }
+    // Older app builds (C69): lat/lng(/accuracy) without a confirmed pin. Still accepted, marked LEGACY.
+    // A hand-placed legacy pin is trusted for the area check but never stored with an accuracy (C70).
+    const legacyMapPin = !pin && b.locationMethod === 'MAP_PIN' && typeof b.lat === 'number' && typeof b.lng === 'number';
+    const gpsOk = pin !== null || legacyMapPin || (typeof b.lat === 'number' && typeof b.lng === 'number' && typeof b.accuracyM === 'number' && b.accuracyM <= threshold);
+    const lat = pin ? pin.lat : gpsOk ? (b.lat as number) : null;
+    const lng = pin ? pin.lng : gpsOk ? (b.lng as number) : null;
+    if (lat !== null && lng !== null && !pin) assertPointInIndia({ lat, lng });
+    const storedAccuracy = pin ? pin.accuracyM : legacyMapPin ? null : typeof b.accuracyM === 'number' ? b.accuracyM : null;
+    const checkAccuracy = pin || legacyMapPin ? 0 : (b.accuracyM ?? undefined);
     // Owner rule: every address must tell the rider WHERE — a usable pin, or the route written out.
     if (await this.settings.bool('require_location', true)) {
       const described = (b.directions ?? '').trim().length >= 10;
       if (!gpsOk && !described) throw new AppError('VALIDATION_FAILED', {}, { field: 'directions', hi: 'लोकेशन ज़रूरी है — "मेरी लोकेशन लें" दबाएं, नक्शे पर पिन लगाएं, या आने का रास्ता लिखें' });
     }
-    const check = await this.sa.check({ villageId: b.villageId ?? undefined, lat: b.lat ?? undefined, lng: b.lng ?? undefined, accuracyM: b.accuracyM ?? undefined });
+    // A placed pin is where the customer said, on purpose → counts as exact FOR THE AREA CHECK only (stored without accuracy).
+    const check = await this.sa.check({ villageId: b.villageId ?? undefined, lat: lat ?? b.lat ?? undefined, lng: lng ?? b.lng ?? undefined, accuracyM: checkAccuracy });
     const row = {
       label: (b.label ?? 'Ghar').slice(0, 40),
       receiver_name: b.receiverName,
@@ -111,10 +139,15 @@ export class UsersService {
       line1: b.line1,
       landmark: b.landmark ?? null,
       village_id: check.village?.id ?? null,
-      // Bad GPS is ignored entirely (A8 rule 2) — never stored as if it were a real pin.
-      latitude: gpsOk ? b.lat : null,
-      longitude: gpsOk ? b.lng : null,
-      gps_accuracy_m: typeof b.accuracyM === 'number' ? Math.min(65535, Math.round(b.accuracyM)) : null,
+      // Bad GPS is ignored entirely (A8 rule 2) — never stored as if it were a real pin. Coordinates go to the DB
+      // exactly as sent; DECIMAL(10,7) is the truth from here on (§11.7).
+      latitude: lat,
+      longitude: lng,
+      gps_accuracy_m: storedAccuracy === null ? null : Math.min(65535, Math.round(storedAccuracy)),
+      pin_source: pin ? pin.source : lat !== null ? 'LEGACY' : null,
+      pin_confirmed_at: keepPin ? keepPin.pin_confirmed_at : pin ? this.db.fn.now() : null,
+      pin_confirmed_by: keepPin ? keepPin.pin_confirmed_by : pin ? userId : null,
+      device_fix_id: pin ? pin.deviceFixId : null,
       distance_km: check.distanceKm,
       is_serviceable: check.serviceable ? 1 : 0,
       zone_id: check.zone?.id ?? null,
@@ -141,7 +174,8 @@ export class UsersService {
       }
       // The whole service area is one district; whatever the client sends is ignored.
       const district = await this.settings.str('default_district', 'प्रतापगढ़');
-      const extras = extrasRow({ ...b, district, locationMethod: b.locationMethod ?? (gpsOk ? 'GPS' : 'DESCRIBED') });
+      const method = pin ? (pin.source === 'GPS_CONFIRMED' ? 'GPS' : 'MAP_PIN') : (b.locationMethod ?? (gpsOk ? 'GPS' : 'DESCRIBED'));
+      const extras = extrasRow({ ...b, district, locationMethod: method });
       await trx.raw(
         `INSERT INTO address_extras (address_id, ${EXTRA_COLUMNS.join(', ')}) VALUES (${EXTRA_COLUMNS.map(() => '?').concat('?').join(', ')})
          ON DUPLICATE KEY UPDATE ${EXTRA_COLUMNS.map((c) => `${c} = VALUES(${c})`).join(', ')}`,

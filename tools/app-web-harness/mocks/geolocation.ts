@@ -13,9 +13,11 @@ const Geolocation = {
     const p = fix();
     setTimeout(() => (p ? ok(p) : err?.({ code: 2, message: 'no gps' })), 50);
   },
-  watchPosition(ok: (p: Pos) => void): number {
+  // like a phone: a few readings in a row (the pin flow takes the best of several, A52)
+  watchPosition(ok: (p: Pos) => void, err?: (e: { code: number; message: string }) => void): number {
     const p = fix();
-    if (p) setTimeout(() => ok(p), 50);
+    if (!p) setTimeout(() => err?.({ code: 2, message: 'no gps' }), 50);
+    else for (const ms of [50, 150, 250]) setTimeout(() => ok({ ...p, timestamp: Date.now() }), ms);
     return 1;
   },
   clearWatch(): void {},

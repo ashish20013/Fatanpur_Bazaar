@@ -49,6 +49,7 @@ const LINKS: StaffLink[] = [
 
   { route: 'AdminVillages', label: 'Villages', icon: 'map-pin', group: 'Service area', perm: 'villages.manage' },
   { route: 'AdminServiceArea', label: 'Delivery boundary', icon: 'map-2', group: 'Service area', adminOnly: true },
+  { route: 'AdminLocations', label: 'Locations', icon: 'current-location', group: 'Service area', adminOnly: true },
   { route: 'AdminAreaRequests', label: 'Area requests', icon: 'flag', group: 'Service area', adminOnly: true },
 
   { route: 'AdminCoupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },

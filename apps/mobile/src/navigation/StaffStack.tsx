@@ -20,6 +20,7 @@ import AdminCategoriesScreen from '../screens/staff/AdminCategories';
 import AdminInventoryScreen from '../screens/staff/AdminInventory';
 import AdminVillagesScreen from '../screens/staff/AdminVillages';
 import AdminServiceAreaScreen from '../screens/staff/AdminServiceArea';
+import AdminLocationsScreen from '../screens/staff/AdminLocations';
 import AdminAreaRequestsScreen from '../screens/staff/AdminAreaRequests';
 import AdminPartnersScreen from '../screens/staff/AdminPartners';
 import AdminFeaturesScreen from '../screens/staff/AdminFeatures';
@@ -55,6 +56,7 @@ export type StaffStackParamList = {
   AdminInventory: undefined;
   AdminVillages: undefined;
   AdminServiceArea: undefined;
+  AdminLocations: undefined;
   AdminAreaRequests: undefined;
   AdminCoupons: undefined;
   AdminBanners: undefined;
@@ -130,6 +132,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminInventory', component: AdminInventoryScreen, title: 'Inventory / stock' },
   { name: 'AdminVillages', component: AdminVillagesScreen, title: 'Villages' },
   { name: 'AdminServiceArea', component: AdminServiceAreaScreen, title: 'Delivery boundary' },
+  { name: 'AdminLocations', component: AdminLocationsScreen, title: 'Locations' },
   { name: 'AdminAreaRequests', component: AdminAreaRequestsScreen, title: 'Area requests' },
   { name: 'AdminPartners', component: AdminPartnersScreen, title: 'Partner applications' },
   { name: 'AdminFeatures', component: AdminFeaturesScreen, title: 'Features' },

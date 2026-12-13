@@ -60,6 +60,16 @@ test.describe('customer journey', () => {
     await login(page, CUSTOMER);
     await page.goto('/checkout');
     await expect(page.getByRole('heading', { name: /ऑर्डर पक्का करें|Confirm your order/ })).toBeVisible();
+
+    // v2 P2.5b (A52) — a saved pin is shown on a small map and must be confirmed for THIS order.
+    const here = page.getByRole('checkbox', { name: /इसी जगह डिलीवरी करें|Deliver to this spot/ });
+    if (await here.isVisible().catch(() => false)) {
+      await expect(page.getByRole('img', { name: /आपके पते की जगह|Your address on the map/ })).toBeVisible();
+      const placeBtn = page.getByRole('button', { name: /^(ऑर्डर करें|Place order)/ }).last();
+      await expect(placeBtn).toBeDisabled();
+      await here.check();
+      await expect(placeBtn).toBeEnabled({ timeout: 15_000 });
+    }
   });
 
   test('out-of-area address shows the sorry screen with served areas', async ({ page }) => {

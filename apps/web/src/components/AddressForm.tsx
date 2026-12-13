@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import type { AddressView, LocationMethod, ServiceabilityResult, VillageOption } from '@fb/shared-types';
-import { call, ClientError, errText, getPosition, type GeoFix } from '@/lib/client';
+import { call, ClientError, errText } from '@/lib/client';
+import { acquireFix, registerFix } from '@/lib/gps';
 import { BRAND } from '@/lib/env';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
@@ -32,9 +33,16 @@ export interface AddressDefaults {
   district: string;
   pincode: string;
   requireLocation: boolean;
+  /** A52 — tiles + GPS rules from Global Admin (lib/data.ts `map`). */
+  map?: { tileUrl: string; attribution: string; gpsReadings: number; gpsMaxAgeSec: number; gpsThresholdM: number };
 }
 
-type Loc = { lat: number; lng: number; accuracyM: number; method: Exclude<LocationMethod, 'DESCRIBED'> } | null;
+/**
+ * The DELIVERY_PIN the customer confirmed (§11.6). `accuracyM` only when it is the GPS reading confirmed
+ * UNMOVED; a hand-placed pin has none (C70). `fixId` = the DEVICE_FIX the suggestion came from.
+ */
+type Loc = { lat: number; lng: number; accuracyM: number | null; method: Exclude<LocationMethod, 'DESCRIBED'>; fixId: number | null } | null;
+type Suggest = { lat: number; lng: number; accuracyM: number; fixId: number | null } | null;
 
 export function AddressForm({
   lang,
@@ -70,7 +78,7 @@ export function AddressForm({
   });
   const [loc, setLoc] = useState<Loc>(
     initial?.lat !== undefined && initial?.lat !== null && initial?.lng !== undefined && initial?.lng !== null
-      ? { lat: initial.lat, lng: initial.lng, accuracyM: 0, method: initial.locationMethod === 'MAP_PIN' ? 'MAP_PIN' : 'GPS' }
+      ? { lat: initial.lat, lng: initial.lng, accuracyM: null, method: initial.locationMethod === 'MAP_PIN' ? 'MAP_PIN' : 'GPS', fixId: null }
       : null,
   );
   const [atHome, setAtHome] = useState<boolean | null>(loc ? true : null);
@@ -80,6 +88,9 @@ export function AddressForm({
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsNote, setGpsNote] = useState<string | null>(null);
   const [map, setMap] = useState(false);
+  // GPS is only a suggestion (§11.3): the map opens on it, the customer confirms or moves the pin.
+  const [suggest, setSuggest] = useState<Suggest>(null);
+  const [mapNote, setMapNote] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -93,30 +104,38 @@ export function AddressForm({
   }
 
   /**
-   * `here` = the customer is standing where the goods should come. Either way we read the phone's
-   * position once and keep it as the order's origin; only a good fix from "here" becomes the
-   * delivery point (A8 rule 2 — a weak fix is ignored, it never blocks the order).
+   * `here` = the customer is standing where the goods should come. A52 / §11.2–11.4: several fresh readings, the
+   * best one; above 500 m it is ignored completely. A usable reading is sent to the server (DEVICE_FIX) and the
+   * map opens THERE — the customer then confirms ("यही सही जगह है") or drags. Nothing is saved as the pin until then.
+   * The phone's position is also kept as the order's origin (where it was ordered from) — never as the drop point.
    */
   async function answerWhere(here: boolean): Promise<void> {
     setAtHome(here);
     setGpsBusy(true);
     setGpsNote(null);
-    const fix: GeoFix | null = await getPosition(12000);
+    const m = defaults.map ?? { gpsReadings: 3, gpsMaxAgeSec: 120, gpsThresholdM: 500 };
+    const r = await acquireFix({ readings: m.gpsReadings, timeoutMs: 15_000, maxAgeMs: m.gpsMaxAgeSec * 1000, thresholdM: m.gpsThresholdM });
     setGpsBusy(false);
-    if (!fix) {
-      setGpsNote(t.loc.denied);
+    if (!r.ok) {
+      if (r.reason === 'TOO_INACCURATE' && r.accuracyM !== null) setGpsNote(t.loc.weak(r.accuracyM));
+      else setGpsNote(t.loc.denied);
+      if (here) {
+        // no usable GPS → the map starts at the village, the customer brings the pin home by hand
+        setSuggest(null);
+        setMapNote(t.loc.noGpsMap);
+        setMap(true);
+      }
       return;
     }
-    setOrigin({ lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM });
+    setOrigin({ lat: r.fix.lat, lng: r.fix.lng, accuracyM: r.fix.accuracyM });
     if (!here) {
       setGpsNote(t.loc.originOnly);
       return;
     }
-    if (fix.accuracyM > 500) {
-      setGpsNote(t.loc.weak(fix.accuracyM));
-      return;
-    }
-    setLoc({ lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM, method: 'GPS' });
+    const fixId = await registerFix(r.fix);
+    setSuggest({ lat: r.fix.lat, lng: r.fix.lng, accuracyM: r.fix.accuracyM, fixId });
+    setMapNote(t.loc.gpsSuggest(r.fix.accuracyM));
+    setMap(true);
   }
 
   function validate(): boolean {
@@ -145,9 +164,8 @@ export function AddressForm({
         line1: f.line1.trim(),
         landmark: f.landmark.trim() || null,
         villageId: village?.id ?? null,
-        lat: loc?.lat ?? null,
-        lng: loc?.lng ?? null,
-        accuracyM: loc?.accuracyM ?? null,
+        // A52 — the confirmed pin; the server decides its source (C70). Coordinates exactly as placed (§11.7).
+        pin: loc ? { lat: loc.lat, lng: loc.lng, deviceFixId: loc.fixId } : null,
         locationMethod: loc ? loc.method : 'DESCRIBED',
         guardianName: f.guardianName.trim(),
         altPhone: f.altPhone || null,
@@ -283,13 +301,20 @@ export function AddressForm({
           {loc ? (
             <div className="space-y-2">
               <p className="flex items-center gap-2 text-body font-semibold text-ok">
-                <Icon name="circle-check" size={20} /> {loc.method === 'MAP_PIN' ? t.loc.mapChosen : t.loc.taken(loc.accuracyM)}
+                <Icon name="circle-check" size={20} /> {loc.method === 'GPS' && loc.accuracyM !== null ? t.loc.confirmedGps : t.loc.mapChosen}
               </p>
               <div className="flex flex-wrap gap-2">
                 <a href={`https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'sm')}>
                   <Icon name="external-link" size={16} /> {t.loc.openMaps}
                 </a>
-                <button type="button" onClick={() => setLoc(null)} className={buttonClass('ghost', 'sm')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMapNote(null);
+                    setMap(true);
+                  }}
+                  className={buttonClass('ghost', 'sm')}
+                >
                   {t.loc.change}
                 </button>
               </div>
@@ -313,7 +338,11 @@ export function AddressForm({
               ) : null}
               {origin ? <p className="text-sm text-ink-3">{t.loc.originSaved(origin.accuracyM)}</p> : null}
               {atHome !== null ? (
-                <button type="button" onClick={() => setMap(true)} className={buttonClass(atHome ? 'secondary' : 'primary', 'md', true)}>
+                <button type="button" onClick={() => {
+                    setSuggest(null);
+                    setMapNote(null);
+                    setMap(true);
+                  }} className={buttonClass(atHome ? 'secondary' : 'primary', 'md', true)}>
                   <Icon name="map-2" size={18} /> {t.loc.map}
                 </button>
               ) : null}
@@ -348,9 +377,15 @@ export function AddressForm({
         lang={lang}
         open={map}
         onClose={() => setMap(false)}
-        start={loc ?? mapStart}
+        start={suggest ?? loc ?? mapStart}
+        note={mapNote}
+        tileUrl={defaults.map?.tileUrl}
+        attribution={defaults.map?.attribution}
         onPick={(p) => {
-          setLoc({ lat: p.lat, lng: p.lng, accuracyM: 0, method: 'MAP_PIN' });
+          // unmoved on the GPS suggestion → keeps that reading's accuracy; moved (or no GPS) → a hand-placed pin
+          const fromGps = suggest !== null && !p.moved;
+          setLoc({ lat: p.lat, lng: p.lng, accuracyM: fromGps ? suggest.accuracyM : null, method: fromGps ? 'GPS' : 'MAP_PIN', fixId: suggest?.fixId ?? null });
+          setSuggest(null);
           setMap(false);
           setErrs((e) => {
             const { loc: _drop, ...rest } = e;
