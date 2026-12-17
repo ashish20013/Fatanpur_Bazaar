@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CategoryNode, ProductCard as ProductCardType } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
@@ -11,7 +11,7 @@ import { assetUrl } from '../../config';
 import { ProductCardSkeleton, ListRowSkeleton } from '../../components/Skeleton';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useName, useT } from '../../store/lang';
+import { useName, useSite, useT } from '../../store/lang';
 import { useGridColumns } from '../../navigation/useGrid';
 
 /**
@@ -19,6 +19,20 @@ import { useGridColumns } from '../../navigation/useGrid';
  * there is no separate "product list" screen in §10, so drilling into a leaf swaps this
  * screen's body from a tree list to a paginated product grid instead of pushing a new route.
  */
+/** P3b-2 — listing choices (sent to /catalog/products as sort / maxPrice / minRating). */
+interface ListFilter {
+  sort: 'price_asc' | 'price_desc' | 'popular' | null;
+  maxPrice: number | null;
+  minRating: number | null;
+}
+const NO_FILTER: ListFilter = { sort: null, maxPrice: null, minRating: null };
+const PRICE_STEPS = [50, 100, 200, 500] as const;
+const filterQuery = (f: ListFilter): Record<string, string | number> => ({
+  ...(f.sort ? { sort: f.sort } : {}),
+  ...(f.maxPrice ? { maxPrice: f.maxPrice } : {}),
+  ...(f.minRating ? { minRating: f.minRating } : {}),
+});
+
 export default function CategoriesScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'Categories'>): React.JSX.Element {
   const cols = useGridColumns();
   const pick = useName();
@@ -29,6 +43,8 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
   const [error, setError] = useState<string | null>(null);
   const [path, setPath] = useState<CategoryNode[]>([]);
   const [leaf, setLeaf] = useState<CategoryNode | null>(null);
+  const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
+  const site = useSite();
   const [products, setProducts] = useState<ProductCardType[] | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -74,12 +90,13 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
 
   const currentLevel = leaf ? [] : path.length ? path[path.length - 1].children : (tree ?? []);
 
-  const openLeaf = useCallback(async (node: CategoryNode) => {
+  const openLeaf = useCallback(async (node: CategoryNode, f: ListFilter = NO_FILTER) => {
     setLeaf(node);
+    setFilter(f);
     setProducts(null);
     setPage(1);
     try {
-      const r: Paged<ProductCardType> = await api.paged<ProductCardType>('/catalog/products', { category: node.slug, type: node.itemType, page: 1 });
+      const r: Paged<ProductCardType> = await api.paged<ProductCardType>('/catalog/products', { category: node.slug, type: node.itemType, page: 1, ...filterQuery(f) });
       setProducts(r.items);
       setHasMore(r.meta.hasMore);
     } catch (e) {
@@ -92,7 +109,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
     setLoadingMore(true);
     try {
       const next = page + 1;
-      const r = await api.paged<ProductCardType>('/catalog/products', { category: leaf.slug, type: leaf.itemType, page: next });
+      const r = await api.paged<ProductCardType>('/catalog/products', { category: leaf.slug, type: leaf.itemType, page: next, ...filterQuery(filter) });
       setProducts((prev) => [...(prev ?? []), ...r.items]);
       setHasMore(r.meta.hasMore);
       setPage(next);
@@ -126,6 +143,25 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
           <Text style={styles.backText}>← {leaf ? pick(leaf.name, leaf.nameHi) : pick(path[path.length - 1]?.name ?? '', path[path.length - 1]?.nameHi)}</Text>
         </Pressable>
       )}
+
+      {leaf && leaf.itemType !== 'SERVICE' ? (
+        // P3b-2 — sort + price + rating, same choices as the website's category page; tap again to clear
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={styles.filtersIn}>
+          {([['price_asc', site.product.lowFirst], ['price_desc', site.product.highFirst], ['popular', site.product.popularFirst]] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => void openLeaf(leaf, { ...filter, sort: filter.sort === k ? null : k })} style={[styles.fchip, filter.sort === k && styles.fchipOn]} accessibilityRole="button" accessibilityState={{ selected: filter.sort === k }}>
+              <Text style={[styles.fchipText, filter.sort === k && styles.fchipTextOn]}>{l}</Text>
+            </Pressable>
+          ))}
+          {PRICE_STEPS.map((n) => (
+            <Pressable key={n} onPress={() => void openLeaf(leaf, { ...filter, maxPrice: filter.maxPrice === n ? null : n })} style={[styles.fchip, filter.maxPrice === n && styles.fchipOn]} accessibilityRole="button" accessibilityState={{ selected: filter.maxPrice === n }}>
+              <Text style={[styles.fchipText, filter.maxPrice === n && styles.fchipTextOn]}>{site.product.upTo(n)}</Text>
+            </Pressable>
+          ))}
+          <Pressable onPress={() => void openLeaf(leaf, { ...filter, minRating: filter.minRating ? null : 4 })} style={[styles.fchip, filter.minRating !== null && styles.fchipOn]} accessibilityRole="button" accessibilityState={{ selected: filter.minRating !== null }}>
+            <Text style={[styles.fchipText, filter.minRating !== null && styles.fchipTextOn]}>{site.product.fourUp}</Text>
+          </Pressable>
+        </ScrollView>
+      ) : null}
 
       {leaf ? (
         products === null ? (
@@ -192,6 +228,12 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
 }
 
 const styles = StyleSheet.create({
+  filters: { flexGrow: 0, marginBottom: space[2] },
+  filtersIn: { gap: space[2], paddingHorizontal: space[3] },
+  fchip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 999, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  fchipOn: { borderColor: colors.em700, backgroundColor: colors.em50 },
+  fchipText: { fontSize: 14, color: colors.ink2 },
+  fchipTextOn: { color: colors.em800, fontWeight: '700' },
   screen: { flex: 1, backgroundColor: colors.surface },
   backRow: { paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line },
   backText: { fontSize: t.base, fontWeight: '600', color: colors.g700 },

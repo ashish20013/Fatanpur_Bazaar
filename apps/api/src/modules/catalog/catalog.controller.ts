@@ -52,6 +52,9 @@ const ListQuery = z.object({
   vertical: z.string().max(20).optional(),
   type: z.enum(['PRODUCT', 'SERVICE']).optional(),
   sort: z.enum(['popular', 'price_asc', 'price_desc', 'new', 'az', 'az_en']).optional(),
+  // P3b-2 — filters
+  maxPrice: z.coerce.number().int().min(1).max(100000).optional(),
+  minRating: z.coerce.number().int().min(1).max(5).optional(),
   q: z.string().max(60).optional(),
   page: z.coerce.number().optional(),
   perPage: z.coerce.number().optional(),
@@ -92,7 +95,7 @@ export class CatalogController {
       if (!(await this.compliance.isEnabled(vertical))) throw notFound();
     }
     const r = await this.catalog.listProducts(
-      { vertical, categorySlug: q.category, itemType: q.type, sort: q.sort },
+      { vertical, categorySlug: q.category, itemType: q.type, sort: q.sort, maxPrice: q.maxPrice, minRating: q.minRating },
       page,
       perPage,
     );

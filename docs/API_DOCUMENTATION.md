@@ -291,6 +291,13 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Reviews and listing filters (P3b-2)
+
+- `GET /catalog/products/:id/reviews?page=&perPage=` → `[{ rating, comment, createdAt, name }]` + `meta` (name = first name only).
+- `GET /catalog/products/:id/reviews/summary` → `{ avg: "4.4", count, stars: { "1".."5": n } }`.
+- `GET /catalog/products?…&maxPrice=50&minRating=4` — both optional; bad values → 400.
+
+
 ### Packs / sizes and enquiries (P3b — A36, MASTER §6)
 
 - Card: `variantCount`, `buyEnabled`. Product page: `variants: VariantView[]` (base first: `variantId` null, `displayUnit`, best seller's `price/offerId/seller`), `offers[].variantId`.

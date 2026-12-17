@@ -1649,6 +1649,26 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सब",
     "en": "All"
   },
+  "reviews.title": {
+    "hi": "ग्राहकों की राय",
+    "en": "What customers say"
+  },
+  "reviews.none": {
+    "hi": "अभी कोई रिव्यू नहीं।",
+    "en": "No reviews yet."
+  },
+  "reviews.howTo": {
+    "hi": "सामान मिलने के बाद आप अपने ऑर्डर से रिव्यू दे सकते हैं।",
+    "en": "You can review an item from your order once it is delivered."
+  },
+  "reviews.backToItem": {
+    "hi": "सामान पर वापस",
+    "en": "Back to the item"
+  },
+  "reviews.customer": {
+    "hi": "ग्राहक",
+    "en": "Customer"
+  },
   "search.title": {
     "hi": "खोजें",
     "en": "Search"

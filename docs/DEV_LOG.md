@@ -17,6 +17,20 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-17 IST (raat) — P3b-2 — "सभी रिव्यू देखें" + filter chips
+Kya maanga gaya: "Next, Work Faster" → P3b-2.
+Kya kiya: reviews paged + star summary (pehla naam hi, C91); product page par saar + 3 naye + "सभी रिव्यू देखें (n)" → /product/{slug}/reviews (web) aur Reviews screen (app);
+  category par filter chips ₹50/100/200/500 तक + 4★ और ऊपर (web: link, JS 0; app: chips) + sort saath me (C92); app review ka naam khaali aata tha — theek (C93).
+Files: api reviews (service/controller), catalog listProducts + ListQuery; web ReviewsBlock.tsx, ns/reviews.ts, product/[slug]/reviews, CategoryView, [slug]/page; app Reviews.tsx, Product.tsx, Categories.tsx, i18n; harness flow-reviews.cjs
+DB: koi migration nahi
+Test: api unit 159/159 · int 165/165 (REV-01, FIL-01) · lint/tsc saaf (0 error) · web E2E 23/24 + fail wala akela 2/2 (OTP rate-limit flake, har run me alag test) ·
+  home JS 159.8 KB / HTML 24.9 KB · web 360/1280: filter chips, product reviews block (4.4, "सभी रिव्यू देखें (5)"), reviews page — overflow 0, console error 0 ·
+  harness 10/10 flows PASS (naya reviews 6/6: 4★ filter 23 → 1, reviews screen)
+Kahan hai: sandbox commit (neeche) · PC repo git am · push owner · staging baaki
+Owner ko karna hai: push v2-p2 → vps-build/vps-deploy fbstaging
+Baaki / agla kadam: P3c master image 600×600 WebP 15–20 KB + 300 thumb · P3d dukan page + patti (pehle home JS halka karna)
+Note: E2E full run me OTP 1/minute/number limit se kabhi ek test fail hota hai — E2E login ko test numbers ke beech baantna (P12 hardening list me)
+
 ## 2026-12-17 IST (shaam) — P3b — pack/size (A36), "पूछताछ करें", product niyam screen
 Kya maanga gaya: "Next, Work Faster" → P3b. Owner ke faisle (17 Dec): variants **alag table** (A36), "पूछताछ करें" = **form → admin list**.
 Kya kiya: product_variants (product row = base pack, C85), cart/quote/order/stock har line = product + pack (+ dukaan), pack-wise best seller,

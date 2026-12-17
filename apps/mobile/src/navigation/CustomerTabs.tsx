@@ -26,6 +26,7 @@ import ProfileScreen from '../screens/customer/Profile';
 import NotificationsScreen from '../screens/customer/Notifications';
 import PartnerApplyScreen from '../screens/customer/PartnerApply';
 import EnquiryScreen from '../screens/customer/Enquiry';
+import ReviewsScreen from '../screens/customer/Reviews';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
@@ -52,6 +53,8 @@ export type CustomerStackParamList = {
   PartnerApply: undefined;
   /** P3b (MASTER §6) — "पूछताछ करें" for a product whose buying is switched off. */
   Enquiry: { slug?: string; productId?: number; name?: string } | undefined;
+  /** P3b-2 — every review of one product. */
+  Reviews: { productId: number; name: string };
 };
 export type CustomerTabParamList = {
   Home: undefined;
@@ -160,6 +163,7 @@ export function CustomerNavigator(): React.JSX.Element {
         />
         <Stack.Screen name="PartnerApply" component={PartnerApplyScreen} options={{ title: '' }} />
         <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
+        <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
       </Stack.Navigator>
 
       {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows

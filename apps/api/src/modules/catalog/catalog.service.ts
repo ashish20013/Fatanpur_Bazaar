@@ -39,6 +39,9 @@ export interface ListFilters {
   ids?: number[];
   excludeId?: number;
   includeOutOfStock?: boolean;
+  /** P3b-2 — filters (MASTER §6): price up to ₹n (the product's own price) and rating ≥ n. */
+  maxPrice?: number;
+  minRating?: number;
 }
 
 export type SortKey = 'popular' | 'price_asc' | 'price_desc' | 'new' | 'az' | 'az_en';
@@ -172,6 +175,8 @@ export class CatalogService {
     if (f.vertical) base.where('c.vertical', f.vertical);
     if (f.itemType) base.where('p.item_type', f.itemType);
     if (f.ids) base.whereIn('p.id', f.ids.length ? f.ids : [0]);
+    if (f.maxPrice) base.where('p.price', '<=', f.maxPrice);
+    if (f.minRating) base.where('p.rating_avg', '>=', f.minRating).where('p.rating_count', '>', 0);
     if (f.excludeId) base.whereNot('p.id', f.excludeId);
     if (f.categorySlug) {
       const cat = await this.db('categories').where({ slug: f.categorySlug, is_active: 1 }).first('id');

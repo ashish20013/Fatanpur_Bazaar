@@ -56,6 +56,15 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P3b-2 — Reviews page + filters (Dec 2026)
+
+- API: `GET /catalog/products/:id/reviews?page&perPage` (paged, newest first, first name only — C91), `GET …/reviews/summary` (avg, count, stars 1–5).
+  `GET /catalog/products?maxPrice=&minRating=` (`ListFilters.maxPrice/minRating`).
+- Web: `components/ReviewsBlock.tsx` (summary bars + 3 newest, server-only, strings `ns/reviews.ts`), `/product/[slug]/reviews` (20 a page,
+  noindex when no reviews), CategoryView filter chips (links; sort + price + rating carried together; canonical stays the category).
+- App: Product screen 3 reviews + "सभी रिव्यू देखें", `screens/customer/Reviews.tsx`, Categories filter chips (sort / price / 4★).
+- Tests: `test/integration/reviews-filters.spec.ts` REV-01, FIL-01; harness `flow-reviews.cjs`.
+
 ## v2 P3b — Packs / sizes (A36) + "पूछताछ करें" + product rules screen (Dec 2026)
 
 - **Data (027):** `product_variants` (sirf dusre pack; product row = base pack, C85), `cart_items.variant_id` + generated `variant_key`

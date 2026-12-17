@@ -151,6 +151,9 @@
 | C88 | "पूछताछ करें" (owner 17 Dec: form → admin list) — bina login? kaun dekhe? | Sirf login ke baad (number login se, form me nahi). 5/ghanta. Staff `customers.view` se dekhe/badle. P6 me customer care se judega | ✅ 17 Dec |
 | C89 | P2.5a me product-level COD/samay/khulne ka niyam sirf API me tha, admin screen nahi (DoD adhoora) | P3b me product admin page (web) + app (Sellers → ek product) par "इस सामान के नियम" + kharid on/off | ✅ technical |
 | C90 | Product page par purana MRP strike + "% छूट" abhi bhi (web + app) — C09 ke khilaaf | Hata diya. Sirf selling price | ✅ C09 |
+| C91 | Review par grahak ka poora naam (gaon chhota — naam + shikayat se pehchaan) | Sirf **pehla naam** dikhe (API hi kaatta hai) | ✅ technical (privacy) |
+| C92 | Filter kaun-se? | Daam "₹50/100/200/500 तक" (product ka apna daam) + "4★ और ऊपर" + maujooda sort. Web par sirf link (JS 0, filtered page ka canonical = category). Brand/COD filter baad me jab data ho | ✅ technical |
+| C93 | App product screen review me `customerName`/`id` padhta tha jo API bhejta hi nahi (khaali naam) | API ka asli shape (`name`) — theek kiya | ✅ bug |
 
 ## G. Khule sawaal (10 Dec)
 

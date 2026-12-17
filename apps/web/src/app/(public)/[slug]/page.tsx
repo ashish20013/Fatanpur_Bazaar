@@ -2,7 +2,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { ProductCard } from '@fb/shared-types';
-import { CategoryView, SORT_KEYS, type CategoryPayload, type SortKey } from '@/components/catalog/CategoryView';
+import { CategoryView, PRICE_STEPS, SORT_KEYS, type CategoryPayload, type SortKey } from '@/components/catalog/CategoryView';
 import { ApiError, apiPaged, publicApi } from '@/lib/api';
 import { getShell } from '@/lib/shell';
 import { buildMetadata } from '@/lib/seo';
@@ -44,7 +44,11 @@ export default async function CategoryPage({ params, searchParams }: Params): Pr
   const page = Math.max(1, Math.min(200, Number(sp.page ?? 1) || 1));
   const s = await getShell();
   const apiSort = sort === 'az' && s.lang === 'en' ? 'az_en' : sort;
-  const list = await apiPaged<ProductCard>(`/catalog/products?category=${c.slug}&sort=${apiSort}&page=${page}&perPage=48`, { revalidate: 60 });
-  const cartMap = new Map((s.cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
-  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} />;
+  // P3b-2 — only the known steps are accepted (anything else is ignored, never passed to the API)
+  const maxPrice = (PRICE_STEPS as readonly number[]).includes(Number(sp.price)) ? Number(sp.price) : null;
+  const minRating = sp.rating === '4' ? 4 : null;
+  const extra = `${maxPrice ? `&maxPrice=${maxPrice}` : ''}${minRating ? `&minRating=${minRating}` : ''}`;
+  const list = await apiPaged<ProductCard>(`/catalog/products?category=${c.slug}&sort=${apiSort}&page=${page}&perPage=48${extra}`, { revalidate: 60 });
+  const cartMap = new Map((s.cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
+  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} filter={{ maxPrice, minRating }} />;
 }

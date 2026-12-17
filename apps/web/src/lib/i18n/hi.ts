@@ -45,6 +45,7 @@ import { loc as nsLoc } from './ns/loc';
 import { addr2 as nsAddr2 } from './ns/addr2';
 import { timer as nsTimer } from './ns/timer';
 import { sellers as nsSellers } from './ns/sellers';
+import { reviews as nsReviews } from './ns/reviews';
 import { foot as nsFoot } from './ns/foot';
 import { staff as nsStaff } from './ns/staff';
 
@@ -87,6 +88,7 @@ export const hi = {
   addr2: nsAddr2.hi,
   timer: nsTimer.hi,
   sellers: nsSellers.hi,
+  reviews: nsReviews.hi,
   foot: nsFoot.hi,
   staff: nsStaff.hi,
 };

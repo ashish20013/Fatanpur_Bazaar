@@ -13,7 +13,8 @@ import { ProductRow } from '@/components/product';
 import { ProductVisual } from '@/components/ProductVisual';
 import { JsonLd } from '@/components/JsonLd';
 import { Badge, Stars, buttonClass } from '@/components/ui';
-import { ApiError, publicApi } from '@/lib/api';
+import { ApiError, apiPaged, publicApi } from '@/lib/api';
+import { ReviewsBlock, type ReviewRow, type ReviewSummary } from '@/components/ReviewsBlock';
 import { PUBLIC_API_URL } from '@/lib/env';
 import { imageUrl, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
@@ -55,7 +56,11 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
   const { slug } = await params;
   const p = await load(slug);
   if (!p || p.itemType !== 'PRODUCT') notFound();
-  const s = await getShell();
+  const [s, reviewSummary, latestReviews] = await Promise.all([
+    getShell(),
+    publicApi<ReviewSummary>(`/catalog/products/${p.id}/reviews/summary`, 300).catch(() => null),
+    apiPaged<ReviewRow>(`/catalog/products/${p.id}/reviews?perPage=3`, { revalidate: 300 }).then((r) => r.items).catch(() => [] as ReviewRow[]),
+  ]);
   const { lang, cart, settings } = s;
   const t = dict(lang);
   const line = cart?.items.find((i) => i.productId === p.id && !i.variantId);
@@ -215,6 +220,11 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
             </Link>
           ) : null}
         </div>
+      </div>
+
+      {/* P3b-2 — what customers say: summary + newest three + "सभी रिव्यू देखें" */}
+      <div className="mt-8">
+        <ReviewsBlock lang={lang} slug={p.slug} summary={reviewSummary} latest={latestReviews} />
       </div>
 
       {p.related.length ? (

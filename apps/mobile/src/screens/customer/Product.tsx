@@ -21,11 +21,11 @@ import { assetUrl, CONFIG } from '../../config';
 import { useBuy } from '../../hooks/useBuy';
 import { OtherSellers } from '../../components/OtherSellers';
 
+/** As the API sends it: first name only (P3b-2). */
 interface Review {
-  id: number;
   rating: number;
   comment: string | null;
-  customerName: string;
+  name: string | null;
   createdAt: string;
 }
 
@@ -51,7 +51,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
       .then((p) => {
         setProduct(p);
         navigation.setOptions({ title: pick(p.name, p.nameHi) });
-        return api.get<Review[]>(`/catalog/products/${p.id}/reviews`);
+        return api.get<Review[]>(`/catalog/products/${p.id}/reviews?perPage=3`);
       })
       .then(setReviews)
       .catch((e) => setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong));
@@ -210,14 +210,20 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
             ) : reviews.length === 0 ? (
               <Text style={styles.noReviews}>{hi.product.noReviews}</Text>
             ) : (
-              reviews.map((r) => (
-                <View key={r.id} style={styles.reviewRow}>
+              reviews.map((r, i) => (
+                <View key={i} style={styles.reviewRow}>
                   <Text style={styles.reviewStars}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
-                  <Text style={styles.reviewAuthor}>{r.customerName}</Text>
+                  <Text style={styles.reviewAuthor}>{r.name ?? site.product.customer}</Text>
                   {r.comment ? <Text style={styles.reviewComment}>{r.comment}</Text> : null}
                 </View>
               ))
             )}
+            {/* P3b-2 — every review, paged */}
+            {product.rating.count > (reviews?.length ?? 0) ? (
+              <Pressable accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => navigation.navigate('Reviews', { productId: product.id, name: pick(product.name, product.nameHi) })}>
+                <Text style={{ color: colors.em700, fontWeight: '700', fontSize: t.md }}>{site.product.allReviews(product.rating.count)} →</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </ScrollView>

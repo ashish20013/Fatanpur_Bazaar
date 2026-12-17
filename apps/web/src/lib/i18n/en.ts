@@ -37,6 +37,7 @@ import { loc as nsLoc } from './ns/loc';
 import { addr2 as nsAddr2 } from './ns/addr2';
 import { timer as nsTimer } from './ns/timer';
 import { sellers as nsSellers } from './ns/sellers';
+import { reviews as nsReviews } from './ns/reviews';
 import { foot as nsFoot } from './ns/foot';
 import { staff as nsStaff } from './ns/staff';
 
@@ -80,6 +81,7 @@ export const en: Dict = {
   addr2: nsAddr2.en,
   timer: nsTimer.en,
   sellers: nsSellers.en,
+  reviews: nsReviews.en,
   foot: nsFoot.en,
   staff: nsStaff.en,
 };
