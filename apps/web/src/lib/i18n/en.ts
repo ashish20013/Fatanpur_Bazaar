@@ -39,6 +39,7 @@ import { timer as nsTimer } from './ns/timer';
 import { sellers as nsSellers } from './ns/sellers';
 import { reviews as nsReviews } from './ns/reviews';
 import { shops as nsShops } from './ns/shops';
+import { pay as nsPay } from './ns/pay';
 import { foot as nsFoot } from './ns/foot';
 import { staff as nsStaff } from './ns/staff';
 
@@ -84,6 +85,7 @@ export const en: Dict = {
   sellers: nsSellers.en,
   reviews: nsReviews.en,
   shops: nsShops.en,
+  pay: nsPay.en,
   foot: nsFoot.en,
   staff: nsStaff.en,
 };

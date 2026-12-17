@@ -164,6 +164,13 @@
 | C101 | App Home ke gaon chips par "x किमी" dikh raha tha | §7 "Km customer ko kabhi nahi" — hataya | ✅ bug |
 | C102 | Dukan list kitni taaza? | 5 min cache (nayi dukan/stock 5 min me dikhe); har dukan ki ginti ek query | ✅ technical |
 | C103 | App me patti kaise chale (2–4 GB phone) | Native driver animation (JS par bojh nahi), ungli rakhte hi rukti, "reduce motion" par khadi | ✅ technical |
+| C104 | Purane Cashfree code me signature "ts.body" + seconds maana gaya tha; refund ko sirf cf payment id | Cashfree docs (Dec 2026) ke hisaab se ts+body bina dot, ms timestamp, client secret se; refund `orders/{hamara order no}/refunds`. Unit + integration test asli format par | ✅ bug (bina iske har asli bhugtaan reject hota) |
+| C105 | "QR alag on/off" (§5.2) | Cashfree ke page par QR UPI ka hi hissa hai — alag band nahi ho sakta; "UPI (ऐप + QR)" ek switch. Card = credit+debit ek switch | ⚠️ owner ko bataya |
+| C106 | Paid kab maana jaye | Sirf signed webhook ya server ka Cashfree se poochhna (reconcile); client ka kuch nahi. Order row lock — webhook aur reconcile saath aaye to bhi ek hi baar | ✅ technical (§8) |
+| C107 | Purana UPI kab band | Cashfree gateway taiyar + mode PROD = band; `upi_direct_keep_after_live` se owner rakh sake; TEST mode me chalu rehta hai (testing ke dauran grahak atke nahi) | ✅ owner 10 Dec |
+| C108 | App checkout wallet `/wallet` maang raha tha (404) | `/users/me/wallet` — app me checkout par wallet ab dikhega | ✅ bug |
+| C109 | App me Cashfree kaise (native SDK?) | Native SDK nahi (New Arch jokhim, app size) — phone ka browser hamare /pay/s page par; wapas aane par order screen server se jaanchti hai | ✅ technical |
+| C110 | Cashfree API version | Setting `cashfree_api_version` (default 2025-01-01; naya 2026-01-01 bhi hai) — Global Admin badal sake | ✅ technical |
 
 ## G. Khule sawaal (10 Dec)
 

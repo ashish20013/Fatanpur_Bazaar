@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { PaymentMethod, PlaceOrderResponse, QuoteResponse } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError, newIdempotencyKey } from '../../services/api';
+import { openGatewayPayment } from '../../services/gateway';
 import { useCart } from '../../store/cart';
 import { PinPreview } from '../../components/MapPin';
 import { AddressForm } from '../../components/AddressForm';
@@ -54,6 +55,14 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   // A52 / §10 — "इसी जगह डिलीवरी": the saved pin on a small map, confirmed for THIS order (asked again on another address)
   const [hereFor, setHereFor] = useState<number | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('COD');
+  // P4 — which online ways are open (server rule: old UPI closes once Cashfree is live)
+  const [online, setOnline] = useState<{ upi: boolean; gateway: boolean }>({ upi: true, gateway: false });
+  useEffect(() => {
+    void api.get<{ upi: boolean; gateway: boolean }>('/payments/methods').then((o) => {
+      setOnline(o);
+      setMethod((m) => (m === 'UPI' && !o.upi ? (o.gateway ? 'GATEWAY' : 'COD') : m));
+    }).catch(() => undefined);
+  }, []);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | undefined>(undefined);
   const [useWallet, setUseWallet] = useState(false);
@@ -97,14 +106,14 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
     void loadAddresses();
     api.get<PrescriptionRow[]>('/prescriptions').then(setPrescriptions).catch(() => setPrescriptions([]));
     // FIX H1: Load wallet balance for wallet toggle UI
-    api.get<WalletInfo>('/wallet').then(setWalletInfo).catch(() => setWalletInfo(null));
+    api.get<WalletInfo>('/users/me/wallet?perPage=1').then(setWalletInfo).catch(() => setWalletInfo(null));
   }, [loadAddresses]);
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', () => {
       void loadAddresses();
       api.get<PrescriptionRow[]>('/prescriptions').then(setPrescriptions).catch(() => undefined);
-      api.get<WalletInfo>('/wallet').then(setWalletInfo).catch(() => undefined);
+      api.get<WalletInfo>('/users/me/wallet?perPage=1').then(setWalletInfo).catch(() => undefined);
     });
     return unsub;
   }, [navigation, loadAddresses]);
@@ -132,7 +141,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       // A31 — COD refused for this cart: say why on the COD chip and move to online payment.
       if (err.code === 'BUSINESS_RULE' && method === 'COD') {
         setCodBlock(err.messageHi);
-        setMethod('UPI');
+        setMethod(online.gateway ? 'GATEWAY' : 'UPI');
         return;
       }
       setQuote(null);
@@ -182,6 +191,10 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       await clear();
       if (res.upi) {
         setPlaced(res);
+      } else if (method === 'GATEWAY') {
+        // P4 — Cashfree's page opens in the browser; the order screen checks the result when he comes back
+        await openGatewayPayment(res.orderNumber).catch(() => undefined);
+        navigation.replace('OrderTracking', { orderNumber: res.orderNumber });
       } else {
         navigation.replace('OrderTracking', { orderNumber: res.orderNumber });
       }
@@ -278,10 +291,18 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
         >
           <Text style={[styles.methodText, method === 'COD' && !codBlock && styles.methodTextActive]}>{hi.checkout.cod}</Text>
         </Pressable>
-        <Pressable style={[styles.methodChip, method === 'UPI' && styles.methodChipActive]} onPress={() => setMethod('UPI')}>
-          <Text style={[styles.methodText, method === 'UPI' && styles.methodTextActive]}>{hi.checkout.upi}</Text>
-        </Pressable>
+        {online.gateway ? (
+          <Pressable style={[styles.methodChip, method === 'GATEWAY' && styles.methodChipActive]} onPress={() => setMethod('GATEWAY')} accessibilityRole="radio" accessibilityState={{ checked: method === 'GATEWAY' }}>
+            <Text style={[styles.methodText, method === 'GATEWAY' && styles.methodTextActive]}>{hi.checkout.online}</Text>
+          </Pressable>
+        ) : null}
+        {online.upi ? (
+          <Pressable style={[styles.methodChip, method === 'UPI' && styles.methodChipActive]} onPress={() => setMethod('UPI')}>
+            <Text style={[styles.methodText, method === 'UPI' && styles.methodTextActive]}>{hi.checkout.upi}</Text>
+          </Pressable>
+        ) : null}
       </View>
+      {method === 'GATEWAY' ? <Text style={styles.codBlock}>{hi.checkout.onlineNote}</Text> : null}
 
       {/* Disabled never silently vanishes — one line saying why (MASTER §10). */}
       {codBlock ? <Text style={styles.codBlock}>{codBlock}</Text> : null}

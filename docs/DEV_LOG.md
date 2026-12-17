@@ -17,6 +17,33 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 IST (der raat) — P4a — Cashfree poora (saare option, webhook, reconcile, refund) + purana UPI band ka niyam
+Kya maanga gaya: "Next, Work Faster" → P4 (Cashfree saare online option + UPI direct band + finance dashboard + sales analytics). Is slice me Cashfree
+  + UPI niyam (P4a); finance dashboard + sales analytics agla slice (P4b).
+Kya kiya: **purana gateway code me 3 asli galti mili aur theek ki** (C104): webhook signature "ts.body" (sahi: ts+body, bina dot), timestamp seconds
+  maana (Cashfree milliseconds bhejta hai) — dono se har asli bhugtaan REJECT hota; refund galat order id par jaata. Webhook ab client secret se jaancha
+  jaata hai (alag secret vaikalpik) · Admin se har option on/off: UPI(+QR), card, netbanking, wallet → Cashfree `payment_methods` (C105; QR alag nahi ho
+  sakta) · API version setting (2025-01-01) · "paid" sirf webhook ya Cashfree se poochh kar (reconcile: grahak "जाँचें", admin "Ask Cashfree", har 15 min
+  job) — row lock ke saath, do baar paisa darj nahi (C106) · gateway refund poora/aadha, jitna rakha usse zyada nahi · purana HDFC UPI (UTR) Cashfree PROD
+  chalu hote hi band, owner chahe to rakh sake (C107) · checkout (web+app) me "ऑनलाइन भुगतान" → Cashfree ka page (/pay/s, sirf session id; app browser
+  me kholta hai, wapas aane par order screen khud jaanchti hai) · order page "फिर से भुगतान करें / भुगतान दोबारा जाँचें" · CSP me sirf Cashfree domain ·
+  app checkout wallet galat endpoint `/wallet` maang raha tha (404, wallet kabhi nahi dikhta tha) — theek (C108).
+Files: api payments (gateway.provider, payments.service, payment-methods.service new, controller, core module), orders (quote, placement); shared-types
+  api.ts, settings-registry; web Checkout, CashfreeCheckout, GatewayPay, pay/s + pay/done pages, order page, admin PaymentsAdmin, ns/pay + checkout,
+  robots, next.config CSP; app Checkout, OrderTracking, AdminPayments, services/gateway, i18n; harness flow-gateway.cjs
+DB: migration 030 — 6 settings INSERT IGNORE (additive)
+Test: shared 55/55 · api unit 160/160 (signature: bina dot sahi, dot wala reject, ms) · int 176/176 (CF-01 option list + API version + amount server se;
+  sab band = online nahi; CF-02 asli signature → PAID + CONFIRMED, dot/galat/purana → 400, repeat ek hi baar; CF-03 reconcile; CF-04 aadha refund sahi
+  order id par, zyada → 422; CF-05 UPI PROD par band, owner rakh sake) — Cashfree ko test me nakli banaya, sandbox se internet nahi · web: checkout
+  "ऑनलाइन भुगतान" + "UPI / QR · कार्ड · नेटबैंकिंग · वॉलेट", /pay/s noindex + CSP me sdk.cashfree.com, galat sid par sandesh, /pay/done, robots
+  Disallow /pay, console error 0, overflow 0 · home JS 159.8 KB (badla nahi) · harness flow-gateway 5/5, flow-shops PASS
+Nahi hua: asli Cashfree sandbox par bhugtaan (sandbox se internet nahi) — owner ke TEST keys ke saath staging par karna hai (neeche).
+Kahan hai: sandbox commit (neeche) · PC repo git am · push owner · staging baaki
+Owner ko karna hai: (1) push + staging deploy (2) Cashfree dashboard → Developers → Webhooks: `https://staging-api.fatanpurbazaar.com/v1/webhooks/payment/cashfree`
+  (live par api.…) (3) Cashfree me apna domain whitelist (4) Admin → Settings → payment: TEST App ID + Secret Key, mode TEST, gateway ON → ek ₹1 order
+  karke dekhein (5) sab theek ho to PROD keys + mode PROD — usi pal purana UPI band
+Baaki / agla kadam: P4b finance dashboard + sales analytics (product/seller/gaon/rider-wise, export)
+
 ## 2026-12-18 IST (raat) — P3d — dukan page + dukan patti + ग्राहकों की बातें + social links
 Kya maanga gaya: "Next, Work Faster" → P3d (MASTER §6 shop-wise shopping + dukan patti, §5.2 testimonials/social, §9 footer).
 Kya kiya: har dukan ka page /dukan/{slug} (+ /dukan list) — usi dukan ka daam/stock/offer, cart me usi dukan se (C99); public me sirf naam, gaon, rating,

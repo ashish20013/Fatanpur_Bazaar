@@ -68,6 +68,16 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   const [addressId, setAddressId] = useState<number | null>(() => firstOk(preferredAddressId));
   const [adding, setAdding] = useState(addresses.length === 0);
   const [method, setMethod] = useState<PaymentMethod>(codEnabled ? 'COD' : 'UPI');
+  // P4 — online options open right now (server decides: UPI direct closes once Cashfree is live)
+  const [online, setOnline] = useState<{ upi: boolean; gateway: boolean; gatewayOptions: string[] }>({ upi: upiEnabled, gateway: false, gatewayOptions: [] });
+  useEffect(() => {
+    void call<{ upi: boolean; gateway: boolean; gatewayOptions: string[] }>('/payments/methods')
+      .then((o) => {
+        setOnline(o);
+        setMethod((m) => (m === 'UPI' && !o.upi ? (o.gateway ? 'GATEWAY' : 'COD') : m === 'COD' && !codEnabled ? (o.gateway ? 'GATEWAY' : 'UPI') : m));
+      })
+      .catch(() => undefined);
+  }, [codEnabled]);
   const [useWallet, setUseWallet] = useState(false);
   const [coupon, setCoupon] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
@@ -100,9 +110,9 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
       setCodBlock(q.cod && !q.cod.allowed ? ((lang === 'hi' ? q.cod.reasonHi : q.cod.reasonEn) ?? t.checkout.codOffBecause) : null);
     } catch (e) {
       // A31 — COD refused for this cart: show the reason on the COD card and move to online payment.
-      if (e instanceof ClientError && e.code === 'BUSINESS_RULE' && method === 'COD' && upiEnabled) {
+      if (e instanceof ClientError && e.code === 'BUSINESS_RULE' && method === 'COD' && (online.gateway || online.upi)) {
         setCodBlock(errText(e, lang));
-        setMethod('UPI');
+        setMethod(online.gateway ? 'GATEWAY' : 'UPI');
         return;
       }
       setQuote(null);
@@ -125,7 +135,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
       if (e instanceof ClientError && e.code === 'COUPON_INVALID') setAppliedCoupon(null);
       setQuoteErr(errText(e, lang));
     }
-  }, [addressId, appliedCoupon, useWallet, method, items, slot, lang, upiEnabled, t.checkout.codOffBecause]);
+  }, [addressId, appliedCoupon, useWallet, method, items, slot, lang, online.gateway, online.upi, t.checkout.codOffBecause]);
 
   useEffect(() => {
     void refreshQuote();
@@ -152,6 +162,16 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
         },
       });
       if (!slot) publishCart({ items: [], itemsTotal: '0.00', itemCount: 0, needsPrescription: false, warnings: [] });
+      if (method === 'GATEWAY') {
+        // P4 — straight to Cashfree's page; the order stays "payment pending" until the gateway says PAID.
+        try {
+          const s = await call<{ paymentSessionId: string; mode: string }>(`/payments/gateway/session/${r.orderNumber}`, { method: 'POST', body: {} });
+          router.push(`/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(r.orderNumber)}`);
+          return;
+        } catch {
+          // the order exists; its page offers "फिर से भुगतान करें"
+        }
+      }
       router.push(`/mera/order/${r.orderNumber}?placed=1`);
     } catch (e) {
       setPlaceErr(errText(e, lang));
@@ -326,8 +346,10 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
             </h2>
             <div className="grid gap-2 sm:grid-cols-2">
               {codEnabled ? payCard('COD', 'cash-banknote', t.checkout.cod, t.checkout.codHint, codBlock) : null}
-              {upiEnabled ? payCard('UPI', 'qrcode', t.checkout.upi, t.checkout.upiHint) : null}
+              {online.gateway ? payCard('GATEWAY', 'credit-card', t.checkout.online, gatewayHint(online.gatewayOptions, t.checkout)) : null}
+              {online.upi ? payCard('UPI', 'qrcode', t.checkout.upi, t.checkout.upiHint) : null}
             </div>
+            {method === 'GATEWAY' ? <p className="mt-2 text-sm text-ink-3">{t.checkout.onlineNote}</p> : null}
             {Number(walletBalance) > 0 ? (
               <label className="mt-3 flex items-center gap-2 text-base">
                 <input type="checkbox" className="h-5 w-5 accent-em-700" checked={useWallet} onChange={(e) => setUseWallet(e.target.checked)} />
@@ -414,3 +436,14 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
     </div>
   );
 }
+
+/** "UPI / QR · कार्ड · नेटबैंकिंग" from Cashfree's option codes (cc + dc are one "card"). */
+function gatewayHint(opts: string[], t: { optUpi: string; optCard: string; optNb: string; optWallet: string }): string {
+  const out: string[] = [];
+  if (opts.includes('upi')) out.push(t.optUpi);
+  if (opts.includes('cc') || opts.includes('dc')) out.push(t.optCard);
+  if (opts.includes('nb')) out.push(t.optNb);
+  if (opts.includes('app')) out.push(t.optWallet);
+  return out.join(' · ');
+}
+

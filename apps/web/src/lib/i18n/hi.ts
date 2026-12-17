@@ -47,6 +47,7 @@ import { timer as nsTimer } from './ns/timer';
 import { sellers as nsSellers } from './ns/sellers';
 import { reviews as nsReviews } from './ns/reviews';
 import { shops as nsShops } from './ns/shops';
+import { pay as nsPay } from './ns/pay';
 import { foot as nsFoot } from './ns/foot';
 import { staff as nsStaff } from './ns/staff';
 
@@ -91,6 +92,7 @@ export const hi = {
   sellers: nsSellers.hi,
   reviews: nsReviews.hi,
   shops: nsShops.hi,
+  pay: nsPay.hi,
   foot: nsFoot.hi,
   staff: nsStaff.hi,
 };

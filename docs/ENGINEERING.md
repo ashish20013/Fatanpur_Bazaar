@@ -56,6 +56,19 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P4a — Cashfree (all options, webhook, reconcile, refunds) + old UPI switch-off (Dec 2026)
+
+- `payments/payment-methods.service.ts` (RecordsCoreModule, settings only): `onlineMethods()` → Cashfree `payment_methods`, `gatewayReady()`,
+  `upiDirectAvailable()`, `online()`. Used by quote (`QuoteResponse.online`), order placement, `GET /payments/methods`, PaymentsService.
+- `gateway.provider.ts` CashfreeProvider: signature = Base64(HMAC-SHA256(ts + rawBody, client secret)), ts in ms, 5-min window; `x-api-version` from
+  settings; `createOrder({… paymentMethods})`; `orderPayments()` for reconcile; refunds keyed `orderNumber:cfPaymentId`.
+- `payments.service.ts`: `applyCaptured()` (row lock; dead order → REFUND_PENDING), `reconcile()` (customer `POST /payments/gateway/check/:no`, admin
+  `POST /admin/payments/gateway-check/:no`, cron `payments:gateway-reconcile` every 15 min for 10–180 min old), refund method `GATEWAY` (partial ok).
+- Web: Checkout GATEWAY card → `/payments/gateway/session` → `/pay/s?sid&m&o` (`CashfreeCheckout.tsx` loads sdk.cashfree.com only there) → return
+  `/mera/order/{no}?check=1` (`GatewayPay.tsx`). App: `services/gateway.ts` opens `/pay/s` in the browser, return `/pay/done`, OrderTracking checks on
+  AppState active. CSP allows sdk/api/sandbox.cashfree.com only.
+- Tests: `cashfree.spec.ts` CF-01..05 (Cashfree stubbed through `globalThis.fetch`), unit `secretbox.spec.ts`; harness `flow-gateway.cjs`.
+
 ## v2 P3d — Shop pages, dukan patti, testimonials, social links (Dec 2026)
 
 - API: `ShopsService` (`catalog/shops.service.ts`, cache `catalog:shops` 5 min) — ACTIVE shops with stock; `GET /catalog/shops`, `/catalog/shops/:slug`;

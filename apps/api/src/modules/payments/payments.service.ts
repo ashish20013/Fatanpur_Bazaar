@@ -15,6 +15,8 @@ import { NotificationService } from '../notifications/notification.service';
 import { QueueService } from '../jobs/queue.service';
 import { OrderStateService, SYSTEM_ACTOR, type TransitionCtx } from '../orders/order-state.service';
 import { PaymentRecordsService } from './payment-records.service';
+import { PaymentMethodsService, type GatewayState } from './payment-methods.service';
+import { CronService } from '../jobs/cron.service';
 import { CashfreeProvider, RazorpayProvider, type IPaymentProvider } from './gateway.provider';
 import { excessPaise, heldPaise } from '../../domain/payment-money';
 
@@ -34,6 +36,8 @@ export class PaymentsService implements OnModuleInit {
     private readonly queue: QueueService,
     private readonly state: OrderStateService,
     private readonly records: PaymentRecordsService,
+    private readonly methods: PaymentMethodsService,
+    private readonly cron: CronService,
   ) {
   }
 
@@ -62,45 +66,40 @@ export class PaymentsService implements OnModuleInit {
     if (driver === 'razorpay') {
       return new RazorpayProvider(process.env.GATEWAY_WEBHOOK_SECRET, process.env.GATEWAY_KEY_ID, process.env.GATEWAY_KEY_SECRET);
     }
-    const [appId, secretKey, webhookSecret, mode] = await Promise.all([
+    const [appId, secretKey, webhookSecret, mode, apiVersion] = await Promise.all([
       this.settings.str('cashfree_app_id'),
       this.settings.secret('cashfree_secret_key'),
       this.settings.secret('cashfree_webhook_secret'),
       this.settings.str('cashfree_mode', 'TEST'),
+      this.settings.str('cashfree_api_version', '2025-01-01'),
     ]);
+    const key = process.env.CASHFREE_SECRET_KEY || secretKey;
     return new CashfreeProvider(
-      process.env.CASHFREE_WEBHOOK_SECRET || webhookSecret,
+      // Cashfree signs Payment Gateway webhooks with the CLIENT SECRET (their docs). The separate
+      // field stays only as an override for an account that was given a different signing key.
+      process.env.CASHFREE_WEBHOOK_SECRET || webhookSecret || key,
       process.env.CASHFREE_APP_ID || appId,
-      process.env.CASHFREE_SECRET_KEY || secretKey,
+      key,
       mode === 'PROD' ? 'PROD' : 'TEST',
+      /^\d{4}-\d{2}-\d{2}$/.test(apiVersion) ? apiVersion : '2025-01-01',
     );
   }
 
-  /**
-   * Is the gateway ready to take money? Both switches AND the keys.
-   *
-   * `gateway_enabled` alone is not enough: switching it on before the keys are in place would show
-   * customers a payment option that fails at the last step of checkout, which is the single worst
-   * place to fail. The option only appears when the shop can actually complete the payment.
-   */
-  async gatewayReady(): Promise<{ ready: boolean; driver: string; mode: string; reason: string | null }> {
-    const driver = await this.settings.str('payment_gateway_driver', 'cashfree');
-    const mode = await this.settings.str('cashfree_mode', 'TEST');
-    if (!(await this.settings.bool('gateway_enabled', false))) return { ready: false, driver, mode, reason: 'gateway_disabled' };
-    if (driver === 'razorpay') return { ready: !!process.env.GATEWAY_KEY_ID && !!process.env.GATEWAY_KEY_SECRET, driver, mode, reason: null };
-    const hasId = !!(process.env.CASHFREE_APP_ID || (await this.settings.str('cashfree_app_id')));
-    const hasSecret = !!(process.env.CASHFREE_SECRET_KEY || (await this.settings.secret('cashfree_secret_key')));
-    const hasHook = !!(process.env.CASHFREE_WEBHOOK_SECRET || (await this.settings.secret('cashfree_webhook_secret')));
-    if (!hasId || !hasSecret) return { ready: false, driver, mode, reason: 'keys_missing' };
-    // No webhook secret means no way to trust a "paid" callback, so we would be taking money we
-    // could never confirm. That is worse than not offering the option at all.
-    if (!hasHook) return { ready: false, driver, mode, reason: 'webhook_secret_missing' };
-    return { ready: true, driver, mode, reason: null };
+  gatewayReady(): Promise<GatewayState> {
+    return this.methods.gatewayReady();
+  }
+  onlineMethods(): Promise<string> {
+    return this.methods.onlineMethods();
+  }
+  upiDirectAvailable(): Promise<boolean> {
+    return this.methods.upiDirectAvailable();
   }
 
   onModuleInit(): void {
     this.state.registerHook({ name: 'payments', after: (ctx) => this.onTransition(ctx) });
     this.queue.register('payment.gateway_refund', (p) => this.gatewayRefund(Number(p.paymentId)));
+    // P4 — a lost webhook must not leave a paid customer's order stuck: ask Cashfree every 15 min.
+    this.cron.register({ name: 'payments:gateway-reconcile', schedule: { everyMinutes: 15 }, run: async () => `${await this.reconcileStale()} paid` });
   }
 
   /** State-machine hook: refunds on negative terminal (A15 §11), COD → PAID on delivery (§12). */
@@ -176,7 +175,7 @@ export class PaymentsService implements OnModuleInit {
    * ⚠️ The amount is taken from the ORDER, never from the request. A client that could name its
    * own amount could buy a month of groceries for one rupee.
    */
-  async gatewaySession(orderNumber: string, userId: number): Promise<{ driver: string; mode: string; paymentSessionId: string; orderNumber: string; amount: string }> {
+  async gatewaySession(orderNumber: string, userId: number, client: 'web' | 'app' = 'web'): Promise<{ driver: string; mode: string; paymentSessionId: string; orderNumber: string; amount: string }> {
     const ready = await this.gatewayReady();
     if (!ready.ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE', { reason: 'ऑनलाइन भुगतान अभी चालू नहीं है — COD या UPI चुनें', reasonEn: 'Online payment is not switched on yet — choose COD or UPI' });
     const { order, pay } = await this.loadForCustomer(orderNumber, userId);
@@ -194,7 +193,12 @@ export class PaymentsService implements OnModuleInit {
       customerId: `fb-${userId}`,
       phone10: String(customer?.phone ?? '').replace(/^91/, ''),
       name: customer?.name ?? null,
-      returnUrl: (await this.settings.str('cashfree_return_url')) || `${this.env.APP_URL}/mera/order/${orderNumber}`,
+      // web: back to the order page, which asks the server to check; app: a page that says "go back to the app"
+      returnUrl:
+        client === 'app'
+          ? `${this.env.APP_URL}/pay/done?o=${encodeURIComponent(orderNumber)}`
+          : (await this.settings.str('cashfree_return_url')) || `${this.env.APP_URL}/mera/order/${orderNumber}?check=1`,
+      paymentMethods: await this.onlineMethods(),
     });
     // The payment is NOT marked paid here, and must never be: only a signed webhook does that.
     // This id is just the handle the customer's browser hands to Cashfree's checkout.
@@ -331,7 +335,7 @@ export class PaymentsService implements OnModuleInit {
   }
 
   /** Refund-queue resolution (REFUND_PENDING → REFUNDED). Default: wallet credit. */
-  async refund(paymentId: number, b: { method: 'WALLET' | 'UPI_MANUAL'; reference?: string; amount?: string }, actor: AuthUser, ip: string): Promise<unknown> {
+  async refund(paymentId: number, b: { method: 'WALLET' | 'UPI_MANUAL' | 'GATEWAY'; reference?: string; amount?: string }, actor: AuthUser, ip: string): Promise<unknown> {
     return this.db.transaction(async (trx) => {
       const pay = await trx('payments').where({ id: paymentId }).forUpdate().first();
       if (!pay) throw notFound();
@@ -343,10 +347,16 @@ export class PaymentsService implements OnModuleInit {
       // A typo of ₹4500 for ₹450 must not become ₹4500 in a customer's wallet.
       if (amount > held) throw new AppError('BUSINESS_RULE', { reason: `इस भुगतान पर अधिकतम ₹${fromPaise(held)} ही वापस हो सकते हैं`, reasonEn: `At most ₹${fromPaise(held)} can be refunded on this payment` });
       if (b.method === 'WALLET') await this.wallet.credit(trx, order.customer_id, amount, 'ORDER_REFUND', order.order_number, 'भुगतान वापस', actor.id);
-      await trx('payments').where({ id: paymentId }).update({ status: 'REFUNDED', refund_amount: fromPaise(toPaise(pay.refund_amount) + amount), refunded_at: trx.fn.now(), refund_ref: (b.reference ?? b.method).slice(0, 80) });
+      let gatewayRef: string | null = null;
+      if (b.method === 'GATEWAY') {
+        // P4 — full or partial refund back to the customer's card/UPI through Cashfree.
+        if (pay.method !== 'GATEWAY' || !pay.gateway_payment_id) throw new AppError('BUSINESS_RULE', { reason: 'यह ऑनलाइन (गेटवे) भुगतान नहीं है', reasonEn: 'This is not a gateway payment' });
+        gatewayRef = await (await this.provider()).refund(`${order.order_number}:${pay.gateway_payment_id}`, amount);
+      }
+      await trx('payments').where({ id: paymentId }).update({ status: 'REFUNDED', refund_amount: fromPaise(toPaise(pay.refund_amount) + amount), refunded_at: trx.fn.now(), refund_ref: (gatewayRef ?? b.reference ?? b.method).slice(0, 80) });
       await trx('orders').where({ id: order.id }).update({ payment_status: 'REFUNDED' });
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'refund.initiate', entityType: 'payment', entityId: paymentId, after: { amount: fromPaise(amount), method: b.method, reference: b.reference }, ip }, trx);
-      await this.notify.send({ userId: order.customer_id, type: 'payment.refunded', title: 'रिफंड हो गया', body: `ऑर्डर ${order.order_number} के ₹${Number(fromPaise(amount))} ${b.method === 'WALLET' ? 'आपके वॉलेट में' : 'आपके UPI में'} वापस भेजे गए।`, channels: ['IN_APP', 'PUSH'] }, trx);
+      await this.notify.send({ userId: order.customer_id, type: 'payment.refunded', title: 'रिफंड हो गया', body: `ऑर्डर ${order.order_number} के ₹${Number(fromPaise(amount))} ${b.method === 'WALLET' ? 'आपके वॉलेट में' : b.method === 'GATEWAY' ? 'आपके कार्ड/UPI/बैंक में (3–7 दिन)' : 'आपके UPI में'} वापस भेजे गए।`, channels: ['IN_APP', 'PUSH'] }, trx);
       return { status: 'REFUNDED', amount: fromPaise(amount) };
     });
   }
@@ -393,28 +403,7 @@ export class PaymentsService implements OnModuleInit {
     }
     try {
       if (evt.orderNumber && evt.type === 'captured') {
-        const o = await this.db('orders').where({ order_number: evt.orderNumber }).first('id', 'status', 'payment_status', 'customer_id', 'grand_total', 'final_grand_total');
-        if (o && o.payment_status !== 'PAID' && o.payment_status !== 'REFUND_PENDING' && o.payment_status !== 'REFUNDED') {
-          const owed = o.final_grand_total ?? o.grand_total;
-          // The gateway says how much it actually took; that is what the shop received.
-          const received = evt.amountPaise !== null ? fromPaise(evt.amountPaise) : owed;
-          /*
-           * ⚠️ Money arriving for an order that is already dead.
-           *
-           * A customer can pay on Cashfree's page after the order was cancelled behind him (auto-
-           * cancel for an unpaid order, the shop running out of stock). Marking that PAID left the
-           * money with the shop on an order nobody was going to deliver, and nothing would ever
-           * refund it. It goes into the refund queue instead, and the owner is told at once.
-           */
-          const dead = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED'].includes(String(o.status));
-          await this.db('payments').where({ order_id: o.id }).update({ status: dead ? 'REFUND_PENDING' : 'PAID', paid_at: this.db.fn.now(), gateway_payment_id: evt.gatewayPaymentId, amount_received: received });
-          await this.db('orders').where({ id: o.id }).update({ payment_status: dead ? 'REFUND_PENDING' : 'PAID' });
-          if (dead) {
-            await this.notify.sendToRole('ADMIN', { type: 'refund.pending', title: '⚠️ रिफंड बाकी', body: `${evt.orderNumber}: ऑनलाइन भुगतान ₹${received} रद्द ऑर्डर पर आया — रिफंड करें।`, linkUrl: '/admin/payments?tab=refunds', channels: ['IN_APP', 'PUSH'], dedupeKey: `refund:${evt.orderNumber}` });
-          } else if (o.status === 'PENDING_PAYMENT') {
-            await this.state.changeStatus(evt.orderNumber, 'CONFIRMED', SYSTEM_ACTOR, { note: 'gateway captured' }).catch((err) => Log.warn('webhook.confirm_failed', { err: String(err) }));
-          }
-        }
+        await this.applyCaptured(evt.orderNumber, evt.gatewayPaymentId, evt.amountPaise);
       } else if (evt.orderNumber && evt.type === 'failed') {
         await this.state.changeStatus(evt.orderNumber, 'PAYMENT_FAILED', SYSTEM_ACTOR, { note: 'gateway failed' }).catch((err) => Log.warn('webhook.fail_transition', { err: String(err) }));
       }
@@ -426,12 +415,86 @@ export class PaymentsService implements OnModuleInit {
     return { received: true }; // always 200 so the gateway stops retrying
   }
 
+  /** A gateway payment the gateway says it took — from a signed webhook or from asking it (reconcile). */
+  private async applyCaptured(orderNumber: string, gatewayPaymentId: string | null, amountPaise: number | null): Promise<'PAID' | 'REFUND_PENDING' | 'SKIPPED'> {
+    // The read and the write happen under one row lock: a webhook and a reconcile (or two retries)
+    // arriving together must not both record the money.
+    const r = await this.db.transaction(async (trx) => {
+      const o = await trx('orders').where({ order_number: orderNumber }).forUpdate().first('id', 'status', 'payment_status', 'customer_id', 'grand_total', 'final_grand_total');
+      if (!o || ['PAID', 'REFUND_PENDING', 'REFUNDED'].includes(String(o.payment_status))) return null;
+      const owed = o.final_grand_total ?? o.grand_total;
+      // The gateway says how much it actually took; that is what the shop received.
+      const received = amountPaise !== null ? fromPaise(amountPaise) : owed;
+      /*
+       * ⚠️ Money arriving for an order that is already dead.
+       *
+       * A customer can pay on Cashfree's page after the order was cancelled behind him (auto-
+       * cancel for an unpaid order, the shop running out of stock). Marking that PAID left the
+       * money with the shop on an order nobody was going to deliver, and nothing would ever
+       * refund it. It goes into the refund queue instead, and the owner is told at once.
+       */
+      const dead = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED'].includes(String(o.status));
+      await trx('payments').where({ order_id: o.id }).update({ status: dead ? 'REFUND_PENDING' : 'PAID', paid_at: trx.fn.now(), gateway_payment_id: gatewayPaymentId, amount_received: received });
+      await trx('orders').where({ id: o.id }).update({ payment_status: dead ? 'REFUND_PENDING' : 'PAID' });
+      return { dead, received, status: String(o.status) };
+    });
+    if (!r) return 'SKIPPED';
+    if (r.dead) {
+      await this.notify.sendToRole('ADMIN', { type: 'refund.pending', title: '⚠️ रिफंड बाकी', body: `${orderNumber}: ऑनलाइन भुगतान ₹${r.received} रद्द ऑर्डर पर आया — रिफंड करें।`, linkUrl: '/admin/payments?tab=refunds', channels: ['IN_APP', 'PUSH'], dedupeKey: `refund:${orderNumber}` });
+      return 'REFUND_PENDING';
+    }
+    // "Paid only when the gateway says so" (MASTER §7): the order is confirmed here and nowhere else.
+    if (r.status === 'PENDING_PAYMENT') {
+      await this.state.changeStatus(orderNumber, 'CONFIRMED', SYSTEM_ACTOR, { note: 'gateway captured' }).catch((err) => Log.warn('webhook.confirm_failed', { err: String(err) }));
+    }
+    return 'PAID';
+  }
+
+  /**
+   * P4 reconciliation: ask Cashfree what happened to a gateway order that still shows unpaid here
+   * (customer came back from their page before the webhook; webhook lost). Customer (own order),
+   * admin "check now", and the half-hourly job all come through here. Never trusts the client.
+   */
+  async reconcile(orderNumber: string, userId: number | null): Promise<{ paymentStatus: string; gateway: string }> {
+    const order = await this.db('orders').where(userId === null ? { order_number: orderNumber } : { order_number: orderNumber, customer_id: userId }).first('id', 'payment_status', 'payment_method');
+    if (!order) throw notFound();
+    if (order.payment_method !== 'GATEWAY' || order.payment_status === 'PAID' || !(await this.gatewayReady()).ready) return { paymentStatus: String(order.payment_status), gateway: 'SKIPPED' };
+    const provider = await this.provider();
+    if (!(provider instanceof CashfreeProvider)) return { paymentStatus: String(order.payment_status), gateway: 'SKIPPED' };
+    const r = await provider.orderPayments(orderNumber);
+    if (r.status === 'SUCCESS') await this.applyCaptured(orderNumber, r.cfPaymentId, r.amountPaise);
+    const now = await this.db('orders').where({ id: order.id }).first('payment_status');
+    return { paymentStatus: String(now.payment_status), gateway: r.status };
+  }
+
+  /** The job: gateway orders still unpaid 10–180 minutes after placing. */
+  async reconcileStale(): Promise<number> {
+    if (!(await this.gatewayReady()).ready) return 0;
+    const rows = (await this.db('orders')
+      .where({ payment_method: 'GATEWAY' })
+      .whereIn('payment_status', ['PENDING'])
+      .whereRaw('placed_at BETWEEN NOW() - INTERVAL 180 MINUTE AND NOW() - INTERVAL 10 MINUTE')
+      .limit(50)
+      .pluck('order_number')) as string[];
+    let paid = 0;
+    for (const no of rows) {
+      try {
+        if ((await this.reconcile(no, null)).paymentStatus === 'PAID') paid++;
+      } catch (e) {
+        Log.warn('payment.reconcile_failed', { orderNumber: no, err: String(e) });
+      }
+    }
+    return paid;
+  }
+
   private async gatewayRefund(paymentId: number): Promise<void> {
     const pay = await this.db('payments').where({ id: paymentId }).first();
     if (!pay || pay.status !== 'REFUND_PENDING' || !pay.gateway_payment_id) return;
     const amount = heldPaise(pay);
     if (amount <= 0) return;
-    const ref = await (await this.provider()).refund(pay.gateway_payment_id, amount);
+    // Cashfree refunds are keyed by OUR order id + their payment id ("<orderNumber>:<cfPaymentId>").
+    const order = await this.db('orders').where({ id: pay.order_id }).first('order_number');
+    const ref = await (await this.provider()).refund(`${order.order_number}:${pay.gateway_payment_id}`, amount);
     await this.db('payments').where({ id: paymentId }).update({ status: 'REFUNDED', refund_ref: ref, refunded_at: this.db.fn.now(), refund_amount: fromPaise(toPaise(pay.refund_amount) + amount) });
     await this.db('orders').where({ id: pay.order_id }).update({ payment_status: 'REFUNDED' });
   }

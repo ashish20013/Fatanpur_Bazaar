@@ -80,6 +80,8 @@ export interface RequestOpts {
   body?: unknown;
   headers?: Record<string, string>;
   idempotencyKey?: string;
+  /** Exact bytes to send (signed webhooks) — wins over `body`. */
+  raw?: string;
 }
 
 /** Every route lives under /v1 (main.ts setGlobalPrefix). */
@@ -90,7 +92,7 @@ export async function apiRequest<T = unknown>(baseUrl: string, method: string, p
   const res = await fetch(`${baseUrl}/v1${path}`, {
     method,
     headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body: opts.raw !== undefined ? opts.raw : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
   const text = await res.text();
   let body: ApiEnvelope<T>;

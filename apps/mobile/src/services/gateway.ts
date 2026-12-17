@@ -1,0 +1,18 @@
+import { Linking } from 'react-native';
+import { api } from './api';
+import { CONFIG } from '../config';
+
+/**
+ * v2 P4 — Cashfree's checkout for an order, in the phone's browser (no native payment SDK in the app).
+ * Our server makes the session (amount from the order, never from the app); the website's /pay/s
+ * page hands it to Cashfree; Cashfree comes back to /pay/done, and the order screen asks our server.
+ */
+export async function openGatewayPayment(orderNumber: string): Promise<void> {
+  const s = await api.post<{ paymentSessionId: string; mode: string }>(`/payments/gateway/session/${orderNumber}?client=app`, {});
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(orderNumber)}`);
+}
+
+/** "Did it go through?" — the server asks Cashfree. */
+export function checkGatewayPayment(orderNumber: string): Promise<{ paymentStatus: string }> {
+  return api.post<{ paymentStatus: string }>(`/payments/gateway/check/${orderNumber}`, {});
+}

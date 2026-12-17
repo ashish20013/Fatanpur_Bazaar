@@ -8,6 +8,7 @@ import { OrderActions } from '@/components/OrderActions';
 import { OrderTracking } from '@/components/OrderTracking';
 import { ProductVisual } from '@/components/ProductVisual';
 import { UpiPay } from '@/components/UpiPay';
+import { GatewayPay } from '@/components/GatewayPay';
 import { Badge, buttonClass } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { authed, getSettings } from '@/lib/data';
@@ -33,7 +34,7 @@ export default async function OrderDetailPage({
   searchParams,
 }: {
   params: Promise<{ orderNumber: string }>;
-  searchParams: Promise<{ placed?: string }>;
+  searchParams: Promise<{ placed?: string; check?: string }>;
 }): Promise<ReactNode> {
   const [{ orderNumber }, sp] = await Promise.all([params, searchParams]);
   const [lang, settings] = await Promise.all([currentLang(), getSettings()]);
@@ -125,6 +126,9 @@ export default async function OrderDetailPage({
       {snapshot || live ? <OrderTracking lang={lang} orderNumber={order.orderNumber} initial={snapshot} /> : null}
 
       {order.upi && order.paymentStatus === 'PENDING' && !dead ? <UpiPay lang={lang} orderNumber={order.orderNumber} upi={order.upi} /> : null}
+      {order.paymentMethod === 'GATEWAY' && order.paymentStatus === 'PENDING' && !dead ? (
+        <GatewayPay orderNumber={order.orderNumber} autoCheck={sp.check === '1'} s={{ pending: t.pay.pending, checking: t.pay.checking, payAgain: t.pay.payAgain, checkAgain: t.pay.checkAgain, failed: t.pay.failed }} />
+      ) : null}
       {order.paymentStatus === 'PAID' ? (
         <p className="flex items-center gap-2 rounded-xl bg-em-100 px-4 py-2.5 text-base font-semibold text-em-800">
           <Icon name="circle-check" size={18} /> {t.payment.verified}
@@ -166,7 +170,7 @@ export default async function OrderDetailPage({
             {Number(order.discount) > 0 ? <Row label={t.cart.discount} value={`− ${rupees(order.discount)}`} tone="ok" /> : null}
             {Number(order.walletUsed) > 0 ? <Row label={t.cart.wallet} value={`− ${rupees(order.walletUsed)}`} /> : null}
             <Row label={t.cart.grandTotal} value={rupees(order.payable)} strong />
-            <Row label={t.order.payMode} value={order.paymentMethod === 'COD' ? t.order.cod : t.order.upi} />
+            <Row label={t.order.payMode} value={order.paymentMethod === 'COD' ? t.order.cod : order.paymentMethod === 'GATEWAY' ? t.checkout.online : t.order.upi} />
           </dl>
         </section>
 

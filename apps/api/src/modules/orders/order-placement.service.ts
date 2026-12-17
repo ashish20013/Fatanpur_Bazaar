@@ -18,6 +18,7 @@ import { CartService } from '../cart/cart.service';
 import { NotificationService } from '../notifications/notification.service';
 import { RateLimitService } from '../identity/rate-limit.service';
 import { PaymentRecordsService } from '../payments/payment-records.service';
+import { PaymentMethodsService } from '../payments/payment-methods.service';
 import { BookingRecordsService } from '../services/booking-records.service';
 import { PrescriptionRecordsService } from '../prescriptions/prescription-records.service';
 import { QuoteService, type QuoteInput } from './quote.service';
@@ -49,6 +50,7 @@ export class OrderPlacementService {
     private readonly payments: PaymentRecordsService,
     private readonly bookings: BookingRecordsService,
     private readonly rx: PrescriptionRecordsService,
+    private readonly payMethods: PaymentMethodsService,
     private readonly events: OrderEvents,
     private readonly state: OrderStateService,
   ) {}
@@ -108,8 +110,9 @@ export class OrderPlacementService {
     }
     // 6. payment method availability
     if (input.paymentMethod === 'COD' && !(await this.settings.bool('cod_enabled', true))) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
-    if (input.paymentMethod === 'UPI' && (!(await this.settings.bool('upi_enabled', true)) || !(await this.settings.str('upi_vpa')))) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
-    if (input.paymentMethod === 'GATEWAY' && !(await this.settings.bool('gateway_enabled', false))) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
+    // P4 — one rule for both (PaymentMethodsService): UPI direct closes once Cashfree is live; gateway needs keys + an option on
+    if (input.paymentMethod === 'UPI' && !(await this.payMethods.upiDirectAvailable())) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
+    if (input.paymentMethod === 'GATEWAY' && !(await this.payMethods.gatewayReady()).ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
 
     const created = await this.db.transaction(async (trx) => {
       /*

@@ -99,6 +99,13 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     seller_video_enabled: '1',
     shop_strip_enabled: '1',
     testimonials_enabled: '1',
+    // v2 P4 — a test that switches options or goes PROD must not leak into the next
+    pay_opt_upi: '1',
+    pay_opt_card: '1',
+    pay_opt_netbanking: '1',
+    pay_opt_wallet: '1',
+    cashfree_mode: 'TEST',
+    upi_direct_keep_after_live: '0',
     share_phone_rider_customer: '1',
     vapid_public_key: '',
     vapid_private_key: '',

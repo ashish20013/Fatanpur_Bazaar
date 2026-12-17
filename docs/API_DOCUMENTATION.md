@@ -291,6 +291,17 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Online payment — Cashfree (P4a)
+
+- `GET /payments/methods` (public) → `{ upi, gateway, gatewayOptions: ["upi","cc","dc","nb","app"] }`. Quote also returns `online`.
+- `POST /orders { paymentMethod: "GATEWAY" }` → order `PENDING_PAYMENT`; 422 `PAYMENT_METHOD_UNAVAILABLE` when the gateway is off / no keys / no option on.
+  `paymentMethod: "UPI"` (old UTR flow) → 422 once Cashfree is live in PROD (unless `upi_direct_keep_after_live`).
+- `POST /payments/gateway/session/:orderNumber?client=web|app` → `{ paymentSessionId, mode, amount }` (amount from the order). Web/app then open `/pay/s?sid=…&m=t|p&o=…`.
+- `POST /payments/gateway/check/:orderNumber` (own order, 30/hour) → `{ paymentStatus, gateway: SUCCESS|PENDING|FAILED|NONE|SKIPPED }` — asks Cashfree.
+- `POST /webhooks/payment/cashfree` — headers `x-webhook-timestamp` (ms), `x-webhook-signature` = Base64(HMAC-SHA256(timestamp + raw body, client secret)); bad/old → 400; repeats ignored.
+- Admin: `POST /admin/payments/gateway-check/:orderNumber` (payments.verify) · `POST /payments/:id/refund { method: "GATEWAY", amount? }` (≤ held).
+- Settings: `pay_opt_upi|card|netbanking|wallet`, `cashfree_api_version`, `upi_direct_keep_after_live` (+ existing `gateway_enabled`, `cashfree_*`).
+
 ### Shops and testimonials (P3d)
 
 - `GET /catalog/shops` → `ShopCard[]` `{ slug, name, nameHi, village, villageHi, isDefault, ratingAvg, ratingCount, itemCount }` (no address/phone/id).

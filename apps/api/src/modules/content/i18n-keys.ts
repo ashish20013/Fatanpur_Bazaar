@@ -565,6 +565,34 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "GPay / PhonePe / Paytm",
     "en": "GPay / PhonePe / Paytm"
   },
+  "checkout.online": {
+    "hi": "ऑनलाइन भुगतान",
+    "en": "Pay online"
+  },
+  "checkout.optUpi": {
+    "hi": "UPI / QR",
+    "en": "UPI / QR"
+  },
+  "checkout.optCard": {
+    "hi": "कार्ड",
+    "en": "Card"
+  },
+  "checkout.optNb": {
+    "hi": "नेटबैंकिंग",
+    "en": "Netbanking"
+  },
+  "checkout.optWallet": {
+    "hi": "वॉलेट",
+    "en": "Wallet"
+  },
+  "checkout.onlineNote": {
+    "hi": "भुगतान पक्का होते ही ऑर्डर पक्का होगा।",
+    "en": "Your order is confirmed as soon as the payment is."
+  },
+  "checkout.opening": {
+    "hi": "भुगतान पेज खुल रहा है…",
+    "en": "Opening the payment page…"
+  },
   "checkout.coupon": {
     "hi": "कूपन",
     "en": "Coupon"
@@ -1513,6 +1541,46 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "वापस लिया",
     "en": "Withdrawn"
   },
+  "pay.failed": {
+    "hi": "भुगतान पेज नहीं खुला। इंटरनेट देखें और अपने ऑर्डर से \"फिर से भुगतान करें\" दबाएं।",
+    "en": "The payment page did not open. Check your internet and tap \"Pay again\" on your order."
+  },
+  "pay.bad": {
+    "hi": "यह भुगतान लिंक ठीक नहीं है। अपने ऑर्डर पेज से फिर से भुगतान करें।",
+    "en": "This payment link is not valid. Pay again from your order page."
+  },
+  "pay.seeOrder": {
+    "hi": "अपना ऑर्डर देखें",
+    "en": "See your order"
+  },
+  "pay.backTitle": {
+    "hi": "भुगतान का नतीजा",
+    "en": "Payment result"
+  },
+  "pay.backBody": {
+    "hi": "अब फतनपुर बाज़ार ऐप पर वापस जाएं — ऑर्डर पेज पर भुगतान की स्थिति दिखेगी।",
+    "en": "Go back to the Fatanpur Bazaar app — the order page will show the payment status."
+  },
+  "pay.pending": {
+    "hi": "ऑनलाइन भुगतान बाकी है",
+    "en": "Online payment pending"
+  },
+  "pay.checking": {
+    "hi": "भुगतान की जाँच हो रही है…",
+    "en": "Checking the payment…"
+  },
+  "pay.paid": {
+    "hi": "भुगतान मिल गया ✓",
+    "en": "Payment received ✓"
+  },
+  "pay.payAgain": {
+    "hi": "फिर से भुगतान करें",
+    "en": "Pay again"
+  },
+  "pay.checkAgain": {
+    "hi": "भुगतान दोबारा जाँचें",
+    "en": "Check payment again"
+  },
   "payment.paidCta": {
     "hi": "मैंने भुगतान कर दिया",
     "en": "I have paid"
@@ -1972,6 +2040,66 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "staff.enquiries": {
     "hi": "पूछताछ",
     "en": "Enquiries"
+  },
+  "staff.testimonials": {
+    "hi": "ग्राहकों की बातें",
+    "en": "Testimonials"
+  },
+  "staff.testimonialsHelp": {
+    "hi": "Footer के ऊपर दिखती हैं (ज़्यादा से ज़्यादा 3)। ग्राहक से पूछ कर ही नाम लिखें — सिर्फ़ पहला नाम। हटाना = बंद करना।",
+    "en": "Shown above the footer (3 at most). Ask the customer first and use the first name only. Remove = switch off."
+  },
+  "staff.tName": {
+    "hi": "नाम (पहला)",
+    "en": "Name (first)"
+  },
+  "staff.tVillage": {
+    "hi": "गाँव",
+    "en": "Village"
+  },
+  "staff.tTextHi": {
+    "hi": "बात (हिंदी)",
+    "en": "Words (Hindi)"
+  },
+  "staff.tTextEn": {
+    "hi": "बात (English, वैकल्पिक)",
+    "en": "Words (English, optional)"
+  },
+  "staff.tRating": {
+    "hi": "स्टार (1–5, वैकल्पिक)",
+    "en": "Stars (1–5, optional)"
+  },
+  "staff.tOrder": {
+    "hi": "क्रम",
+    "en": "Order"
+  },
+  "staff.tAdd": {
+    "hi": "जोड़ें",
+    "en": "Add"
+  },
+  "staff.tSave": {
+    "hi": "सहेजें",
+    "en": "Save"
+  },
+  "staff.tOn": {
+    "hi": "दिख रही है",
+    "en": "Showing"
+  },
+  "staff.tOff": {
+    "hi": "बंद",
+    "en": "Off"
+  },
+  "staff.tTurnOff": {
+    "hi": "बंद करें",
+    "en": "Switch off"
+  },
+  "staff.tTurnOn": {
+    "hi": "फिर दिखाएं",
+    "en": "Show again"
+  },
+  "staff.tNone": {
+    "hi": "अभी कोई नहीं।",
+    "en": "None yet."
   },
   "staff.enquiriesHelp": {
     "hi": "जिन सामानों की खरीद बंद है, उन पर ग्राहक के सवाल। नंबर ग्राहक के लॉगिन से आता है।",

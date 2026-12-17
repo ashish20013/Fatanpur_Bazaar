@@ -14,6 +14,7 @@ import { ServiceAreaService } from '../service-area/service-area.service';
 import { CatalogService, type ProductForOrder, lineKey } from '../catalog/catalog.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { WalletService } from '../wallet/wallet.service';
+import { PaymentMethodsService } from '../payments/payment-methods.service';
 
 export interface QuoteInput {
   addressId: number;
@@ -42,6 +43,7 @@ export interface QuoteContext {
   warnings: string[];
   /** A31 decision for this cart, now (v2 P2.5a) */
   cod: CodDecision;
+  online: { upi: boolean; gateway: boolean; gatewayOptions: string[] };
   /** A53 items closed now and when they open */
   closedItems: { productId: number; opensAt: string }[];
 }
@@ -57,6 +59,7 @@ export class QuoteService {
     private readonly catalog: CatalogService,
     private readonly coupons: CouponsService,
     private readonly wallet: WalletService,
+    private readonly payMethods: PaymentMethodsService,
   ) {}
 
   /** A31 — active COD-off windows (IST), cached 60 s; any save clears `rules:cod-windows`. */
@@ -188,7 +191,8 @@ export class QuoteService {
 
     // 14. ETA (A8.8 — never empty): the LONGER of the area time and every item's own time (A53)
     const etaMinutes = displayEta(check.etaMinutes, [...itemRules.values()].map((r) => r.etaMinutes));
-    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems };
+    const online = await this.payMethods.online();
+    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems, online };
   }
 
   toResponse(ctx: QuoteContext): QuoteResponse {
@@ -203,6 +207,7 @@ export class QuoteService {
       needsPrescription: o.needsPrescription,
       etaMinutes: ctx.etaMinutes,
       cod: ctx.cod,
+      online: ctx.online,
       closedItems: ctx.closedItems,
       breakdown: quoteBreakdown(o),
       warnings: ctx.warnings,

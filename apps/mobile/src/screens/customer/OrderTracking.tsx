@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { OrderDetail, TrackingSnapshot } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
@@ -8,6 +8,7 @@ import { onSocketEvent } from '../../services/socket';
 import { useCart } from '../../store/cart';
 import { OrderTimeline } from '../../components/OrderTimeline';
 import { UpiPayment } from '../../components/UpiPayment';
+import { checkGatewayPayment, openGatewayPayment } from '../../services/gateway';
 import { Money } from '../../components/Money';
 import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
@@ -55,6 +56,30 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
       mounted.current = false;
     };
   }, [reload]);
+
+  // P4 — back from Cashfree's page in the browser: ask OUR server (which asks Cashfree), then reload.
+  const [payBusy, setPayBusy] = useState<'check' | 'pay' | null>(null);
+  const [payErr, setPayErr] = useState(false);
+  const gatewayPending = order?.paymentMethod === 'GATEWAY' && order.paymentStatus === 'PENDING';
+  const checkPay = useCallback(async () => {
+    setPayBusy('check');
+    try {
+      await checkGatewayPayment(orderNumber);
+      await reload();
+    } catch {
+      /* nothing claimed; the buttons stay */
+    } finally {
+      if (mounted.current) setPayBusy(null);
+    }
+  }, [orderNumber, reload]);
+  useEffect(() => {
+    if (!gatewayPending) return;
+    void checkPay();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void checkPay();
+    });
+    return () => sub.remove();
+  }, [gatewayPending, checkPay]);
 
   // A "last updated N min ago" label must recompute even if no new event ever arrives.
   useEffect(() => {
@@ -145,6 +170,27 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
         </View>
       ) : null}
       {order.paymentStatus === 'AWAITING_VERIFICATION' ? <Text style={styles.awaiting}>⏳ भुगतान की जाँच हो रही है</Text> : null}
+      {gatewayPending && !['CANCELLED', 'REJECTED', 'PAYMENT_FAILED'].includes(order.status) ? (
+        <View style={styles.upiCard}>
+          <Text style={styles.awaiting}>{payBusy === 'check' ? hi.checkout.payChecking : hi.checkout.payPending}</Text>
+          {payErr ? <Text style={{ color: colors.danger, marginBottom: space[2] }}>{hi.checkout.payOpenFailed}</Text> : null}
+          <View style={{ gap: space[2] }}>
+            <Button
+              label={hi.checkout.payAgain}
+              loading={payBusy === 'pay'}
+              disabled={payBusy !== null}
+              onPress={() => {
+                setPayBusy('pay');
+                setPayErr(false);
+                void openGatewayPayment(orderNumber)
+                  .catch(() => setPayErr(true))
+                  .finally(() => setPayBusy(null));
+              }}
+            />
+            <Button variant="secondary" label={hi.checkout.payCheck} disabled={payBusy !== null} onPress={() => void checkPay()} />
+          </View>
+        </View>
+      ) : null}
 
       {order.deliveryOtp ? (
         <View style={styles.otpCard}>

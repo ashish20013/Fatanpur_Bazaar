@@ -386,6 +386,8 @@ export interface QuoteResponse {
   warnings: string[];
   /** A31 — can this order be paid on delivery? One reason when not (v2 P2.5a). */
   cod?: { allowed: boolean; reasonHi?: string; reasonEn?: string; until?: string };
+  /** P4 — online ways to pay open right now (UPI direct = the old HDFC UTR flow; gateway = Cashfree). */
+  online?: { upi: boolean; gateway: boolean; gatewayOptions: string[] };
   /** A53 — items whose shop/category is closed now: they come after it opens. */
   closedItems?: { productId: number; opensAt: string }[];
 }
