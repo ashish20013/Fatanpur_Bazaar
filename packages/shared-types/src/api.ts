@@ -126,6 +126,14 @@ export interface ProductCard {
    * Sent as hours, not as "open now": cards are cached, so the client works out open/closed itself.
    */
   hours?: { start: string; end: string; daysMask: number | null } | null;
+  /**
+   * P3a (A34) — who the one-tap add buys from. null offerId = the default seller (product row).
+   * `seller` is set only when the best offer is NOT the default seller (the card then says "{dukaan} से").
+   */
+  offerId?: number | null;
+  seller?: import('./offers').SellerRef | null;
+  /** How many OTHER sellers also sell this (approved, in stock or not). 0 = only one seller. */
+  otherSellers?: number;
 }
 export interface ProductImage {
   url: string;
@@ -153,6 +161,8 @@ export interface ProductDetail extends ProductCard {
   isQuoteBased: boolean;
   related: ProductCard[];
   seo: { title: string; description: string; canonical: string };
+  /** P3a — every approved seller of this product, best first (A34). One entry = only the default seller. */
+  offers?: import('./offers').OfferView[];
 }
 export interface CategoryNode {
   id: number;
@@ -329,6 +339,9 @@ export interface CartItemView {
   icon?: string | null;
   family?: string | null;
   maxQty?: number;
+  /** P3a — null = default seller. `seller` set only for another shop (shown as "{dukaan} से"). */
+  offerId?: number | null;
+  seller?: import('./offers').SellerRef | null;
 }
 export interface CartView {
   items: CartItemView[];
@@ -393,6 +406,8 @@ export interface OrderItemView {
   name: string;
   nameHi: string | null;
   supplierName: string | null;
+  /** P3a — the shop that packs this item (C80: one rider picks up from every shop in the order). */
+  sellerName?: string | null;
   image: string | null;
   unit: string;
   unitPrice: MoneyString;

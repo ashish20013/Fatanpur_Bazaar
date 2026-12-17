@@ -15,6 +15,7 @@ import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { notFound } from '../../common/errors';
 import { ENV, type Env } from '../../config/config.module';
+import { OffersService } from './offers.service';
 import { ComplianceService } from './compliance.service';
 import {
   CARD_COLUMNS,
@@ -93,6 +94,13 @@ export interface ProductForOrder {
   image_url: string | null;
   icon: string | null;
   family: string | null;
+  /** P3a — the seller this line buys from (C79: offer_id null = default seller / product row). */
+  offer_id?: number | null;
+  seller_id?: number | null;
+  seller_name?: string | null;
+  seller_ref?: import('@fb/shared-types').SellerRef | null;
+  /** The chosen shop no longer sells it (offer removed / seller paused) — treated as unavailable. */
+  offer_missing?: boolean;
   /** A53 / C61 — product then category rule columns (NULL = from the level above). */
   p_cod: number | null;
   p_eta: number | null;
@@ -113,6 +121,7 @@ export class CatalogService {
     @Inject(CACHE) private readonly cache: ICacheProvider,
     @Inject(ENV) private readonly env: Env,
     private readonly compliance: ComplianceService,
+    private readonly offers: OffersService,
   ) {}
 
   /** A9 — the one listing builder. */
@@ -123,8 +132,8 @@ export class CatalogService {
   ): Promise<{ items: ProductCard[]; total: number }> {
     const verticals = await this.compliance.sqlVerticals();
     const base = cardBase(this.db, verticals);
-    if (!f.includeOutOfStock)
-      base.where((q) => q.where('p.item_type', 'SERVICE').orWhere('p.stock_qty', '>', 0));
+    // P3a — in stock with ANY seller (another shop may still have what the default seller ran out of).
+    if (!f.includeOutOfStock) base.whereRaw(this.offers.inStockSql('p'));
     if (f.vertical) base.where('c.vertical', f.vertical);
     if (f.itemType) base.where('p.item_type', f.itemType);
     if (f.ids) base.whereIn('p.id', f.ids.length ? f.ids : [0]);
@@ -143,6 +152,7 @@ export class CatalogService {
       .select(this.db.raw(IMG_SUBQUERIES.join(', ')));
     q.orderByRaw(SORTS[f.sort ?? 'popular']);
     const rows = (await q.limit(perPage).offset((page - 1) * perPage)) as CardRow[];
+    await this.offers.decorateCards(rows);
     return { items: rows.map(toCard), total: Number(total) };
   }
 
@@ -204,7 +214,7 @@ export class CatalogService {
       .select('id', 'parent_id', 'name', 'name_hi', 'slug', 'image_url', 'image_url_sm', 'icon', 'vertical', 'item_type')) as CategoryRow[];
     const nameOrder = lang === 'en' ? 'p.name' : 'COALESCE(p.name_hi, p.name)';
     const inner = cardBase(this.db, verticals)
-      .where((q) => q.where('p.item_type', 'SERVICE').orWhere('p.stock_qty', '>', 0))
+      .whereRaw(this.offers.inStockSql('p'))
       .select(CARD_COLUMNS)
       .select(supplierNameCol(this.db))
       .select(this.db.raw('COALESCE(p.icon, c.icon, pc.icon) AS cat_icon, COALESCE(pc.slug, c.slug) AS root_slug, COALESCE(pc.id, c.id) AS root_id'))
@@ -218,6 +228,7 @@ export class CatalogService {
       .where('x.rn', '<=', perSection)
       .orderBy('x.root_id')
       .orderBy('x.rn')) as CardRow[];
+    await this.offers.decorateCards(rows);
     const byRoot = new Map<number, { items: ProductCard[]; total: number }>();
     for (const r of rows) {
       const k = Number(r.root_id);
@@ -419,7 +430,10 @@ export class CatalogService {
     // Seed placeholders are not photos — the web draws a label tile instead (see product-mapper).
     const images = allImages.filter((i) => !isSeedPlaceholder(i.url));
     const related = await this.listProducts({ categorySlug: p.cat_slug, excludeId: p.id }, 1, 6);
-    const inStock = Number(p.is_available) === 1 && (p.item_type === 'SERVICE' || Number(p.stock_qty) > 0);
+    // P3a (A34) — every seller, best first; the page shows the best one's price and stock.
+    const offers = await this.offers.offersForProduct(p);
+    const best = offers.find((o) => o.isBest && o.offerId !== null);
+    const inStock = best ? true : Number(p.is_available) === 1 && (p.item_type === 'SERVICE' || Number(p.stock_qty) > 0);
     void this.db('products')
       .where({ id: p.id })
       .increment('view_count', 1)
@@ -433,10 +447,14 @@ export class CatalogService {
       itemType: p.item_type,
       unit: unitLabel(p.unit, p.unit_value),
       unitValue: String(p.unit_value),
-      price: p.price,
+      price: best ? best.price : p.price,
       mrp: p.mrp,
       discountPercent: discountPercent(p.mrp, p.price),
       inStock,
+      offerId: best ? best.offerId : null,
+      seller: best ? best.seller : null,
+      otherSellers: Math.max(0, offers.length - 1),
+      offers,
       prescriptionRequired: Number(p.prescription_required) === 1,
       image: images[0]
         ? {
@@ -453,7 +471,7 @@ export class CatalogService {
       rating: { avg: String(p.rating_avg), count: Number(p.rating_count) },
       description: p.description,
       descriptionHi: null,
-      stockQty: Math.max(0, Number(p.stock_qty)),
+      stockQty: best ? best.stockQty : Math.max(0, Number(p.stock_qty)),
       maxQtyPerOrder: Number(p.max_qty_per_order),
       isWeighted: Number(p.is_weighted) === 1,
       brand: p.brand,
@@ -499,7 +517,33 @@ export class CatalogService {
   }
 
   /** Cart / quote loader — ONE IN query for all lines (never a query per item). */
-  async productsForOrder(ids: number[], trx?: Knex.Transaction): Promise<Map<number, ProductForOrder>> {
+  /**
+   * P3a — `choice` (productId → offerId, null = default seller) swaps in the chosen seller's price,
+   * stock and COD. Without `choice` every line is the default seller, exactly as before.
+   */
+  async productsForOrder(ids: number[], trx?: Knex.Transaction, choice?: Map<number, number | null>): Promise<Map<number, ProductForOrder>> {
+    const base = await this.productRowsForOrder(ids, trx);
+    const resolved = await this.offers.resolve(base, choice ?? new Map(), trx);
+    for (const [pid, p] of base) {
+      const o = resolved.get(pid);
+      if (!o) {
+        p.offer_missing = true;
+        p.is_available = 0;
+        continue;
+      }
+      p.offer_id = o.offerId;
+      p.seller_id = o.sellerId;
+      p.seller_name = o.sellerName;
+      p.seller_ref = o.sellerRef;
+      p.price = o.price;
+      if (p.item_type === 'PRODUCT') p.stock_qty = o.stock;
+      // The seller's own "no COD" is one more level PaymentRules must respect: fold it into the product level.
+      if (!o.cod) p.p_cod = 0;
+    }
+    return base;
+  }
+
+  private async productRowsForOrder(ids: number[], trx?: Knex.Transaction): Promise<Map<number, ProductForOrder>> {
     if (!ids.length) return new Map();
     const verticals = await this.compliance.sqlVerticals();
     const rows = (await (trx ?? this.db)('products as p')

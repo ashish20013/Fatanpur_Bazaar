@@ -6,6 +6,7 @@ import type { ProductDetail } from '@fb/shared-types';
 import { BuyButton } from '@/components/cart-buttons';
 import { Icon } from '@/components/icons';
 import { NotifyMe } from '@/components/NotifyMe';
+import { OtherSellers } from '@/components/OtherSellers';
 import { Breadcrumbs } from '@/components/list';
 import { ProductRow } from '@/components/product';
 import { ProductVisual } from '@/components/ProductVisual';
@@ -107,6 +108,8 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
 
           <div className="flex items-baseline gap-3">
             <span className="fb-price text-3xl">{rupees(p.price)}</span>
+            {/* P3a — the price above is another shop's (A34 best seller) */}
+            {p.seller ? <span className="text-base text-ink-3">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : null}
             {p.discountPercent > 0 ? (
               <>
                 <s className="text-lg text-ink-3">{rupees(p.mrp)}</s>
@@ -134,11 +137,13 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
                   icon: p.icon,
                   family: p.family,
                   maxQty: p.maxQtyPerOrder,
+                  offerId: p.offerId,
                 }}
               />
             ) : (
               <NotifyMe lang={lang} productId={p.id} />
             )}
+            <OtherSellers lang={lang} productId={p.id} offers={p.offers ?? []} cartOfferId={line ? (line.offerId ?? null) : undefined} />
             {p.maxQtyPerOrder > 0 && p.maxQtyPerOrder < 100 ? (
               <p className="mt-2 text-sm text-ink-3">{t.product.perOrderMax(p.maxQtyPerOrder)}</p>
             ) : null}

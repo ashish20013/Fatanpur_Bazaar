@@ -23,6 +23,8 @@ export type AddressAPI = AddressView;
 
 export interface CheckoutLine {
   productId: number;
+  /** P3a — the shop this line buys from (null = default seller). */
+  offerId?: number | null;
   quantity: number;
   name: string;
   nameHi: string | null;
@@ -81,7 +83,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   // One tap; asked again whenever another address is chosen.
   const [hereFor, setHereFor] = useState<number | null>(null);
 
-  const items = useMemo(() => lines.map((l) => ({ productId: l.productId, quantity: l.quantity })), [lines]);
+  const items = useMemo(() => lines.map((l) => ({ productId: l.productId, quantity: l.quantity, offerId: l.offerId ?? null })), [lines]);
   const current = list.find((a) => a.id === addressId) ?? null;
 
   const refreshQuote = useCallback(async (): Promise<void> => {

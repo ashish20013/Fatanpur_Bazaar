@@ -56,6 +56,20 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P3a — Sellers + offers + automatic best seller (Dec 2026)
+
+- **Data (migration 026, additive):** `sellers` (default "Fatanpur Bazaar" row, `is_default=1`), `seller_offers` (sirf dusri dukaanein — C79),
+  `products.pinned_seller_id`, `cart_items.offer_id`, `order_items.seller_id/offer_id/seller_name`, `inventory_logs.offer_id`, best-seller weights settings.
+- **Scoring:** `packages/shared-types/src/offers.ts` → `pickBestOffer()` (A34, pure, test OFFER-01..06). Sirf stock > 0 wale; pin jeetta hai; tie → default, phir kam offer id.
+- **API:** `catalog/offers.service.ts` — ek IN query me page ke saare offers; `decorateCards()` (listing/home/search), `offersForProduct()` (product page),
+  `resolve()` (cart/quote/order: chuni hui dukaan ka price/stock/COD). `productsForOrder(ids, trx, choice)` me hi offer lagta hai, isliye quote/placement ka baaki code wahi.
+  Stock: `InventoryService.reserveForOrder/restock` offer ho to `seller_offers` par, warna product row par (lock order product_id ASC wahi).
+  COD: dukaan/offer ka "no COD" product-level `p_cod = 0` ban kar PaymentRules me jaata hai (A31 ek level aur).
+- **Admin:** `catalog/sellers-admin.service.ts` + `AdminSellersController` — sellers CRUD (default kabhi pause/archive nahi), offers submit → PENDING → approve/reject/remove (reason), pin.
+- **Web:** `components/OtherSellers.tsx` (product page sheet, strings `ns/sellers.ts` — home bundle se bahar), card/cart/order par dukaan ka naam, `/admin/sellers`, product admin page par `ProductOffers`.
+- **App:** `components/OtherSellers.tsx`, ProductTile/Cart/Checkout me offerId, `screens/staff/AdminSellers.tsx` (shops + review queue + ek product ke sellers).
+- Tests: `test/integration/sellers.spec.ts` SELL-01..09; harness `flow-sellers.cjs`.
+
 ## v2 P2.6 — Global Admin control plane (Dec 2026)
 
 **Ek registry:** `packages/shared-types/src/settings-registry.ts` — har setting: group, type, naam hi/en, help, min/max/options/pattern,

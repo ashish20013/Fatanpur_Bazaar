@@ -37,6 +37,8 @@ export interface BuyProduct {
   icon: string | null;
   family: string | null;
   maxQty?: number;
+  /** P3a — best (or chosen) seller's offer; null/absent = default seller. */
+  offerId?: number | null;
 }
 
 

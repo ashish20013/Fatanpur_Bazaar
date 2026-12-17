@@ -155,7 +155,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
                   p={item}
                   quantityInCart={quantityFor(item.id)}
                   onPress={() => navigation.navigate(item.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: item.slug })}
-                  onAdd={() => void buy(item.id, 1)}
+                  onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId)}
                   onQtyChange={(q) => {
                     const it = cart?.items.find((i) => i.productId === item.id);
                     return it ? setQuantity(it.id, q) : Promise.resolve();

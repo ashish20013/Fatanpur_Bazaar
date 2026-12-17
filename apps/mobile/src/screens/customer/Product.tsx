@@ -19,6 +19,7 @@ import { useSite } from '../../store/lang';
 import { rupees } from '../../utils/format';
 import { assetUrl, CONFIG } from '../../config';
 import { useBuy } from '../../hooks/useBuy';
+import { OtherSellers } from '../../components/OtherSellers';
 
 interface Review {
   id: number;
@@ -119,6 +120,8 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
 
           <View style={styles.priceRow}>
             <Money value={product.price} size={t.xxl} />
+            {/* P3a — the price is another shop's (A34 best seller) */}
+            {product.seller ? <Text style={styles.unit}>{site.product.from(pick(product.seller.name, product.seller.nameHi))}</Text> : null}
             {Number(product.mrp) > Number(product.price) ? <Money value={product.mrp} size={t.md} color={colors.ink3} strike /> : null}
             {product.discountPercent > 0 ? <Text style={styles.discountTag}>{product.discountPercent}% छूट</Text> : null}
           </View>
@@ -143,9 +146,11 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
             ) : cartItem ? (
               <QtyStepper quantity={cartItem.quantity} max={product.maxQtyPerOrder || undefined} onChange={(q) => setQuantity(cartItem.id, q)} />
             ) : (
-              <Button label={site.buy.buy} onPress={() => void buy(product.id, 1)} />
+              <Button label={site.buy.buy} onPress={() => void buy(product.id, 1, undefined, undefined, product.offerId)} />
             )}
           </View>
+
+          <OtherSellers offers={product.offers ?? []} cartOfferId={cartItem ? (cartItem.offerId ?? null) : undefined} onPick={(offerId) => buy(product.id, 1, undefined, undefined, offerId)} />
 
           {product.description || product.descriptionHi ? (
             <View style={styles.section}>
@@ -165,7 +170,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
               <View style={styles.relatedGrid}>
                 {product.related.slice(0, 6).map((item) => (
                   <View key={item.id} style={styles.relatedCell}>
-                    <ProductTile p={item} onPress={() => navigation.push('Product', { slug: item.slug })} onAdd={() => void buy(item.id, 1)} onQtyChange={() => undefined} />
+                    <ProductTile p={item} onPress={() => navigation.push('Product', { slug: item.slug })} onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId)} onQtyChange={() => undefined} />
                   </View>
                 ))}
               </View>

@@ -291,6 +291,22 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Sellers and offers (P3a — A33–A35)
+
+Customer (no change for a product with only the default seller):
+- `GET /catalog/products…`, home, search — card adds `offerId` (null = default seller), `seller` (set only when another shop is best), `otherSellers` (count).
+- `GET /catalog/products/:slug` — also `offers: OfferView[]` (best first: seller, price, inStock, stockQty, codEnabled, rating, isBest).
+- `POST /cart/items { productId, quantity, offerId? }` — cart line remembers the shop; `GET /cart` items carry `offerId`, `seller`.
+- `POST /orders/quote`, `POST /orders` — `items[].offerId?` (null/absent = default seller). Removed offer / paused shop → 422 `PRODUCT_UNAVAILABLE`; shop without COD → COD 422.
+- Order detail items: `sellerName`. Rider list items: `shop`.
+
+Admin (`products.view` read, `products.manage` write, `products.price_change` for a seller price):
+- `GET /admin/sellers?q=&status=` · `GET /admin/sellers/:id` · `POST /admin/sellers` · `PATCH /admin/sellers/:id` (`status` PAUSED/ARCHIVED needs `reason`; default seller → 422)
+- `GET /admin/offers` (PENDING queue) · `GET /admin/products/:id/offers` · `POST /admin/products/:id/offers { sellerId, price, stockQty, codEnabled?, buyEnabled?, videoUrl? }` → PENDING
+- `PATCH /admin/offers/:id` (price change → back to PENDING) · `POST /admin/offers/:id/approve|reject|remove { reason? }` (reason required for reject/remove)
+- `PUT /admin/products/:id/pin { sellerId | null }` — all audited (`seller.*`, `offer.*`, `product.pin_seller`).
+
+
 ### Settings control plane (P2.6 — MASTER §5)
 
 | Method | Path | Auth | Kya |

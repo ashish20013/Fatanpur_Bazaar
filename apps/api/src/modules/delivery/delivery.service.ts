@@ -428,7 +428,7 @@ export class DeliveryService implements OnModuleInit {
       .select(EXTRA_COLUMNS.map((c) => `x.${c}`))
       .select('da.id', 'da.status', 'da.job_type', 'da.earning', 'da.offered_at', 'o.id as order_id', 'o.order_number', 'o.status as order_status', 'o.payment_method', 'o.payment_status', 'o.grand_total', 'o.final_grand_total', 'o.ship_name', 'o.ship_phone', 'o.ship_line1', 'o.ship_landmark', 'o.ship_village', 'o.ship_lat', 'o.ship_lng')) as Record<string, unknown>[];
     const ids = rows.map((r) => Number(r.order_id));
-    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value')) as Record<string, unknown>[]) : [];
+    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'seller_name')) as Record<string, unknown>[]) : [];
     return rows.map((r) => ({
       id: r.id, orderNumber: r.order_number, status: r.status, jobType: r.job_type, orderStatus: r.order_status, earning: r.earning,
       // ⚠️ rider collects final_grand_total ?? grand_total — never the stale pre-adjustment total (A16)
@@ -441,7 +441,7 @@ export class DeliveryService implements OnModuleInit {
         // The rider gets navigation, not a pin — see navUrl.
         navUrl: navUrl(r.ship_lat as string | null, r.ship_lng as string | null), ...extrasView(r),
       },
-      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: `${Number(i.unit_value)} ${i.unit}` })),
+      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: `${Number(i.unit_value)} ${i.unit}`, shop: (i.seller_name as string | null) ?? null })),
       offeredAt: new Date(r.offered_at as string).toISOString(),
     }));
   }

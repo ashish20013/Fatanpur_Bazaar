@@ -12,7 +12,7 @@ import { QtyStepper } from '../../components/QtyStepper';
 import { EmptyState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useName, useT, useUnitLabel } from '../../store/lang';
+import { useName, useSite, useT, useUnitLabel } from '../../store/lang';
 import type { AppDict } from '../../i18n/appEn';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Cart'>, NativeStackScreenProps<CustomerStackParamList>>;
@@ -30,6 +30,7 @@ function warningText(d: AppDict): Record<CartWarningCode, string> {
 export default function CartScreen({ navigation }: Props): React.JSX.Element {
   const pick = useName();
   const unitOf = useUnitLabel();
+  const site = useSite();
   const hi = useT();
   const { cart, loading, refresh, setQty, removeItem } = useCart();
 
@@ -67,7 +68,11 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
               <Text style={styles.name} numberOfLines={2}>
                 {pick(item.name, item.nameHi)}
               </Text>
-              <Text style={styles.unit}>{unitOf(null, item.unit)}</Text>
+              <Text style={styles.unit}>
+                {unitOf(null, item.unit)}
+                {/* P3a — bought from another shop */}
+                {item.seller ? ` · ${site.product.from(pick(item.seller.name, item.seller.nameHi))}` : ''}
+              </Text>
               <Money value={item.lineTotal} size={t.md} />
               {itemIssues(item).map((msg) => (
                 <Text key={msg} style={styles.issue}>

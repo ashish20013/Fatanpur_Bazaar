@@ -14,8 +14,12 @@ export type InventoryReason = 'ORDER' | 'CANCEL' | 'RESTOCK' | 'MANUAL' | 'CORRE
 export class InventoryService {
   constructor(@Inject(KNEX) private readonly db: Knex) {}
 
-  /** A14 step 8 — locks rows (id ASC), verifies stock, decrements, bumps sold_count, logs. */
-  async reserveForOrder(trx: Knex.Transaction, lines: { productId: number; quantity: number; itemType: 'PRODUCT' | 'SERVICE'; label: string }[], orderNumber: string, actorId: number): Promise<void> {
+  /**
+   * A14 step 8 — locks rows (product_id ASC), verifies stock, decrements, bumps sold_count, logs.
+   * P3a: a line with `offerId` takes the stock from that seller's offer (C79); without it, from the
+   * product row (the default seller). The product's sold_count counts every seller's sales.
+   */
+  async reserveForOrder(trx: Knex.Transaction, lines: { productId: number; offerId?: number | null; quantity: number; itemType: 'PRODUCT' | 'SERVICE'; label: string }[], orderNumber: string, actorId: number): Promise<void> {
     const sorted = [...lines].sort((a, b) => a.productId - b.productId);
     for (const l of sorted) {
       const row = await trx('products').where({ id: l.productId }).forUpdate().first('stock_qty');
@@ -24,6 +28,16 @@ export class InventoryService {
         await trx('products').where({ id: l.productId }).increment('sold_count', l.quantity);
         continue; // services have no stock
       }
+      if (l.offerId) {
+        const offer = await trx('seller_offers').where({ id: l.offerId, product_id: l.productId, status: 'APPROVED' }).forUpdate().first('stock_qty');
+        if (!offer) throw new AppError('PRODUCT_UNAVAILABLE', { item: l.label });
+        const stock = Number(offer.stock_qty);
+        if (stock < l.quantity) throw new AppError('STOCK_INSUFFICIENT', { item: l.label, n: Math.max(0, stock) });
+        await trx('seller_offers').where({ id: l.offerId }).update({ stock_qty: trx.raw('stock_qty - LEAST(stock_qty, ?)', [l.quantity]) });
+        await trx('products').where({ id: l.productId }).increment('sold_count', l.quantity);
+        await trx('inventory_logs').insert({ product_id: l.productId, offer_id: l.offerId, change_qty: -l.quantity, qty_after: stock - l.quantity, reason: 'ORDER', reference: orderNumber, actor_id: actorId });
+        continue;
+      }
       const stock = Number(row.stock_qty);
       if (stock < l.quantity) throw new AppError('STOCK_INSUFFICIENT', { item: l.label, n: Math.max(0, stock) });
       await trx('products').where({ id: l.productId }).update({ stock_qty: trx.raw('stock_qty - LEAST(stock_qty, ?)', [l.quantity]), sold_count: trx.raw('sold_count + ?', [l.quantity]) });
@@ -31,11 +45,24 @@ export class InventoryService {
     }
   }
 
-  /** Put stock back + reduce sold_count with the UNSIGNED-safe pattern (A15 §11, A16). */
-  async restock(trx: Knex.Transaction, productId: number, qty: number, reason: 'CANCEL' | 'ADJUSTMENT', reference: string, actorId: number | null): Promise<void> {
+  /**
+   * Put stock back + reduce sold_count with the UNSIGNED-safe pattern (A15 §11, A16).
+   * P3a: `offerId` returns it to that seller's offer (even if the offer was removed since — the
+   * goods are physically back with that shop); null = the product row (default seller).
+   */
+  async restock(trx: Knex.Transaction, productId: number, qty: number, reason: 'CANCEL' | 'ADJUSTMENT', reference: string, actorId: number | null, offerId: number | null = null): Promise<void> {
     if (qty <= 0) return;
     const row = await trx('products').where({ id: productId }).forUpdate().first('stock_qty');
     if (!row) return; // product deleted since — nothing to restock
+    if (offerId) {
+      const offer = await trx('seller_offers').where({ id: offerId }).forUpdate().first('stock_qty');
+      if (offer) {
+        await trx('seller_offers').where({ id: offerId }).increment('stock_qty', qty);
+        await decrementUnsigned(trx, 'products', 'sold_count', qty, { id: productId });
+        await trx('inventory_logs').insert({ product_id: productId, offer_id: offerId, change_qty: qty, qty_after: Number(offer.stock_qty) + qty, reason, reference, actor_id: actorId });
+        return;
+      }
+    }
     await trx('products').where({ id: productId }).increment('stock_qty', qty);
     await decrementUnsigned(trx, 'products', 'sold_count', qty, { id: productId });
     await trx('inventory_logs').insert({ product_id: productId, change_qty: qty, qty_after: Number(row.stock_qty) + qty, reason, reference, actor_id: actorId });

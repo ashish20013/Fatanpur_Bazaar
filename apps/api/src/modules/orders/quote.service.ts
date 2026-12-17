@@ -17,7 +17,8 @@ import { WalletService } from '../wallet/wallet.service';
 
 export interface QuoteInput {
   addressId: number;
-  items: { productId: number; quantity: number }[];
+  /** offerId: P3a — the shop the customer chose (null/absent = default seller, C79). */
+  items: { productId: number; quantity: number; offerId?: number | null }[];
   couponCode?: string;
   useWallet?: boolean;
   paymentMethod: 'COD' | 'UPI' | 'WALLET' | 'GATEWAY';
@@ -101,7 +102,7 @@ export class QuoteService {
 
     // 5. products — ONE IN query
     const ids = [...new Set(input.items.map((i) => i.productId))];
-    const products = await this.catalog.productsForOrder(ids, trx);
+    const products = await this.catalog.productsForOrder(ids, trx, new Map(input.items.map((i) => [i.productId, i.offerId ?? null])));
     const orderType = input.orderType ?? ([...products.values()].some((p) => p.item_type === 'SERVICE') ? 'SERVICE' : 'DELIVERY');
     if ([...products.values()].some((p) => (p.item_type === 'SERVICE') !== (orderType === 'SERVICE'))) {
       throw new AppError('BUSINESS_RULE', { reason: 'सामान और सेवा का ऑर्डर अलग-अलग करें' });

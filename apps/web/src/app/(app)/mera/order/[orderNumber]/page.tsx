@@ -55,6 +55,8 @@ export default async function OrderDetailPage({
   const dead = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'].includes(order.status);
   const ship = order.ship;
 
+  // P3a (C80) — name the shop per item only when the order has more than one shop.
+  const multiShop = new Set(order.items.map((i) => i.sellerName).filter(Boolean)).size > 1;
   return (
     <div className="space-y-4">
       {sp.placed && !dead ? (
@@ -149,6 +151,8 @@ export default async function OrderDetailPage({
                   <span className="block text-sm text-ink-3">
                     {i.unit} × {i.finalQuantity ?? i.quantity}
                     {i.supplierName ? ` · ${i.supplierName}` : ''}
+                    {/* P3a — several shops in one order: say which shop packs which item (C80) */}
+                    {multiShop && i.sellerName ? ` · ${i.sellerName}` : ''}
                   </span>
                 </span>
                 <span className="fb-price text-body">{rupees(i.finalLineTotal ?? i.lineTotal)}</span>

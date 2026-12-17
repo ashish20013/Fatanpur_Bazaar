@@ -90,6 +90,7 @@ export class AdjustmentService {
             'ADJUSTMENT',
             orderNumber,
             actor.id,
+            (it.offer_id as number | null) ?? null,
           );
         const name = (it.product_name_hi as string) ?? String(it.product_name);
         notes.push(

@@ -59,6 +59,12 @@ export async function resetDb(db: Knex, cache: ICacheProvider, dbName: string): 
   await db.raw('SET FOREIGN_KEY_CHECKS=0');
   for (const t of tables) {
     if (KEEP_TABLES.has(t)) continue;
+    // P3a — the default seller is migration data (026), like settings: keep it, drop every other seller.
+    if (t === 'sellers') {
+      await db.raw('DELETE FROM `sellers` WHERE is_default = 0');
+      await db('sellers').where({ is_default: 1 }).update({ status: 'ACTIVE', cod_enabled: 1, commission_pct: '0.00' });
+      continue;
+    }
     await db.raw(`DELETE FROM \`${t}\``);
   }
   await db.raw('SET FOREIGN_KEY_CHECKS=1');

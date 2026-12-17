@@ -75,6 +75,8 @@ export default async function CartPage(): Promise<ReactNode> {
                   </Link>
                   <p className="text-sm text-ink-3">
                     {i.unit} · {rupees(i.price)}
+                    {/* P3a — bought from another shop (A34) */}
+                    {i.seller ? ` · ${t.product.from(lang === 'hi' ? (i.seller.nameHi ?? i.seller.name) : i.seller.name)}` : ''}
                   </p>
                   {i.issues.map((code) => (
                     <Badge key={code} tone={code === 'UNAVAILABLE' || code === 'VERTICAL_OFF' ? 'danger' : 'warn'}>

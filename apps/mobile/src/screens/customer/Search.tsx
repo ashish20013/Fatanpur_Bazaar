@@ -134,7 +134,7 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
                 p={item}
                 quantityInCart={quantityFor(item.id)}
                 onPress={() => navigation.navigate(item.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: item.slug })}
-                onAdd={() => void buy(item.id, 1)}
+                onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId)}
                 onQtyChange={(qty) => {
                   const it = cart?.items.find((i) => i.productId === item.id);
                   return it ? setQuantity(it.id, qty) : Promise.resolve();

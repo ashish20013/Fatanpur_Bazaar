@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { LoadError } from '@/components/admin/form-kit';
 import { ProductEditor } from '@/components/admin/ProductEditor';
+import { ProductOffers, type ProductOffersData } from '@/components/admin/ProductOffers';
+import type { SellerRow } from '@/components/admin/SellersAdmin';
+import { staffLang } from '@/lib/session';
 import { ProductDanger, ProductPhotos, ProductStock } from '@/components/admin/ProductSideTools';
 import type { CategoryOption, ProductDetail, SupplierOption } from '@/components/admin/product-form-model';
 import { Icon } from '@/components/icons';
@@ -26,7 +29,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const [{ id: raw }, sp] = await Promise.all([params, searchParams]);
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) notFound();
-  const [p, categories, suppliers] = await Promise.all([loadProduct(id), authed<CategoryOption[]>('/admin/categories').catch(() => null), authed<SupplierOption[]>('/admin/suppliers').catch(() => [] as SupplierOption[])]);
+  const [p, categories, suppliers, lang, offers, sellers] = await Promise.all([
+    loadProduct(id),
+    authed<CategoryOption[]>('/admin/categories').catch(() => null),
+    authed<SupplierOption[]>('/admin/suppliers').catch(() => [] as SupplierOption[]),
+    staffLang(),
+    // P3a — sellers and offers (A33–A35); a failure here must not hide the product editor
+    authed<ProductOffersData>(`/admin/products/${id}/offers`).catch(() => null),
+    authed<SellerRow[]>('/admin/sellers?perPage=100').catch(() => [] as SellerRow[]),
+  ]);
   if (!p || !categories) return <LoadError what="this product" href={`/admin/products/${id}`} />;
 
   return (
@@ -52,6 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <aside className="order-1 space-y-4 lg:order-2">
           <ProductPhotos productId={p.id} images={p.images} defaultAlt={p.name_hi ?? p.name} />
           {p.item_type === 'PRODUCT' ? <ProductStock productId={p.id} stock={p.stock_qty} lowAt={p.low_stock_at} /> : null}
+          {offers ? <ProductOffers lang={lang} data={offers} sellers={sellers} /> : null}
           <ProductDanger productId={p.id} name={p.name} />
         </aside>
       </div>

@@ -241,7 +241,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
                 items={sec.items}
                 quantityFor={quantityFor}
                 onOpen={openProduct}
-                onAdd={(p) => void buy(p.id, 1)}
+                onAdd={(p) => void buy(p.id, 1, undefined, undefined, p.offerId)}
                 onQty={(p, q) => {
                   const it = cart?.items.find((x) => x.productId === p.id);
                   return it ? setQuantity(it.id, q) : Promise.resolve();

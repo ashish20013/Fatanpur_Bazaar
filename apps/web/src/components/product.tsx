@@ -62,7 +62,8 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
         {/* Unit and supplier share the next line for the same reason — two facts, one row. */}
         <p className="fb-pcard-meta">
           <span>{isService ? sub || t.home.services : p.unit}</span>
-          {p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
+          {/* P3a — another shop is the best seller: say whose price this is (A34). */}
+          {p.seller ? <span className="fb-pcard-shop">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
         </p>
         {p.prescriptionRequired ? <span className="fb-rx mt-1 w-fit">{t.product.rxRequired}</span> : null}
         {/* A53 — shop shut now: still addable (the order goes in the next open slot), but said plainly. */}
@@ -84,7 +85,7 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
               tight
               disabled={!p.inStock}
               inCart={inCart}
-              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family }}
+              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, offerId: p.offerId }}
             />
           )}
         </div>

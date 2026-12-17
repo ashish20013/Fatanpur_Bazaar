@@ -35,6 +35,7 @@ import { CatalogService } from './catalog.service';
 import { SearchService } from './search.service';
 import { AdminCatalogService, type ProductInput } from './admin-catalog.service';
 import { InventoryService } from './inventory.service';
+import { SellersAdminService } from './sellers-admin.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
@@ -531,5 +532,101 @@ export class AdminCatalogController {
       }),
     ).transform(raw);
     return this.admin.saveBanner(b.id ?? null, { ...b, isActive: b.isActive !== '0' }, file?.buffer ?? null);
+  }
+}
+
+// ── P3a — sellers and their offers (A33–A35) ─────────────────────────────────────────────
+const coord = z.string().regex(/^-?\d{1,3}(\.\d{1,7})?$/).nullable().optional();
+const SellerSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  nameHi: z.string().trim().max(120).nullable().optional(),
+  address: z.string().trim().max(300).nullable().optional(),
+  villageId: z.number().int().positive().nullable().optional(),
+  lat: coord,
+  lng: coord,
+  commissionPct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/).nullable().optional(),
+  codEnabled: z.boolean().optional(),
+  note: z.string().trim().max(500).nullable().optional(),
+});
+const SellerPatchSchema = SellerSchema.partial().extend({
+  status: z.enum(['ACTIVE', 'PAUSED', 'ARCHIVED']).optional(),
+  reason: z.string().trim().max(300).optional(),
+});
+const OfferSchema = z.object({
+  sellerId: z.number().int().positive(),
+  price: money,
+  stockQty: z.number().int().min(0).max(100000),
+  codEnabled: z.boolean().optional(),
+  buyEnabled: z.boolean().optional(),
+  videoUrl: z.string().trim().max(300).nullable().optional(),
+});
+const OfferPatchSchema = OfferSchema.omit({ sellerId: true }).partial();
+
+@Controller('admin')
+@Roles('ADMIN', 'SUPERVISOR')
+export class AdminSellersController {
+  constructor(private readonly sellers: SellersAdminService) {}
+
+  @Get('sellers')
+  @RequirePermission('products.view')
+  async list(@Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
+    const { page, perPage } = pageArgs(q, 50, 100);
+    const r = await this.sellers.list({ search: q.q?.slice(0, 60), status: q.status, page, perPage });
+    return new PagedResult(r.items, page, perPage, r.total);
+  }
+  @Get('sellers/:id')
+  @RequirePermission('products.view')
+  get(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.sellers.get(id);
+  }
+  @Post('sellers')
+  @RequirePermission('products.manage')
+  create(@Body(new ZodPipe(SellerSchema)) b: z.infer<typeof SellerSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.create(b, u, clientIp(req));
+  }
+  @Patch('sellers/:id')
+  @RequirePermission('products.manage')
+  update(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(SellerPatchSchema)) b: z.infer<typeof SellerPatchSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.update(id, b, u, clientIp(req));
+  }
+
+  @Get('offers')
+  @RequirePermission('products.view')
+  async queue(@Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
+    const { page, perPage } = pageArgs(q, 50, 100);
+    const r = await this.sellers.queue(page, perPage);
+    return new PagedResult(r.items, page, perPage, r.total);
+  }
+  @Get('products/:id/offers')
+  @RequirePermission('products.view')
+  productOffers(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.sellers.productOffers(id);
+  }
+  @Post('products/:id/offers')
+  @RequirePermission('products.manage')
+  addOffer(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(OfferSchema)) b: z.infer<typeof OfferSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.addOffer(id, b, u, clientIp(req));
+  }
+  @Patch('offers/:id')
+  @RequirePermission('products.manage')
+  updateOffer(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(OfferPatchSchema)) b: z.infer<typeof OfferPatchSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.updateOffer(id, b, u, clientIp(req), isGlobalAdmin(u) || u.permissions.has('products.price_change'));
+  }
+  @Post('offers/:id/:action')
+  @RequirePermission('products.manage')
+  review(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('action') action: string,
+    @Body(new ZodPipe(z.object({ reason: z.string().trim().max(300).optional() }))) b: { reason?: string },
+    @CurrentUser() u: AuthUser,
+    @Req() req: AppRequest,
+  ): Promise<unknown> {
+    if (action !== 'approve' && action !== 'reject' && action !== 'remove') throw notFound();
+    return this.sellers.review(id, action, b.reason, u, clientIp(req));
+  }
+  @Put('products/:id/pin')
+  @RequirePermission('products.manage')
+  pin(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ sellerId: z.number().int().positive().nullable() }))) b: { sellerId: number | null }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.pin(id, b.sellerId, u, clientIp(req));
   }
 }

@@ -26,6 +26,7 @@ import AdminPartnersScreen from '../screens/staff/AdminPartners';
 import AdminFeaturesScreen from '../screens/staff/AdminFeatures';
 import AdminTextsScreen from '../screens/staff/AdminTexts';
 import AdminCodWindowsScreen from '../screens/staff/AdminCodWindows';
+import AdminSellersScreen from '../screens/staff/AdminSellers';
 import AdminCouponsScreen from '../screens/staff/AdminCoupons';
 import AdminBannersScreen from '../screens/staff/AdminBanners';
 import AdminContentScreen from '../screens/staff/AdminContent';
@@ -70,6 +71,7 @@ export type StaffStackParamList = {
   AdminFeatures: undefined;
   AdminTexts: undefined;
   AdminCodWindows: undefined;
+  AdminSellers: undefined;
 };
 
 export type StaffTabParamList = {
@@ -138,6 +140,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminFeatures', component: AdminFeaturesScreen, title: 'Features' },
   { name: 'AdminTexts', component: AdminTextsScreen, title: 'Text / शब्द' },
   { name: 'AdminCodWindows', component: AdminCodWindowsScreen, title: 'COD off times' },
+  { name: 'AdminSellers', component: AdminSellersScreen, title: 'Sellers / shops' },
   { name: 'AdminCoupons', component: AdminCouponsScreen, title: 'Coupons' },
   { name: 'AdminBanners', component: AdminBannersScreen, title: 'Banners' },
   { name: 'AdminContent', component: AdminContentScreen, title: 'Blog, pages & FAQ' },

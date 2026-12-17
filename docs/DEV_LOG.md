@@ -17,6 +17,20 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-17 17:30 IST — P3a — sellers + offers + automatic best seller (A33–A35)
+Kya maanga gaya: "Next, Work Faster" → P3 Catalog v2. Owner ke 3 faisle (17 Dec): product hi default offer (C79), ek order + ek rider kai pickup (C80), fee ek baar (C81).
+Kya kiya: sellers + seller_offers (sirf dusri dukaanein), best seller A34 (shared `pickBestOffer`, pin), offer manzoori A35 (PENDING → approve/reject/remove + reason),
+  cart/quote/order/stock dukaan-wise, order item par dukaan ka naam (customer, admin, rider), card par "{dukaan} से" sirf dusri dukaan ke best hone par (C82),
+  product page "दूसरे विक्रेता (n)" sheet, admin web `/admin/sellers` + product page par "विक्रेता और दाम", app AdminSellers screen. C83 (P7 tak staff price, audit + re-review), C84 (permissions).
+  Staging P2.6 jaanch: public settings me support_phone nahi, email hai, koi secret public nahi. Admin jaanch staging test number na hone se nahi hui (ek OTP request asli OTP service se gayi — dobara nahi bheja).
+Files: shared-types offers.ts (+), api catalog/offers.service.ts (+), sellers-admin.service.ts (+), catalog/cart/orders/inventory/delivery (~), web OtherSellers.tsx, admin/SellersAdmin.tsx, admin/ProductOffers.tsx, ns/sellers.ts (+), app OtherSellers.tsx, staff/AdminSellers.tsx (+), harness flow-sellers.cjs (+), docs/design/P3.md (+)
+DB: migration 026 — sirf naye tables/columns + ek default seller row + settings (INSERT IGNORE). Product/price/stock/order ka koi row nahi chhua. Backup deploy script leta hai.
+Test: shared-types 55/55 · api unit 159/159 · api int 157/157 (sellers SELL-01..09) · lint/tsc api+web+mobile saaf · web E2E 24/24 · home HTML 25 KB, JS 159.6 KB (budget 160) ·
+  product page + sheet + home card + /admin/sellers + admin product: 360 + 1280 overflow 0, console error 0 · harness: sellers 8/8, settings 7/7, location 6/6, rules 5/5, records 10/10, texts 5/5, rider-lang 6/6, partner PASS
+Kahan hai: sandbox commit (neeche) · PC repo (git am) · push owner · staging baaki · live nahi
+Owner ko karna hai: push v2-p2 → vps-build/vps-deploy fbstaging · staging ke TEST_LOGIN number batana ho to bataayein (sirf number; OTP kabhi nahi)
+Baaki / agla kadam: P3b variants + reviews + filter/sort + "पूछताछ करें" · P3c master image 600×600 · P3d dukan page + dukan patti (home budget sirf 0.4 KB bacha)
+
 ## 2026-12-17 IST — P2.6 — Global Admin control plane (MASTER §5) + number privacy (C75)
 Kya maanga gaya: §5 control plane — settings registry se form, integrations panel, encrypted secrets, public phone number hatana.
   Owner faisla 17 Dec: maujooda Global Admin panel hi upgrade (naya panel nahi); dukaan ka number OFF; rider↔customer number ON jab tak P6.

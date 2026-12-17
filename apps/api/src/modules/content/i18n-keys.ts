@@ -1709,6 +1709,34 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सेवा बुक करें",
     "en": "Book a service"
   },
+  "sellers.sellersTitle": {
+    "hi": "कौन-कौन बेच रहा है",
+    "en": "Who sells this"
+  },
+  "sellers.buyFromHere": {
+    "hi": "यहाँ से लें",
+    "en": "Buy from here"
+  },
+  "sellers.bestPick": {
+    "hi": "सबसे अच्छा",
+    "en": "Best pick"
+  },
+  "sellers.codOk": {
+    "hi": "नकद चलेगा",
+    "en": "Cash OK"
+  },
+  "sellers.codNo": {
+    "hi": "सिर्फ़ ऑनलाइन",
+    "en": "Online only"
+  },
+  "sellers.chosen": {
+    "hi": "कार्ट में इसी दुकान का",
+    "en": "In your cart from this shop"
+  },
+  "sellers.outOfStock": {
+    "hi": "अभी उपलब्ध नहीं",
+    "en": "Out of stock"
+  },
   "service.visitingCharge": {
     "hi": "विज़िटिंग चार्ज",
     "en": "Visiting charge"
@@ -1756,6 +1784,134 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "sorry.leadDone": {
     "hi": "धन्यवाद — आपका नंबर दर्ज हो गया। जैसे ही हम वहाँ पहुँचेंगे, आपको बताएंगे।",
     "en": "Thank you — your number is saved. We will tell you as soon as we reach there."
+  },
+  "staff.sellers": {
+    "hi": "विक्रेता / दुकानें",
+    "en": "Sellers / shops"
+  },
+  "staff.sellersHelp": {
+    "hi": "फतनपुर बाज़ार डिफ़ॉल्ट विक्रेता है — उसका दाम/स्टॉक सामान के पेज पर ही बदलता है। दूसरी दुकान का हर ऑफ़र मंज़ूरी के बाद ही दिखता है।",
+    "en": "Fatanpur Bazaar is the default seller — its price/stock is changed on the product itself. Every offer from another shop shows only after approval."
+  },
+  "staff.offersToReview": {
+    "hi": "मंज़ूरी के लिए ऑफ़र",
+    "en": "Offers to review"
+  },
+  "staff.addSeller": {
+    "hi": "नई दुकान जोड़ें",
+    "en": "Add a shop"
+  },
+  "staff.sellerName": {
+    "hi": "दुकान का नाम (English)",
+    "en": "Shop name (English)"
+  },
+  "staff.sellerNameHi": {
+    "hi": "दुकान का नाम (हिंदी)",
+    "en": "Shop name (Hindi)"
+  },
+  "staff.address": {
+    "hi": "पता",
+    "en": "Address"
+  },
+  "staff.commissionPct": {
+    "hi": "कमीशन %",
+    "en": "Commission %"
+  },
+  "staff.codAllowed": {
+    "hi": "नकद (COD) चलेगा",
+    "en": "Cash on delivery allowed"
+  },
+  "staff.defaultSeller": {
+    "hi": "डिफ़ॉल्ट",
+    "en": "Default"
+  },
+  "staff.pause": {
+    "hi": "रोकें",
+    "en": "Pause"
+  },
+  "staff.archive": {
+    "hi": "हटाएं (archive)",
+    "en": "Archive"
+  },
+  "staff.activate": {
+    "hi": "चालू करें",
+    "en": "Activate"
+  },
+  "staff.reasonPrompt": {
+    "hi": "वजह (विक्रेता को दिखेगी)",
+    "en": "Reason (the seller will see it)"
+  },
+  "staff.approve": {
+    "hi": "मंज़ूर करें",
+    "en": "Approve"
+  },
+  "staff.productOffers": {
+    "hi": "विक्रेता और दाम",
+    "en": "Sellers and prices"
+  },
+  "staff.productOffersHelp": {
+    "hi": "जो दुकान सबसे अच्छी (स्टॉक, तेज़ी, कम दाम, रेटिंग) — ग्राहक का एक टैप उसी से। आप किसी को पिन कर सकते हैं।",
+    "en": "The best shop (stock, speed, low price, rating) gets the customer's one tap. You can pin one."
+  },
+  "staff.addOffer": {
+    "hi": "दुकान का ऑफ़र जोड़ें",
+    "en": "Add a shop's offer"
+  },
+  "staff.chooseSeller": {
+    "hi": "दुकान चुनें",
+    "en": "Choose a shop"
+  },
+  "staff.buyOn": {
+    "hi": "खरीद चालू",
+    "en": "Buying on"
+  },
+  "staff.videoLink": {
+    "hi": "वीडियो (YouTube लिंक)",
+    "en": "Video (YouTube link)"
+  },
+  "staff.pinThis": {
+    "hi": "पिन करें",
+    "en": "Pin"
+  },
+  "staff.pinned": {
+    "hi": "पिन है",
+    "en": "Pinned"
+  },
+  "staff.autoBest": {
+    "hi": "अपने आप (बेस्ट सेलर)",
+    "en": "Automatic (best seller)"
+  },
+  "staff.defaultPrice": {
+    "hi": "फतनपुर बाज़ार का दाम",
+    "en": "Fatanpur Bazaar's price"
+  },
+  "staff.offerStatus.PENDING": {
+    "hi": "मंज़ूरी बाकी",
+    "en": "Pending"
+  },
+  "staff.offerStatus.APPROVED": {
+    "hi": "चालू",
+    "en": "Live"
+  },
+  "staff.offerStatus.REJECTED": {
+    "hi": "नामंज़ूर",
+    "en": "Rejected"
+  },
+  "staff.offerStatus.REMOVED": {
+    "hi": "हटाया",
+    "en": "Removed"
+  },
+  "staff.sellerStatus.ACTIVE": {
+    "hi": "चालू",
+    "en": "Active"
+  },
+  "staff.sellerStatus.PAUSED": {
+    "hi": "रुकी",
+    "en": "Paused"
+  },
+  "staff.sellerStatus.ARCHIVED": {
+    "hi": "हटाई",
+    "en": "Archived"
   },
   "staff.integrations": {
     "hi": "जुड़ी सेवाएं",

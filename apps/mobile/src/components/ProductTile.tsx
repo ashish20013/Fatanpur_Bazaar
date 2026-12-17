@@ -95,9 +95,10 @@ export function ProductTile({
           <Text style={styles.meta} numberOfLines={1}>
             {unitOf(p.unitValue, p.unit) || (isService ? sub || site.home.services : '')}
           </Text>
-          {p.supplierName ? (
+          {/* P3a — another shop is the best seller: say whose price this is (A34). */}
+          {p.seller || p.supplierName ? (
             <Text style={styles.supplier} numberOfLines={1}>
-              {p.supplierName}
+              {p.seller ? site.product.from(pick(p.seller.name, p.seller.nameHi)) : p.supplierName}
             </Text>
           ) : null}
         </View>

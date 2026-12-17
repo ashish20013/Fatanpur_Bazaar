@@ -109,7 +109,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
     return unsub;
   }, [navigation, loadAddresses]);
 
-  const items = (cart?.items ?? []).map((i) => ({ productId: i.productId, quantity: i.quantity }));
+  const items = (cart?.items ?? []).map((i) => ({ productId: i.productId, quantity: i.quantity, offerId: i.offerId ?? null }));
   const serviceSlotItem = (cart?.items ?? []).find((i) => i.itemType === 'SERVICE' && i.slotDate && i.slotStart);
   // FIX C1: Determine orderType from cart items
   const hasService = (cart?.items ?? []).some((i) => i.itemType === 'SERVICE');

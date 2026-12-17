@@ -145,7 +145,7 @@ export class OrderPlacementService {
         return { p, quantity: i.quantity };
       });
       const orderNo = await this.nextOrderNumber(trx);
-      await this.inventory.reserveForOrder(trx, lineInfo.map((l) => ({ productId: l.p.id, quantity: l.quantity, itemType: l.p.item_type, label: l.p.name_hi ?? l.p.name })), orderNo, userId);
+      await this.inventory.reserveForOrder(trx, lineInfo.map((l) => ({ productId: l.p.id, offerId: l.p.offer_id ?? null, quantity: l.quantity, itemType: l.p.item_type, label: l.p.name_hi ?? l.p.name })), orderNo, userId);
 
       // 10. order row — COD goes straight to CONFIRMED (unless an rx still needs review)
       const o = q.out;
@@ -232,6 +232,10 @@ export class OrderPlacementService {
           quantity: l.quantity,
           line_total: fromPaise(mulQty(toPaise(l.p.price), l.quantity)),
           prescription_required: l.p.prescription_required,
+          // P3a — which shop packs it (C80: one order, one rider, many pickups)
+          seller_id: l.p.seller_id ?? null,
+          offer_id: l.p.offer_id ?? null,
+          seller_name: l.p.seller_name ?? null,
         })),
       );
       // 12. status log

@@ -1,16 +1,18 @@
 import { Global, Module } from '@nestjs/common';
-import { AdminCatalogController, CatalogController } from './catalog.controller';
+import { AdminCatalogController, AdminSellersController, CatalogController } from './catalog.controller';
+import { SellersAdminService } from './sellers-admin.service';
 import { CatalogService } from './catalog.service';
 import { ComplianceService } from './compliance.service';
 import { SearchService } from './search.service';
 import { ImagesService } from './images.service';
 import { InventoryService } from './inventory.service';
 import { AdminCatalogService } from './admin-catalog.service';
+import { OffersService } from './offers.service';
 
 @Global()
 @Module({
-  controllers: [CatalogController, AdminCatalogController],
-  providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService],
-  exports: [CatalogService, ComplianceService, InventoryService, ImagesService],
+  controllers: [CatalogController, AdminCatalogController, AdminSellersController],
+  providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService, OffersService, SellersAdminService],
+  exports: [CatalogService, ComplianceService, InventoryService, ImagesService, OffersService],
 })
 export class CatalogModule {}
