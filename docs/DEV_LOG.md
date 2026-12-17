@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 IST (subah) — sandbox dev data dobara (owner ki ijazat) + ruke hue test
+Kya maanga gaya: owner: "esko bhi kar lo, ijazat hai" — sandbox dev DB seed karke E2E, harness flows aur Reports screenshot.
+Kya kiya: sirf sandbox `fb_dev`: pehle dump (sandbox me `fb_dev_before_reseed.sql`), phir DB naya + migrate + seed (purana test kachra seed ko v1
+  catalog aur gaon bharne se rok raha tha); test numbers ko local CLI `set-role` se admin/rider; flows ke liye sample data (5 pahunche order + 5 review
+  aloo par, 4 dukaan + offer + video, 2 baatein, Facebook link, aloo ka 5 kg pack). Staging/live/PC kuch nahi chhua.
+  Harness flows me 3 sudhaar (sirf test): records — khud ek 403 banata hai; shops — chalti patti par tap ki jagah "reduce motion" (wo rasta bhi jaanch);
+  gateway — purana UPI tabhi dikhe jab server kahe (data se). Naya flow-reports.cjs.
+Test: web E2E 24/24 · harness: location 6/6, partner (aavedan "जाँच में"), records 10/10, rider-lang 6/6, rules 5/5, sellers 8/8, packs 8/8, settings 7/7,
+  texts 5/5, packs-customer 8/8, reviews 6/6, shops 8/8, video 5/5, gateway 5/5, reports 5/5 · web Reports 360/1280: gaon-wise (Koyam 3 · ₹135), finance
+  (COD ₹225), CSV download `fatanpur-sales-village-….csv` BOM ke saath, overflow 0, console error 0.
+
 ## 2026-12-18 IST (bhor) — P4b — sales analytics + finance dashboard + Excel (CSV) export
 Kya maanga gaya: "Next, Work Faster" → P4 ka baaki hissa (finance dashboard + sales analytics, MASTER §9 "kisne/kitna/kab, product/seller/village/rider-wise, export").
 Kya kiya: API `AnalyticsService` — bikri (sirf pahunche ODRER) saaman / dukaan (bina dukaan = Fatanpur Bazaar) / gaon / rider (kamai + nakad liya) / grahak

@@ -16,8 +16,14 @@ const dir = process.argv[2];
     check(/हमसे जुड़ें/.test(body) && /Facebook/.test(body), 'home shows social link');
     check(!/किमी/.test(body), 'no km shown to the customer');
     await shot(page, dir, 'home-band');
-    // the strip is moving; a finger stops it — here: tap without waiting for it to be still
-    await page.locator(":text-is(\"गुप्ता जनरल स्टोर\"):visible").first().click({ force: true });
+    // a moving chip cannot be clicked reliably by a test; "reduce motion" makes the strip stand still
+    // (and checks that path too) — a real finger stops the moving strip itself
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await page.waitForTimeout(3500);
+    for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 1500); await page.waitForTimeout(300); }
+    await page.waitForTimeout(1000);
+    await page.locator(':text-is("गुप्ता जनरल स्टोर"):visible').first().click();
     await page.waitForTimeout(3000);
     body = await texts();
     check(/गुप्ता जनरल स्टोर/.test(body) && /₹\s?49/.test(body), `shop screen with its price (${body.slice(0, 120)})`);

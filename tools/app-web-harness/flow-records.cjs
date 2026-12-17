@@ -25,6 +25,8 @@ async function customerEdit() {
   const token = v.data?.accessToken;
   const me = await fetch(`${api}/v1/users/me`, { headers: { authorization: `Bearer ${token}` } }).then((r) => r.json());
   await post('/users/me', { name: me.data?.name || 'Test Customer' }, token);
+  // …and one refused write (a customer poking an admin endpoint) for the "Refused" filter
+  await post('/admin/sellers', { name: 'x' }, token);
 }
 (async () => {
   await customerEdit();
