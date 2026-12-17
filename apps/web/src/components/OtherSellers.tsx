@@ -19,7 +19,7 @@ import { Badge, Stars, buttonClass } from './ui';
  * another shop; the card's one-tap button always uses the best one. Shown only when there is more
  * than one seller, so a product with just Fatanpur Bazaar looks exactly as before.
  */
-export function OtherSellers({ lang, productId, offers, cartOfferId }: { lang: Lang; productId: number; offers: OfferView[]; cartOfferId?: number | null | undefined }): React.ReactNode {
+export function OtherSellers({ lang, productId, variantId = null, offers, cartOfferId }: { lang: Lang; productId: number; variantId?: number | null; offers: OfferView[]; cartOfferId?: number | null | undefined }): React.ReactNode {
   const t = pickNs(lang, { sellers: nsSellers, common: nsCommon });
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -33,7 +33,7 @@ export function OtherSellers({ lang, productId, offers, cartOfferId }: { lang: L
     setBusy(o.offerId ?? 'def');
     setErr(null);
     try {
-      publishCart(await setLine(productId, undefined, 1, o.offerId));
+      publishCart(await setLine(productId, undefined, 1, o.offerId, variantId));
       setOpen(false);
       start(() => router.refresh());
     } catch (e) {

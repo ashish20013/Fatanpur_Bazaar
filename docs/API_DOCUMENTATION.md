@@ -291,6 +291,18 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Packs / sizes and enquiries (P3b — A36, MASTER §6)
+
+- Card: `variantCount`, `buyEnabled`. Product page: `variants: VariantView[]` (base first: `variantId` null, `displayUnit`, best seller's `price/offerId/seller`), `offers[].variantId`.
+- `GET /catalog/products/:id/variants` — the packs with their best seller.
+- `POST /cart/items { productId, quantity, offerId?, variantId? }` · quote/order `items[].variantId?` — one line per product + pack. Off pack → 422 / cart warning "दूसरा पैक चुनें".
+- Buying off (`buyEnabled:false`) → cart/order 422; cart warning "पूछताछ करें".
+- Order items: `variantLabel`.
+- Admin: `GET/POST /admin/products/:id/variants` · `PATCH /admin/variants/:id { price?, stockQty?, isActive?, … }` (price → `products.price_change`) ·
+  `PATCH /admin/products/:id/rules { codEnabled?, buyEnabled?, etaMinutes?, openTime?, closeTime? }` · offers take `variantId`.
+- Enquiries: `POST /enquiries { productId?, name?, village?, message }` (login, 5/hour) · `GET /admin/enquiries?status=` · `PATCH /admin/enquiries/:id { status?, staffNote? }` (`customers.view`).
+
+
 ### Sellers and offers (P3a — A33–A35)
 
 Customer (no change for a product with only the default seller):

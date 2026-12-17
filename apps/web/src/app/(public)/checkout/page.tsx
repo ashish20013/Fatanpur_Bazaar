@@ -43,7 +43,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
     ? [service.line]
     : (s.cart?.items ?? [])
         .filter((i) => i.itemType === 'PRODUCT')
-        .map((i) => ({ productId: i.productId, offerId: i.offerId ?? null, quantity: i.quantity, name: i.name, nameHi: i.nameHi, unit: i.unit, lineTotal: i.lineTotal, image: i.image, icon: i.icon, family: i.family }));
+        .map((i) => ({ productId: i.productId, offerId: i.offerId ?? null, variantId: i.variantId ?? null, quantity: i.quantity, name: i.name, nameHi: i.nameHi, unit: i.unit, lineTotal: i.lineTotal, image: i.image, icon: i.icon, family: i.family }));
 
   if (!lines.length) {
     return (

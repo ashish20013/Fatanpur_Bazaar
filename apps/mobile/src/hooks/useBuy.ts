@@ -12,7 +12,7 @@ import { useCart } from '../store/cart';
  * address → payment").
  */
 export function useBuy(goToLogin: () => void): {
-  buy: (productId: number, quantity?: number, slotDate?: string, slotStart?: string, offerId?: number | null) => Promise<void>;
+  buy: (productId: number, quantity?: number, slotDate?: string, slotStart?: string, offerId?: number | null, variantId?: number | null) => Promise<void>;
   setQuantity: (itemId: number, quantity: number) => Promise<void>;
   isGuest: boolean;
 } {
@@ -21,12 +21,12 @@ export function useBuy(goToLogin: () => void): {
   const isGuest = status !== 'authenticated';
 
   const buy = useCallback(
-    async (productId: number, quantity = 1, slotDate?: string, slotStart?: string, offerId?: number | null): Promise<void> => {
+    async (productId: number, quantity = 1, slotDate?: string, slotStart?: string, offerId?: number | null, variantId?: number | null): Promise<void> => {
       if (isGuest) {
         goToLogin();
         return;
       }
-      await addItem(productId, quantity, slotDate, slotStart, offerId);
+      await addItem(productId, quantity, slotDate, slotStart, offerId, variantId);
     },
     [isGuest, goToLogin, addItem],
   );

@@ -5,7 +5,7 @@ import { toPaise } from '../../common/utils/money';
 /** Columns every listing selects (A9) — one builder so no page grows its own N+1 variant. */
 export const CARD_COLUMNS = [
   'p.id', 'p.name', 'p.name_hi', 'p.slug', 'p.item_type', 'p.unit', 'p.unit_value', 'p.mrp', 'p.price',
-  'p.stock_qty', 'p.is_available', 'p.prescription_required', 'p.rating_avg', 'p.rating_count', 'p.pinned_seller_id',
+  'p.stock_qty', 'p.is_available', 'p.prescription_required', 'p.rating_avg', 'p.rating_count', 'p.pinned_seller_id', 'p.buy_enabled',
   's.show_on_product', 's.mediator_note as supplier_note',
   // A53 shop hours — product pair wins, else the category's
   'p.open_time', 'p.close_time', 'p.days_mask', 'c.open_time as c_open_time', 'c.close_time as c_close_time', 'c.days_mask as c_days_mask',
@@ -96,6 +96,8 @@ export function toCard(r: CardRow): ProductCard {
     offerId: (r.offer_id as number | undefined) ?? null,
     seller: (r.seller_ref as ProductCard['seller']) ?? null,
     otherSellers: Number(r.other_sellers ?? 0),
+    variantCount: Number(r.variant_count ?? 0),
+    buyEnabled: Number(r.buy_enabled ?? 1) === 1,
   };
 }
 

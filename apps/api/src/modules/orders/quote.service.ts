@@ -11,14 +11,14 @@ import { computeQuote, quoteBreakdown, QuoteError, type QuoteOutput } from '../.
 import type { CheckResult } from '../../domain/serviceability';
 import { SettingsService } from '../settings/settings.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
-import { CatalogService, type ProductForOrder } from '../catalog/catalog.service';
+import { CatalogService, type ProductForOrder, lineKey } from '../catalog/catalog.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { WalletService } from '../wallet/wallet.service';
 
 export interface QuoteInput {
   addressId: number;
   /** offerId: P3a — the shop the customer chose (null/absent = default seller, C79). */
-  items: { productId: number; quantity: number; offerId?: number | null }[];
+  items: { productId: number; quantity: number; offerId?: number | null; variantId?: number | null }[];
   couponCode?: string;
   useWallet?: boolean;
   paymentMethod: 'COD' | 'UPI' | 'WALLET' | 'GATEWAY';
@@ -34,7 +34,8 @@ export interface QuoteContext {
   address: Record<string, unknown> & { id: number; receiver_name: string; phone: string; line1: string; landmark: string | null; latitude: string | null; longitude: string | null };
   villageName: string | null;
   check: CheckResult;
-  products: Map<number, ProductForOrder>;
+  /** Keyed by `lineKey(product, pack)` (P3b). */
+  products: Map<string, ProductForOrder>;
   couponId: number | null;
   etaMinutes: number;
   orderType: 'DELIVERY' | 'SERVICE';
@@ -101,8 +102,8 @@ export class QuoteService {
     }
 
     // 5. products — ONE IN query
-    const ids = [...new Set(input.items.map((i) => i.productId))];
-    const products = await this.catalog.productsForOrder(ids, trx, new Map(input.items.map((i) => [i.productId, i.offerId ?? null])));
+    // P3b — one entry per line (product + pack + shop)
+    const products = await this.catalog.linesForOrder(input.items.map((i) => ({ productId: i.productId, variantId: i.variantId ?? null, offerId: i.offerId ?? null })), trx);
     const orderType = input.orderType ?? ([...products.values()].some((p) => p.item_type === 'SERVICE') ? 'SERVICE' : 'DELIVERY');
     if ([...products.values()].some((p) => (p.item_type === 'SERVICE') !== (orderType === 'SERVICE'))) {
       throw new AppError('BUSINESS_RULE', { reason: 'सामान और सेवा का ऑर्डर अलग-अलग करें' });
@@ -110,7 +111,7 @@ export class QuoteService {
 
     // 8. coupon (discount is on items only)
     const itemsPreview = input.items.reduce<Paise>((s, i) => {
-      const p = products.get(i.productId);
+      const p = products.get(lineKey(i.productId, i.variantId));
       return p ? s + mulQty(toPaise(p.price), i.quantity) : s;
     }, 0);
     let discount: Paise = 0;
@@ -133,8 +134,8 @@ export class QuoteService {
     let out: QuoteOutput;
     try {
       out = computeQuote({
-        lines: input.items,
-        products: new Map([...products].map(([id, p]) => [id, { ...p, stock_qty: Number(p.stock_qty) }])),
+        lines: input.items.map((i) => ({ productId: i.productId, quantity: i.quantity, key: lineKey(i.productId, i.variantId) })),
+        products: new Map([...products].map(([k, p]) => [k, { ...p, stock_qty: Number(p.stock_qty) }])),
         orderType,
         minOrder: check.minOrder,
         deliveryFee: check.deliveryFee,

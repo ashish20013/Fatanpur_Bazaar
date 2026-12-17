@@ -96,7 +96,7 @@ export class OrdersQueryService {
       village: (order.ship_village as string | null) ?? null,
       items: (items as Record<string, unknown>[]).map((i) => ({
         id: Number(i.id), productId: i.product_id === null ? null : Number(i.product_id), name: String(i.product_name), nameHi: (i.product_name_hi as string) ?? null,
-        supplierName: (i.supplier_name as string) ?? null, sellerName: (i.seller_name as string) ?? null, image: (i.image_url as string) ?? null, unit: `${Number(i.unit_value)} ${i.unit}`, unitPrice: String(i.unit_price),
+        supplierName: (i.supplier_name as string) ?? null, sellerName: (i.seller_name as string) ?? null, variantLabel: (i.variant_label as string) ?? null, image: (i.image_url as string) ?? null, unit: `${Number(i.unit_value)} ${i.unit}`, unitPrice: String(i.unit_price),
         quantity: String(i.quantity), finalQuantity: i.final_quantity === null ? null : String(i.final_quantity), lineTotal: String(i.line_total),
         finalLineTotal: (i.final_line_total as string) ?? null, isRemoved: Number(i.is_removed) === 1, itemType: i.item_type as 'PRODUCT' | 'SERVICE',
       })),

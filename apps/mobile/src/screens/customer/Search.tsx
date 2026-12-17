@@ -67,7 +67,7 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
     }
   };
 
-  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId)?.quantity ?? 0;
+  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId && !i.variantId)?.quantity ?? 0;
 
   return (
     <View style={styles.screen}>
@@ -136,7 +136,7 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
                 onPress={() => navigation.navigate(item.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: item.slug })}
                 onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId)}
                 onQtyChange={(qty) => {
-                  const it = cart?.items.find((i) => i.productId === item.id);
+                  const it = cart?.items.find((i) => i.productId === item.id && !i.variantId);
                   return it ? setQuantity(it.id, qty) : Promise.resolve();
                 }}
               />

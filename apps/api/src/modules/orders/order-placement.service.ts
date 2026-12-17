@@ -1,3 +1,4 @@
+import { lineKey } from '../catalog/catalog.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { ROLE_HOME, type PlaceOrderResponse } from '@fb/shared-types';
@@ -140,12 +141,12 @@ export class OrderPlacementService {
 
       // 8. stock — locked in product_id ASC order, oversell impossible
       const lineInfo = input.items.map((i) => {
-        const p = q.products.get(i.productId);
+        const p = q.products.get(lineKey(i.productId, i.variantId));
         if (!p) throw new AppError('PRODUCT_UNAVAILABLE', { item: `#${i.productId}` });
         return { p, quantity: i.quantity };
       });
       const orderNo = await this.nextOrderNumber(trx);
-      await this.inventory.reserveForOrder(trx, lineInfo.map((l) => ({ productId: l.p.id, offerId: l.p.offer_id ?? null, quantity: l.quantity, itemType: l.p.item_type, label: l.p.name_hi ?? l.p.name })), orderNo, userId);
+      await this.inventory.reserveForOrder(trx, lineInfo.map((l) => ({ productId: l.p.id, variantId: l.p.variant_id ?? null, offerId: l.p.offer_id ?? null, quantity: l.quantity, itemType: l.p.item_type, label: l.p.name_hi ?? l.p.name })), orderNo, userId);
 
       // 10. order row — COD goes straight to CONFIRMED (unless an rx still needs review)
       const o = q.out;
@@ -236,6 +237,9 @@ export class OrderPlacementService {
           seller_id: l.p.seller_id ?? null,
           offer_id: l.p.offer_id ?? null,
           seller_name: l.p.seller_name ?? null,
+          // P3b — the pack (A36); unit/unit_value/price above are already that pack's
+          variant_id: l.p.variant_id ?? null,
+          variant_label: l.p.variant_label ?? null,
         })),
       );
       // 12. status log

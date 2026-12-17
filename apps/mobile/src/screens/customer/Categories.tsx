@@ -115,7 +115,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
     setPath((p) => p.slice(0, -1));
   };
 
-  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId)?.quantity ?? 0;
+  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId && !i.variantId)?.quantity ?? 0;
 
   if (error && !tree) return <ErrorState message={error} onRetry={() => navigation.replace('Categories')} />;
 
@@ -157,7 +157,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
                   onPress={() => navigation.navigate(item.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: item.slug })}
                   onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId)}
                   onQtyChange={(q) => {
-                    const it = cart?.items.find((i) => i.productId === item.id);
+                    const it = cart?.items.find((i) => i.productId === item.id && !i.variantId);
                     return it ? setQuantity(it.id, q) : Promise.resolve();
                   }}
                 />

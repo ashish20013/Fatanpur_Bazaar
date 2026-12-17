@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { pickBestOffer, type BestSellerWeights, type OfferCandidate, type OfferView, type SellerRef } from '@fb/shared-types';
+import { pickBestOffer, type BestSellerWeights, type OfferCandidate, type OfferView, type SellerRef, type VariantView } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { SettingsService } from '../settings/settings.service';
 import { toPaise } from '../../common/utils/money';
-import type { CardRow } from './product-mapper';
+import { unitLabel, type CardRow } from './product-mapper';
 
 export interface SellerRow {
   id: number;
@@ -23,6 +23,8 @@ export interface SellerRow {
 export interface OtherOffer {
   id: number;
   product_id: number;
+  /** P3b — the pack this offer is for (null = the product's base pack). */
+  variant_id: number | null;
   seller_id: number;
   price: string;
   stock_qty: number;
@@ -100,11 +102,11 @@ export class OffersService {
       .where('s.is_default', 0)
       .orderBy('o.product_id')
       .orderBy('o.id')
-      .select('o.id', 'o.product_id', 'o.seller_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', ...SELLER_COLS.map((c) => `s.${c} as s_${c}`));
+      .select('o.id', 'o.product_id', 'o.variant_id', 'o.seller_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', ...SELLER_COLS.map((c) => `s.${c} as s_${c}`));
     if (lock) q.forUpdate();
     for (const r of (await q) as Record<string, unknown>[]) {
       const seller = Object.fromEntries(SELLER_COLS.map((c) => [c, r[`s_${c}`]])) as unknown as SellerRow;
-      const o: OtherOffer = { id: Number(r.id), product_id: Number(r.product_id), seller_id: Number(r.seller_id), price: String(r.price), stock_qty: Number(r.stock_qty), cod_enabled: Number(r.cod_enabled), buy_enabled: Number(r.buy_enabled), seller };
+      const o: OtherOffer = { id: Number(r.id), product_id: Number(r.product_id), variant_id: r.variant_id === null || r.variant_id === undefined ? null : Number(r.variant_id), seller_id: Number(r.seller_id), price: String(r.price), stock_qty: Number(r.stock_qty), cod_enabled: Number(r.cod_enabled), buy_enabled: Number(r.buy_enabled), seller };
       const list = out.get(o.product_id) ?? [];
       list.push(o);
       out.set(o.product_id, list);
@@ -137,7 +139,14 @@ export class OffersService {
   async decorateCards(rows: CardRow[]): Promise<void> {
     if (!rows.length) return;
     const ids = rows.filter((r) => r.item_type !== 'SERVICE').map((r) => Number(r.id));
-    const others = await this.otherOffers(ids);
+    if (!ids.length) return;
+    // P3b — how many OTHER packs each product has (the card then offers "{n} विकल्प").
+    const counts = (await this.db('product_variants').whereIn('product_id', ids).where('is_active', 1).groupBy('product_id').select('product_id').count({ n: '*' })) as { product_id: number; n: number }[];
+    const byProduct = new Map(counts.map((c) => [Number(c.product_id), Number(c.n)]));
+    for (const r of rows) r.variant_count = byProduct.get(Number(r.id)) ?? 0;
+    const all = await this.otherOffers(ids);
+    // Cards show the base pack; offers for other packs compete on the product page.
+    const others = new Map([...all].map(([pid, list]) => [pid, list.filter((o) => o.variant_id === null)]).filter(([, list]) => (list as OtherOffer[]).length) as [number, OtherOffer[]][]);
     if (!others.size) return;
     const [def, w] = await Promise.all([this.defaultSeller(), this.weights()]);
     for (const r of rows) {
@@ -154,66 +163,99 @@ export class OffersService {
     }
   }
 
-  /** Product page (A34): every seller, best first, for the "दूसरे विक्रेता (n)" sheet. */
-  async offersForProduct(p: { id: number; price: string; stock_qty: number; is_available: number; item_type: string; cod_enabled?: number | null; pinned_seller_id?: number | null }): Promise<OfferView[]> {
+  /**
+   * Product page (A34 + A36): every pack (base first) with its best seller, and every seller of every
+   * pack for the "दूसरे विक्रेता (n)" sheet (the page filters it to the chosen pack). One query each.
+   */
+  async packsForProduct(
+    p: { id: number; price: string; stock_qty: number; is_available: number; item_type: string; unit: string; unit_value: string; cod_enabled?: number | null; pinned_seller_id?: number | null },
+  ): Promise<{ packs: VariantView[]; offers: OfferView[] }> {
     const def = await this.defaultSeller();
-    const others = p.item_type === 'SERVICE' ? [] : ((await this.otherOffers([p.id])).get(p.id) ?? []);
-    const best = pickBestOffer(this.candidates(def, p, others), await this.weights(), p.pinned_seller_id ?? null);
-    const views: OfferView[] = [];
-    if (def.status === 'ACTIVE') {
-      views.push({
-        offerId: null,
-        seller: sellerRef(def),
-        price: String(p.price),
-        inStock: Number(p.is_available) === 1 && (p.item_type === 'SERVICE' || Number(p.stock_qty) > 0),
-        stockQty: Math.max(0, Number(p.stock_qty)),
-        codEnabled: Number(def.cod_enabled) === 1 && p.cod_enabled !== 0,
-        rating: { avg: String(def.rating_avg), count: Number(def.rating_count) },
-        isBest: best !== null && best.offerId === null,
+    const service = p.item_type === 'SERVICE';
+    const variants = service
+      ? []
+      : ((await this.db('product_variants').where({ product_id: p.id, is_active: 1 }).orderBy('sort_order').orderBy('unit_value').orderBy('id')
+          .select('id', 'label_hi', 'label_en', 'unit', 'unit_value', 'price', 'stock_qty')) as { id: number; label_hi: string | null; label_en: string | null; unit: string; unit_value: string; price: string; stock_qty: number }[]);
+    const all = service ? [] : ((await this.otherOffers([p.id])).get(p.id) ?? []);
+    const w = await this.weights();
+    const groups = [
+      { variantId: null as number | null, labelHi: null as string | null, labelEn: null as string | null, unit: p.unit, unitValue: String(p.unit_value), price: String(p.price), stock: Number(p.stock_qty) },
+      ...variants.map((v) => ({ variantId: Number(v.id), labelHi: v.label_hi, labelEn: v.label_en, unit: v.unit, unitValue: String(v.unit_value), price: String(v.price), stock: Number(v.stock_qty) })),
+    ];
+    const packs: VariantView[] = [];
+    const offers: OfferView[] = [];
+    const available = Number(p.is_available) === 1;
+    for (const g of groups) {
+      const others = all.filter((o) => (o.variant_id ?? null) === g.variantId);
+      const best = pickBestOffer(this.candidates(def, { price: g.price, stock_qty: g.stock, item_type: p.item_type }, others), w, p.pinned_seller_id ?? null);
+      const bestOther = best && best.offerId !== null ? others.find((o) => o.id === best.offerId) : undefined;
+      packs.push({
+        variantId: g.variantId,
+        labelHi: g.labelHi,
+        labelEn: g.labelEn,
+        unit: g.unit,
+        unitValue: g.unitValue,
+        displayUnit: unitLabel(g.unit, g.unitValue),
+        price: bestOther ? bestOther.price : g.price,
+        inStock: available && (service || best !== null),
+        stockQty: bestOther ? bestOther.stock_qty : Math.max(0, g.stock),
+        offerId: bestOther ? bestOther.id : null,
+        seller: bestOther ? sellerRef(bestOther.seller) : null,
       });
+      if (def.status === 'ACTIVE') {
+        offers.push({
+          offerId: null,
+          variantId: g.variantId,
+          seller: sellerRef(def),
+          price: g.price,
+          inStock: available && (service || g.stock > 0),
+          stockQty: Math.max(0, g.stock),
+          codEnabled: Number(def.cod_enabled) === 1 && p.cod_enabled !== 0,
+          rating: { avg: String(def.rating_avg), count: Number(def.rating_count) },
+          isBest: best !== null && best.offerId === null,
+        });
+      }
+      for (const o of others) {
+        offers.push({
+          offerId: o.id,
+          variantId: g.variantId,
+          seller: sellerRef(o.seller),
+          price: o.price,
+          inStock: available && Number(o.buy_enabled) === 1 && o.stock_qty > 0,
+          stockQty: o.stock_qty,
+          codEnabled: Number(o.cod_enabled) === 1 && Number(o.seller.cod_enabled) === 1,
+          rating: { avg: String(o.seller.rating_avg), count: Number(o.seller.rating_count) },
+          isBest: best?.offerId === o.id,
+        });
+      }
     }
-    for (const o of others) {
-      views.push({
-        offerId: o.id,
-        seller: sellerRef(o.seller),
-        price: o.price,
-        inStock: Number(p.is_available) === 1 && Number(o.buy_enabled) === 1 && o.stock_qty > 0,
-        stockQty: o.stock_qty,
-        codEnabled: Number(o.cod_enabled) === 1 && Number(o.seller.cod_enabled) === 1,
-        rating: { avg: String(o.seller.rating_avg), count: Number(o.seller.rating_count) },
-        isBest: best?.offerId === o.id,
-      });
-    }
-    return views.sort((a, b) => Number(b.isBest) - Number(a.isBest));
+    return { packs, offers: offers.sort((a, b) => Number(b.isBest) - Number(a.isBest)) };
   }
 
   /**
-   * Cart / quote / order (A11–A14): the seller the customer chose for each product.
-   * `choice` maps productId → offerId (null/absent = default seller). An offer that is no longer
-   * approved, whose seller is paused, or that belongs to another product resolves to `undefined`,
-   * which callers report as "this shop no longer sells it".
+   * Cart / quote / order (A11–A14): the seller the customer chose for each line (product + pack).
+   * offerId null = the default seller (the product row or the pack's own price/stock). An offer that
+   * is no longer approved, whose seller is paused, or that is for another product/pack resolves to
+   * `undefined`, which callers report as "this shop no longer sells it".
    */
-  async resolve(
-    products: Map<number, { price: unknown; stock_qty: unknown; item_type?: unknown; cod_enabled?: unknown }>,
-    choice: Map<number, number | null>,
+  async resolveLines(
+    lines: { key: string; productId: number; variantId: number | null; offerId: number | null; price: string; stock_qty: number }[],
     conn?: Knex | Knex.Transaction,
-    lock = false,
-  ): Promise<Map<number, ResolvedOffer | undefined>> {
-    const out = new Map<number, ResolvedOffer | undefined>();
-    const wanted = [...choice.entries()].filter(([, o]) => o !== null && o !== undefined).map(([pid]) => pid);
-    const others = wanted.length ? await this.otherOffers(wanted, conn, lock) : new Map<number, OtherOffer[]>();
+  ): Promise<Map<string, ResolvedOffer | undefined>> {
+    const out = new Map<string, ResolvedOffer | undefined>();
+    const wanted = [...new Set(lines.filter((l) => l.offerId).map((l) => l.productId))];
+    const others = wanted.length ? await this.otherOffers(wanted, conn) : new Map<number, OtherOffer[]>();
     const def = await this.defaultSeller(conn);
-    for (const [pid, p] of products) {
-      const offerId = choice.get(pid) ?? null;
-      if (offerId === null) {
-        out.set(pid, def.status === 'ACTIVE' ? {
+    for (const l of lines) {
+      if (!l.offerId) {
+        out.set(l.key, def.status === 'ACTIVE' ? {
           offerId: null, sellerId: Number(def.id), sellerName: def.name_hi ?? def.name, sellerRef: sellerRef(def),
-          price: String(p.price), stock: Number(p.stock_qty), cod: Number(def.cod_enabled) === 1,
+          price: String(l.price), stock: Number(l.stock_qty), cod: Number(def.cod_enabled) === 1,
         } : undefined);
         continue;
       }
-      const o = (others.get(pid) ?? []).find((x) => x.id === offerId);
-      out.set(pid, o && Number(o.buy_enabled) === 1 ? {
+      const o = (others.get(l.productId) ?? []).find((x) => x.id === l.offerId && (x.variant_id ?? null) === (l.variantId ?? null));
+      out.set(l.key, o && Number(o.buy_enabled) === 1 ? {
         offerId: o.id, sellerId: o.seller_id, sellerName: o.seller.name_hi ?? o.seller.name, sellerRef: sellerRef(o.seller),
         price: o.price, stock: o.stock_qty, cod: Number(o.cod_enabled) === 1 && Number(o.seller.cod_enabled) === 1,
       } : undefined);

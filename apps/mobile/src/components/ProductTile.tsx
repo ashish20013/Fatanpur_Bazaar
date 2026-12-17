@@ -1,4 +1,7 @@
 import React from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { CustomerStackParamList } from '../navigation/CustomerTabs';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { inWindow, istNow, type ProductCard as Card } from '@fb/shared-types';
 import { assetUrl } from '../config';
@@ -39,6 +42,7 @@ export function ProductTile({
   onQtyChange: (q: number) => Promise<void> | void;
 }): React.JSX.Element {
   const pick = useName();
+  const nav = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const unitOf = useUnitLabel();
   const site = useSite();
   const dict = useT();
@@ -111,6 +115,16 @@ export function ProductTile({
           {isService ? (
             <Pressable style={styles.buy} onPress={onPress}>
               <Text style={styles.buyText}>{site.buy.book}</Text>
+            </Pressable>
+          ) : p.buyEnabled === false ? (
+            // MASTER §6 — buying is off: ask instead
+            <Pressable style={styles.buy} onPress={() => nav.navigate('Enquiry', { slug: p.slug, productId: p.id, name: pick(p.name, p.nameHi) })} accessibilityRole="button">
+              <Text style={styles.buyText}>{site.product.ask}</Text>
+            </Pressable>
+          ) : p.variantCount ? (
+            // P3b (A36) — several packs: the product screen has the chips
+            <Pressable style={styles.buy} onPress={onPress} accessibilityRole="button">
+              <Text style={styles.buyText}>{site.product.options(p.variantCount + 1)}</Text>
             </Pressable>
           ) : quantityInCart > 0 ? (
             <QtyStepper quantity={quantityInCart} onChange={onQtyChange} />

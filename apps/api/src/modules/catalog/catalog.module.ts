@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { AdminCatalogController, AdminSellersController, CatalogController } from './catalog.controller';
 import { SellersAdminService } from './sellers-admin.service';
+import { VariantsAdminService } from './variants-admin.service';
 import { CatalogService } from './catalog.service';
 import { ComplianceService } from './compliance.service';
 import { SearchService } from './search.service';
@@ -12,7 +13,7 @@ import { OffersService } from './offers.service';
 @Global()
 @Module({
   controllers: [CatalogController, AdminCatalogController, AdminSellersController],
-  providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService, OffersService, SellersAdminService],
+  providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService, OffersService, SellersAdminService, VariantsAdminService],
   exports: [CatalogService, ComplianceService, InventoryService, ImagesService, OffersService],
 })
 export class CatalogModule {}

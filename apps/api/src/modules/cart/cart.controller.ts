@@ -6,7 +6,7 @@ import { AppError } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { CartService, validGuestKey, type CartOwner } from './cart.service';
 
-const AddSchema = z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000), slotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), slotStart: z.string().regex(/^\d{2}:\d{2}$/).optional(), offerId: z.number().int().positive().nullable().optional() });
+const AddSchema = z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000), slotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), slotStart: z.string().regex(/^\d{2}:\d{2}$/).optional(), offerId: z.number().int().positive().nullable().optional(), variantId: z.number().int().positive().nullable().optional() });
 
 /** Owner = the verified user, else the X-Guest-Key uuid. Never a user id from the client. */
 function owner(u: AuthUser | undefined, guestKey: string | undefined): CartOwner {

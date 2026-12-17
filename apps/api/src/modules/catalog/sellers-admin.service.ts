@@ -22,6 +22,8 @@ export interface SellerInput {
 
 export interface OfferInput {
   sellerId: number;
+  /** P3b — null/absent = the product's base pack. */
+  variantId?: number | null;
   price: string;
   stockQty: number;
   codEnabled?: boolean;
@@ -150,7 +152,12 @@ export class SellersAdminService {
       throw new AppError('BUSINESS_RULE', { reason: 'फतनपुर बाज़ार का दाम/स्टॉक सामान के पेज पर ही बदलें', reasonEn: "Change Fatanpur Bazaar's price/stock on the product itself" }, { field: 'sellerId' });
     }
     if (input.videoUrl && !YT.test(input.videoUrl)) throw new AppError('BUSINESS_RULE', { reason: 'सिर्फ़ YouTube लिंक', reasonEn: 'YouTube links only' }, { field: 'videoUrl' });
-    const exists = await this.db('seller_offers').where({ product_id: productId, seller_id: input.sellerId }).first('id', 'status');
+    const variantId = input.variantId ?? null;
+    if (variantId) {
+      const v = await this.db('product_variants').where({ id: variantId, product_id: productId, is_active: 1 }).first('id');
+      if (!v) throw new AppError('BUSINESS_RULE', { reason: 'यह पैक नहीं मिला', reasonEn: 'Pack not found' }, { field: 'variantId' });
+    }
+    const exists = await this.db('seller_offers').where({ product_id: productId, seller_id: input.sellerId }).where((q) => (variantId ? q.where('variant_id', variantId) : q.whereNull('variant_id'))).first('id', 'status');
     if (exists && exists.status !== 'REMOVED' && exists.status !== 'REJECTED') {
       throw new AppError('BUSINESS_RULE', { reason: 'इस विक्रेता का ऑफ़र पहले से है — उसी को बदलें', reasonEn: 'This seller already has an offer — edit that one' });
     }
@@ -171,7 +178,7 @@ export class SellersAdminService {
       await this.db('seller_offers').where({ id: exists.id }).update(row);
       id = Number(exists.id);
     } else {
-      [id] = await this.db('seller_offers').insert({ product_id: productId, seller_id: input.sellerId, ...row });
+      [id] = await this.db('seller_offers').insert({ product_id: productId, variant_id: variantId, seller_id: input.sellerId, ...row });
     }
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'offer.submit', entityType: 'seller_offer', entityId: id, after: { productId, sellerId: input.sellerId, price: input.price, stockQty: input.stockQty }, ip });
     return this.offer(id);
@@ -299,6 +306,7 @@ function viewOffer(r: Record<string, unknown>): Record<string, unknown> {
   return {
     id: Number(r.id),
     productId: Number(r.product_id),
+    variantId: r.variant_id === null || r.variant_id === undefined ? null : Number(r.variant_id),
     seller: { id: Number(r.seller_id), name: r.seller_name, nameHi: r.seller_name_hi ?? null, status: r.seller_status },
     price: String(r.price),
     stockQty: Number(r.stock_qty),

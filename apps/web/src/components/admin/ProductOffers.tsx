@@ -10,6 +10,7 @@ import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 import { nul, useAdminAction } from './admin-client';
 import type { OfferRow, SellerRow } from './SellersAdmin';
+import type { PacksData } from './ProductRulesPanel';
 
 export interface ProductOffersData {
   product: { id: number; itemType: 'PRODUCT' | 'SERVICE'; pinnedSellerId: number | null };
@@ -24,11 +25,18 @@ const field = 'h-12 w-full rounded border border-line px-3 text-body';
  * add a shop's offer (it waits for approval), approve / reject / remove with a reason, edit stock,
  * and pin one shop as the best seller. The default seller's price and stock are the product's own.
  */
-export function ProductOffers({ lang, data, sellers }: { lang: Lang; data: ProductOffersData; sellers: SellerRow[] }): React.ReactNode {
+export function ProductOffers({ lang, data, sellers, packs }: { lang: Lang; data: ProductOffersData; sellers: SellerRow[]; packs?: PacksData | null }): React.ReactNode {
   const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const a = useAdminAction();
   const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ sellerId: '', price: '', stockQty: '', codEnabled: true, videoUrl: '' });
+  const [f, setF] = useState({ sellerId: '', variantId: '', price: '', stockQty: '', codEnabled: true, videoUrl: '' });
+  // P3b — a shop's offer is for one pack; '' = the base pack
+  const livePacks = (packs?.variants ?? []).filter((v) => v.isActive);
+  const packName = (id: number | null | undefined): string => {
+    const v = id ? (packs?.variants ?? []).find((x) => x.id === id) : undefined;
+    if (v) return (lang === 'hi' ? v.labelHi || v.labelEn : v.labelEn || v.labelHi) || `${Number(v.unitValue)} ${v.unit}`;
+    return packs ? `${Number(packs.base.unitValue)} ${packs.base.unit}` : '';
+  };
   const [ask, setAsk] = useState<{ id: number; action: 'reject' | 'remove' } | null>(null);
   const [reason, setReason] = useState('');
   const pin = data.product.pinnedSellerId;
@@ -67,7 +75,7 @@ export function ProductOffers({ lang, data, sellers }: { lang: Lang; data: Produ
                 <span className="font-semibold">{nm(o.seller)}</span>{' '}
                 <Badge tone={o.status === 'APPROVED' ? 'ok' : o.status === 'PENDING' ? 'warn' : 'muted'}>{t.staff.offerStatus[o.status]}</Badge>
                 <span className="block text-sm text-ink-3">
-                  {rupees(o.price)} · {t.staff.stock} {o.stockQty} · {o.codEnabled ? 'COD' : t.staff.off}
+                  {livePacks.length ? `${packName(o.variantId)} · ` : ''}{rupees(o.price)} · {t.staff.stock} {o.stockQty} · {o.codEnabled ? 'COD' : t.staff.off}
                   {o.reason ? ` · ${o.reason}` : ''}
                 </span>
               </span>
@@ -121,10 +129,10 @@ export function ProductOffers({ lang, data, sellers }: { lang: Lang; data: Produ
           className="grid gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void a.run('add', () => call(`/admin/products/${data.product.id}/offers`, { method: 'POST', body: { sellerId: Number(f.sellerId), price: f.price.trim(), stockQty: Number(f.stockQty || 0), codEnabled: f.codEnabled, videoUrl: nul(f.videoUrl) } }), t.staff.saved).then((r) => {
+            void a.run('add', () => call(`/admin/products/${data.product.id}/offers`, { method: 'POST', body: { sellerId: Number(f.sellerId), variantId: f.variantId ? Number(f.variantId) : null, price: f.price.trim(), stockQty: Number(f.stockQty || 0), codEnabled: f.codEnabled, videoUrl: nul(f.videoUrl) } }), t.staff.saved).then((r) => {
               if (r) {
                 setAdding(false);
-                setF({ sellerId: '', price: '', stockQty: '', codEnabled: true, videoUrl: '' });
+                setF({ sellerId: '', variantId: '', price: '', stockQty: '', codEnabled: true, videoUrl: '' });
               }
             });
           }}
@@ -135,6 +143,14 @@ export function ProductOffers({ lang, data, sellers }: { lang: Lang; data: Produ
               {others.map((s) => <option key={s.id} value={s.id}>{nm(s)}</option>)}
             </select>
           </label>
+          {livePacks.length ? (
+            <label className="grid gap-1 text-base">{t.staff.packs}
+              <select className={field} value={f.variantId} onChange={(e) => setF({ ...f, variantId: e.target.value })}>
+                <option value="">{packName(null)} ({t.staff.basePack})</option>
+                {livePacks.map((v) => <option key={v.id} value={v.id}>{packName(v.id)}</option>)}
+              </select>
+            </label>
+          ) : null}
           <label className="grid gap-1 text-base">{t.staff.price} (₹)<input required inputMode="decimal" pattern="\d{1,7}(\.\d{1,2})?" className={field} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
           <label className="grid gap-1 text-base">{t.staff.stock}<input required inputMode="numeric" pattern="\d{1,6}" className={field} value={f.stockQty} onChange={(e) => setF({ ...f, stockQty: e.target.value })} /></label>
           <label className="flex min-h-12 items-center gap-2 text-base"><input type="checkbox" className="size-5" checked={f.codEnabled} onChange={(e) => setF({ ...f, codEnabled: e.target.checked })} />{t.staff.codAllowed}</label>

@@ -1,0 +1,90 @@
+// App flow (customer): Search → a product with packs → chip → buy that pack → cart shows it;
+// then a product whose buying is off → "पूछताछ करें" → form → sent. v2 P3b (A36, MASTER §6).
+// FB_PRODUCT_Q = a product with packs, FB_OFF_Q = a product with buying off.
+const { readFileSync } = require('node:fs');
+const { openApp, shot } = require('./lib.cjs');
+const dir = process.argv[2];
+const phone = process.env.FB_PHONE;
+const step = (m) => console.log('→', m);
+const otpFor = (p) => {
+  if (process.env.FB_TEST_OTP) return process.env.FB_TEST_OTP;
+  const lines = readFileSync(process.env.FB_OTP_LOG, 'utf8').trim().split('\n').reverse();
+  const hit = lines.map((l) => l.split(' ')).find((x) => (x[1] || '').endsWith(p));
+  if (!hit) throw new Error('no OTP in log');
+  return hit[2];
+};
+(async () => {
+  const { browser, page, errors } = await openApp();
+  const texts = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+  let fail = 0;
+  const check = (ok, m) => { console.log(ok ? '  ✓' : '  ✗', m); if (!ok) fail++; };
+  try {
+    await page.waitForTimeout(2500);
+    await page.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल/ })).first().click();
+    await page.waitForTimeout(1200);
+    await page.getByText('लॉगिन करें', { exact: true }).first().click();
+    await page.waitForTimeout(1200);
+    await page.locator('input:visible').first().fill(phone);
+    await page.getByText(/OTP भेजें/).first().click();
+    await page.waitForTimeout(2500);
+    await page.locator('input:visible').first().fill(otpFor(phone));
+    await page.getByText(/लॉगिन करें|आगे बढ़ें|सत्यापित/).last().click();
+    await page.waitForTimeout(4000);
+    step('after login: ' + (await texts()).slice(0, 160));
+    const later = page.getByText('बाद में', { exact: true });
+    if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
+    const asCustomer = page.getByText(/ग्राहक के रूप में/);
+    if (await asCustomer.count()) { await asCustomer.first().click(); await page.waitForTimeout(2500); }
+    const search = async (q) => {
+      for (let i = 0; i < 3 && !(await page.getByRole('tab', { name: /होम|Home/ }).isVisible().catch(() => false)); i++) {
+        await page.locator('[aria-label="Back"]:visible, [aria-label="पीछे"]:visible').first().click().catch(() => page.goBack());
+        await page.waitForTimeout(1200);
+      }
+      await page.getByRole('tab', { name: /होम|Home/ }).or(page.getByRole('link', { name: /होम|Home/ })).first().click().catch(() => {});
+      await page.waitForTimeout(1500);
+      await page.locator('[role="search"]').first().click();
+      await page.waitForTimeout(1200);
+      await page.locator('input[placeholder^="क्या ढूंढ रहे हैं"]').fill(q);
+      await page.waitForTimeout(2500);
+    };
+    await search(process.env.FB_PRODUCT_Q || 'आलू');
+    check(/2 विकल्प/.test(await texts()), 'search tile says "2 विकल्प"');
+    await page.getByText('2 विकल्प', { exact: true }).first().click();
+    await page.waitForTimeout(2500);
+    const chips = page.getByRole('radio');
+    check((await chips.count()) >= 2, `pack chips on the product (${await chips.count()})`);
+    await chips.nth(1).click();
+    await page.waitForTimeout(500);
+    check(/₹\s?115/.test(await texts()), 'second pack price shown');
+    await shot(page, dir, 'pack_chip');
+    await page.locator(':text-is("खरीदें"):visible').first().click();
+    await page.waitForTimeout(2500);
+    await shot(page, dir, 'pack_product');
+    // stack screens hide the tab bar: back to the tabs first (Product → Search → Home)
+    for (let i = 0; i < 3 && !(await page.getByRole('tab', { name: /कार्ट|Cart/ }).isVisible().catch(() => false)); i++) {
+      await page.locator('[aria-label="Back"]:visible, [aria-label="पीछे"]:visible').first().click().catch(() => page.goBack());
+      await page.waitForTimeout(1200);
+    }
+    await page.getByRole('tab', { name: /कार्ट|थैला|Cart/ }).or(page.getByRole('link', { name: /कार्ट|थैला|Cart/ })).first().click();
+    await page.waitForTimeout(2500);
+    check(/5 किलो/.test(await texts()), 'cart line is the 5 किलो pack');
+    await shot(page, dir, 'pack_cart');
+    await search(process.env.FB_OFF_Q || 'प्याज');
+    check(/पूछताछ करें/.test(await texts()), 'buying-off product says "पूछताछ करें"');
+    await page.locator(':text-is("पूछताछ करें"):visible').first().click();
+    await page.waitForTimeout(2000);
+    await page.locator(':text-is("भेजें"):visible').first().click();
+    await page.waitForTimeout(2500);
+    check(/पूछताछ मिल गई/.test(await texts()), 'enquiry sent');
+    await shot(page, dir, 'enquiry');
+    const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(ov <= 0, `no horizontal overflow (${ov})`);
+  } catch (e) {
+    console.log('ERROR', String(e).slice(0, 300));
+    fail++;
+  }
+  check(errors.length === 0, `no page errors (${errors.length})`);
+  await browser.close();
+  console.log(fail ? `FAIL ${fail}` : 'PASS');
+  process.exit(fail ? 1 : 0);
+})();

@@ -269,15 +269,16 @@ export class AdminCatalogService {
   async saveItemRules(
     table: 'categories' | 'products',
     id: number,
-    b: { codEnabled?: boolean | null; etaMinutes?: number | null; openTime?: string | null; closeTime?: string | null; daysMask?: number | null },
+    b: { codEnabled?: boolean | null; buyEnabled?: boolean; etaMinutes?: number | null; openTime?: string | null; closeTime?: string | null; daysMask?: number | null },
     actor: AuthUser,
     ip: string,
   ): Promise<{ ok: true }> {
-    const cols = ['cod_enabled', 'eta_minutes', 'open_time', 'close_time', 'days_mask'];
+    const cols = ['cod_enabled', 'eta_minutes', 'open_time', 'close_time', 'days_mask', ...(table === 'products' ? ['buy_enabled'] : [])];
     const before = await this.db(table).where({ id }).first(cols);
     if (!before) throw notFound();
     const row: Record<string, unknown> = {};
     if (b.codEnabled !== undefined) row.cod_enabled = b.codEnabled === null ? null : b.codEnabled ? 1 : 0;
+    if (b.buyEnabled !== undefined && table === 'products') row.buy_enabled = b.buyEnabled ? 1 : 0;
     if (b.etaMinutes !== undefined) row.eta_minutes = b.etaMinutes;
     if (b.openTime !== undefined) row.open_time = b.openTime === null ? null : `${b.openTime}:00`;
     if (b.closeTime !== undefined) row.close_time = b.closeTime === null ? null : `${b.closeTime}:00`;

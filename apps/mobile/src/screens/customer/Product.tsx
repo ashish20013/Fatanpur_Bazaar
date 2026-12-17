@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProductDetail } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
@@ -58,7 +58,16 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  const cartItem = product ? cart?.items.find((i) => i.productId === product.id) : undefined;
+  // P3b (A36) — several packs: chips pick one; its best seller decides price, stock and the buy button.
+  const [sel, setSel] = useState(0);
+  const packs = product?.variants ?? [];
+  const pack = packs.length > 1 ? (packs[sel] ?? packs[0]) : null;
+  const variantId = pack?.variantId ?? null;
+  const cartItem = product ? cart?.items.find((i) => i.productId === product.id && (i.variantId ?? null) === variantId) : undefined;
+  const view = product
+    ? { price: pack ? pack.price : product.price, seller: pack ? pack.seller : product.seller, inStock: pack ? pack.inStock : product.inStock, offerId: pack ? pack.offerId : product.offerId }
+    : null;
+  const packLabel = (v: { labelHi: string | null; labelEn: string | null; displayUnit: string }): string => pick(v.labelEn || v.labelHi || v.displayUnit, v.labelHi || v.labelEn || null);
 
   /*
    * ⚠️ The picture box is as wide as the screen, measured — it used to be a hard-coded 360.
@@ -118,18 +127,33 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
           <Text style={styles.unit}>{unitOf(product.unitValue, product.unit)}</Text>
           {product.supplier ? <Text style={styles.supplier}>{hi.product.supplierPrefix(product.supplier.name)}</Text> : null}
 
+          {pack ? (
+            <View style={styles.packs} accessibilityRole="radiogroup" accessibilityLabel={site.product.packTitle}>
+              {packs.map((v, i) => (
+                <Pressable key={v.variantId ?? 'base'} onPress={() => setSel(i)} accessibilityRole="radio" accessibilityState={{ selected: i === sel }} style={[styles.pack, i === sel && styles.packOn, !v.inStock && { opacity: 0.6 }]}>
+                  <Text style={styles.packName}>{packLabel(v)}</Text>
+                  <Money value={v.price} size={t.sm} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
+          {/* C09 — selling price only: no MRP strike, no "% छूट" */}
           <View style={styles.priceRow}>
-            <Money value={product.price} size={t.xxl} />
+            <Money value={view!.price} size={t.xxl} />
             {/* P3a — the price is another shop's (A34 best seller) */}
-            {product.seller ? <Text style={styles.unit}>{site.product.from(pick(product.seller.name, product.seller.nameHi))}</Text> : null}
-            {Number(product.mrp) > Number(product.price) ? <Money value={product.mrp} size={t.md} color={colors.ink3} strike /> : null}
-            {product.discountPercent > 0 ? <Text style={styles.discountTag}>{product.discountPercent}% छूट</Text> : null}
+            {view!.seller ? <Text style={styles.unit}>{site.product.from(pick(view!.seller.name, view!.seller.nameHi))}</Text> : null}
           </View>
 
           {product.prescriptionRequired ? <Text style={styles.rxNote}>💊 {hi.product.prescriptionNeeded}</Text> : null}
 
           <View style={styles.actionRow}>
-            {!product.inStock ? (
+            {product.buyEnabled === false ? (
+              // MASTER §6 — buying is off: ask instead
+              <Button label={site.product.ask} onPress={() => navigation.navigate('Enquiry', { slug: product.slug, productId: product.id, name: pick(product.name, product.nameHi) })} />
+            ) : pack && !pack.inStock ? (
+              <Text style={styles.outOfStockLabel}>{hi.product.outOfStock}</Text>
+            ) : !view!.inStock ? (
               notified ? (
                 <Text style={styles.notifiedText}>✅ {hi.product.notified}</Text>
               ) : (
@@ -146,11 +170,13 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
             ) : cartItem ? (
               <QtyStepper quantity={cartItem.quantity} max={product.maxQtyPerOrder || undefined} onChange={(q) => setQuantity(cartItem.id, q)} />
             ) : (
-              <Button label={site.buy.buy} onPress={() => void buy(product.id, 1, undefined, undefined, product.offerId)} />
+              <Button label={site.buy.buy} onPress={() => void buy(product.id, 1, undefined, undefined, view!.offerId, variantId)} />
             )}
           </View>
 
-          <OtherSellers offers={product.offers ?? []} cartOfferId={cartItem ? (cartItem.offerId ?? null) : undefined} onPick={(offerId) => buy(product.id, 1, undefined, undefined, offerId)} />
+          {product.buyEnabled === false ? null : (
+            <OtherSellers offers={(product.offers ?? []).filter((o) => (o.variantId ?? null) === variantId)} cartOfferId={cartItem ? (cartItem.offerId ?? null) : undefined} onPick={(offerId) => buy(product.id, 1, undefined, undefined, offerId, variantId)} />
+          )}
 
           {product.description || product.descriptionHi ? (
             <View style={styles.section}>
@@ -210,6 +236,10 @@ const styles = StyleSheet.create({
   unit: { fontSize: t.sm, color: colors.ink3, marginTop: 2 },
   supplier: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space[3], marginTop: space[3] },
+  packs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[3] },
+  pack: { minHeight: 48, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, justifyContent: 'center' },
+  packOn: { borderColor: colors.em700, backgroundColor: colors.em50, borderWidth: 2 },
+  packName: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   discountTag: { fontSize: t.xs, color: colors.a700, fontWeight: '700', backgroundColor: colors.a100, paddingHorizontal: space[2], borderRadius: radius.sm },
   rxNote: { marginTop: space[2], fontSize: t.sm, color: colors.warn, fontWeight: '600' },
   actionRow: { marginTop: space[4] },

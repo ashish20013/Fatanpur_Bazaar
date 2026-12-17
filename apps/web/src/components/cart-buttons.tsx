@@ -39,6 +39,8 @@ export interface BuyProduct {
   maxQty?: number;
   /** P3a — best (or chosen) seller's offer; null/absent = default seller. */
   offerId?: number | null;
+  /** P3b — the pack (null/absent = the product's base pack). */
+  variantId?: number | null;
 }
 
 
@@ -67,7 +69,7 @@ export function BuyButton({
   tight?: boolean;
 }): React.ReactNode {
   const t = pickNs(lang, { buy: nsBuy, common: nsCommon, product: nsProduct });
-  const line = useCartLine(product.id, inCart);
+  const line = useCartLine(product.id, inCart, product.variantId);
   const [open, setOpen] = useState(false);
 
   if (disabled) {

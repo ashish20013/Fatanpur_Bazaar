@@ -62,10 +62,8 @@ const otpFor = (p) => {
     body = await texts();
     check(/Best seller: (automatic|pinned)/.test(body) && /\(default\)/.test(body), 'product sellers panel opened');
     await page.getByRole('radio', { name: 'हार्नेस किराना' }).last().click();
-    const pin = page.locator('input:visible:not([type=checkbox])');
-    const n = await pin.count();
-    await pin.nth(n - 2).fill('1.00');
-    await pin.nth(n - 1).fill('7');
+    await page.locator('[aria-label="Offer price"]').fill('1.00');
+    await page.locator('[aria-label="Offer stock"]').fill('7');
     await page.getByText('Save (goes for review)', { exact: true }).click();
     await page.waitForTimeout(2500);
     body = await texts();
@@ -78,7 +76,7 @@ const otpFor = (p) => {
     // tidy up: remove the offer (reason asked inline — Android has no text prompt)
     await page.getByText('Remove', { exact: true }).last().click();
     await page.waitForTimeout(600);
-    await page.locator('input:visible').first().fill('harness cleanup');
+    await page.locator('[aria-label="Reason"]').fill('harness cleanup');
     await page.getByText('Confirm', { exact: true }).first().click();
     await page.waitForTimeout(2000);
     check(/REMOVED/.test(await texts()), 'removed with a reason');

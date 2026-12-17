@@ -26,6 +26,7 @@ import { DeliveryModule } from './modules/delivery/delivery.module';
 import { ServicesModule } from './modules/services/services.module';
 import { PrescriptionsModule } from './modules/prescriptions/prescriptions.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { ContentModule } from './modules/content/content.module';
 import { LocationModule } from './modules/location/location.module';
@@ -71,6 +72,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     ServicesModule,
     PrescriptionsModule,
     ReviewsModule,
+    EnquiriesModule,
     ReferralsModule,
     ContentModule,
     LocationModule,

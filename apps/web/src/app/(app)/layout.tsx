@@ -48,6 +48,7 @@ function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
     { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },
     // v2 P3a — shops and their offers (A33–A35)
     { href: '/admin/sellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', adminOnly: true },
+    { href: '/admin/enquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', adminOnly: true },
     { href: `${b}/inventory`, label: 'Inventory / stock', icon: 'box', group: 'Catalog', perm: 'inventory.manage' },
     { href: `${b}/villages`, label: 'Villages', icon: 'map-pin', group: 'Service area', perm: 'villages.manage' },
     { href: '/admin/service-area', label: 'Delivery boundary', icon: 'map-2', group: 'Service area', adminOnly: true },

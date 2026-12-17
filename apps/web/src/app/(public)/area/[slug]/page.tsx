@@ -79,7 +79,7 @@ export default async function AreaPage({ params }: Params): Promise<ReactNode> {
   ]);
   const t = dict(lang);
   const nameHi = v.nameHi ?? v.name;
-  const cartMap = new Map((cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
+  const cartMap = new Map((cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
   const crumbs = [
     { name: t.nav.home, path: '/' },
     { name: nameHi, path: `/area/${v.slug}` },

@@ -10,7 +10,7 @@ interface CartContextValue {
   refresh: () => Promise<void>;
   /** A SERVICE item must carry the slot the customer picked, or the API rejects the order (A11). */
   /** offerId: P3a — the shop to buy from (null/absent = default seller, C79). */
-  addItem: (productId: number, quantity: number, slotDate?: string, slotStart?: string, offerId?: number | null) => Promise<void>;
+  addItem: (productId: number, quantity: number, slotDate?: string, slotStart?: string, offerId?: number | null, variantId?: number | null) => Promise<void>;
   setQty: (itemId: number, quantity: number) => Promise<void>;
   removeItem: (itemId: number) => Promise<void>;
   clear: () => Promise<void>;
@@ -37,8 +37,8 @@ export function CartProvider({ children }: { children: React.ReactNode }): React
   }, [status]);
 
   const addItem = useCallback(
-    async (productId: number, quantity: number, slotDate?: string, slotStart?: string, offerId?: number | null) => {
-      const v = await api.post<CartView>('/cart/items', offerId ? { productId, quantity, slotDate, slotStart, offerId } : { productId, quantity, slotDate, slotStart });
+    async (productId: number, quantity: number, slotDate?: string, slotStart?: string, offerId?: number | null, variantId?: number | null) => {
+      const v = await api.post<CartView>('/cart/items', { productId, quantity, slotDate, slotStart, ...(offerId ? { offerId } : {}), ...(variantId ? { variantId } : {}) });
       setCart(v);
     },
     [],

@@ -20,10 +20,11 @@ import { CartService } from '../cart/cart.service';
  * risk — placement re-checks every line under a lock — but the cap is the shop's rule.)
  */
 const Items = z
-  .array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000), offerId: z.number().int().positive().nullable().optional() }))
+  .array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000), offerId: z.number().int().positive().nullable().optional(), variantId: z.number().int().positive().nullable().optional() }))
   .min(1)
   .max(60)
-  .refine((xs) => new Set(xs.map((x) => x.productId)).size === xs.length, { message: 'एक ही सामान दो बार नहीं — मात्रा बढ़ा दें' });
+  // P3b — one line per product AND pack (the 1 kg and the 5 kg of the same atta are two lines)
+  .refine((xs) => new Set(xs.map((x) => `${x.productId}:${x.variantId ?? 0}`)).size === xs.length, { message: 'एक ही सामान दो बार नहीं — मात्रा बढ़ा दें' });
 /** Only ids + quantities cross the wire. Any `price`, `total`, `paid`, `customerId` is stripped. */
 const QuoteSchema = z.object({
   addressId: z.number().int().positive(),

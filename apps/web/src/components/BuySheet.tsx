@@ -42,7 +42,7 @@ export default function BuySheet({
     setBusy(next);
     setErr(null);
     try {
-      const cart = await setLine(product.id, undefined, qty, product.offerId);
+      const cart = await setLine(product.id, undefined, qty, product.offerId, product.variantId);
       publishCart(cart);
       if (next === 'go') {
         router.push('/checkout');

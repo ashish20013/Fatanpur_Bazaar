@@ -99,7 +99,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     setArea(r);
   };
 
-  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId)?.quantity ?? 0;
+  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId && !i.variantId)?.quantity ?? 0;
 
   const openProduct = (p: ProductCard): void => {
     navigation.navigate(p.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: p.slug });

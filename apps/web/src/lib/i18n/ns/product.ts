@@ -8,6 +8,9 @@ const hi = {
   notifyDone: 'ठीक है — सामान आते ही आपको बता देंगे',
   alternatives: 'ये भी देखें',
   from: (s: string): string => `${s} से`,
+  // P3b — card buttons (packs A36, "पूछताछ करें" MASTER §6)
+  options: (n: number): string => `${n} विकल्प`,
+  ask: 'पूछताछ करें',
   off: (p: number): string => `${p}% छूट`,
   rxRequired: 'डॉक्टर की पर्ची ज़रूरी',
   unit: 'मात्रा',
@@ -26,6 +29,8 @@ const en: Widen<typeof hi> = {
   notifyDone: 'Done — we will tell you when it is back',
   alternatives: 'You may also like',
   from: (s: string): string => `from ${s}`,
+  options: (n: number): string => `${n} options`,
+  ask: 'Ask about it',
   off: (p: number): string => `${p}% off`,
   rxRequired: "Doctor's prescription required",
   unit: 'Quantity',

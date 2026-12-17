@@ -145,6 +145,12 @@
 | C82 | Card par "{dukaan} से" har card par? | Sirf jab best offer **dusri** dukaan ka ho; default seller ke liye kuch nahi badla (shor nahi). Product page par "दूसरे विक्रेता (n)" sirf n ≥ 1 par | ✅ technical |
 | C83 | A35 "staff seller ka price kabhi nahi" — par seller panel P7 me aayega, tab tak price kaun likhe? | P7 tak staff seller ka bataya price likhta hai: sirf `products.price_change` permission, audit `offer.price_change`, aur price badalte hi offer **PENDING** (dobara manzoori). P7 me ye rasta seller panel le lega | ✅ technical |
 | C84 | Sellers/offers ki permission alag? | Abhi maujooda `products.view` (dekhna) + `products.manage` (jodna/manzoori/pin) + `products.price_change`. Naye permission codes P7 (seller panel) ke saath | ✅ technical |
+| C85 | A36 variants table (owner 17 Dec: alag table) — product row ka apna unit/price/stock kya bane? | **Product row = base pack** (C79 jaisa). `product_variants` me sirf **dusre** pack. `variant_id NULL` = base pack har jagah (cart, order, offer, inventory). Koi live data copy nahi | ✅ 17 Dec |
+| C86 | Pack ka daam kaun badle? | Pack banana `products.manage`; baad me daam badalna `products.price_change` (product jaisa). Pack kabhi hard-delete nahi — `is_active=0` (purane order/cart usi ko point karte hain) | ✅ technical |
+| C87 | Card par kai pack: Blinkit jaisi sheet (home JS +) ya product page? | Card par "{n} विकल्प" **link** → product page ke chips. Home JS budget (160 KB) me sheet ki jagah nahi; link ka script 0 | ✅ technical |
+| C88 | "पूछताछ करें" (owner 17 Dec: form → admin list) — bina login? kaun dekhe? | Sirf login ke baad (number login se, form me nahi). 5/ghanta. Staff `customers.view` se dekhe/badle. P6 me customer care se judega | ✅ 17 Dec |
+| C89 | P2.5a me product-level COD/samay/khulne ka niyam sirf API me tha, admin screen nahi (DoD adhoora) | P3b me product admin page (web) + app (Sellers → ek product) par "इस सामान के नियम" + kharid on/off | ✅ technical |
+| C90 | Product page par purana MRP strike + "% छूट" abhi bhi (web + app) — C09 ke khilaaf | Hata diya. Sirf selling price | ✅ C09 |
 
 ## G. Khule sawaal (10 Dec)
 

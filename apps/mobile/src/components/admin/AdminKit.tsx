@@ -83,6 +83,7 @@ export function TextField({
   keyboardType,
   multiline,
   editable = true,
+  label,
 }: {
   value: string;
   onChangeText: (v: string) => void;
@@ -90,9 +91,12 @@ export function TextField({
   keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'email-address';
   multiline?: boolean;
   editable?: boolean;
+  /** Read out by screen readers (and lets tests find the box by name). */
+  label?: string;
 }): React.JSX.Element {
   return (
     <TextInput
+      accessibilityLabel={label}
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}

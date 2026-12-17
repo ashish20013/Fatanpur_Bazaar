@@ -1605,6 +1605,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "ये भी देखें",
     "en": "You may also like"
   },
+  "product.ask": {
+    "hi": "पूछताछ करें",
+    "en": "Ask about it"
+  },
   "product.rxRequired": {
     "hi": "डॉक्टर की पर्ची ज़रूरी",
     "en": "Doctor's prescription required"
@@ -1737,6 +1741,46 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "अभी उपलब्ध नहीं",
     "en": "Out of stock"
   },
+  "sellers.ask": {
+    "hi": "पूछताछ करें",
+    "en": "Ask about it"
+  },
+  "sellers.packTitle": {
+    "hi": "पैक चुनें",
+    "en": "Choose a pack"
+  },
+  "sellers.askTitle": {
+    "hi": "पूछताछ करें",
+    "en": "Ask about it"
+  },
+  "sellers.askHelp": {
+    "hi": "अभी इसकी ऑनलाइन खरीद बंद है। अपना सवाल लिखें — हम आपके लॉगिन वाले नंबर पर संपर्क करेंगे।",
+    "en": "Buying this online is switched off right now. Write your question — we will contact you on the number you logged in with."
+  },
+  "sellers.askName": {
+    "hi": "आपका नाम (ज़रूरी नहीं)",
+    "en": "Your name (optional)"
+  },
+  "sellers.askVillage": {
+    "hi": "गाँव (ज़रूरी नहीं)",
+    "en": "Village (optional)"
+  },
+  "sellers.askMessage": {
+    "hi": "आपका सवाल",
+    "en": "Your question"
+  },
+  "sellers.askSend": {
+    "hi": "भेजें",
+    "en": "Send"
+  },
+  "sellers.askSent": {
+    "hi": "आपकी पूछताछ मिल गई। हम जल्दी संपर्क करेंगे।",
+    "en": "We got your question. We will contact you soon."
+  },
+  "sellers.askLogin": {
+    "hi": "पूछताछ के लिए पहले लॉगिन करें",
+    "en": "Please log in first to ask"
+  },
   "service.visitingCharge": {
     "hi": "विज़िटिंग चार्ज",
     "en": "Visiting charge"
@@ -1784,6 +1828,114 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "sorry.leadDone": {
     "hi": "धन्यवाद — आपका नंबर दर्ज हो गया। जैसे ही हम वहाँ पहुँचेंगे, आपको बताएंगे।",
     "en": "Thank you — your number is saved. We will tell you as soon as we reach there."
+  },
+  "staff.productRules": {
+    "hi": "इस सामान के नियम",
+    "en": "Rules for this product"
+  },
+  "staff.productRulesHelp": {
+    "hi": "खाली = श्रेणी/ऊपर वाला नियम। ग्राहक को लंबा वाला समय दिखता है।",
+    "en": "Blank = the category/higher rule. The customer sees the longer time."
+  },
+  "staff.buyOnLabel": {
+    "hi": "ग्राहक खरीद सके (बंद = \"पूछताछ करें\")",
+    "en": "Customers can buy (off = \"Ask about it\")"
+  },
+  "staff.codFromAbove": {
+    "hi": "ऊपर से",
+    "en": "From above"
+  },
+  "staff.codOnOpt": {
+    "hi": "चालू",
+    "en": "On"
+  },
+  "staff.codOffOpt": {
+    "hi": "बंद (सिर्फ़ ऑनलाइन)",
+    "en": "Off (online only)"
+  },
+  "staff.etaMin": {
+    "hi": "डिलीवरी समय (मिनट)",
+    "en": "Delivery time (minutes)"
+  },
+  "staff.opensAt": {
+    "hi": "दुकान खुलती है",
+    "en": "Shop opens"
+  },
+  "staff.closesAt": {
+    "hi": "दुकान बंद होती है",
+    "en": "Shop closes"
+  },
+  "staff.packs": {
+    "hi": "पैक / साइज़",
+    "en": "Packs / sizes"
+  },
+  "staff.packsHelp": {
+    "hi": "ऊपर वाला दाम/स्टॉक इस सामान का मूल पैक है। दूसरे पैक यहाँ जोड़ें — हर पैक का अपना दाम और स्टॉक।",
+    "en": "The price/stock above is this product's base pack. Add other packs here — each has its own price and stock."
+  },
+  "staff.basePack": {
+    "hi": "मूल पैक",
+    "en": "Base pack"
+  },
+  "staff.addPack": {
+    "hi": "पैक जोड़ें",
+    "en": "Add a pack"
+  },
+  "staff.unitLabel": {
+    "hi": "इकाई (kg, g, L, पैकेट…)",
+    "en": "Unit (kg, g, L, packet…)"
+  },
+  "staff.unitValueLabel": {
+    "hi": "मात्रा",
+    "en": "Quantity"
+  },
+  "staff.packLabelHi": {
+    "hi": "नाम (हिंदी, ख़ाली = अपने आप)",
+    "en": "Name (Hindi, blank = automatic)"
+  },
+  "staff.packLabelEn": {
+    "hi": "नाम (English)",
+    "en": "Name (English)"
+  },
+  "staff.packOff": {
+    "hi": "बंद पैक",
+    "en": "Off"
+  },
+  "staff.turnOff": {
+    "hi": "बंद करें",
+    "en": "Turn off"
+  },
+  "staff.turnOn": {
+    "hi": "चालू करें",
+    "en": "Turn on"
+  },
+  "staff.enquiries": {
+    "hi": "पूछताछ",
+    "en": "Enquiries"
+  },
+  "staff.enquiriesHelp": {
+    "hi": "जिन सामानों की खरीद बंद है, उन पर ग्राहक के सवाल। नंबर ग्राहक के लॉगिन से आता है।",
+    "en": "Customers' questions on products that cannot be bought right now. The number comes from their login."
+  },
+  "staff.enqNew": {
+    "hi": "नई",
+    "en": "New"
+  },
+  "staff.enqProgress": {
+    "hi": "चल रही",
+    "en": "In progress"
+  },
+  "staff.enqDone": {
+    "hi": "हो गई",
+    "en": "Done"
+  },
+  "staff.enqNote": {
+    "hi": "स्टाफ़ नोट",
+    "en": "Staff note"
+  },
+  "staff.noEnquiries": {
+    "hi": "कोई पूछताछ नहीं",
+    "en": "No enquiries"
   },
   "staff.sellers": {
     "hi": "विक्रेता / दुकानें",

@@ -29,6 +29,7 @@ export interface SellerRow {
 export interface OfferRow {
   id: number;
   productId: number;
+  variantId?: number | null;
   seller: { id: number; name: string; nameHi: string | null; status: string };
   price: string;
   stockQty: number;

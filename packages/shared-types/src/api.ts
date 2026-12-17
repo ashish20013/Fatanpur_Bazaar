@@ -134,6 +134,10 @@ export interface ProductCard {
   seller?: import('./offers').SellerRef | null;
   /** How many OTHER sellers also sell this (approved, in stock or not). 0 = only one seller. */
   otherSellers?: number;
+  /** P3b — how many OTHER pack sizes (A36). > 0 → the card's add button opens "{n+1} विकल्प". */
+  variantCount?: number;
+  /** MASTER §6 — false: buying is switched off; the card shows "पूछताछ करें" instead of add. */
+  buyEnabled?: boolean;
 }
 export interface ProductImage {
   url: string;
@@ -163,6 +167,8 @@ export interface ProductDetail extends ProductCard {
   seo: { title: string; description: string; canonical: string };
   /** P3a — every approved seller of this product, best first (A34). One entry = only the default seller. */
   offers?: import('./offers').OfferView[];
+  /** P3b — every pack, base first (one entry = no other packs). */
+  variants?: import('./offers').VariantView[];
 }
 export interface CategoryNode {
   id: number;
@@ -342,6 +348,9 @@ export interface CartItemView {
   /** P3a — null = default seller. `seller` set only for another shop (shown as "{dukaan} से"). */
   offerId?: number | null;
   seller?: import('./offers').SellerRef | null;
+  /** P3b — the pack (null = base); `unit` above already is that pack's. */
+  variantId?: number | null;
+  variantLabel?: string | null;
 }
 export interface CartView {
   items: CartItemView[];
@@ -408,6 +417,8 @@ export interface OrderItemView {
   supplierName: string | null;
   /** P3a — the shop that packs this item (C80: one rider picks up from every shop in the order). */
   sellerName?: string | null;
+  /** P3b — the pack bought, as it was named then. */
+  variantLabel?: string | null;
   image: string | null;
   unit: string;
   unitPrice: MoneyString;

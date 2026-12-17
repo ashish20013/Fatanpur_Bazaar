@@ -194,11 +194,11 @@ export class OrderStateService {
   /** A15 §11 — everything a cancellation must give back, all inside the same transaction. */
   private async unwind(ctx: TransitionCtx): Promise<void> {
     const { trx, order } = ctx;
-    const items = (await trx('order_items').where({ order_id: order.id, is_removed: 0 }).whereNotNull('product_id').select('product_id', 'offer_id', 'quantity', 'final_quantity', 'item_type')) as { product_id: number; offer_id: number | null; quantity: number; final_quantity: number | null; item_type: 'PRODUCT' | 'SERVICE' }[];
+    const items = (await trx('order_items').where({ order_id: order.id, is_removed: 0 }).whereNotNull('product_id').select('product_id', 'offer_id', 'variant_id', 'quantity', 'final_quantity', 'item_type')) as { product_id: number; offer_id: number | null; variant_id: number | null; quantity: number; final_quantity: number | null; item_type: 'PRODUCT' | 'SERVICE' }[];
     for (const it of items.sort((a, b) => a.product_id - b.product_id)) {
       const qty = it.final_quantity ?? it.quantity;
       if (it.item_type === 'SERVICE') await this.inventory.releaseService(trx, it.product_id, qty);
-      else await this.inventory.restock(trx, it.product_id, qty, 'CANCEL', order.order_number, ctx.actor.id, it.offer_id ?? null);
+      else await this.inventory.restock(trx, it.product_id, qty, 'CANCEL', order.order_number, ctx.actor.id, it.offer_id ?? null, it.variant_id ?? null);
     }
     const walletUsed = toPaise(order.wallet_used);
     if (walletUsed > 0) await this.wallet.credit(trx, order.customer_id, walletUsed, 'ORDER_REFUND', order.order_number, 'रद्द ऑर्डर का वॉलेट पैसा वापस');

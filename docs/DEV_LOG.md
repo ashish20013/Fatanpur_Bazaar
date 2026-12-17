@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-17 IST (shaam) — P3b — pack/size (A36), "पूछताछ करें", product niyam screen
+Kya maanga gaya: "Next, Work Faster" → P3b. Owner ke faisle (17 Dec): variants **alag table** (A36), "पूछताछ करें" = **form → admin list**.
+Kya kiya: product_variants (product row = base pack, C85), cart/quote/order/stock har line = product + pack (+ dukaan), pack-wise best seller,
+  card "{n} विकल्प" → product page chips (C87, home JS bachaane ke liye link), kharid band → "पूछताछ करें" form (login, 5/ghanta) → Admin → Enquiries (C88),
+  product admin par "इस सामान के नियम" (COD/samay/khulna + kharid on/off) — P2.5a ka chhoota screen (C89), product page se MRP strike hataya (C90).
+  App: product chips, tile buttons, Enquiry screen, AdminEnquiries, Sellers → ek product: niyam + pack. Admin TextField ko accessibility label.
+Files: migration 027, catalog (linesForOrder/lineKey, offers per pack, variants-admin), cart/quote/placement/inventory, enquiries module (+),
+  web PackPicker/EnquiryForm/ProductRulesPanel/EnquiriesAdmin + /puchtach + /admin/enquiries, app Enquiry/AdminEnquiries + Product/ProductTile/AdminSellers, harness flow-packs*.cjs
+DB: 027 — naye tables/columns; cart_items + seller_offers par unique index badla (pehle naya, phir purana drop — koi row nahi badla); products.buy_enabled DEFAULT 1 (sab chalu jaise the)
+Test: shared 55/55 · api unit 159/159 · api int 163/163 (VAR-01..05, ENQ-01) · lint/tsc saaf (api/web/app 0 error) · web E2E 23/24 + akela rerun 2/2 pass (OTP rate-limit flake) ·
+  home HTML 25 KB, JS 159.8 KB (budget 160) · web 360/1280: home "2 विकल्प", category "पूछताछ करें", product chips + 5 किलो cart line, /puchtach bheja, admin pages — overflow 0, console error 0 ·
+  harness: packs 8/8, packs-customer 8/8, sellers 8/8, settings 7/7, location 6/6, rules 5/5, records 10/10, texts 5/5, rider-lang 6/6, partner PASS
+Kahan hai: sandbox commit (neeche) · PC repo git am · push owner · staging baaki · live nahi
+Owner ko karna hai: push v2-p2 → vps-build/vps-deploy fbstaging
+Baaki / agla kadam: P3b-2 reviews page + filter/sort UI · P3c master image 600×600 · P3d dukan page + patti (home JS sirf 0.2 KB bacha — pehle bundle halka karna)
+
 ## 2026-12-17 17:30 IST — P3a — sellers + offers + automatic best seller (A33–A35)
 Kya maanga gaya: "Next, Work Faster" → P3 Catalog v2. Owner ke 3 faisle (17 Dec): product hi default offer (C79), ek order + ek rider kai pickup (C80), fee ek baar (C81).
 Kya kiya: sellers + seller_offers (sirf dusri dukaanein), best seller A34 (shared `pickBestOffer`, pin), offer manzoori A35 (PENDING → approve/reject/remove + reason),

@@ -47,6 +47,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminCategories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },
   // v2 P3a — shops and their offers (A33–A35)
   { route: 'AdminSellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', adminOnly: true },
+  { route: 'AdminEnquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', adminOnly: true },
   { route: 'AdminInventory', label: 'Inventory / stock', icon: 'box', group: 'Catalog', perm: 'inventory.manage' },
 
   { route: 'AdminVillages', label: 'Villages', icon: 'map-pin', group: 'Service area', perm: 'villages.manage' },

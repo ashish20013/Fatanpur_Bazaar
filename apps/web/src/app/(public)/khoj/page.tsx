@@ -64,7 +64,7 @@ export default async function SearchPage({ searchParams }: Params): Promise<Reac
   const requested = sp.requested;
   const [lang, result, cart] = await Promise.all([currentLang(), loadSearch(q), getCart()]);
   const t = dict(lang);
-  const cartMap = new Map((cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
+  const cartMap = new Map((cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
   const crumbs = [
     { name: t.nav.home, path: '/' },
     { name: t.search.title, path: '/khoj' },

@@ -9,6 +9,7 @@ import {
   type ProductCard,
   type ProductDetail,
   type RootCategory,
+  type VariantView,
   type Vertical,
 } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
@@ -68,6 +69,33 @@ interface CategoryRow {
   item_type: 'PRODUCT' | 'SERVICE';
 }
 
+/** P3b — one cart/order line: a product, optionally a pack (variant) and a shop (offer). */
+export interface OrderLineRef {
+  productId: number;
+  variantId?: number | null;
+  offerId?: number | null;
+}
+
+/** P3b — the map key of a line: product + pack (0 = the product's own base pack). */
+export const lineKey = (productId: number, variantId?: number | null): string => `${productId}:${variantId ?? 0}`;
+
+export interface VariantRow {
+  id: number;
+  product_id: number;
+  label_hi: string | null;
+  label_en: string | null;
+  unit: string;
+  unit_value: string;
+  price: string;
+  stock_qty: number;
+  is_active: number;
+}
+
+/** Snapshot label of a pack: the admin's Hindi label, else "5 kg". */
+export function variantLabel(v: Pick<VariantRow, 'label_hi' | 'label_en' | 'unit' | 'unit_value'>): string {
+  return v.label_hi || v.label_en || `${Number(v.unit_value)} ${v.unit}`;
+}
+
 /** Quote/cart view of a product (A11/A12) — includes the live vertical flag. */
 export interface ProductForOrder {
   id: number;
@@ -101,6 +129,13 @@ export interface ProductForOrder {
   seller_ref?: import('@fb/shared-types').SellerRef | null;
   /** The chosen shop no longer sells it (offer removed / seller paused) — treated as unavailable. */
   offer_missing?: boolean;
+  /** P3b — the pack this line buys (null = the product row's own unit). */
+  variant_id?: number | null;
+  variant_label?: string | null;
+  variant_missing?: boolean;
+  /** MASTER §6 — buying switched off ("पूछताछ करें"). */
+  buy_enabled?: number;
+  buy_off?: boolean;
   /** A53 / C61 — product then category rule columns (NULL = from the level above). */
   p_cod: number | null;
   p_eta: number | null;
@@ -387,6 +422,24 @@ export class CatalogService {
    * Product detail — stays 200 when out of stock (inStock:false) so Google doesn't churn the index;
    * 404 only when the product is gone or its vertical is switched off.
    */
+  /**
+   * P3b — the card's "{n} विकल्प" sheet: every pack of one product with its best seller. Same answer as
+   * the product page's `variants`; hidden products / OFF verticals → 404.
+   */
+  async packs(id: number): Promise<VariantView[]> {
+    const verticals = await this.compliance.sqlVerticals();
+    const p = await this.db('products as p')
+      .join('categories as c', 'c.id', 'p.category_id')
+      .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
+      .where('p.id', id)
+      .where('c.is_active', 1)
+      .where((q) => q.whereNull('pc.id').orWhere('pc.is_active', 1))
+      .whereIn('c.vertical', verticals)
+      .first('p.id', 'p.price', 'p.stock_qty', 'p.is_available', 'p.item_type', 'p.unit', 'p.unit_value', 'p.cod_enabled', 'p.pinned_seller_id');
+    if (!p) throw notFound();
+    return (await this.offers.packsForProduct(p)).packs;
+  }
+
   async detail(slug: string): Promise<ProductDetail> {
     const p = await this.db('products as p')
       .join('categories as c', 'c.id', 'p.category_id')
@@ -431,8 +484,10 @@ export class CatalogService {
     const images = allImages.filter((i) => !isSeedPlaceholder(i.url));
     const related = await this.listProducts({ categorySlug: p.cat_slug, excludeId: p.id }, 1, 6);
     // P3a (A34) — every seller, best first; the page shows the best one's price and stock.
-    const offers = await this.offers.offersForProduct(p);
-    const best = offers.find((o) => o.isBest && o.offerId !== null);
+    // P3a/P3b — every pack with its best seller; the page opens on the base pack.
+    const { packs, offers } = await this.offers.packsForProduct(p);
+    const basePack = packs[0];
+    const best = basePack && basePack.offerId !== null ? basePack : undefined;
     const inStock = best ? true : Number(p.is_available) === 1 && (p.item_type === 'SERVICE' || Number(p.stock_qty) > 0);
     void this.db('products')
       .where({ id: p.id })
@@ -453,8 +508,11 @@ export class CatalogService {
       inStock,
       offerId: best ? best.offerId : null,
       seller: best ? best.seller : null,
-      otherSellers: Math.max(0, offers.length - 1),
+      otherSellers: Math.max(0, offers.filter((o) => o.variantId === null).length - 1),
       offers,
+      variants: packs,
+      variantCount: Math.max(0, packs.length - 1),
+      buyEnabled: Number(p.buy_enabled ?? 1) === 1,
       prescriptionRequired: Number(p.prescription_required) === 1,
       image: images[0]
         ? {
@@ -519,13 +577,59 @@ export class CatalogService {
   /** Cart / quote loader — ONE IN query for all lines (never a query per item). */
   /**
    * P3a — `choice` (productId → offerId, null = default seller) swaps in the chosen seller's price,
-   * stock and COD. Without `choice` every line is the default seller, exactly as before.
+   * stock and COD. Without `choice` every line is the default seller's base pack, exactly as before.
    */
   async productsForOrder(ids: number[], trx?: Knex.Transaction, choice?: Map<number, number | null>): Promise<Map<number, ProductForOrder>> {
-    const base = await this.productRowsForOrder(ids, trx);
-    const resolved = await this.offers.resolve(base, choice ?? new Map(), trx);
-    for (const [pid, p] of base) {
-      const o = resolved.get(pid);
+    const lines = await this.linesForOrder(ids.map((id) => ({ productId: id, offerId: choice?.get(id) ?? null })), trx);
+    return new Map([...lines.values()].map((p) => [p.id, p]));
+  }
+
+  /**
+   * P3b (A36, C85) — one entry per cart/order line, keyed `lineKey(product, pack)`. A line with a
+   * `variantId` takes that pack's unit, price and stock (the default seller's); `offerId` then swaps
+   * in another shop's offer for that same pack (P3a). A pack that is switched off, belongs to another
+   * product, or a shop that stopped selling it → the line is unavailable (cart warns, quote 422).
+   */
+  async linesForOrder(lines: OrderLineRef[], trx?: Knex.Transaction): Promise<Map<string, ProductForOrder>> {
+    const out = new Map<string, ProductForOrder>();
+    if (!lines.length) return out;
+    const base = await this.productRowsForOrder([...new Set(lines.map((l) => l.productId))], trx);
+    const vIds = [...new Set(lines.map((l) => l.variantId).filter((v): v is number => Boolean(v)))];
+    const variants = vIds.length
+      ? new Map(((await (trx ?? this.db)('product_variants').whereIn('id', vIds).select('id', 'product_id', 'label_hi', 'label_en', 'unit', 'unit_value', 'price', 'stock_qty', 'is_active')) as VariantRow[]).map((v) => [Number(v.id), v]))
+      : new Map<number, VariantRow>();
+    const refs: { key: string; productId: number; variantId: number | null; offerId: number | null; price: string; stock_qty: number }[] = [];
+    for (const l of lines) {
+      const b = base.get(l.productId);
+      if (!b) continue;
+      const p: ProductForOrder = { ...b, variant_id: null, variant_label: null };
+      const key = lineKey(l.productId, l.variantId);
+      if (l.variantId) {
+        const v = variants.get(l.variantId);
+        if (!v || Number(v.product_id) !== l.productId || Number(v.is_active) !== 1 || p.item_type !== 'PRODUCT') {
+          p.variant_missing = true;
+          p.is_available = 0;
+        } else {
+          p.variant_id = Number(v.id);
+          p.variant_label = variantLabel(v);
+          p.unit = v.unit;
+          p.unit_value = String(v.unit_value);
+          p.price = String(v.price);
+          p.stock_qty = Number(v.stock_qty);
+        }
+      }
+      // MASTER §6 — buying switched off: the product stays visible with "पूछताछ करें"; it cannot be bought.
+      if (Number(p.buy_enabled) === 0) {
+        p.buy_off = true;
+        p.is_available = 0;
+      }
+      out.set(key, p);
+      refs.push({ key, productId: l.productId, variantId: p.variant_id ?? null, offerId: l.offerId ?? null, price: p.price, stock_qty: Number(p.stock_qty) });
+    }
+    const resolved = await this.offers.resolveLines(refs, trx);
+    for (const [key, p] of out) {
+      if (p.variant_missing) continue;
+      const o = resolved.get(key);
       if (!o) {
         p.offer_missing = true;
         p.is_available = 0;
@@ -540,7 +644,7 @@ export class CatalogService {
       // The seller's own "no COD" is one more level PaymentRules must respect: fold it into the product level.
       if (!o.cod) p.p_cod = 0;
     }
-    return base;
+    return out;
   }
 
   private async productRowsForOrder(ids: number[], trx?: Knex.Transaction): Promise<Map<number, ProductForOrder>> {
@@ -563,6 +667,7 @@ export class CatalogService {
         'p.mrp',
         'p.tax_rate',
         'p.stock_qty',
+        'p.buy_enabled',
         'p.is_available',
         'p.is_weighted',
         'p.max_qty_per_order',

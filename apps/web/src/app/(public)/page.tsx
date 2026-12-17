@@ -29,7 +29,7 @@ export default async function HomePage(): Promise<ReactNode> {
   const { lang, home, settings, cart, villages } = s;
   const t = dict(lang);
   const cartMap = new Map(
-    (cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
+    (cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
   );
   const name = (x: { name: string; nameHi: string | null }): string =>
     lang === 'hi' ? (x.nameHi ?? x.name) : x.name;

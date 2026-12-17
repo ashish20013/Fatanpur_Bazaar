@@ -9,7 +9,7 @@ import { product as nsProduct } from '@/lib/i18n/ns/product';
 import { BookLink, BuyButton } from './cart-buttons';
 import { ProductVisual } from './ProductVisual';
 import { ShopClosedNote } from './ShopClosedNote';
-import { Skeleton } from './ui';
+import { Skeleton, buttonClass } from './ui';
 
 type CartMap = Map<number, { itemId: number; quantity: number }>;
 
@@ -17,6 +17,9 @@ type CartMap = Map<number, { itemId: number; quantity: number }>;
  * Product card: picture (or label tile), name, unit, price with MRP, and one big "खरीदें".
  * ⚠️ Fixed aspect-ratio box + width/height on images → zero layout shift.
  */
+/** Same height as the card's buy button (TIGHT in cart-buttons). */
+const TIGHT_LINK = 'fb-btn-tight';
+
 export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; lang: Lang; priority?: boolean; inCart?: { itemId: number; quantity: number } }): React.ReactNode {
   const t = pickNs(lang, { buy: nsBuy, home: nsHome, product: nsProduct });
   const isService = p.itemType === 'SERVICE';
@@ -79,6 +82,16 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
         <div className="fb-pcard-cta">
           {isService ? (
             <BookLink lang={lang} href={href} />
+          ) : p.buyEnabled === false ? (
+            // MASTER §6 — buying is off for this product: ask instead (a link, no script on the card)
+            <Link href={`/puchtach?p=${encodeURIComponent(p.slug)}`} className={`${buttonClass('secondary', 'sm', true)} ${TIGHT_LINK}`}>
+              {t.product.ask}
+            </Link>
+          ) : p.variantCount ? (
+            // P3b (A36, C87) — several packs: the product page has the chips; a link keeps the card script-free
+            <Link href={href} className={`${buttonClass('secondary', 'sm', true)} ${TIGHT_LINK}`}>
+              {t.product.options(p.variantCount + 1)}
+            </Link>
           ) : (
             <BuyButton
               lang={lang}

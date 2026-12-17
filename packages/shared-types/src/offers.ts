@@ -102,6 +102,8 @@ export interface SellerRef {
 /** One line in the product page's "दूसरे विक्रेता (n)" sheet. */
 export interface OfferView {
   offerId: number | null;
+  /** P3b — the pack this offer is for (null = the product's base pack). */
+  variantId?: number | null;
   seller: SellerRef;
   price: string;
   inStock: boolean;
@@ -110,4 +112,24 @@ export interface OfferView {
   codEnabled: boolean;
   rating: { avg: string; count: number };
   isBest: boolean;
+}
+
+/**
+ * P3b (A36) — one pack size of a product. `variantId` null = the product's own base pack (C85).
+ * Price/stock/offerId are the BEST seller's for that pack (A34); `seller` is set only when that is
+ * not the default seller.
+ */
+export interface VariantView {
+  variantId: number | null;
+  labelHi: string | null;
+  labelEn: string | null;
+  unit: string;
+  unitValue: string;
+  /** Ready to show, same wording as the card's unit ("5 किलो"). */
+  displayUnit: string;
+  price: string;
+  inStock: boolean;
+  stockQty: number;
+  offerId: number | null;
+  seller: SellerRef | null;
 }

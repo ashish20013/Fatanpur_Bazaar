@@ -56,6 +56,23 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P3b — Packs / sizes (A36) + "पूछताछ करें" + product rules screen (Dec 2026)
+
+- **Data (027):** `product_variants` (sirf dusre pack; product row = base pack, C85), `cart_items.variant_id` + generated `variant_key`
+  (unique `cart_id, product_id, variant_key`), `seller_offers.variant_id/variant_key` (unique `product_id, variant_key, seller_id`),
+  `order_items.variant_id/variant_label`, `inventory_logs.variant_id`, `products.buy_enabled`, `enquiries`.
+- **Line key:** `lineKey(productId, variantId)` (`catalog.service.ts`). `CatalogService.linesForOrder(lines)` = har line (product + pack + dukaan)
+  ka price/stock/COD. Quote (`computeQuote` lines par `key`), placement, cart sab isi par. `productsForOrder` purane callers ke liye wrapper.
+- **Stock:** offer → `seller_offers`; warna pack → `product_variants`; warna product row. Restock usi jagah (`order_items.variant_id/offer_id`).
+- **Best seller per pack:** `OffersService.packsForProduct()` → product page `variants` (har pack ka best seller) + `offers` (har pack ke saare sellers, `variantId` ke saath).
+  Card: `variantCount`; base pack ke offers hi card par. Public `GET /catalog/products/:id/variants`.
+- **Kharid band:** `products.buy_enabled=0` → card/page "पूछताछ करें" (`/puchtach`, app `Enquiry` screen); cart/quote 422. `enquiries` module.
+- **Web:** `PackPicker.tsx` (chips, product page), card link "{n} विकल्प" (script 0, C87), `EnquiryForm.tsx`, `/puchtach`, `/admin/enquiries`,
+  product admin page: `ProductRulesPanel` + `ProductPacks` (+ ProductOffers me pack chunna).
+- **App:** Product screen chips, tile "{n} विकल्प"/"पूछताछ करें", `Enquiry` screen, `AdminEnquiries`, AdminSellers → ek product: niyam + pack.
+  Admin `TextField` ab `label` (accessibilityLabel) leta hai.
+- Tests: `test/integration/variants.spec.ts` VAR-01..05 + ENQ-01; harness `flow-packs.cjs`, `flow-packs-customer.cjs`.
+
 ## v2 P3a — Sellers + offers + automatic best seller (Dec 2026)
 
 - **Data (migration 026, additive):** `sellers` (default "Fatanpur Bazaar" row, `is_default=1`), `seller_offers` (sirf dusri dukaanein — C79),

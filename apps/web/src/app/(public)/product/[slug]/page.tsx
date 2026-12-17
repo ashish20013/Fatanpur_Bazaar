@@ -7,11 +7,12 @@ import { BuyButton } from '@/components/cart-buttons';
 import { Icon } from '@/components/icons';
 import { NotifyMe } from '@/components/NotifyMe';
 import { OtherSellers } from '@/components/OtherSellers';
+import { PackPicker } from '@/components/PackPicker';
 import { Breadcrumbs } from '@/components/list';
 import { ProductRow } from '@/components/product';
 import { ProductVisual } from '@/components/ProductVisual';
 import { JsonLd } from '@/components/JsonLd';
-import { Badge, Stars } from '@/components/ui';
+import { Badge, Stars, buttonClass } from '@/components/ui';
 import { ApiError, publicApi } from '@/lib/api';
 import { PUBLIC_API_URL } from '@/lib/env';
 import { imageUrl, rupees } from '@/lib/format';
@@ -57,9 +58,9 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
   const s = await getShell();
   const { lang, cart, settings } = s;
   const t = dict(lang);
-  const line = cart?.items.find((i) => i.productId === p.id);
+  const line = cart?.items.find((i) => i.productId === p.id && !i.variantId);
   const cartMap = new Map(
-    (cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
+    (cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
   );
   const nm = (x: { name: string; nameHi: string | null }): string =>
     lang === 'hi' ? (x.nameHi ?? x.name) : x.name;
@@ -106,22 +107,30 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
             </div>
           </div>
 
+          {(p.variants?.length ?? 0) > 1 && p.buyEnabled !== false ? (
+            // P3b (A36) — several packs: chips choose the pack; price, buy and sellers follow it
+            <PackPicker
+              lang={lang}
+              base={{ id: p.id, name: p.name, nameHi: p.nameHi, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, maxQty: p.maxQtyPerOrder }}
+              packs={p.variants ?? []}
+              offers={p.offers ?? []}
+              cartItems={(cart?.items ?? []).filter((i) => i.productId === p.id)}
+            />
+          ) : (
+          <>
           <div className="flex items-baseline gap-3">
             <span className="fb-price text-3xl">{rupees(p.price)}</span>
             {/* P3a — the price above is another shop's (A34 best seller) */}
             {p.seller ? <span className="text-base text-ink-3">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : null}
-            {p.discountPercent > 0 ? (
-              <>
-                <s className="text-lg text-ink-3">{rupees(p.mrp)}</s>
-                <span className="rounded-full bg-[linear-gradient(180deg,#efdba2,#cba954)] px-2.5 py-0.5 text-sm font-bold text-em-900">
-                  {t.product.off(p.discountPercent)}
-                </span>
-              </>
-            ) : null}
           </div>
 
           <div className="max-w-sm">
-            {p.inStock ? (
+            {p.buyEnabled === false ? (
+              // MASTER §6 — buying is off: ask instead
+              <Link href={`/puchtach?p=${encodeURIComponent(p.slug)}`} className={buttonClass('primary', 'md', true)}>
+                {t.sellers.ask}
+              </Link>
+            ) : p.inStock ? (
               <BuyButton
                 lang={lang}
                 size="md"
@@ -143,7 +152,11 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
             ) : (
               <NotifyMe lang={lang} productId={p.id} />
             )}
-            <OtherSellers lang={lang} productId={p.id} offers={p.offers ?? []} cartOfferId={line ? (line.offerId ?? null) : undefined} />
+            {p.buyEnabled === false ? null : <OtherSellers lang={lang} productId={p.id} offers={(p.offers ?? []).filter((o) => !o.variantId)} cartOfferId={line ? (line.offerId ?? null) : undefined} />}
+          </div>
+          </>
+          )}
+          <div className="max-w-sm">
             {p.maxQtyPerOrder > 0 && p.maxQtyPerOrder < 100 ? (
               <p className="mt-2 text-sm text-ink-3">{t.product.perOrderMax(p.maxQtyPerOrder)}</p>
             ) : null}
