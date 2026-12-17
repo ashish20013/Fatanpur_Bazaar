@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProductDetail } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
@@ -177,6 +177,13 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
           {product.buyEnabled === false ? null : (
             <OtherSellers offers={(product.offers ?? []).filter((o) => (o.variantId ?? null) === variantId)} cartOfferId={cartItem ? (cartItem.offerId ?? null) : undefined} onPick={(offerId) => buy(product.id, 1, undefined, undefined, offerId, variantId)} />
           )}
+          {product.video && /^[\w-]{11}$/.test(product.video.youtubeId) ? (
+              <View style={{ marginTop: space[3] }}>
+                {/* P3c — a shop's video opens in YouTube; nothing loads in the app until tapped */}
+                <Button variant="secondary" label={site.product.videoPlay(product.video.sellerName)} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${product.video?.youtubeId}`)} />
+                <Text style={{ fontSize: t.base, color: colors.ink3, marginTop: space[1] }}>{site.product.videoNote}</Text>
+              </View>
+            ) : null}
 
           {product.description || product.descriptionHi ? (
             <View style={styles.section}>

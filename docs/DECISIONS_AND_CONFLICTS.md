@@ -154,6 +154,9 @@
 | C91 | Review par grahak ka poora naam (gaon chhota — naam + shikayat se pehchaan) | Sirf **pehla naam** dikhe (API hi kaatta hai) | ✅ technical (privacy) |
 | C92 | Filter kaun-se? | Daam "₹50/100/200/500 तक" (product ka apna daam) + "4★ और ऊपर" + maujooda sort. Web par sirf link (JS 0, filtered page ka canonical = category). Brand/COD filter baad me jab data ho | ✅ technical |
 | C93 | App product screen review me `customerName`/`id` padhta tha jo API bhejta hi nahi (khaali naam) | API ka asli shape (`name`) — theek kiya | ✅ bug |
+| C94 | Purani product photo (200/600/1200) ka kya? | Jaisi hain waisi (live data — badlav bina approval nahi). Nayi upload par hi 600 + 300. Purani ko naye size me badalna = alag kaam, owner approval + backup ke saath | ✅ technical (niyam 5) |
+| C95 | 15–20 KB ki seema bhaari photo (shor/noise) me na aaye to? | Quality 82 → 34 tak ghatao; sabse niche wali bhi badi ho to wahi rakho (test: noise photo 20.2 KB). Upload rok kar admin ko atkaana nahi (§18.2) | ✅ technical |
+| C96 | Dukaan ka video kaise chale (3G, privacy, CSP)? | Sirf YouTube link (service pehle se jaanchta hai); page ko sirf id; web par dabane tak kuch load nahi, phir youtube-nocookie; app me YouTube app/browser. Switch `seller_video_enabled` | ✅ technical |
 
 ## G. Khule sawaal (10 Dec)
 

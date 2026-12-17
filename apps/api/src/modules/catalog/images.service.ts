@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { mkdir, unlink } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ENV, type Env } from '../../config/config.module';
@@ -56,7 +56,8 @@ export class ImagesService {
      * too soft on a 2x/3x phone and 600 px is twenty times more than the card can show. 320 px sits
      * exactly where the card needs it — crisp at 3x, about 15 KB.
      */
-    const widths = kind === 'banners' ? [640, 1280] : kind === 'categories' ? [320, 600, 1200] : [200, 600, 1200];
+    // P3c (owner 10 Dec): a product is ONE 600×600 master (15–20 KB) + a 300×300 grid thumb (~5–8 KB).
+    const widths = kind === 'banners' ? [640, 1280] : kind === 'categories' ? [320, 600, 1200] : [300, 600];
     const files: string[] = [];
     let w600 = { width: 600, height: 600 };
 
@@ -74,8 +75,10 @@ export class ImagesService {
          * before it is bought and keeps the higher setting.
          */
         const quality = kind === 'categories' && w <= 320 ? 72 : 82;
-        const info = await pipeline.webp({ quality }).toFile(join(dir, file));
-        if (w === 600) w600 = { width: info.width, height: info.height };
+        const target = kind === 'products' ? PRODUCT_TARGET_BYTES[w] : undefined;
+        const out = target ? await fitToBytes(pipeline, target) : await pipeline.webp({ quality }).toBuffer({ resolveWithObject: true });
+        await writeFile(join(dir, file), out.data);
+        if (w === 600) w600 = { width: out.info.width, height: out.info.height };
         files.push(join(dir, file));
       }
     } catch (err) {
@@ -90,18 +93,18 @@ export class ImagesService {
     }
 
     const url = (w: number): string => `${this.env.PUBLIC_UPLOAD_URL}/${rel}/${base}-${w}.webp`;
-    const small = kind === 'banners' ? 640 : kind === 'categories' ? 320 : 200;
-    return { url: url(600), urlSm: url(small), urlLg: url(1280), width: w600.width, height: w600.height, files };
+    const small = kind === 'banners' ? 640 : kind === 'categories' ? 320 : 300;
+    return { url: url(600), urlSm: url(small), urlLg: url(kind === 'products' ? 600 : 1280), width: w600.width, height: w600.height, files };
   }
 
   /** Delete the stored variants when a product image row is deleted (no orphan files). */
   async removeByUrl(url: string): Promise<void> {
     const prefix = `${this.env.PUBLIC_UPLOAD_URL}/`;
     if (!url.startsWith(prefix)) return;
-    const rel = url.slice(prefix.length).replace(/-(200|320|600|640|1200|1280)\.webp$/, '');
+    const rel = url.slice(prefix.length).replace(/-(200|300|320|600|640|1200|1280)\.webp$/, '');
     if (rel.includes('..')) return;
     // Every width any `kind` can produce — a missing file is ignored below, so listing all is safe.
-    for (const w of [200, 320, 600, 640, 1200, 1280]) {
+    for (const w of [200, 300, 320, 600, 640, 1200, 1280]) {
       try {
         await unlink(join(this.env.STORAGE_PATH, 'uploads', `${rel}-${w}.webp`));
       } catch (e) {
@@ -109,4 +112,23 @@ export class ImagesService {
       }
     }
   }
+}
+
+/** P3c — product master ≤ 20 KB, grid thumb ≤ 8 KB (owner 10 Dec: 600×600 at 15–20 KB, 300×300 at ~5–8 KB). */
+const PRODUCT_TARGET_BYTES: Record<number, number> = { 600: 20 * 1024, 300: 8 * 1024 };
+/** Highest first: the first quality that fits is the best picture that fits. */
+const QUALITY_STEPS = [82, 76, 70, 64, 58, 52, 46, 40, 34];
+
+/**
+ * Encode WebP at the highest quality that fits the byte budget. A plain photo usually fits at 70–80;
+ * a busy one goes lower. If even the lowest step is over, the lowest step is kept — a slightly larger
+ * file is better than a smeared picture (MASTER §18.2: "machine sabse achhi quality nikalegi").
+ */
+async function fitToBytes(pipeline: sharp.Sharp, maxBytes: number): Promise<{ data: Buffer; info: sharp.OutputInfo }> {
+  let last: { data: Buffer; info: sharp.OutputInfo } | null = null;
+  for (const q of QUALITY_STEPS) {
+    last = await pipeline.clone().webp({ quality: q, effort: 5, smartSubsample: true }).toBuffer({ resolveWithObject: true });
+    if (last.data.length <= maxBytes) return last;
+  }
+  return last as { data: Buffer; info: sharp.OutputInfo };
 }

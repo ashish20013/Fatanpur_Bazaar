@@ -132,6 +132,8 @@ export const site = {
     reviewsTitle: (item: string): string => `${item} — सभी रिव्यू`,
     reviewsHowTo: 'सामान मिलने के बाद आप अपने ऑर्डर से रिव्यू दे सकते हैं।',
     customer: 'ग्राहक',
+    videoPlay: (shop: string): string => `▶ ${shop} का वीडियो देखें`,
+    videoNote: 'YouTube में खुलेगा (इंटरनेट डेटा लगेगा)',
     lowFirst: 'सस्ता पहले',
     highFirst: 'महँगा पहले',
     popularFirst: 'लोकप्रिय',

@@ -10,6 +10,10 @@ const hi = {
   pageTitle: (item: string): string => `${item} — सभी रिव्यू`,
   backToItem: 'सामान पर वापस',
   customer: 'ग्राहक',
+  // P3c — a shop's video (loads only when tapped)
+  videoPlay: (shop: string): string => `▶ ${shop} का वीडियो देखें`,
+  videoNote: 'दबाने पर YouTube से चलेगा (इंटरनेट डेटा लगेगा)',
+  videoTitle: (shop: string): string => `${shop} का वीडियो`,
 };
 
 const en: Widen<typeof hi> = {
@@ -21,6 +25,9 @@ const en: Widen<typeof hi> = {
   pageTitle: (item: string): string => `${item} — all reviews`,
   backToItem: 'Back to the item',
   customer: 'Customer',
+  videoPlay: (shop: string): string => `▶ Watch ${shop}'s video`,
+  videoNote: 'Plays from YouTube when tapped (uses mobile data)',
+  videoTitle: (shop: string): string => `${shop}'s video`,
 };
 
 export const reviews = { hi, en };

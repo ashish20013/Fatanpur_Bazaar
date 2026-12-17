@@ -490,7 +490,7 @@ export class CatalogService {
     const related = await this.listProducts({ categorySlug: p.cat_slug, excludeId: p.id }, 1, 6);
     // P3a (A34) — every seller, best first; the page shows the best one's price and stock.
     // P3a/P3b — every pack with its best seller; the page opens on the base pack.
-    const { packs, offers } = await this.offers.packsForProduct(p);
+    const { packs, offers, video } = await this.offers.packsForProduct(p);
     const basePack = packs[0];
     const best = basePack && basePack.offerId !== null ? basePack : undefined;
     const inStock = best ? true : Number(p.is_available) === 1 && (p.item_type === 'SERVICE' || Number(p.stock_qty) > 0);
@@ -517,6 +517,7 @@ export class CatalogService {
       offers,
       variants: packs,
       variantCount: Math.max(0, packs.length - 1),
+      video,
       buyEnabled: Number(p.buy_enabled ?? 1) === 1,
       prescriptionRequired: Number(p.prescription_required) === 1,
       image: images[0]

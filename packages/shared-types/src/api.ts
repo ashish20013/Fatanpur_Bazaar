@@ -169,6 +169,8 @@ export interface ProductDetail extends ProductCard {
   offers?: import('./offers').OfferView[];
   /** P3b — every pack, base first (one entry = no other packs). */
   variants?: import('./offers').VariantView[];
+  /** P3c — a shop's YouTube video (A35): the id only; the page loads youtube-nocookie on tap. */
+  video?: { youtubeId: string; sellerName: string } | null;
 }
 export interface CategoryNode {
   id: number;

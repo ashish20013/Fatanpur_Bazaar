@@ -17,6 +17,25 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 IST (aadhi raat) — P3c — product photo 600×600 WebP 15–20 KB + 300 thumb, photo ginti, dukaan ka video
+Kya maanga gaya: "Next, Work Faster" → P3c (MASTER §6 image niyam, owner 10 Dec + A35 seller video).
+Kya kiya: naya product photo = 600×600 WebP master (server quality ghata-ghata kar ≤20 KB) + 300×300 thumb (≤8 KB), EXIF hata, width/height DB me;
+  purani 200/600/1200 files jaisi hain, delete par 300 bhi saaf (C94) · ek product ki photo ginti setting `product_images_max` (default 1, Global Admin 1–6;
+  zyada par 422 "पहले पुरानी हटाएं") (C95) · upload ke neeche photo guide hi+en (web admin) · dukaan ka YouTube video: page ko sirf 11-akshar id,
+  web par dabane par hi youtube-nocookie iframe (CSP frame-src sirf wahi), app me YouTube me khulta hai; switch `seller_video_enabled` (C96).
+Files: api images.service, admin-catalog.service, offers.service, catalog.service; shared-types api.ts, uploads.ts (productPhotoGuide), settings-registry;
+  web SellerVideo.tsx, product page, ns/reviews.ts, admin ProductSideTools, next.config.js (CSP); app Product.tsx, i18n; harness flow-video.cjs
+DB: migration 028 — sirf 2 settings INSERT IGNORE (additive; koi product/photo nahi chhua)
+Test: shared 55/55 · api unit 159/159 · int 168/168 (IMG-01 bhaari noise photo 600 = 20248 B / thumb 1030 B; IMG-02 saadi photo ≤20/8 KB, 2nd photo 422,
+  setting 2 par OK, 9 → 422; SELL-10 video id, kachcha link kabhi nahi, switch off) · lint 0 error (api 30 / app 44 warnings, purane) · web tsc saaf ·
+  web 360/1280 product page: video button, tap se pehle YouTube request 0, tap ke baad youtube-nocookie iframe, overflow 0, console error 0 ·
+  home JS 159.8 KB (badla nahi) · harness flow-video PASS 5/5
+Galti (meri): ek baar API test suite local `fb_dev` env load hone par chal gaya → sandbox ka dev data (fb_dev) test ne saaf kar diya. Sirf sandbox,
+  live/staging se koi lena-dena nahi. Dobara seed auto-mode ne roka (seed sirf owner) → web E2E aur purane harness flows is baar NAHI chale.
+Kahan hai: sandbox commit (neeche) · PC repo git am · push owner · staging baaki
+Owner ko karna hai: push v2-p2 → vps-build/vps-deploy fbstaging · sandbox dev data dobara bharne ki ijazat (local seed) taaki E2E 24 + harness 10 chal sakein
+Baaki / agla kadam: P3d dukan page /dukan/{slug} + dukan patti + testimonials + social (pehle home JS halka karna — 0.2 KB hi bacha hai)
+
 ## 2026-12-17 IST (raat) — P3b-2 — "सभी रिव्यू देखें" + filter chips
 Kya maanga gaya: "Next, Work Faster" → P3b-2.
 Kya kiya: reviews paged + star summary (pehla naam hi, C91); product page par saar + 3 naye + "सभी रिव्यू देखें (n)" → /product/{slug}/reviews (web) aur Reviews screen (app);

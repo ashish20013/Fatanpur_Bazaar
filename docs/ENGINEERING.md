@@ -56,6 +56,17 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P3c — Product photo budget + photo count + shop video (Dec 2026)
+
+- `images.service.ts`: product widths `[300, 600]`; `fitToBytes()` steps WebP quality 82→34 until the file fits (`PRODUCT_TARGET_BYTES` 600 → 20 KB, 300 → 8 KB);
+  EXIF never kept; `width/height` stored. Categories/banners unchanged. `removeByUrl` also deletes `-300` files. Old photos untouched (C94).
+- `admin-catalog.service.ts addImage`: refuses (422) when the product already has `product_images_max` photos (setting, 1–6, globalOnly).
+- `offers.service.ts packsForProduct` → `video` = YouTube id of the base pack's best shop (else any approved shop) via `youtubeId()`; never the raw URL.
+  `seller_video_enabled` hides it. Shop video links are validated as YouTube in `sellers-admin.service.ts` (422).
+- Web: `components/SellerVideo.tsx` (button → youtube-nocookie iframe only after tap; CSP `frame-src https://www.youtube-nocookie.com`);
+  admin photo guide = `productPhotoGuide()` (shared-types `uploads.ts`). App: Product screen button → `Linking.openURL` YouTube.
+- Tests: `images.spec.ts` IMG-01/02, `sellers.spec.ts` SELL-10; harness `flow-video.cjs`.
+
 ## v2 P3b-2 — Reviews page + filters (Dec 2026)
 
 - API: `GET /catalog/products/:id/reviews?page&perPage` (paged, newest first, first name only — C91), `GET …/reviews/summary` (avg, count, stars 1–5).

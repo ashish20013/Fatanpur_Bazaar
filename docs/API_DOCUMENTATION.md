@@ -291,6 +291,13 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Product photos and shop video (P3c)
+
+- `POST /admin/products/:id/images` (multipart `file`, `alt?`) → `{ url (…-600.webp), urlSm (…-300.webp), width: 600, height: 600 }`.
+  Server makes 600×600 WebP ≤ ~20 KB + 300×300 ≤ 8 KB, EXIF removed. More photos than `product_images_max` (default 1, max 6) → 422.
+- Product page `video: { youtubeId, sellerName } | null` — only the 11-character id; the client builds the YouTube / youtube-nocookie URL.
+- Settings: `product_images_max` (int 1–6, Global Admin only), `seller_video_enabled` (bool).
+
 ### Reviews and listing filters (P3b-2)
 
 - `GET /catalog/products/:id/reviews?page=&perPage=` → `[{ rating, comment, createdAt, name }]` + `meta` (name = first name only).

@@ -1669,6 +1669,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "ग्राहक",
     "en": "Customer"
   },
+  "reviews.videoNote": {
+    "hi": "दबाने पर YouTube से चलेगा (इंटरनेट डेटा लगेगा)",
+    "en": "Plays from YouTube when tapped (uses mobile data)"
+  },
   "search.title": {
     "hi": "खोजें",
     "en": "Search"

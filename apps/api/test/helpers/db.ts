@@ -95,6 +95,8 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     allow_admin_creation: '1', // RBAC tests exercise ADMIN-creates-ADMIN explicitly
     // v2 P2.6 — migration 025 defaults (C75), so a test that flips them never leaks into the next
     show_support_phone: '0',
+    product_images_max: '1',
+    seller_video_enabled: '1',
     share_phone_rider_customer: '1',
     vapid_public_key: '',
     vapid_private_key: '',

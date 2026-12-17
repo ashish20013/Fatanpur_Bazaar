@@ -29,6 +29,8 @@ const csp = [
   "font-src 'self'",
   `connect-src 'self' ${apiOrigin} ${wsOrigin}${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
   "media-src 'self'",
+  // P3c — a shop's video, loaded only when the customer taps it
+  'frame-src https://www.youtube-nocookie.com',
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

@@ -11,12 +11,12 @@ import { buttonClass } from '../ui';
 import { upload, useAdminAction } from './admin-client';
 import { Field, Notice, inputCls } from './form-kit';
 import type { ProductImageRow } from './product-form-model';
-import { imageRuleHint } from '@fb/shared-types';
+import { imageRuleHint, productPhotoGuide } from '@fb/shared-types';
 import { checkImageFile } from '@/lib/image-check';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-/** Photos: uploaded as-is, the API strips EXIF and makes 200/600/1200w WebP (A27). First photo = card image. */
+/** Photos: uploaded as-is; the API strips EXIF and makes a 600×600 WebP of 15–20 KB + a 300×300 thumb (P3c). First photo = card image. */
 export function ProductPhotos({ productId, images, defaultAlt }: { productId: number; images: ProductImageRow[]; defaultAlt: string }): ReactNode {
   const a = useAdminAction();
   const [alt, setAlt] = useState(defaultAlt);
@@ -88,6 +88,10 @@ export function ProductPhotos({ productId, images, defaultAlt }: { productId: nu
       </label>
       <p className="text-sm text-ink-3">{imageRuleHint('products', 'en')}</p>
       <p className="text-sm text-ink-3" lang="hi">{imageRuleHint('products', 'hi')}</p>
+      <ul className="list-disc space-y-1 pl-5 text-sm text-ink-3" aria-label="Photo guide">
+        {productPhotoGuide('en').map((l) => <li key={l}>{l}</li>)}
+        {productPhotoGuide('hi').map((l) => <li key={l} lang="hi">{l}</li>)}
+      </ul>
       <Notice err={a.err} ok={a.ok} />
     </section>
   );

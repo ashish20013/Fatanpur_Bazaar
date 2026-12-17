@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { sanitizeHtml } from '../../common/utils/sanitize';
 import { KNEX } from '../../database/knex.provider';
-import { conflict, isDuplicateKey, notFound } from '../../common/errors';
+import { AppError, conflict, isDuplicateKey, notFound } from '../../common/errors';
 import { slugify } from '../../common/utils/translit';
 import { buildSearchText } from './search-text';
 export { buildSearchText } from './search-text';
@@ -12,6 +12,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { CatalogService } from './catalog.service';
 import { ImagesService } from './images.service';
 import { InventoryService } from './inventory.service';
+import { SettingsService } from '../settings/settings.service';
 
 export interface ProductInput {
   categoryId: number;
@@ -56,6 +57,7 @@ export class AdminCatalogService {
     private readonly images: ImagesService,
     private readonly inventory: InventoryService,
     private readonly notify: NotificationService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(q: { search?: string; categoryId?: number; lowStock?: boolean; page: number; perPage: number }): Promise<{ items: unknown[]; total: number }> {
@@ -207,8 +209,13 @@ export class AdminCatalogService {
   async addImage(productId: number, buf: Buffer, alt: string | undefined): Promise<unknown> {
     const p = await this.db('products').where({ id: productId }).first('slug', 'name_hi', 'name');
     if (!p) throw notFound();
-    const stored = await this.images.storeProductImage(buf, p.slug);
+    // P3c (owner 10 Dec) — one picture per product by default; the global admin can allow up to 6.
+    const max = Math.min(6, Math.max(1, await this.settings.int('product_images_max', 1)));
     const [{ n }] = (await this.db('product_images').where({ product_id: productId }).count({ n: '*' })) as { n: number }[];
+    if (Number(n) >= max) {
+      throw new AppError('BUSINESS_RULE', { reason: `एक सामान की ज़्यादा से ज़्यादा ${max} फ़ोटो — पहले पुरानी हटाएं`, reasonEn: `At most ${max} photo(s) per product — remove an old one first` });
+    }
+    const stored = await this.images.storeProductImage(buf, p.slug);
     const [id] = await this.db('product_images').insert({ product_id: productId, url: stored.url, url_sm: stored.urlSm, width: stored.width, height: stored.height, alt: alt ?? p.name_hi ?? p.name, sort_order: Number(n) });
     this.catalog.invalidate();
     return { id, ...stored, files: undefined };

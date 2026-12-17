@@ -184,4 +184,18 @@ describe('sellers + offers (P3a)', () => {
     assert.equal(c0.offerId, offerId);
     assert.equal(c0.price, '55.00');
   });
+
+  test('SELL-10 (P3c) the approved shop video reaches the product page as a YouTube id only; switch hides it', async () => {
+    const s = await setup('50.00', 10);
+    await approvedOffer(s, { price: '48.00', stockQty: 5, videoUrl: 'https://youtu.be/dQw4w9WgXcQ' });
+    const d = await detail(s.p.slug);
+    assert.deepEqual(d.video, { youtubeId: 'dQw4w9WgXcQ', sellerName: 'शर्मा किराना' });
+    assert.ok(!JSON.stringify(d).includes('youtu.be'), 'the raw link is never sent');
+    const bad = await post(t, `/admin/products/${s.p.id}/offers`, { token: s.tok, body: { sellerId: s.sellerId, price: '47.00', stockQty: 1, videoUrl: 'https://evil.example/x.mp4' } });
+    assert.equal(bad.status, 422, 'only YouTube links are accepted');
+    assert.equal((await put(t, '/admin/settings', { token: s.tok, body: { changes: { seller_video_enabled: '0' } } })).status, 200);
+    const off = await detail(s.p.slug);
+    assert.equal(off.video ?? null, null);
+  });
 });
+

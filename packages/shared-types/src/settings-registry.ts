@@ -204,6 +204,8 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   best_seller_w_speed: S('catalog', 'decimal', 'बेस्ट सेलर — पैकिंग की तेज़ी का वज़न', 'Best seller weight — packing speed', { min: 0, max: 1, helpHi: '0 से 1. जितना बड़ा, उतना ज़्यादा असर', helpEn: '0 to 1. Bigger = counts more' }),
   best_seller_w_price: S('catalog', 'decimal', 'बेस्ट सेलर — कम दाम का वज़न', 'Best seller weight — low price', { min: 0, max: 1, helpHi: '0 से 1. जितना बड़ा, उतना ज़्यादा असर', helpEn: '0 to 1. Bigger = counts more' }),
   best_seller_w_rating: S('catalog', 'decimal', 'बेस्ट सेलर — रेटिंग का वज़न', 'Best seller weight — rating', { min: 0, max: 1, helpHi: '0 से 1. जितना बड़ा, उतना ज़्यादा असर', helpEn: '0 to 1. Bigger = counts more' }),
+  product_images_max: S('catalog', 'int', 'एक सामान की कितनी फ़ोटो (1–6)', 'Photos allowed per product (1–6)', { min: 1, max: 6, globalOnly: true, helpHi: 'मालिक का नियम: 1 फ़ोटो। हर फ़ोटो 600×600, 15–20 KB बनती है', helpEn: "Owner's rule: 1 photo. Each is made 600×600, 15–20 KB" }),
+  seller_video_enabled: S('catalog', 'bool', 'दुकान का वीडियो दिखाएं', "Show a shop's video", { helpHi: 'YouTube, सिर्फ़ दबाने पर लोड (youtube-nocookie)', helpEn: 'YouTube, loads only when tapped (youtube-nocookie)' }),
   seller_commission_pct: S('catalog', 'decimal', 'नए विक्रेता का कमीशन (%)', 'Commission for a new seller (%)', { min: 0, max: 50, helpHi: 'हर विक्रेता का अपना % उसके पेज पर बदल सकते हैं', helpEn: 'Each seller can have their own % on their page' }),
   blog_enabled: S('content', 'bool', 'ब्लॉग', 'Blog'),
   reviews_enabled: S('content', 'bool', 'रिव्यू', 'Reviews'),

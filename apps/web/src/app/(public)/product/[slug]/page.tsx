@@ -8,6 +8,7 @@ import { Icon } from '@/components/icons';
 import { NotifyMe } from '@/components/NotifyMe';
 import { OtherSellers } from '@/components/OtherSellers';
 import { PackPicker } from '@/components/PackPicker';
+import { SellerVideo } from '@/components/SellerVideo';
 import { Breadcrumbs } from '@/components/list';
 import { ProductRow } from '@/components/product';
 import { ProductVisual } from '@/components/ProductVisual';
@@ -158,6 +159,7 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
               <NotifyMe lang={lang} productId={p.id} />
             )}
             {p.buyEnabled === false ? null : <OtherSellers lang={lang} productId={p.id} offers={(p.offers ?? []).filter((o) => !o.variantId)} cartOfferId={line ? (line.offerId ?? null) : undefined} />}
+            {p.video ? <SellerVideo youtubeId={p.video.youtubeId} play={t.reviews.videoPlay(p.video.sellerName)} note={t.reviews.videoNote} title={t.reviews.videoTitle(p.video.sellerName)} /> : null}
           </div>
           </>
           )}

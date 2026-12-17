@@ -30,6 +30,7 @@ export interface OtherOffer {
   stock_qty: number;
   cod_enabled: number;
   buy_enabled: number;
+  video_url: string | null;
   seller: SellerRow;
 }
 
@@ -102,11 +103,11 @@ export class OffersService {
       .where('s.is_default', 0)
       .orderBy('o.product_id')
       .orderBy('o.id')
-      .select('o.id', 'o.product_id', 'o.variant_id', 'o.seller_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', ...SELLER_COLS.map((c) => `s.${c} as s_${c}`));
+      .select('o.id', 'o.product_id', 'o.variant_id', 'o.seller_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', 'o.video_url', ...SELLER_COLS.map((c) => `s.${c} as s_${c}`));
     if (lock) q.forUpdate();
     for (const r of (await q) as Record<string, unknown>[]) {
       const seller = Object.fromEntries(SELLER_COLS.map((c) => [c, r[`s_${c}`]])) as unknown as SellerRow;
-      const o: OtherOffer = { id: Number(r.id), product_id: Number(r.product_id), variant_id: r.variant_id === null || r.variant_id === undefined ? null : Number(r.variant_id), seller_id: Number(r.seller_id), price: String(r.price), stock_qty: Number(r.stock_qty), cod_enabled: Number(r.cod_enabled), buy_enabled: Number(r.buy_enabled), seller };
+      const o: OtherOffer = { id: Number(r.id), product_id: Number(r.product_id), variant_id: r.variant_id === null || r.variant_id === undefined ? null : Number(r.variant_id), seller_id: Number(r.seller_id), price: String(r.price), stock_qty: Number(r.stock_qty), cod_enabled: Number(r.cod_enabled), buy_enabled: Number(r.buy_enabled), video_url: (r.video_url as string | null) ?? null, seller };
       const list = out.get(o.product_id) ?? [];
       list.push(o);
       out.set(o.product_id, list);
@@ -169,7 +170,7 @@ export class OffersService {
    */
   async packsForProduct(
     p: { id: number; price: string; stock_qty: number; is_available: number; item_type: string; unit: string; unit_value: string; cod_enabled?: number | null; pinned_seller_id?: number | null },
-  ): Promise<{ packs: VariantView[]; offers: OfferView[] }> {
+  ): Promise<{ packs: VariantView[]; offers: OfferView[]; video: { youtubeId: string; sellerName: string } | null }> {
     const def = await this.defaultSeller();
     const service = p.item_type === 'SERVICE';
     const variants = service
@@ -229,7 +230,14 @@ export class OffersService {
         });
       }
     }
-    return { packs, offers: offers.sort((a, b) => Number(b.isBest) - Number(a.isBest)) };
+    // P3c — the video of the shop that sells the base pack best, else of any approved shop (A35).
+    let video: { youtubeId: string; sellerName: string } | null = null;
+    if (await this.settings.bool('seller_video_enabled', true)) {
+      const baseBest = packs[0]?.offerId ? all.find((o) => o.id === packs[0].offerId) : undefined;
+      const withVideo = [baseBest, ...all].find((o) => o && youtubeId(o.video_url));
+      if (withVideo) video = { youtubeId: youtubeId(withVideo.video_url) as string, sellerName: withVideo.seller.name_hi ?? withVideo.seller.name };
+    }
+    return { packs, offers: offers.sort((a, b) => Number(b.isBest) - Number(a.isBest)), video };
   }
 
   /**
@@ -270,4 +278,10 @@ export class OffersService {
         WHERE so.product_id = ${alias}.id AND so.status = 'APPROVED' AND so.buy_enabled = 1 AND so.stock_qty > 0 AND ss.status = 'ACTIVE' AND ss.is_default = 0))`,
     );
   }
+}
+
+/** The 11-character id of a YouTube link (watch?v=, youtu.be/, shorts/), or null. Never the URL itself. */
+export function youtubeId(url: string | null | undefined): string | null {
+  const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url ?? '');
+  return m ? m[1] : null;
 }

@@ -140,6 +140,8 @@ export const siteEn: SiteDict = {
     reviewsTitle: (item: string): string => `${item} — all reviews`,
     reviewsHowTo: 'You can review an item from your order once it is delivered.',
     customer: 'Customer',
+    videoPlay: (shop: string): string => `▶ Watch ${shop}'s video`,
+    videoNote: 'Opens in YouTube (uses mobile data)',
     lowFirst: 'Low price first',
     highFirst: 'High price first',
     popularFirst: 'Popular',
