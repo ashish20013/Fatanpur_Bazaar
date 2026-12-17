@@ -528,6 +528,15 @@ export const siteEn: SiteDict = {
     callCta: 'Order by phone',
   },
 
+  shops: {
+    strip: 'Our shops',
+    items: (n: number): string => `${n} items`,
+    ourShop: "Fatanpur Bazaar's own shop",
+    note: "Every item here is at this shop's price and stock — it goes into your cart from this shop.",
+    empty: 'Nothing in this shop right now.',
+    testimonials: 'What customers say',
+    follow: 'Follow us',
+  },
   sections: {
     seeAll: (n: number): string => `See all (${n})`,
     aToZ: 'A to Z',

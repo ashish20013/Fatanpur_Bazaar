@@ -1825,6 +1825,42 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "यह सेवा कैसे चलती है",
     "en": "How this service works"
   },
+  "shops.strip": {
+    "hi": "हमारी दुकानें",
+    "en": "Our shops"
+  },
+  "shops.allShops": {
+    "hi": "सभी दुकानें देखें",
+    "en": "See all shops"
+  },
+  "shops.shopsTitle": {
+    "hi": "दुकानें",
+    "en": "Shops"
+  },
+  "shops.shopsIntro": {
+    "hi": "किसी एक दुकान से खरीदें, या कई दुकानों का सामान एक ही कार्ट और एक ही भुगतान में।",
+    "en": "Buy from one shop, or from many shops in one cart and one payment."
+  },
+  "shops.ourShop": {
+    "hi": "फतनपुर बाज़ार की अपनी दुकान",
+    "en": "Fatanpur Bazaar's own shop"
+  },
+  "shops.shopNote": {
+    "hi": "इस पेज पर हर सामान इसी दुकान के दाम और स्टॉक से है — कार्ट में भी इसी दुकान से जुड़ेगा।",
+    "en": "Every item on this page is at this shop's price and stock — it goes into your cart from this shop."
+  },
+  "shops.testimonials": {
+    "hi": "ग्राहकों की बातें",
+    "en": "What customers say"
+  },
+  "shops.follow": {
+    "hi": "हमसे जुड़ें",
+    "en": "Follow us"
+  },
+  "shops.none": {
+    "hi": "अभी कोई दुकान नहीं।",
+    "en": "No shops yet."
+  },
   "sorry.title": {
     "hi": "माफ़ करें — अभी यहाँ डिलीवरी नहीं",
     "en": "Sorry — no delivery here yet"

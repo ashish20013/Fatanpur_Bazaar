@@ -186,6 +186,33 @@
   .fb-scroll-x::-webkit-scrollbar {
     display: none;
   }
+  /* v2 P3d — dukan patti: CSS-only right→left loop (the list is rendered twice), stops under a
+     finger, mouse or keyboard focus; stands still and scrolls in its own box for reduced motion. */
+  .fb-patti {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  }
+  .fb-patti-track {
+    display: flex;
+    gap: 0.5rem;
+    width: max-content;
+    padding-right: 0.5rem;
+    animation: fb-patti 30s linear infinite;
+  }
+  .fb-patti:hover .fb-patti-track,
+  .fb-patti:focus-within .fb-patti-track,
+  .fb-patti:active .fb-patti-track {
+    animation-play-state: paused;
+  }
+  @keyframes fb-patti {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fb-patti { overflow-x: auto; mask-image: none; }
+    .fb-patti-track { animation: none; }
+    .fb-patti-track > [aria-hidden='true'] { display: none; }
+  }
 
   /* Header / hero band: one solid deep green, a single gold hairline under it. No pattern, no
      gradient — on a cheap phone screen a flat colour stays clean where a texture turns to mush. */

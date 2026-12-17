@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, VillageOption } from '@fb/shared-types';
+import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { getLastVillage, setLastVillage } from '../../services/storage';
@@ -18,6 +18,8 @@ import { ProductCardSkeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { VillagePicker } from '../../components/VillagePicker';
 import { Icon } from '../../components/Icon';
+import { ShopBand } from '../../components/ShopBand';
+import { useSettings } from '../../store/settings';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useName, useSite } from '../../store/lang';
 
@@ -56,6 +58,10 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const [village, setVillage] = useState<{ id: number; name: string; nameHi: string | null } | null>(null);
   const [area, setArea] = useState<ServiceabilityResult | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // v2 P3d — dukan patti, customers' words, social links
+  const [shops, setShops] = useState<ShopCard[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const settings = useSettings();
 
   const load = useCallback(async () => {
     setError(null);
@@ -73,6 +79,8 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         api.get<{ villages: VillageOption[] }>('/service-area/villages').catch(() => ({ villages: [] as VillageOption[] })),
       ]);
       setData(home);
+      void api.get<ShopCard[]>('/catalog/shops').then(setShops).catch(() => setShops([]));
+      void api.get<Testimonial[]>('/content/testimonials').then(setTestimonials).catch(() => setTestimonials([]));
       setVillages(vlist.villages ?? []);
       setVillage(lastVillage);
       if (lastVillage) {
@@ -191,12 +199,13 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
               <View key={v.id} style={styles.chip}>
                 <Icon name="map-pin" size={13} color={colors.au600} />
                 <Text style={styles.chipText}>{pick(v.name, v.nameHi)}</Text>
-                {v.distanceKm !== null ? <Text style={styles.chipKm}>· {v.distanceKm} किमी</Text> : null}
               </View>
             ))}
           </View>
         </View>
       ) : null}
+
+      <ShopBand shops={shops} testimonials={testimonials} social={settings.social} stripOn={settings.shopStripOn} onShop={(s) => navigation.navigate('Shop', { slug: s.slug })} />
 
       <View style={{ height: space[8] }} />
     </>
@@ -319,5 +328,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   chipText: { fontSize: t.body, color: colors.ink2 },
-  chipKm: { fontSize: t.xs, color: colors.ink3 },
 });

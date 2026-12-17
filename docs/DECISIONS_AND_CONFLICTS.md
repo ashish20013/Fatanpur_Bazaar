@@ -157,6 +157,13 @@
 | C94 | Purani product photo (200/600/1200) ka kya? | Jaisi hain waisi (live data — badlav bina approval nahi). Nayi upload par hi 600 + 300. Purani ko naye size me badalna = alag kaam, owner approval + backup ke saath | ✅ technical (niyam 5) |
 | C95 | 15–20 KB ki seema bhaari photo (shor/noise) me na aaye to? | Quality 82 → 34 tak ghatao; sabse niche wali bhi badi ho to wahi rakho (test: noise photo 20.2 KB). Upload rok kar admin ko atkaana nahi (§18.2) | ✅ technical |
 | C96 | Dukaan ka video kaise chale (3G, privacy, CSP)? | Sirf YouTube link (service pehle se jaanchta hai); page ko sirf id; web par dabane tak kuch load nahi, phir youtube-nocookie; app me YouTube app/browser. Switch `seller_video_enabled` | ✅ technical |
+| C97 | Footer: owner ka purana niyam "sirf ek patli line" vs MASTER v3.1 "footer: testimonials, social, partner links, dukan patti" | Footer line jaisi thi waisi; naya saman uske **theek upar ek band** me. Owner chahe to band hata/badal sakte hain (do switch) | ⚠️ owner ko bataya |
+| C98 | Dukan patti "sticky" | Neeche pehle se bag bar (aur call strip ki jagah) chipki hai; 320 px phone par teesri chipki patti saaman dhak degi → patti footer ke upar, chipki nahi, apne-aap chalti. Sticky chahiye to owner bataye | ⚠️ owner ko bataya |
+| C99 | Dukan page par kaunsa daam? | Usi dukan ka offer (sabse sasta nahi) — grahak ne dukan chuni hai. Default dukan = product ka apna daam. Baaki listing me best offer jaisa tha | ✅ technical (A37) |
+| C100 | Dukan ki public jaankari | Sirf naam, gaon, rating, saaman ginti. Pata, phone, pin, id kabhi nahi (§2, §11.13) | ✅ technical |
+| C101 | App Home ke gaon chips par "x किमी" dikh raha tha | §7 "Km customer ko kabhi nahi" — hataya | ✅ bug |
+| C102 | Dukan list kitni taaza? | 5 min cache (nayi dukan/stock 5 min me dikhe); har dukan ki ginti ek query | ✅ technical |
+| C103 | App me patti kaise chale (2–4 GB phone) | Native driver animation (JS par bojh nahi), ungli rakhte hi rukti, "reduce motion" par khadi | ✅ technical |
 
 ## G. Khule sawaal (10 Dec)
 

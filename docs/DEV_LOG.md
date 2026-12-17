@@ -17,6 +17,27 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 IST (raat) — P3d — dukan page + dukan patti + ग्राहकों की बातें + social links
+Kya maanga gaya: "Next, Work Faster" → P3d (MASTER §6 shop-wise shopping + dukan patti, §5.2 testimonials/social, §9 footer).
+Kya kiya: har dukan ka page /dukan/{slug} (+ /dukan list) — usi dukan ka daam/stock/offer, cart me usi dukan se (C99); public me sirf naam, gaon, rating,
+  saaman ginti (C100) · footer line ke UPAR ek band (C97): dukan patti CSS-only right→left, hover/touch/focus par rukti, reduce-motion par khadi + apne box me
+  scroll, 4 se kam dukaan par khadi (C98) · ग्राहकों की बातें (Global Admin/content.manage: jodo, badlo, band/chalu, kram; plain text, audit) · social links
+  (settings ke https link) · sitemap me dukan pages · app: Home ke ant me wahi band (patti native animation, touch par rukti — C103), Shop screen, admin
+  Testimonials screen · app Home ke gaon chips par "किमी" dikh raha tha — hataya (§7, C101) · switches `shop_strip_enabled`, `testimonials_enabled`.
+Files: api catalog shops.service (new), catalog.service (shop filter), offers.service (pinShop), catalog.controller; content testimonials.service (new), controller,
+  module; shared-types api.ts (ShopCard, Testimonial), settings-registry; web SiteBand.tsx, (public)/layout, dukan pages, sitemap, admin TestimonialsAdmin +
+  /admin/testimonials + nav, ns/shops.ts, staff ns, globals.css; app ShopBand.tsx, Shop.tsx, AdminTestimonials.tsx, Home, settings store, nav, Menu, i18n;
+  harness flow-shops.cjs
+DB: migration 029 — naya table testimonials + 2 settings (additive, kuch purana nahi badla)
+Test: shared 55/55 · api unit 159/159 · int 171/171 (SHOP-01 list/no address/paused 404, SHOP-02 dukan ka daam/offer, default dukan apna daam, TST-01
+  plain text, audit, band, switch, customer 403, galat star 400) · lint 0 error · web 360/1280: patti chal rahi (bayen), hover par ruki, 5 dukaan + 5 chhupi
+  copy, 2 baatein, Facebook link, /dukan 5 dukaan, dukan page ₹49 + canonical, anjaan dukan 404, overflow 0, console error 0; reduce-motion: animation none,
+  copy chhupi · sitemap me /dukan/… · home JS 159.8 KB (badla nahi — band me 0 JS) · harness flow-shops 8/8, flow-video PASS
+Nahi chala (sandbox dev data abhi bhi khaali — seed owner ki ijazat se): web E2E 24, purane 10 harness flows, admin screens (web+app) ka login wala check.
+Kahan hai: sandbox commit (neeche) · PC repo git am · push owner · staging baaki
+Owner ko karna hai: push v2-p2 → vps-build/vps-deploy fbstaging · staging par Admin → Testimonials me 2–3 asli baatein (grahak se poochh kar) + Settings me social links
+Baaki / agla kadam: P4 Cashfree (saare online option) + UPI direct band + finance dashboard + sales analytics
+
 ## 2026-12-18 IST (aadhi raat) — P3c — product photo 600×600 WebP 15–20 KB + 300 thumb, photo ginti, dukaan ka video
 Kya maanga gaya: "Next, Work Faster" → P3c (MASTER §6 image niyam, owner 10 Dec + A35 seller video).
 Kya kiya: naya product photo = 600×600 WebP master (server quality ghata-ghata kar ≤20 KB) + 300×300 thumb (≤8 KB), EXIF hata, width/height DB me;

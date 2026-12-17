@@ -5,7 +5,7 @@ import { getSettings } from '@/lib/data';
 import { SITE_URL } from '@/lib/env';
 
 /**
- * §11 — sitemap.ts: products, categories, areas, blog, legal, home.
+ * §11 — sitemap.ts: products, categories, areas, shops, blog, legal, home.
  *
  * Rendered per request (the API answers are cached for an hour by safeApi), NOT prerendered at build:
  * the image is built where the API is not reachable, so a build-time sitemap had only the 3 fixed
@@ -27,10 +27,11 @@ interface AreaEntry {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [catalog, content, areas] = await Promise.all([
+  const [catalog, content, areas, shops] = await Promise.all([
     safeApi<CatalogSitemap>('/catalog/sitemap', { products: [], categories: [], verticals: [] }, 3600),
     safeApi<ContentSitemap>('/content/sitemap', { blog: [], pages: [] }, 3600),
     safeApi<{ villages: AreaEntry[] }>('/catalog/areas', { villages: [] }, 3600),
+    safeApi<{ slug: string }[]>('/catalog/shops', [], 3600),
   ]);
   const blogOn = isFeatureOn((await getSettings()).raw, 'blog');
   const now = new Date();
@@ -44,6 +45,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Categories live at /{slug} (the old /category/{slug} and /{vertical} URLs 308-redirect there).
   for (const c of catalog.categories) entries.push({ url: `${SITE_URL}/${c.slug}`, lastModified: new Date(c.updatedAt), changeFrequency: 'daily', priority: 0.8 });
   for (const p of catalog.products) entries.push({ url: `${SITE_URL}/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}`, lastModified: new Date(p.updatedAt), changeFrequency: 'daily', priority: 0.6 });
+  // P3d — shop pages (only shops that are open and have stock come back from the API)
+  if (shops.length) entries.push({ url: `${SITE_URL}/dukan`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
+  for (const sh of shops) entries.push({ url: `${SITE_URL}/dukan/${sh.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
   for (const a of areas.villages ?? []) entries.push({ url: `${SITE_URL}/area/${a.slug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 });
   for (const b of content.blog) entries.push({ url: `${SITE_URL}/blog/${b.slug}`, lastModified: new Date(b.updatedAt), changeFrequency: 'monthly', priority: 0.4 });
   for (const slug of content.pages) entries.push({ url: `${SITE_URL}/${slug}`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 });

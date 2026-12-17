@@ -291,6 +291,15 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Shops and testimonials (P3d)
+
+- `GET /catalog/shops` → `ShopCard[]` `{ slug, name, nameHi, village, villageHi, isDefault, ratingAvg, ratingCount, itemCount }` (no address/phone/id).
+- `GET /catalog/shops/:slug` → one `ShopCard`; paused/archived/empty shop → 404.
+- `GET /catalog/products?shop=<slug>` — that shop's goods; each card carries that shop's `price`, `offerId` (null for the default shop) and `seller`. Unknown shop → 404.
+- `GET /content/testimonials` → `[{ id, name, village, textHi, textEn, rating }]` (max 6; `[]` when `testimonials_enabled` is off).
+- Admin (content.manage): `GET /admin/content/testimonials` · `POST { name, village?, textHi, textEn?, rating?, isActive?, sortOrder? }` · `PATCH /:id` (any of these; `isActive:false` = remove).
+- Settings: `shop_strip_enabled`, `testimonials_enabled` (public bool); social links `social_facebook_url/instagram/youtube` (https).
+
 ### Product photos and shop video (P3c)
 
 - `POST /admin/products/:id/images` (multipart `file`, `alt?`) → `{ url (…-600.webp), urlSm (…-300.webp), width: 600, height: 600 }`.

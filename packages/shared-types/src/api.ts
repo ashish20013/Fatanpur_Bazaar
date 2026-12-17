@@ -566,3 +566,27 @@ export interface SalesReport {
   /** Searches that found nothing — the owner's next stock list (A10 §6). */
   zeroSearch: { query: string; times: number }[];
 }
+
+/** v2 P3d — a shop in the dukan patti / shop list (A37). Never a phone number or street address. */
+export interface ShopCard {
+  slug: string;
+  name: string;
+  nameHi: string | null;
+  village: string | null;
+  villageHi: string | null;
+  isDefault: boolean;
+  ratingAvg: string;
+  ratingCount: number;
+  itemCount: number;
+}
+
+/** v2 P3d — a customer's words in the band above the footer (Global Admin → Testimonials). */
+export interface Testimonial {
+  id: number;
+  name: string;
+  village: string | null;
+  textHi: string;
+  textEn: string | null;
+  rating: number | null;
+}
+

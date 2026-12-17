@@ -56,6 +56,18 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P3d — Shop pages, dukan patti, testimonials, social links (Dec 2026)
+
+- API: `ShopsService` (`catalog/shops.service.ts`, cache `catalog:shops` 5 min) — ACTIVE shops with stock; `GET /catalog/shops`, `/catalog/shops/:slug`;
+  `GET /catalog/products?shop=slug` → `ListFilters.shop` (default shop = product rows in stock; other shop = its approved base-pack offer in stock) and
+  `OffersService.pinShop()` puts THAT shop's price/stock/offer on each card (C99).
+- `TestimonialsService` (`content/testimonials.service.ts`): `GET /content/testimonials` (max 6, `testimonials_enabled`), admin `GET/POST/PATCH
+  /admin/content/testimonials` (content.manage; plain text via `plain()`, audit `testimonial.*`, no hard delete).
+- Web: `components/SiteBand.tsx` in `(public)/layout.tsx` above `Footer` — server-only, CSS marquee `.fb-patti` (globals.css), 0 JS. `/dukan`,
+  `/dukan/[slug]` (ListBody, canonical, breadcrumb LD), sitemap entries, admin `/admin/testimonials` (`TestimonialsAdmin.tsx`).
+- App: `components/ShopBand.tsx` (Animated, native driver) at the end of Home, `screens/customer/Shop.tsx` (route `Shop`), `screens/staff/AdminTestimonials.tsx`.
+- Tests: `shops.spec.ts` SHOP-01/02, TST-01; harness `flow-shops.cjs`.
+
 ## v2 P3c — Product photo budget + photo count + shop video (Dec 2026)
 
 - `images.service.ts`: product widths `[300, 600]`; `fitToBytes()` steps WebP quality 82→34 until the file fits (`PRODUCT_TARGET_BYTES` 600 → 20 KB, 300 → 8 KB);

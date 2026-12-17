@@ -58,6 +58,7 @@ function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
     { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },
     { href: '/admin/banners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },
     { href: '/admin/content', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
+    { href: '/admin/testimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
     { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
     { href: '/supervisor/riders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders' },
     { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },

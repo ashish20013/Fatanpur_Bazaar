@@ -165,6 +165,33 @@ export class OffersService {
   }
 
   /**
+   * P3d — on a shop's page every card is that shop's offer, not the best one: the customer chose the shop.
+   * `own` = the product rows' own price/stock (the default shop) captured before decorateCards.
+   */
+  async pinShop(rows: CardRow[], shop: { id: number; isDefault: boolean }, own: { price: unknown; stock_qty: unknown }[]): Promise<void> {
+    if (!rows.length) return;
+    if (shop.isDefault) {
+      const def = sellerRef(await this.defaultSeller());
+      rows.forEach((r, i) => {
+        r.price = own[i].price;
+        r.stock_qty = own[i].stock_qty;
+        r.offer_id = null;
+        r.seller_ref = def;
+      });
+      return;
+    }
+    const all = await this.otherOffers(rows.map((r) => Number(r.id)));
+    for (const r of rows) {
+      const o = (all.get(Number(r.id)) ?? []).find((x) => x.seller_id === shop.id && x.variant_id === null);
+      if (!o) continue;
+      r.price = o.price;
+      r.stock_qty = o.stock_qty;
+      r.offer_id = o.id;
+      r.seller_ref = sellerRef(o.seller);
+    }
+  }
+
+  /**
    * Product page (A34 + A36): every pack (base first) with its best seller, and every seller of every
    * pack for the "दूसरे विक्रेता (n)" sheet (the page filters it to the chosen pack). One query each.
    */

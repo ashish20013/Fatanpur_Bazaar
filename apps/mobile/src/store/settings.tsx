@@ -49,6 +49,9 @@ export interface PublicSettings {
   referralOn: boolean;
   /** v2 P2.2 — owner's flag for the seller / worker / rider application form. */
   partnerApplyOn: boolean;
+  /** v2 P3d — dukan patti switch and the social links (https only). */
+  shopStripOn: boolean;
+  social: { label: string; url: string }[];
 }
 
 export const DEFAULT_SETTINGS: PublicSettings = {
@@ -76,6 +79,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   acceptOrdersWhenClosed: false,
   referralOn: true,
   partnerApplyOn: false,
+  shopStripOn: true,
+  social: [],
 };
 
 function parse(raw: Record<string, string | null>): PublicSettings {
@@ -115,6 +120,12 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     acceptOrdersWhenClosed: s('accept_orders_when_closed', '0') === '1',
     referralOn: isFeatureOn(raw, 'referral'),
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
+    shopStripOn: s('shop_strip_enabled', '1') !== '0',
+    social: [
+      { label: 'Facebook', url: s('social_facebook_url') },
+      { label: 'Instagram', url: s('social_instagram_url') },
+      { label: 'YouTube', url: s('social_youtube_url') },
+    ].filter((x) => /^https:\/\/[^\s"'<>]+$/.test(x.url)),
   };
 }
 

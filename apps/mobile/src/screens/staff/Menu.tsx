@@ -59,6 +59,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminBanners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },
 
   { route: 'AdminContent', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
+  { route: 'AdminTestimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
 
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
   { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
@@ -99,7 +100,7 @@ export default function StaffMenuScreen(): React.JSX.Element {
             {visible
               .filter((l) => l.group === g)
               .map((l) => (
-                <Pressable key={l.route} style={styles.item} onPress={() => navigation.navigate(l.route)}>
+                <Pressable key={l.route} style={styles.item} onPress={() => navigation.navigate(l.route as never)}>
                   <Icon name={l.icon} size={18} color={colors.em700} />
                   <Text style={styles.itemLabel}>{l.label}</Text>
                   <Icon name="chevron-right" size={16} color={colors.ink3} />

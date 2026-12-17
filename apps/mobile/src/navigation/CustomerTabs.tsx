@@ -27,6 +27,7 @@ import NotificationsScreen from '../screens/customer/Notifications';
 import PartnerApplyScreen from '../screens/customer/PartnerApply';
 import EnquiryScreen from '../screens/customer/Enquiry';
 import ReviewsScreen from '../screens/customer/Reviews';
+import ShopScreen from '../screens/customer/Shop';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
@@ -55,6 +56,7 @@ export type CustomerStackParamList = {
   Enquiry: { slug?: string; productId?: number; name?: string } | undefined;
   /** P3b-2 — every review of one product. */
   Reviews: { productId: number; name: string };
+  Shop: { slug: string };
 };
 export type CustomerTabParamList = {
   Home: undefined;
@@ -164,6 +166,7 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="PartnerApply" component={PartnerApplyScreen} options={{ title: '' }} />
         <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
+        <Stack.Screen name="Shop" component={ShopScreen} options={{ title: '' }} />
       </Stack.Navigator>
 
       {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows

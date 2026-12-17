@@ -9,11 +9,12 @@ import { ImagesService } from './images.service';
 import { InventoryService } from './inventory.service';
 import { AdminCatalogService } from './admin-catalog.service';
 import { OffersService } from './offers.service';
+import { ShopsService } from './shops.service';
 
 @Global()
 @Module({
   controllers: [CatalogController, AdminCatalogController, AdminSellersController],
-  providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService, OffersService, SellersAdminService, VariantsAdminService],
+  providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService, OffersService, SellersAdminService, VariantsAdminService, ShopsService],
   exports: [CatalogService, ComplianceService, InventoryService, ImagesService, OffersService],
 })
 export class CatalogModule {}

@@ -97,6 +97,8 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     show_support_phone: '0',
     product_images_max: '1',
     seller_video_enabled: '1',
+    shop_strip_enabled: '1',
+    testimonials_enabled: '1',
     share_phone_rider_customer: '1',
     vapid_public_key: '',
     vapid_private_key: '',

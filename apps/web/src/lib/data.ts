@@ -137,3 +137,12 @@ export async function authed<T>(path: string): Promise<T> {
   const token = await accessToken();
   return api<T>(path, { token });
 }
+
+/** v2 P3d — shops for the dukan patti and testimonials for the band above the footer (5 min). */
+export function getShops(): Promise<import('@fb/shared-types').ShopCard[]> {
+  return safeApi('/catalog/shops', [], 300);
+}
+export function getTestimonials(): Promise<import('@fb/shared-types').Testimonial[]> {
+  return safeApi('/content/testimonials', [], 300);
+}
+

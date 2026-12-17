@@ -7,6 +7,7 @@ import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common
 import { notFound } from '../../common/errors';
 import { SettingsService } from '../settings/settings.service';
 import { ContentService } from './content.service';
+import { TestimonialsService } from './testimonials.service';
 import { TextOverridesService, type PublicOverrides, type TextRow } from './text-overrides.service';
 import { forbidden } from '../../common/errors';
 import { isGlobalAdmin } from '../../common/types';
@@ -14,6 +15,15 @@ import { isGlobalAdmin } from '../../common/types';
 const Contact = z.object({ name: z.string().trim().min(1).max(120), phone: z.string().trim().regex(/^[6-9]\d{9}$/), subject: z.string().max(180).optional(), message: z.string().trim().min(5).max(2000), orderNumber: z.string().regex(/^FB-\d{8}-\d{4,6}$/).optional() });
 const Page = z.object({ title: z.string().min(2).max(180), bodyHtml: z.string().max(200000), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), isPublished: z.boolean().optional() });
 const Post_ = z.object({ title: z.string().min(3).max(220), excerpt: z.string().max(400).optional(), bodyHtml: z.string().max(400000), coverUrl: z.string().max(255).optional(), status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), categoryId: z.number().int().positive().nullable().optional() });
+const Testi = z.object({
+  name: z.string().trim().min(1).max(80),
+  village: z.string().trim().max(80).nullable().optional(),
+  textHi: z.string().trim().min(5).max(400),
+  textEn: z.string().trim().max(400).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().int().min(-999).max(999).optional(),
+});
 const Faq = z.object({ question: z.string().min(3).max(300), answer: z.string().min(2).max(5000), pageScope: z.string().max(60).optional(), sortOrder: z.number().int().optional(), isActive: z.boolean().optional() });
 
 @Controller('content')
@@ -21,9 +31,15 @@ const Faq = z.object({ question: z.string().min(3).max(300), answer: z.string().
 export class ContentController {
   constructor(
     private readonly content: ContentService,
+    private readonly testimonials: TestimonialsService,
     private readonly cfg: SettingsService,
     private readonly texts: TextOverridesService,
   ) {}
+  /** P3d — customers' words above the footer (empty when the owner switched them off). */
+  @Get('testimonials')
+  testimonialList(): Promise<unknown> {
+    return this.testimonials.publicList();
+  }
 
   /** A32 — the owner's text overrides (web + app merge them over their own shabdkosh). */
   @Get('i18n')
@@ -80,7 +96,23 @@ export class ContentController {
 @Roles('ADMIN', 'SUPERVISOR')
 @RequirePermission('content.manage')
 export class AdminContentController {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly testimonials: TestimonialsService,
+  ) {}
+  /** P3d — testimonials: list, add, edit, on/off (archive), order. No hard delete from the panel. */
+  @Get('testimonials')
+  testimonialAdmin(): Promise<unknown> {
+    return this.testimonials.adminList();
+  }
+  @Post('testimonials')
+  testimonialAdd(@Body(new ZodPipe(Testi)) b: z.infer<typeof Testi>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.testimonials.save(null, b, u, clientIp(req));
+  }
+  @Patch('testimonials/:id')
+  testimonialEdit(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(Testi.partial())) b: Partial<z.infer<typeof Testi>>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.testimonials.save(id, b, u, clientIp(req));
+  }
   @Get('pages')
   pages(): Promise<unknown> {
     return this.content.adminPages();

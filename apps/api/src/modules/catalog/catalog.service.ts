@@ -42,6 +42,8 @@ export interface ListFilters {
   /** P3b-2 — filters (MASTER §6): price up to ₹n (the product's own price) and rating ≥ n. */
   maxPrice?: number;
   minRating?: number;
+  /** P3d — only what this shop sells, priced and bought from this shop (A37 "Shopping by दुकान"). */
+  shop?: { id: number; isDefault: boolean };
 }
 
 export type SortKey = 'popular' | 'price_asc' | 'price_desc' | 'new' | 'az' | 'az_en';
@@ -178,6 +180,14 @@ export class CatalogService {
     if (f.maxPrice) base.where('p.price', '<=', f.maxPrice);
     if (f.minRating) base.where('p.rating_avg', '>=', f.minRating).where('p.rating_count', '>', 0);
     if (f.excludeId) base.whereNot('p.id', f.excludeId);
+    if (f.shop) {
+      const shopId = f.shop.id;
+      if (f.shop.isDefault) base.where((q) => q.where('p.item_type', 'SERVICE').orWhere('p.stock_qty', '>', 0));
+      else
+        base.whereExists(
+          this.db('seller_offers as so').whereRaw('so.product_id = p.id').where({ 'so.seller_id': shopId, 'so.status': 'APPROVED', 'so.buy_enabled': 1 }).whereNull('so.variant_id').where('so.stock_qty', '>', 0).select(this.db.raw('1')),
+        );
+    }
     if (f.categorySlug) {
       const cat = await this.db('categories').where({ slug: f.categorySlug, is_active: 1 }).first('id');
       if (!cat) return { items: [], total: 0 };
@@ -192,7 +202,9 @@ export class CatalogService {
       .select(this.db.raw(IMG_SUBQUERIES.join(', ')));
     q.orderByRaw(SORTS[f.sort ?? 'popular']);
     const rows = (await q.limit(perPage).offset((page - 1) * perPage)) as CardRow[];
+    const own = f.shop ? rows.map((r) => ({ price: r.price, stock_qty: r.stock_qty })) : [];
     await this.offers.decorateCards(rows);
+    if (f.shop) await this.offers.pinShop(rows, f.shop, own);
     return { items: rows.map(toCard), total: Number(total) };
   }
 

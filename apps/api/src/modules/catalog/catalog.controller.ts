@@ -41,6 +41,7 @@ import { ServiceAreaService } from '../service-area/service-area.service';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { ComplianceService } from './compliance.service';
+import { ShopsService } from './shops.service';
 
 const money = z.string().regex(/^\d{1,7}(\.\d{1,2})?$/, 'रकम सही लिखें (जैसे 25.00)');
 const phone = z
@@ -56,6 +57,8 @@ const ListQuery = z.object({
   maxPrice: z.coerce.number().int().min(1).max(100000).optional(),
   minRating: z.coerce.number().int().min(1).max(5).optional(),
   q: z.string().max(60).optional(),
+  // P3d — a shop's page
+  shop: z.string().max(140).regex(/^[a-z0-9-]+$/).optional(),
   page: z.coerce.number().optional(),
   perPage: z.coerce.number().optional(),
 });
@@ -69,6 +72,7 @@ export class CatalogController {
     private readonly sa: ServiceAreaService,
     private readonly compliance: ComplianceService,
     @Inject(KNEX) private readonly db: Knex,
+    private readonly shops: ShopsService,
   ) {}
 
   @Get('home')
@@ -94,12 +98,24 @@ export class CatalogController {
       vertical = verticalFromSlug(q.vertical) ?? (q.vertical.toUpperCase() as Vertical);
       if (!(await this.compliance.isEnabled(vertical))) throw notFound();
     }
+    const shop = q.shop ? await this.shops.bySlug(q.shop) : undefined;
     const r = await this.catalog.listProducts(
-      { vertical, categorySlug: q.category, itemType: q.type, sort: q.sort, maxPrice: q.maxPrice, minRating: q.minRating },
+      { vertical, categorySlug: q.category, itemType: q.type, sort: q.sort, maxPrice: q.maxPrice, minRating: q.minRating, shop: shop ? { id: shop.id, isDefault: shop.isDefault } : undefined },
       page,
       perPage,
     );
     return new PagedResult(r.items, page, perPage, r.total);
+  }
+
+  /** P3d — the shops for the dukan patti and the shop list. */
+  @Get('shops')
+  shopList(): Promise<unknown> {
+    return this.shops.publicList();
+  }
+
+  @Get('shops/:slug')
+  async shop(@Param('slug') slug: string): Promise<unknown> {
+    return (await this.shops.bySlug(slug.slice(0, 140))).card;
   }
 
   @Get('products/:id/variants')
