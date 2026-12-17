@@ -2617,6 +2617,146 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "रिपोर्ट",
     "en": "Reports"
   },
+  "staff.rTabSales": {
+    "hi": "बिक्री",
+    "en": "Sales"
+  },
+  "staff.rTabFinance": {
+    "hi": "हिसाब-किताब",
+    "en": "Finance"
+  },
+  "staff.rFrom": {
+    "hi": "से",
+    "en": "From"
+  },
+  "staff.rTo": {
+    "hi": "तक",
+    "en": "To"
+  },
+  "staff.rBy": {
+    "hi": "किस हिसाब से",
+    "en": "Group by"
+  },
+  "staff.rShow": {
+    "hi": "दिखाएं",
+    "en": "Show"
+  },
+  "staff.rExport": {
+    "hi": "Excel (CSV) डाउनलोड",
+    "en": "Download Excel (CSV)"
+  },
+  "staff.rByProduct": {
+    "hi": "सामान",
+    "en": "Product"
+  },
+  "staff.rBySeller": {
+    "hi": "दुकान",
+    "en": "Shop"
+  },
+  "staff.rByVillage": {
+    "hi": "गाँव",
+    "en": "Village"
+  },
+  "staff.rByRider": {
+    "hi": "राइडर",
+    "en": "Rider"
+  },
+  "staff.rByCustomer": {
+    "hi": "ग्राहक",
+    "en": "Customer"
+  },
+  "staff.rByHour": {
+    "hi": "घंटा (कब)",
+    "en": "Hour (when)"
+  },
+  "staff.rByDay": {
+    "hi": "दिन",
+    "en": "Day"
+  },
+  "staff.rOrders": {
+    "hi": "ऑर्डर",
+    "en": "Orders"
+  },
+  "staff.rQty": {
+    "hi": "मात्रा",
+    "en": "Qty"
+  },
+  "staff.rAmount": {
+    "hi": "रकम",
+    "en": "Amount"
+  },
+  "staff.rRiderEarning": {
+    "hi": "राइडर कमाई",
+    "en": "Rider earning"
+  },
+  "staff.rCod": {
+    "hi": "नकद लिया",
+    "en": "Cash taken"
+  },
+  "staff.rCollected": {
+    "hi": "पैसा आया (जिस दिन आया)",
+    "en": "Money in (by the day it came)"
+  },
+  "staff.rRefunds": {
+    "hi": "पैसा लौटाया",
+    "en": "Money given back"
+  },
+  "staff.rWaiting": {
+    "hi": "अभी रुका हुआ पैसा",
+    "en": "Money still waiting"
+  },
+  "staff.rUpiToVerify": {
+    "hi": "UPI जाँच बाकी",
+    "en": "UPI to verify"
+  },
+  "staff.rRefundQueue": {
+    "hi": "रिफंड बाकी",
+    "en": "Refunds pending"
+  },
+  "staff.rCodNotMarked": {
+    "hi": "नकद — पहुँचा पर दर्ज नहीं",
+    "en": "Cash — delivered, not recorded"
+  },
+  "staff.rOnlineUnpaid": {
+    "hi": "ऑनलाइन — भुगतान नहीं आया",
+    "en": "Online — payment not received"
+  },
+  "staff.rSales": {
+    "hi": "बिक्री का जोड़ (पहुँचे ऑर्डर)",
+    "en": "Sales total (delivered orders)"
+  },
+  "staff.rItems": {
+    "hi": "सामान",
+    "en": "Items"
+  },
+  "staff.rFees": {
+    "hi": "डिलीवरी/विज़िट शुल्क",
+    "en": "Delivery/visit fees"
+  },
+  "staff.rDiscounts": {
+    "hi": "छूट",
+    "en": "Discounts"
+  },
+  "staff.rWalletUsed": {
+    "hi": "वॉलेट से",
+    "en": "Paid from wallet"
+  },
+  "staff.rByDayMoney": {
+    "hi": "रोज़ का पैसा",
+    "en": "Money by day"
+  },
+  "staff.rWallet": {
+    "hi": "वॉलेट लेन-देन",
+    "en": "Wallet entries"
+  },
+  "staff.rNoData": {
+    "hi": "इन तारीखों में कुछ नहीं।",
+    "en": "Nothing in these dates."
+  },
+  "staff.rFinanceNoAccess": {
+    "hi": "हिसाब-किताब देखने की अनुमति नहीं (payments.view)।",
+    "en": "No permission to see finance (payments.view)."
+  },
   "staff.villages": {
     "hi": "गाँव",
     "en": "Villages"

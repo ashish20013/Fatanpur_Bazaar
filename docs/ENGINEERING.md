@@ -56,6 +56,16 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P4b — Sales analytics + finance dashboard (Dec 2026)
+
+- `admin/analytics.service.ts`: `breakdown(by, from, to)` (product/seller/village/rider/customer/hour/day; delivered orders; grouped in SQL, ≤200 rows),
+  `finance(from, to)` (collected by method on paid_at, refunds by route on refunded_at, waiting money now, sales totals, wallet entries, by day), `toCsv()`
+  (BOM + formula-injection guard). Endpoints in `admin.controller.ts`: `reports/breakdown` (reports.view; customer also customers.view), `reports/finance`
+  (payments.view), `reports/export` (CSV, audit `report.export`, 60/hour). Range ≤ 366 days.
+- Web `components/admin/ReportsV2.tsx` (server-only; GET form; CSS bars; `/api/bff/admin/reports/export?...` download — BFF passes `content-disposition`
+  and bytes). App `screens/staff/Reports.tsx`.
+- Tests: `analytics.spec.ts` ANA-01..03.
+
 ## v2 P4a — Cashfree (all options, webhook, reconcile, refunds) + old UPI switch-off (Dec 2026)
 
 - `payments/payment-methods.service.ts` (RecordsCoreModule, settings only): `onlineMethods()` → Cashfree `payment_methods`, `gatewayReady()`,

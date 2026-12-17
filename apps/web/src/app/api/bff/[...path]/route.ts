@@ -130,6 +130,14 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
       headers: { 'content-type': type, 'cache-control': 'private, no-store' },
     });
   }
+  // P4b — a CSV export keeps its "download as fatanpur-….csv" header (and its BOM: bytes, not text)
+  const disposition = res.headers.get('content-disposition');
+  if (disposition && /^attachment;/.test(disposition)) {
+    return new NextResponse(await res.arrayBuffer(), {
+      status: res.status,
+      headers: { 'content-type': type, 'content-disposition': disposition.slice(0, 200), 'cache-control': 'private, no-store' },
+    });
+  }
   const text = await res.text();
   return new NextResponse(text, {
     status: res.status,

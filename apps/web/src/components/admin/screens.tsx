@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ORDER_STATUS_LABEL_EN, type OrderStatus, type OrderSummary, type SalesReport } from '@fb/shared-types';
+import { ORDER_STATUS_LABEL_EN, type OrderStatus, type OrderSummary } from '@fb/shared-types';
 import { apiPaged } from '@/lib/api';
 import { authed } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
@@ -269,75 +269,6 @@ export async function CustomersScreen({ lang }: { lang: Lang }): Promise<ReactNo
           ))}
         </tbody>
       </TableWrap>
-    </div>
-  );
-}
-
-export async function ReportsScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
-  const t = dict(lang);
-  const r = await authed<SalesReport>('/admin/reports/sales').catch(() => null);
-  if (!r) return <EmptyState icon="chart-bar" title={t.staff.reports} body={t.staff.noRows} />;
-  return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">{t.staff.reports}</h1>
-
-      <section>
-        <h2 className="mb-1 text-lg">{t.home.popular}</h2>
-        <TableWrap compact>
-          <thead>
-            <tr>
-              <Th>{t.staff.products}</Th>
-              <Th align="right">Qty</Th>
-              <Th align="right">{t.staff.todaySales}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.topProducts.map((p) => (
-              <tr key={p.productId}>
-                <Td>{p.nameHi ?? p.name}</Td>
-                <Td align="right">{p.qty}</Td>
-                <Td align="right">{rupees(p.revenue)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </section>
-
-      <section>
-        <h2 className="mb-1 text-lg">{t.checkout.payment}</h2>
-        <TableWrap compact>
-          <thead>
-            <tr>
-              <Th>{t.checkout.payment}</Th>
-              <Th align="right">{t.staff.orders}</Th>
-              <Th align="right">{t.cart.grandTotal}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.byPayment.map((p) => (
-              <tr key={p.method}>
-                <Td>{p.method}</Td>
-                <Td align="right">{p.orders}</Td>
-                <Td align="right">{rupees(p.amount)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </section>
-
-      {/* A10 — zero-result searches = agla stock list */}
-      <section>
-        <h2 className="mb-1 text-lg">{t.search.zero}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {r.zeroSearch.map((s) => (
-            <li key={s.query}>
-              <Badge tone="warn">
-                {s.query} · {s.times}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

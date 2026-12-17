@@ -17,6 +17,24 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 IST (bhor) — P4b — sales analytics + finance dashboard + Excel (CSV) export
+Kya maanga gaya: "Next, Work Faster" → P4 ka baaki hissa (finance dashboard + sales analytics, MASTER §9 "kisne/kitna/kab, product/seller/village/rider-wise, export").
+Kya kiya: API `AnalyticsService` — bikri (sirf pahunche ODRER) saaman / dukaan (bina dukaan = Fatanpur Bazaar) / gaon / rider (kamai + nakad liya) / grahak
+  (sirf aakhri 4 ank, customers.view chahiye) / ghanta / din; finance — paisa aaya (jis din aaya, tareeke se), paisa lautaya (Cashfree / wallet / haath se),
+  ruka paisa (UPI jaanch, refund baaki, nakad pahuncha par darj nahi, online nahi aaya), bikri jod, wallet len-den, roz ka paisa; CSV export (Excel Hindi
+  ke liye BOM, formula-injection band, har export audit me) (C111–C113). Web: Reports page naya (Bikri | Hisab-kitab tab, tareekh + "kis hisaab se"
+  saada GET form, CSS bar, download link — page par JS 0), supervisor ka bhi; BFF ab download ka file-naam aur BOM nahi todta. App: Reports screen
+  naya (7/30/90 din, tab, chips). Purana ReportsScreen hataya (dead code).
+Files: api admin analytics.service (new), admin.controller, admin.module; web components/admin/ReportsV2 (new), admin+supervisor reports pages, screens.tsx,
+  ns/staff, bff route; app screens/staff/Reports.tsx
+DB: koi migration nahi
+Test: api unit 160/160 · int 179/179 (ANA-01 har breakdown ke sahi number, cancelled nahi gina, galat by/range 400; ANA-02 finance ke sahi jod;
+  ANA-03 CSV BOM + `'=HYPERLINK` band + audit, supervisor ko finance/grahak 403, gaon 200, customer 403) · lint 0 error · web/app tsc saaf
+Nahi chala: Reports page ka screenshot (web + app) — sandbox dev DB me admin login nahi (seed owner ki ijazat se); E2E 24 + purane harness flows bhi isi wajah se.
+Kahan hai: sandbox commit (neeche) · PC repo git am · push owner · staging baaki
+Owner ko karna hai: push + staging deploy → Admin → Reports dekhein
+Baaki / agla kadam: P5 delivery v2 (category-wise slots, building material 8 h/24 h, rider do map + approach points + OSRM, success page, notifications, weekly/monthly plan)
+
 ## 2026-12-18 IST (der raat) — P4a — Cashfree poora (saare option, webhook, reconcile, refund) + purana UPI band ka niyam
 Kya maanga gaya: "Next, Work Faster" → P4 (Cashfree saare online option + UPI direct band + finance dashboard + sales analytics). Is slice me Cashfree
   + UPI niyam (P4a); finance dashboard + sales analytics agla slice (P4b).

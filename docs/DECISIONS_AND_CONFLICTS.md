@@ -171,6 +171,9 @@
 | C108 | App checkout wallet `/wallet` maang raha tha (404) | `/users/me/wallet` — app me checkout par wallet ab dikhega | ✅ bug |
 | C109 | App me Cashfree kaise (native SDK?) | Native SDK nahi (New Arch jokhim, app size) — phone ka browser hamare /pay/s page par; wapas aane par order screen server se jaanchti hai | ✅ technical |
 | C110 | Cashfree API version | Setting `cashfree_api_version` (default 2025-01-01; naya 2026-01-01 bhi hai) — Global Admin badal sake | ✅ technical |
+| C111 | Bikri me kaunse order gine | Sirf DELIVERED/COMPLETED, tareekh = order rakhne ka din (IST). Paisa (finance) us din jis din aaya/lauta | ✅ technical |
+| C112 | Report me grahak ki jaankari | Naam + phone ke aakhri 4 ank; customers.view chahiye; export bhi audit me | ✅ technical (§2 privacy) |
+| C113 | Refund ka rasta kaise pehchane | refund_ref 'WALLET' = wallet; gateway + 'rf-…' = Cashfree; baaki = haath se (UPI/bank). Aadha refund kai baar ho to aakhri tareekh par jod | ✅ technical |
 
 ## G. Khule sawaal (10 Dec)
 

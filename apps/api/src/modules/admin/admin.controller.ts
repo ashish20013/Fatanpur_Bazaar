@@ -11,9 +11,11 @@ import {
   Put,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { z } from 'zod';
-import { CurrentUser, RequirePermission, Roles } from '../../common/decorators';
+import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { AppError } from '../../common/errors';
@@ -23,6 +25,7 @@ import { istDate } from '../../common/utils/time';
 import { SettingError, SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { AdminService } from './admin.service';
+import { AnalyticsService, BREAKDOWNS, toCsv, type Breakdown } from './analytics.service';
 import { NotificationService } from '../notifications/notification.service';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -30,7 +33,77 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 @Controller('admin')
 @Roles('ADMIN', 'SUPERVISOR')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly analytics: AnalyticsService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** P4b — from/to (IST dates), default last 30 days, at most 366 days. */
+  private range(from?: string, to?: string): { from: string; to: string } {
+    const f = from ?? istDate(new Date(Date.now() - 30 * 86400_000));
+    const t = to ?? istDate();
+    if (!DATE.test(f) || !DATE.test(t) || f > t || (Date.parse(t) - Date.parse(f)) / 86400_000 > 366) throw new BadRequestException();
+    return { from: f, to: t };
+  }
+  private allowed(u: AuthUser, perm: string): boolean {
+    return isGlobalAdmin(u) || u.permissions.has(perm as never);
+  }
+
+  /** P4b — sales by product / seller / village / rider / customer / hour / day. */
+  @Get('reports/breakdown')
+  @RequirePermission('reports.view')
+  breakdown(@Query('by') by: string, @Query('from') from: string | undefined, @Query('to') to: string | undefined, @CurrentUser() u: AuthUser): Promise<unknown> {
+    if (!BREAKDOWNS.includes(by as Breakdown)) throw new BadRequestException();
+    if (by === 'customer' && !this.allowed(u, 'customers.view')) throw new AppError('FORBIDDEN');
+    const r = this.range(from, to);
+    return this.analytics.breakdown(by as Breakdown, r.from, r.to);
+  }
+
+  /** P4b — finance dashboard (money in / back / waiting). */
+  @Get('reports/finance')
+  @RequirePermission('payments.view')
+  finance(@Query('from') from: string | undefined, @Query('to') to: string | undefined): Promise<unknown> {
+    const r = this.range(from, to);
+    return this.analytics.finance(r.from, r.to);
+  }
+
+  /** P4b — CSV export (Excel opens it in Hindi). Every export is in the activity log. */
+  @Get('reports/export')
+  @RequirePermission('reports.view')
+  @RateLimit({ bucket: 'report_export', by: 'user', limit: 60, windowSec: 3600 })
+  async export(
+    @Query('kind') kind: string,
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @CurrentUser() u: AuthUser,
+    @Req() req: AppRequest,
+    @Res() res: Response,
+  ): Promise<void> {
+    const r = this.range(from, to);
+    let csv: string;
+    const by = kind?.startsWith('sales-') ? (kind.slice(6) as Breakdown) : null;
+    if (by && BREAKDOWNS.includes(by)) {
+      if (by === 'customer' && !this.allowed(u, 'customers.view')) throw new AppError('FORBIDDEN');
+      const b = await this.analytics.breakdown(by, r.from, r.to);
+      const extra = by === 'rider' ? ['rider_earning', 'cod_collected'] : by === 'customer' ? ['phone_last4'] : [];
+      csv = toCsv(
+        [by, 'orders', 'qty', 'amount', ...extra],
+        b.rows.map((x) => [x.label, x.orders, x.qty, x.amount, ...(by === 'rider' ? [x.extra?.earning ?? null, x.extra?.cod ?? null] : by === 'customer' ? [x.extra?.last4 ?? null] : [])] as (string | number | null)[]),
+      );
+    } else if (kind === 'finance-daily') {
+      if (!this.allowed(u, 'payments.view')) throw new AppError('FORBIDDEN');
+      const f = await this.analytics.finance(r.from, r.to);
+      csv = toCsv(['date', 'cod', 'online_gateway', 'upi_direct', 'refunds'], f.byDay.map((d) => [d.date, d.COD, d.GATEWAY, d.UPI, d.refunds]));
+    } else {
+      throw new BadRequestException();
+    }
+    await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'report.export', entityType: 'report', entityId: kind, after: r, ip: clientIp(req) });
+    res.setHeader('content-type', 'text/csv; charset=utf-8');
+    res.setHeader('content-disposition', `attachment; filename="fatanpur-${kind}-${r.from}-${r.to}.csv"`);
+    res.setHeader('cache-control', 'private, no-store');
+    res.status(200).end(csv);
+  }
 
   @Get('dashboard')
   @RequirePermission('reports.view')

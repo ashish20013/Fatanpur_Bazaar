@@ -291,6 +291,13 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Reports: sales analytics + finance (P4b)
+
+- `GET /admin/reports/breakdown?by=product|seller|village|rider|customer|hour|day&from=YYYY-MM-DD&to=YYYY-MM-DD` (reports.view; `customer` also customers.view)
+  → `{ rows: [{ key, label, orders, qty, amount, extra? }], totals: { orders, amount } }`. Delivered/completed orders only. Default last 30 days; max 366; bad → 400.
+- `GET /admin/reports/finance?from&to` (payments.view) → `{ collected[], refunds[], pending{upiToVerify, refundQueue, codNotMarked, onlineUnpaid}, sales{…}, wallet[], byDay[] }`.
+- `GET /admin/reports/export?kind=sales-<by>|finance-daily&from&to` → `text/csv` download (UTF-8 BOM), audited, 60/hour.
+
 ### Online payment — Cashfree (P4a)
 
 - `GET /payments/methods` (public) → `{ upi, gateway, gatewayOptions: ["upi","cc","dc","nb","app"] }`. Quote also returns `online`.
