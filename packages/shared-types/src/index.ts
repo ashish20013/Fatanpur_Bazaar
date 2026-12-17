@@ -9,3 +9,4 @@ export * from './design-tokens';
 export * from './text-overrides';
 export * from './rules';
 export * from './geo';
+export * from './settings-registry';

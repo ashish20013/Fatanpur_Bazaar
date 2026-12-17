@@ -160,6 +160,7 @@ export class DeliveryService implements OnModuleInit {
 
   // ───────────── admin / supervisor ─────────────
   async assign(orderNumber: string, riderId: number, actor: AuthUser, ip: string, reassign = false): Promise<unknown> {
+    const share = await this.settings.sharePhones(); // C75 — rider↔customer numbers
     const earning = await this.settings.str('rider_per_delivery', '20.00');
     const afterCommit: (() => void)[] = [];
     const result = await this.db.transaction(async (trx) => {
@@ -197,7 +198,7 @@ export class DeliveryService implements OnModuleInit {
       afterCommit.push(() => {
         this.alerts.resolve(orderNumber, `assigned to #${riderId}`);
         this.gateway.joinRiderToAssignment(riderId, assignmentId, orderNumber);
-        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: rider.name, phone: localPhone(rider.phone) }, isService ? null : otp);
+        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: rider.name, phone: share ? localPhone(rider.phone) : '' }, isService ? null : otp);
         // Admin took it off the board → it leaves every rider's pool too.
         this.gateway.emitPoolGone(orderNumber, rider.name ?? null);
       });
@@ -251,6 +252,7 @@ export class DeliveryService implements OnModuleInit {
    * the second gets a clean 409 (GEO-style). No admin in the loop; the admin only gets told.
    */
   async claim(orderNumber: string, rider: AuthUser, ip: string): Promise<unknown> {
+    const share = await this.settings.sharePhones(); // C75 — rider↔customer numbers
     // Only delivery boys pull from the pool; a supervisor reaches the same screens but delivers only
     // what the admin hands him (keeps the rider flow — earnings, COD-in-hand — to actual riders).
     if (rider.role !== 'DELIVERY_BOY') throw forbidden();
@@ -282,7 +284,7 @@ export class DeliveryService implements OnModuleInit {
       afterCommit.push(() => {
         this.alerts.resolve(orderNumber, `claimed by #${rider.id}`);
         this.gateway.joinRiderToAssignment(rider.id, assignmentId, orderNumber);
-        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: riderRow?.name ?? null, phone: localPhone(String(riderRow?.phone ?? '')) }, otp);
+        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: riderRow?.name ?? null, phone: share ? localPhone(String(riderRow?.phone ?? '')) : '' }, otp);
         this.gateway.emitPoolGone(orderNumber, riderRow?.name ?? null);
       });
       return { assignmentId, orderNumber, status: 'ACCEPTED' };
@@ -416,6 +418,7 @@ export class DeliveryService implements OnModuleInit {
   }
 
   async myAssignments(riderId: number): Promise<unknown[]> {
+    const share = await this.settings.sharePhones(); // C75 — rider↔customer numbers
     const rows = (await this.db('delivery_assignments as da')
       .join('orders as o', 'o.id', 'da.order_id')
       .leftJoin('order_ship_extras as x', 'x.order_id', 'o.id')
@@ -432,7 +435,7 @@ export class DeliveryService implements OnModuleInit {
       collectAmount: r.payment_method === 'COD' ? String(r.final_grand_total ?? r.grand_total) : '0.00',
       paymentMethod: r.payment_method, paymentStatus: r.payment_status,
       customer: {
-        name: r.ship_name, phone: localPhone(String(r.ship_phone)), line1: r.ship_line1, landmark: r.ship_landmark, village: r.ship_village,
+        name: r.ship_name, phone: share ? localPhone(String(r.ship_phone)) : null, line1: r.ship_line1, landmark: r.ship_landmark, village: r.ship_village,
         lat: r.ship_lat === null ? null : Number(r.ship_lat), lng: r.ship_lng === null ? null : Number(r.ship_lng),
         mapsUrl: mapsUrl(r.ship_lat as string | null, r.ship_lng as string | null),
         // The rider gets navigation, not a pin — see navUrl.

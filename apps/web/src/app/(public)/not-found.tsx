@@ -1,14 +1,14 @@
+import { ContactLinks } from '@/components/ContactLinks';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icons';
 import { buttonClass } from '@/components/ui';
-import { getSettings } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
 
 /** notFound() jahan bhi (public) ke andar chale (product/category/area/service...) yahi dikhta hai. */
 export default async function NotFound(): Promise<ReactNode> {
-  const [lang, settings] = await Promise.all([currentLang(), getSettings()]);
+  const lang = await currentLang();
   const t = dict(lang);
   return (
     <div className="flex flex-col items-center gap-3 fb-container py-16 text-center">
@@ -21,9 +21,7 @@ export default async function NotFound(): Promise<ReactNode> {
         <Link href="/" className={buttonClass('primary', 'md')}>
           {t.notFound.cta}
         </Link>
-        <a href={`tel:+91${settings.supportPhone}`} className={buttonClass('secondary', 'md')}>
-          <Icon name="phone" size={18} /> +91 {settings.supportPhone}
-        </a>
+        <ContactLinks lang={lang} size="md" tone="secondary" />
       </div>
     </div>
   );

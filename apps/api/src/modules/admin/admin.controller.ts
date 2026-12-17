@@ -23,6 +23,7 @@ import { istDate } from '../../common/utils/time';
 import { SettingError, SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { AdminService } from './admin.service';
+import { NotificationService } from '../notifications/notification.service';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -122,7 +123,43 @@ export class AdminSettingsController {
   constructor(
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
+    private readonly notify: NotificationService,
   ) {}
+
+  /**
+   * v2 P2.6 (MASTER §5.2) — integrations at a glance: is it set, where from (panel / .env), in use yet.
+   * Never a value, never a part of a key — only set / not set.
+   */
+  @Get('integrations')
+  async integrations(): Promise<unknown> {
+    const s = this.settings;
+    const push = await this.notify.pushConfig();
+    const tile = await s.str('map_tile_url', '');
+    const host = (() => {
+      try {
+        return new URL(tile.replace(/\{[xyz]\}/g, '0')).host;
+      } catch {
+        return '';
+      }
+    })();
+    const otpDriver = (await s.str('otp_driver', '')) || process.env.OTP_DRIVER || 'null';
+    return [
+      { key: 'otp', status: otpDriver !== 'null' ? 'ON' : 'OFF', source: 'env', detail: otpDriver !== 'null' ? otpDriver : '', editable: false },
+      {
+        key: 'cashfree',
+        status: (await s.hasSecret('cashfree_secret_key')) && (await s.str('cashfree_app_id', '')) ? ((await s.bool('gateway_enabled')) ? 'ON' : 'SET') : 'NOT_SET',
+        source: 'panel',
+        detail: await s.str('cashfree_mode', 'TEST'),
+        editable: true,
+      },
+      { key: 'fcm', status: push.fcm ? 'SET' : 'NOT_SET', source: push.source.fcm, detail: null, editable: true },
+      { key: 'webpush', status: push.vapidPublic && push.vapidPrivate ? 'SET' : 'NOT_SET', source: push.source.webpush, detail: null, editable: true },
+      { key: 'maps', status: tile ? 'SET' : 'NOT_SET', source: 'panel', detail: host || null, editable: true },
+      { key: 'smtp', status: (await s.str('smtp_host', '')) && (await s.hasSecret('smtp_password')) ? 'SET' : 'NOT_SET', source: 'panel', detail: 'P6', editable: true },
+      { key: 'turn', status: (await s.str('turn_url', '')) && (await s.hasSecret('turn_secret')) ? 'SET' : 'NOT_SET', source: 'panel', detail: 'P6', editable: true },
+      { key: 'settings_key', status: process.env.SETTINGS_ENC_KEY ? 'SET' : 'NOT_SET', source: 'env', detail: process.env.SETTINGS_ENC_KEY ? 'v2' : 'v1 (APP_SECRET)', editable: false },
+    ];
+  }
 
   @Get()
   async all(): Promise<unknown> {
@@ -135,13 +172,15 @@ export class AdminSettingsController {
 
   @Put()
   async update(
-    @Body(new ZodPipe(z.object({ changes: z.record(z.string().max(80), z.string().max(2000)) })))
-    b: { changes: Record<string, string> },
+    // `confirm: true` = the person said "yes" to the risky keys in this save (v2 P2.6; checked in the service)
+    @Body(new ZodPipe(z.object({ changes: z.record(z.string().max(80), z.string().max(20000)), confirm: z.boolean().optional() })))
+    b: { changes: Record<string, string>; confirm?: boolean },
     @CurrentUser() u: AuthUser,
     @Req() req: AppRequest,
   ): Promise<unknown> {
     try {
-      const r = await this.settings.update(b.changes, u.id, isGlobalAdmin(u));
+      const r = await this.settings.update(b.changes, u.id, isGlobalAdmin(u), b.confirm === true);
+      if (!Object.keys(r.after).length) return { ok: true, changed: [] };
       await this.audit.log({
         actorId: u.id,
         actorRole: u.role,

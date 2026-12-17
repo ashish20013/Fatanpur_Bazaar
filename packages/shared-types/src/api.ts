@@ -431,7 +431,7 @@ export interface OrderDetail extends OrderSummary {
   etaMinutes: number | null;
   ship: { name: string; phone: string; line1: string; landmark: string | null; village: string | null; lat: number | null; lng: number | null; mapsUrl: string | null } & AddressExtras;
   timeline: { status: OrderStatus; labelHi: string; at: string }[];
-  rider: { name: string | null; phone: string } | null;
+  rider: { name: string | null; /** null when the owner has switched rider↔customer numbers off (C75) */ phone: string | null } | null;
   /** Shown to the customer only, never to ops rooms. */
   deliveryOtp: string | null;
   canCancel: boolean;
@@ -455,7 +455,7 @@ export interface TrackingSnapshot {
   lat: number | null;
   lng: number | null;
   lastPingAt: string | null;
-  rider: { name: string | null; phone: string } | null;
+  rider: { name: string | null; /** null when the owner has switched rider↔customer numbers off (C75) */ phone: string | null } | null;
   etaMinutes: number | null;
   destination: { lat: number | null; lng: number | null };
 }

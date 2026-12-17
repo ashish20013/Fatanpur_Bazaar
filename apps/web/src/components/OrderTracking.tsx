@@ -28,7 +28,7 @@ interface Live {
   at: string | null;
   status: OrderStatus;
   labelHi: string;
-  rider: { name: string | null; phone: string } | null;
+  rider: { name: string | null; phone: string | null } | null;
   etaMinutes: number | null;
 }
 
@@ -140,9 +140,12 @@ export function OrderTracking({ lang, orderNumber, initial }: { lang: Lang; orde
       {live.rider ? (
         <p className="text-base">
           {t.order.rider}: <span className="font-semibold">{live.rider.name ?? '—'}</span>{' '}
-          <a className="font-semibold text-em-700" href={`tel:+91${live.rider.phone}`}>
-            <Icon name="phone" size={15} className="inline" /> {t.order.callRider}
-          </a>
+          {/* C75 — the API sends the rider's number only while the owner allows it */}
+          {live.rider.phone ? (
+            <a className="font-semibold text-em-700" href={`tel:+91${live.rider.phone}`}>
+              <Icon name="phone" size={15} className="inline" /> {t.order.callRider}
+            </a>
+          ) : null}
         </p>
       ) : null}
       {live.etaMinutes !== null ? <p className="text-base text-ink-2">{t.checkout.eta(live.etaMinutes)}</p> : null}

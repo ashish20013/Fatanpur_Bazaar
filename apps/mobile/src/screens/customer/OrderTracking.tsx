@@ -163,9 +163,12 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
               {isStale ? (minutesAgo !== null ? hi.tracking.lastUpdated(minutesAgo) : hi.tracking.stale) : hi.tracking.live}
             </Text>
           </View>
-          <Pressable style={styles.callBtn} onPress={() => tracking?.rider && void Linking.openURL(`tel:${tracking.rider.phone}`)}>
-            <Text style={styles.callText}>📞 {hi.tracking.call}</Text>
-          </Pressable>
+          {/* C75 — the rider's number arrives only while the owner allows it */}
+          {tracking?.rider?.phone ? (
+            <Pressable style={styles.callBtn} onPress={() => tracking?.rider?.phone && void Linking.openURL(`tel:${tracking.rider.phone}`)}>
+              <Text style={styles.callText}>📞 {hi.tracking.call}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : order.status !== 'DELIVERED' && order.status !== 'COMPLETED' && !['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'].includes(order.status) ? (
         <Text style={styles.waiting}>{hi.tracking.waitingForAssignment}</Text>

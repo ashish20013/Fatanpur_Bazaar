@@ -1,5 +1,6 @@
 'use client';
 
+import { ContactLinks } from './ContactLinks';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ServiceabilityResult } from '@fb/shared-types';
@@ -14,6 +15,7 @@ import { sorry as nsSorry } from '@/lib/i18n/ns/sorry';
 import { buttonClass } from './ui';
 import { VillagePicker, type PickResult } from './VillagePicker';
 import { Icon } from './icons';
+
 
 /**
  * A8.4 §1 — homepage/ pehli visit ka SOFT check. ⚠️ Browsing kabhi block nahi hoti:
@@ -228,9 +230,13 @@ export function SorryScreen({
         </div>
 
         <div className="flex items-center justify-between border-t border-line px-4 py-3">
-          <a href={`tel:+91${supportPhone}`} className="text-base font-semibold text-g-700">
-            <Icon name="phone" size={16} className="mr-1 inline" /> {t.sorry.orCall(supportPhone)}
-          </a>
+          {supportPhone ? (
+            <a href={`tel:+91${supportPhone}`} className="text-base font-semibold text-g-700">
+              <Icon name="phone" size={16} className="mr-1 inline" /> {t.sorry.orCall(supportPhone)}
+            </a>
+          ) : (
+            <ContactLinks lang={lang} />
+          )}
           <button type="button" onClick={onClose} className="fb-tap px-2 text-base text-ink-2">
             {t.common.close}
           </button>

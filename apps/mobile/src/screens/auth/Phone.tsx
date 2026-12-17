@@ -1,3 +1,4 @@
+import { ContactButtons } from '../../components/ContactButtons';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -105,7 +106,11 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
               <Icon name="headset" size={16} color={colors.em700} />
               <Text style={styles.helpText}>{site.sorry.orCall(settings.supportPhone)}</Text>
             </Pressable>
-          ) : null}
+          ) : (
+            <View style={{ marginTop: space[3] }}>
+              <ContactButtons />
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

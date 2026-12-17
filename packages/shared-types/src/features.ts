@@ -1,3 +1,4 @@
+import { settingSpec } from './settings-registry';
 /**
  * v2 P2.2 — feature flags (owner: "global admin kuch bhi disable kar sake — tab/feature UI se gayab").
  *
@@ -47,7 +48,8 @@ export function featureSettingKey(k: FeatureKey): string {
 const GLOBAL_ONLY_KEYS: ReadonlySet<string> = new Set(['activity_log_retention_days']);
 
 export function isGlobalOnlySetting(key: string): boolean {
-  return /^feature_[a-z0-9_]+_enabled$/.test(key) || /^vertical_[A-Z_]+_enabled$/.test(key) || GLOBAL_ONLY_KEYS.has(key);
+  // v2 P2.6: the settings registry marks owner-only keys too (privacy switches, login lifetimes, maintenance…)
+  return /^feature_[a-z0-9_]+_enabled$/.test(key) || /^vertical_[A-Z_]+_enabled$/.test(key) || GLOBAL_ONLY_KEYS.has(key) || settingSpec(key)?.globalOnly === true;
 }
 
 /** Read a flag from a settings map (public settings on the web, the full map on the API). */

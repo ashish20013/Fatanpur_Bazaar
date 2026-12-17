@@ -78,6 +78,9 @@ const schema = z
     JWT_SECRET: secret('JWT_SECRET'),
     JWT_REFRESH_SECRET: secret('JWT_REFRESH_SECRET'),
     APP_SECRET: secret('APP_SECRET'),
+    // v2 P2.6 (MASTER §5.3) — own key for the panel's encrypted settings. Optional: without it, the
+    // APP_SECRET-derived key keeps working exactly as before (common/utils/secretbox).
+    SETTINGS_ENC_KEY: z.preprocess((v) => (v === '' ? undefined : v), secret('SETTINGS_ENC_KEY').optional()),
     ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(900),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
     COOKIE_DOMAIN: z.string().optional(),
@@ -198,6 +201,9 @@ const schema = z
     GIT_COMMIT: z.string().default('dev'),
   })
   .superRefine((e, ctx) => {
+    if (e.SETTINGS_ENC_KEY && [e.JWT_SECRET, e.JWT_REFRESH_SECRET, e.APP_SECRET].includes(e.SETTINGS_ENC_KEY)) {
+      ctx.addIssue({ code: 'custom', path: ['SETTINGS_ENC_KEY'], message: 'SETTINGS_ENC_KEY must differ from the JWT secrets and APP_SECRET' });
+    }
     if (new Set([e.JWT_SECRET, e.JWT_REFRESH_SECRET, e.APP_SECRET]).size !== 3) {
       ctx.addIssue({
         code: 'custom',

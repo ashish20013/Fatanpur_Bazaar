@@ -1,5 +1,6 @@
 'use client';
 
+import { ContactLinks } from '../ContactLinks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Lang } from '@/lib/i18n';
@@ -156,7 +157,11 @@ export default function ProfileSheet({
               </li>
             ))}
           </ul>
-          {supportPhone ? (
+          {!supportPhone ? (
+            <div className="mt-2 px-2">
+              <ContactLinks lang={lang} size="md" />
+            </div>
+          ) : (
             <div className="mt-2 grid grid-cols-2 gap-2 px-2">
               <a
                 href={`tel:+91${supportPhone}`}
@@ -173,7 +178,7 @@ export default function ProfileSheet({
                 <Icon name="brand-whatsapp" size={18} /> WhatsApp
               </a>
             </div>
-          ) : null}
+          )}
           {isLoggedIn ? (
             <button
               type="button"

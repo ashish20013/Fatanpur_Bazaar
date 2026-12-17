@@ -1,3 +1,4 @@
+import { ContactButtons } from './ContactButtons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { RootCategory } from '@fb/shared-types';
@@ -155,10 +156,7 @@ export function CategoryRail({
       <Sheet open={Boolean(soon)} onClose={() => setSoon(null)} title={soon ? site.rail.upcomingTitle(pick(soon.name, soon.nameHi)) : ''}>
         <View style={{ gap: space[4], paddingBottom: space[2] }}>
           <Text style={styles.soonBody}>{site.rail.upcomingBody}</Text>
-          <Pressable style={styles.callBtn} onPress={() => void Linking.openURL(`tel:+91${CONFIG.supportPhone}`)}>
-            <Icon name="phone" size={18} color={colors.white} />
-            <Text style={styles.callText}>+91 {CONFIG.supportPhone}</Text>
-          </Pressable>
+          <ContactButtons primary />
         </View>
       </Sheet>
     </View>

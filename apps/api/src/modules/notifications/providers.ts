@@ -31,10 +31,12 @@ export class FcmProvider implements INotificationProvider {
   private sa: ServiceAccount | null = null;
   private token: { value: string; exp: number } | null = null;
 
-  constructor(serviceAccountPath: string | undefined) {
-    if (serviceAccountPath) {
+  /** `source` = a path to the JSON file (.env) or the JSON itself (Global Admin panel, v2 P2.6). */
+  constructor(source: string | undefined) {
+    if (source) {
       try {
-        this.sa = JSON.parse(readFileSync(serviceAccountPath, 'utf8')) as ServiceAccount;
+        const text = source.trimStart().startsWith('{') ? source : readFileSync(source, 'utf8');
+        this.sa = JSON.parse(text) as ServiceAccount;
       } catch (e) {
         Log.error('fcm.service_account_unreadable', { err: String(e) });
       }

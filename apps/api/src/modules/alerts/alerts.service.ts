@@ -1,3 +1,4 @@
+import { SettingsService } from '../settings/settings.service';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
@@ -63,6 +64,7 @@ export class AlertsService implements OnModuleDestroy {
     private readonly notify: NotificationService,
     private readonly audit: AuditService,
     private readonly gateway: TrackingGateway,
+    private readonly settings: SettingsService,
   ) {}
 
   onModuleDestroy(): void {
@@ -550,7 +552,8 @@ export class AlertsService implements OnModuleDestroy {
     return {
       orderNumber: o.order_number as string,
       customer: (o.ship_name as string | null) ?? (o.customer_name as string | null) ?? 'ग्राहक',
-      customerPhone: (o.ship_phone as string | null) ?? '',
+      // C75 — riders get rung with this; the customer's number only while the owner allows it
+      customerPhone: (await this.settings.sharePhones()) ? ((o.ship_phone as string | null) ?? '') : '',
       address: [o.ship_line1, o.ship_landmark, o.ship_village].filter(Boolean).join(', '),
       village: (o.ship_village as string | null) ?? null,
       amount: String(o.final_grand_total ?? o.grand_total ?? '0.00'),

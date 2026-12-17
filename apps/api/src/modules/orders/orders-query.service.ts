@@ -1,3 +1,4 @@
+import { SettingsService } from '../settings/settings.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { CUSTOMER_CANCELLABLE, ORDER_STATUS_LABEL_HI, type OrderDetail, type OrderStatus, type OrderSummary } from '@fb/shared-types';
@@ -24,6 +25,7 @@ export class OrdersQueryService {
     @Inject(KNEX) private readonly db: Knex,
     @Inject(ENV) private readonly env: Env,
     private readonly payments: PaymentRecordsService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(f: OrderListFilters, page: number, perPage: number): Promise<{ items: OrderSummary[]; total: number }> {
@@ -113,7 +115,8 @@ export class OrdersQueryService {
         village: (order.ship_village as string) ?? null, lat: shipLat, lng: shipLng, mapsUrl: mapsUrl(shipLat, shipLng), ...extrasView((extras as Record<string, unknown>) ?? {}),
       },
       timeline: (logs as { to_status: OrderStatus; created_at: string }[]).map((l) => ({ status: l.to_status, labelHi: ORDER_STATUS_LABEL_HI[l.to_status] ?? l.to_status, at: new Date(l.created_at).toISOString() })),
-      rider: assignment ? { name: assignment.name, phone: localPhone(assignment.phone) } : null,
+      // C75 — the rider's number reaches the customer only while the owner allows it
+      rider: assignment ? { name: assignment.name, phone: (await this.settings.sharePhones()) ? localPhone(assignment.phone) : null } : null,
       // Deliberately plain & short-lived: shown to the customer only, never to ops rooms (A18).
       deliveryOtp: showOtp ? assignment.delivery_otp : null,
       canCancel: viewer === 'CUSTOMER' && (CUSTOMER_CANCELLABLE as readonly string[]).includes(status),

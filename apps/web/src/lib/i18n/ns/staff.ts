@@ -1,6 +1,20 @@
 import type { Widen } from '../widen';
 
 const hi = {
+  // v2 P2.6 — settings control plane
+  integrations: 'जुड़ी सेवाएं',
+  integrationsHelp: 'सिर्फ़ बताया जाता है कि सेट है या नहीं और कहाँ से — कोई चाबी कभी नहीं दिखती।',
+  intOn: 'चालू',
+  intSet: 'सेट है',
+  intNotSet: 'सेट नहीं',
+  intOff: 'बंद',
+  fromPanel: 'पैनल से',
+  fromEnv: 'सर्वर .env से',
+  ownerOnly: 'सिर्फ़ मालिक',
+  autoSaved: 'अपने-आप',
+  confirmTitle: 'ये ज़रूरी बदलाव पक्का करें',
+  confirmYes: 'हाँ, सहेजें',
+  intNames: { otp: 'OTP / SMS', cashfree: 'Cashfree (ऑनलाइन भुगतान)', fcm: 'Firebase (ऐप पुश)', webpush: 'वेब पुश', maps: 'नक्शे की टाइल', smtp: 'ईमेल (SMTP)', turn: 'ऐप कॉल (TURN)', settings_key: 'सेटिंग चाबी (SETTINGS_ENC_KEY)' } as Record<string, string>,
   // v2 P2.5b (A52) — locations
   locations: 'जगहें (लोकेशन)',
   locationsHelp: 'दुकान का पिकअप पिन, ग्राहकों के बिना पुष्टि वाले पिन, और सड़क वाले पहुँच-बिंदु। पुराने ऑर्डर की जगह कभी नहीं बदलती।',
@@ -170,6 +184,19 @@ const hi = {
 };
 
 const en: Widen<typeof hi> = {
+  integrations: 'Integrations',
+  integrationsHelp: 'Only whether each is set and where from — a key is never shown.',
+  intOn: 'On',
+  intSet: 'Set',
+  intNotSet: 'Not set',
+  intOff: 'Off',
+  fromPanel: 'from panel',
+  fromEnv: 'from server .env',
+  ownerOnly: 'Owner only',
+  autoSaved: 'Automatic',
+  confirmTitle: 'Confirm these important changes',
+  confirmYes: 'Yes, save',
+  intNames: { otp: 'OTP / SMS', cashfree: 'Cashfree (online payment)', fcm: 'Firebase (app push)', webpush: 'Web Push', maps: 'Map tiles', smtp: 'Email (SMTP)', turn: 'In-app calls (TURN)', settings_key: 'Settings key (SETTINGS_ENC_KEY)' } as Record<string, string>,
   locations: 'Locations',
   locationsHelp: 'The shop pickup pin, customer pins never confirmed, and road approach points. An old order\'s location never changes.',
   storePin: 'Shop (pickup) location',

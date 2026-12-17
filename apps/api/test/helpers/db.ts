@@ -87,6 +87,11 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     upi_vpa: 'fatanpurbazaar@hdfcbank',
     gateway_enabled: '0',
     allow_admin_creation: '1', // RBAC tests exercise ADMIN-creates-ADMIN explicitly
+    // v2 P2.6 — migration 025 defaults (C75), so a test that flips them never leaks into the next
+    show_support_phone: '0',
+    share_phone_rider_customer: '1',
+    vapid_public_key: '',
+    vapid_private_key: '',
   };
   for (const [key, value] of Object.entries(changes)) {
     await db('settings').where({ key }).update({ value });

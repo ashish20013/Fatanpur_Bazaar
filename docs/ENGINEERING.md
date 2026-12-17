@@ -56,6 +56,18 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P2.6 — Global Admin control plane (Dec 2026)
+
+**Ek registry:** `packages/shared-types/src/settings-registry.ts` — har setting: group, type, naam hi/en, help, min/max/options/pattern,
+`secret` (encrypted, write-only), `globalOnly` (sirf owner), `confirm` (API 409 bina pushti), `envOnly` (.env), `system` (khud likha jaata).
+Naya setting = migration me row + registry me entry (SET-01 test dono ko milata hai). Form web/app apne-aap banta hai.
+**API:** `modules/settings/settings.service.ts` (refusal, checks, confirm, `sharePhones()`), `common/utils/secretbox.ts`
+(`sealSetting/openSetting`, enc:v1 APP_SECRET / enc:v2 SETTINGS_ENC_KEY), `admin.controller.ts` `GET /admin/settings/integrations`,
+`notifications/notification.service.ts` `pushConfig()` (panel → .env).
+**Numbers (C75):** dukaan ka number `publicSettings()` me sirf switch ON par; rider↔customer `SettingsService.sharePhones()` —
+orders-query, tracking, delivery (assign/claim/myAssignments), alerts. Web `components/ContactLinks.tsx` (root layout provider),
+app `components/ContactButtons.tsx`. Kahin bhi naya contact dikhana ho to yahi component — kabhi `tel:` seedha nahi.
+
 ## v2 P2.5b — Location system (A52, MASTER §11) (Dec 2026)
 
 **Teen cheezein alag (§11.6):** DEVICE_FIX = `location_fixes` (phone ki reading) · DELIVERY_PIN = `addresses.latitude/longitude` +

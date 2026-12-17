@@ -255,10 +255,16 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
               </div>
 
               <p className="text-base">
-                {a.customer.name} ·{' '}
-                <a href={`tel:+91${a.customer.phone}`} className="font-semibold text-em-700">
-                  <Icon name="phone" size={16} className="mr-1 inline" /> {a.customer.phone}
-                </a>
+                {a.customer.name}
+                {/* C75 — the API sends the customer's number only while the owner allows it */}
+                {a.customer.phone ? (
+                  <>
+                    {' · '}
+                    <a href={`tel:+91${a.customer.phone}`} className="font-semibold text-em-700">
+                      <Icon name="phone" size={16} className="mr-1 inline" /> {a.customer.phone}
+                    </a>
+                  </>
+                ) : null}
               </p>
               <p className="text-base text-ink-2">{[c.line1, c.landmark, c.village, c.district, c.pincode].filter(Boolean).join(', ')}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-base">

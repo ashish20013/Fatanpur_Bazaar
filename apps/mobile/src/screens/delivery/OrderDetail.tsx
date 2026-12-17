@@ -113,7 +113,10 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
         <Text style={styles.customerLine}>{a.customer.line1}</Text>
         {a.customer.landmark ? <Text style={styles.customerLine}>{a.customer.landmark}</Text> : null}
         {a.customer.village ? <Text style={styles.customerLine}>{a.customer.village}</Text> : null}
-        <Button label={en.delivery.callCustomer} onPress={() => void Linking.openURL(`tel:${a.customer.phone}`)} variant="secondary" size="sm" fullWidth={false} style={{ marginTop: space[2] }} />
+        {/* C75 — the customer's number arrives only while the owner allows it */}
+        {a.customer.phone ? (
+          <Button label={en.delivery.callCustomer} onPress={() => void Linking.openURL(`tel:${a.customer.phone}`)} variant="secondary" size="sm" fullWidth={false} style={{ marginTop: space[2] }} />
+        ) : null}
       </View>
 
       <View style={styles.card}>

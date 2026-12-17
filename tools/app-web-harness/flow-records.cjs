@@ -13,7 +13,21 @@ const otpFor = (p) => {
   if (!hit) throw new Error('no OTP in log');
   return hit[2];
 };
+// The activity check needs one customer profile edit logged today. Make it here (an unchanged
+// name, saved through the API) so the flow does not depend on an earlier run. Local API only.
+async function customerEdit() {
+  const api = process.env.FB_API_LOCAL, cust = process.env.FB_CUSTOMER_PHONE;
+  if (!api || !cust) return;
+  const post = (path, body, token) => fetch(`${api}/v1${path}`, { method: path === '/users/me' ? 'PATCH' : 'POST',
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }).then((r) => r.json());
+  await post('/auth/otp/send', { phone: cust });
+  const v = await post('/auth/otp/verify', { phone: cust, otp: otpFor(cust), platform: 'ANDROID' });
+  const token = v.data?.accessToken;
+  const me = await fetch(`${api}/v1/users/me`, { headers: { authorization: `Bearer ${token}` } }).then((r) => r.json());
+  await post('/users/me', { name: me.data?.name || 'Test Customer' }, token);
+}
 (async () => {
+  await customerEdit();
   const { browser, page, errors } = await openApp();
   const texts = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
   let fail = 0;

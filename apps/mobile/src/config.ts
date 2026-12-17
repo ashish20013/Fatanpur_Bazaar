@@ -25,8 +25,7 @@ export const CONFIG = {
   socketPath: Config.SOCKET_PATH ?? '/socket',
   /** Website root — policy aur madad ke page yahin se khulte hain. */
   siteUrl: SITE_URL,
-  supportPhone: Config.SUPPORT_PHONE ?? '9616038670',
-  whatsapp: Config.WHATSAPP ?? '9616038670',
+  // C75 — contact numbers come from Global Admin (public settings), never from the build: nothing hardcoded.
   /** App version — synced with android/app/build.gradle versionName */
   appVersion: Config.APP_VERSION ?? '1.0.0',
 } as const;

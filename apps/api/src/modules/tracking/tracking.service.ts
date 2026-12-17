@@ -164,7 +164,7 @@ export class TrackingService {
       lat: mem?.lat ?? (a && a.last_lat !== null && a.last_lat !== undefined ? Number(a.last_lat) : null),
       lng: mem?.lng ?? (a && a.last_lng !== null && a.last_lng !== undefined ? Number(a.last_lng) : null),
       lastPingAt: lastAt ? lastAt.toISOString() : null,
-      rider: a ? { name: a.name, phone: localPhone(a.phone) } : null,
+      rider: a ? { name: a.name, phone: (await this.settings.sharePhones()) ? localPhone(a.phone) : null } : null, // C75
       etaMinutes: o.eta_minutes === null ? null : Number(o.eta_minutes),
       destination: { lat: o.ship_lat !== null ? Number(o.ship_lat) : null, lng: o.ship_lng !== null ? Number(o.ship_lng) : null },
     };

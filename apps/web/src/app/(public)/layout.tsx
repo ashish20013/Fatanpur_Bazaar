@@ -52,7 +52,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       {/* <CallStrip lang={s.lang} supportPhone={s.settings.supportPhone} playStoreUrl={s.settings.playStoreUrl} /> */}
       <JsonLd
         data={[
-          organizationLd(s.settings.supportPhone),
+          organizationLd(s.settings.supportPhone, s.settings.email),
           localBusinessLd({
             supportPhone: s.settings.supportPhone,
             openTime: s.settings.storeOpen,

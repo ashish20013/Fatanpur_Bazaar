@@ -1,5 +1,6 @@
 'use client';
 
+import { ContactLinks } from './ContactLinks';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { OrderDetail, OrderStatus } from '@fb/shared-types';
@@ -11,6 +12,7 @@ import { order as nsOrder } from '@/lib/i18n/ns/order';
 import { payment as nsPayment } from '@/lib/i18n/ns/payment';
 import { timer as nsTimer } from '@/lib/i18n/ns/timer';
 import { Icon } from './icons';
+
 
 const DONE: OrderStatus[] = ['DELIVERED', 'COMPLETED'];
 const DEAD: OrderStatus[] = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'];
@@ -124,7 +126,9 @@ export function DeliveryTimer({
             <a href={`tel:+91${supportPhone}`} className="inline-flex h-11 items-center gap-2 rounded-full bg-em-700 px-5 text-base font-semibold text-white no-underline">
               <Icon name="phone" size={18} /> {t.timer.callShop}
             </a>
-          ) : null}
+          ) : (
+            <ContactLinks lang={lang} size="md" tone="primary" />
+          )}
         </div>
       ) : (
         <div className="mt-2 flex items-center gap-5">

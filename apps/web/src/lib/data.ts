@@ -10,6 +10,8 @@ import { accessToken, guestKey } from './session';
 export interface PublicSettings {
   supportPhone: string;
   whatsapp: string;
+  /** support email (C75 — the contact when the shop number is hidden) */
+  email: string;
   deliveryFee: string;
   minOrder: string;
   freeDeliveryAbove: string;
@@ -44,7 +46,9 @@ export async function getSettings(): Promise<PublicSettings> {
   const s = (k: string, d = ''): string => raw[k] ?? d;
   return {
     supportPhone: s('support_phone'),
+    // C75 — the API sends support_phone only while the owner shows it; WhatsApp + email are the contact otherwise
     whatsapp: s('whatsapp_number', s('support_phone')),
+    email: s('email'),
     deliveryFee: s('delivery_fee', '20.00'),
     minOrder: s('min_order', '99.00'),
     freeDeliveryAbove: s('free_delivery_above', '299.00'),

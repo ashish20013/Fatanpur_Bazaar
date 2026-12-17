@@ -1,5 +1,6 @@
 'use client';
 
+import { ContactLinks } from './ContactLinks';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
@@ -31,7 +32,9 @@ export default function RailSoonSheet({
           >
             <Icon name="phone" size={18} /> +91 {supportPhone}
           </a>
-        ) : null}
+        ) : (
+          <ContactLinks lang={lang} size="md" tone="primary" />
+        )}
       </div>
     </Sheet>
   );

@@ -1,3 +1,4 @@
+import { ContactButtons } from '../../components/ContactButtons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -286,10 +287,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   const support = (
     <>
       <Text style={styles.section}>{site.menu.support}</Text>
-      <View style={styles.supportCard}>
-        <Icon name="headset" size={20} color={colors.au600} />
-        <Text style={styles.supportText}>{CONFIG.supportPhone}</Text>
-      </View>
+      <ContactButtons />
       {policyLinks.map((l) => (
         <Pressable key={l.key} style={styles.linkRow} onPress={() => void openPolicy(l.path)}>
           <Icon name={l.icon} size={18} color={colors.em700} />

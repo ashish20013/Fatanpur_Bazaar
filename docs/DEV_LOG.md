@@ -17,6 +17,33 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-17 IST — P2.6 — Global Admin control plane (MASTER §5) + number privacy (C75)
+Kya maanga gaya: §5 control plane — settings registry se form, integrations panel, encrypted secrets, public phone number hatana.
+  Owner faisla 17 Dec: maujooda Global Admin panel hi upgrade (naya panel nahi); dukaan ka number OFF; rider↔customer number ON jab tak P6.
+Kya kiya (C75–C78):
+  · shared-types `settings-registry.ts`: har setting ka naam hi/en, help, group, min/max/options/pattern, flags (secret, owner-only,
+    confirm, .env-only, system). API validation + web + app form — teeno isi ek list se. Test: har DB setting ka registry entry (SET-01).
+  · API settings: registry checks (422 + wajah), owner-only keys, risky keys par 409 bina "confirm", .env/system keys refuse
+    (dukaan ki jagah sirf Locations se — C78), secrets `enc:v2` jab `SETTINGS_ENC_KEY` ho (C76), `GET /admin/settings/integrations`
+    (sirf set/not set + kahan se, kabhi key nahi). Push keys panel pehle, `.env` fallback (C77).
+  · Migration 025 (sirf INSERT IGNORE): show_support_phone (0), share_phone_rider_customer (1), social links, VAPID/Firebase/SMTP/TURN.
+  · Number privacy: public settings se `support_phone` tabhi jab switch ON; rider ka number customer ko aur customer ka rider ko
+    (order detail, tracking, socket, rider list, rider alert) sirf switch ON par — OFF par API response me hi `null`.
+    Website: ek `ContactLinks` (number ON ho to call, warna WhatsApp + email) — order page, delivery timer, "jald aa raha" sheet,
+    sorry screen, profile menu, 404, contact page, JSON-LD. App: `ContactButtons` — profile, category sheet, login help;
+    build-config ka hardcoded number hataya.
+  · Admin → Settings (web + app, wahi screen): registry naam/help, owner-only badge, group kram, integrations block, risky par pushti.
+Files: shared-types settings-registry.ts, features.ts · api settings.service, admin.controller, secretbox, env.ts, notifications,
+  orders-query, tracking, delivery, alerts, migration 025, test control-plane.spec (SET-01..07) · web ContactLinks, SettingsAdmin,
+  layout, data, seo + 9 screens · app ContactButtons, AdminSettings, settings store, config + 5 screens
+DB: migration 025 — sirf naye settings rows. Koi purani value nahi badli.
+Test: shared-types 49/49 · api unit 159/159 · api int 148/148 (control-plane SET-01..07) · lint/tsc api+web+mobile saaf (mobile 0 error) · web E2E 24/24 · home HTML 25.1 KB, JS 159.4 KB (budget 160) · /admin/settings 360+1280 overflow 0, console error 0 · harness: settings, location, rules, records 10/10, texts, rider-lang, partner — sab PASS · public 404/home: tel link 0, JSON-LD me telephone nahi (switch OFF)
+Note: flow-records ab khud ek customer profile edit banata hai (FB_CUSTOMER_PHONE) — pehle pichhle run ke data par tika tha
+Kahan hai: sandbox v2-p2 · PC repo — owner `git am` (is session me PC par likhna band hai) · push owner
+Owner ko karna hai: patch lagao + push → vps-build + vps-deploy fbstaging (migration 025) · chahein to VPS `.env` me
+  `SETTINGS_ENC_KEY` (openssl rand -hex 32) — ek baar, phir kabhi nahi badalna.
+Baaki / agla kadam: P3 Catalog v2 (default seller migration = owner approval).
+
 ## 2026-12-13 IST — P2.5b — Location system (A52, MASTER §11): pin pushti, DEVICE_FIX / PIN / APPROACH, India boundary
 Kya maanga gaya: §11 — GPS kabhi final nahi, map par pin + "यही सही जगह है", >500 m ignore, teen cheezein alag, kabhi round nahi,
   server validation (India + zone), GeoJSON sakht (khula ring reject, MultiPolygon + holes), order snapshot, approach points, admin sudhaar.

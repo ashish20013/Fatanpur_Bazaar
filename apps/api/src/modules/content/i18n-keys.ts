@@ -1757,6 +1757,86 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "धन्यवाद — आपका नंबर दर्ज हो गया। जैसे ही हम वहाँ पहुँचेंगे, आपको बताएंगे।",
     "en": "Thank you — your number is saved. We will tell you as soon as we reach there."
   },
+  "staff.integrations": {
+    "hi": "जुड़ी सेवाएं",
+    "en": "Integrations"
+  },
+  "staff.integrationsHelp": {
+    "hi": "सिर्फ़ बताया जाता है कि सेट है या नहीं और कहाँ से — कोई चाबी कभी नहीं दिखती।",
+    "en": "Only whether each is set and where from — a key is never shown."
+  },
+  "staff.intOn": {
+    "hi": "चालू",
+    "en": "On"
+  },
+  "staff.intSet": {
+    "hi": "सेट है",
+    "en": "Set"
+  },
+  "staff.intNotSet": {
+    "hi": "सेट नहीं",
+    "en": "Not set"
+  },
+  "staff.intOff": {
+    "hi": "बंद",
+    "en": "Off"
+  },
+  "staff.fromPanel": {
+    "hi": "पैनल से",
+    "en": "from panel"
+  },
+  "staff.fromEnv": {
+    "hi": "सर्वर .env से",
+    "en": "from server .env"
+  },
+  "staff.ownerOnly": {
+    "hi": "सिर्फ़ मालिक",
+    "en": "Owner only"
+  },
+  "staff.autoSaved": {
+    "hi": "अपने-आप",
+    "en": "Automatic"
+  },
+  "staff.confirmTitle": {
+    "hi": "ये ज़रूरी बदलाव पक्का करें",
+    "en": "Confirm these important changes"
+  },
+  "staff.confirmYes": {
+    "hi": "हाँ, सहेजें",
+    "en": "Yes, save"
+  },
+  "staff.intNames.otp": {
+    "hi": "OTP / SMS",
+    "en": "OTP / SMS"
+  },
+  "staff.intNames.cashfree": {
+    "hi": "Cashfree (ऑनलाइन भुगतान)",
+    "en": "Cashfree (online payment)"
+  },
+  "staff.intNames.fcm": {
+    "hi": "Firebase (ऐप पुश)",
+    "en": "Firebase (app push)"
+  },
+  "staff.intNames.webpush": {
+    "hi": "वेब पुश",
+    "en": "Web Push"
+  },
+  "staff.intNames.maps": {
+    "hi": "नक्शे की टाइल",
+    "en": "Map tiles"
+  },
+  "staff.intNames.smtp": {
+    "hi": "ईमेल (SMTP)",
+    "en": "Email (SMTP)"
+  },
+  "staff.intNames.turn": {
+    "hi": "ऐप कॉल (TURN)",
+    "en": "In-app calls (TURN)"
+  },
+  "staff.intNames.settings_key": {
+    "hi": "सेटिंग चाबी (SETTINGS_ENC_KEY)",
+    "en": "Settings key (SETTINGS_ENC_KEY)"
+  },
   "staff.locations": {
     "hi": "जगहें (लोकेशन)",
     "en": "Locations"

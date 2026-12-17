@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
+import { SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type SettingGroup } from '@fb/shared-types';
+import { useAuth } from '../../store/auth';
 import { api, ApiError, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Check, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
-import { space } from '../../theme/tokens';
+import { colors, space } from '../../theme/tokens';
 
 export interface SettingRow {
-  key: string; value: string | null; type: 'string' | 'int' | 'decimal' | 'bool' | 'json';
+  key: string; value: string | null; type: 'string' | 'int' | 'decimal' | 'bool' | 'time' | 'json';
   group_name?: string; groupName?: string; label: string | null; is_public?: number;
   /** Feature flag / vertical switch — owner only, lives on the Features screen (v2 P2.2). */
   globalOnly?: boolean;
@@ -25,7 +27,22 @@ export interface SettingRow {
  * secrets, which are write-only and never sent back. A locked row is shown read-only rather
  * than hidden, so the owner can see the value that is in force.
  */
+interface Integration {
+  key: string;
+  status: 'ON' | 'OFF' | 'SET' | 'NOT_SET';
+  source: 'panel' | 'env' | 'none';
+  detail: string | null;
+}
+const INT_NAMES: Record<string, string> = { otp: 'OTP / SMS', cashfree: 'Cashfree', fcm: 'Firebase (app push)', webpush: 'Web Push', maps: 'Map tiles', smtp: 'Email (SMTP, P6)', turn: 'In-app calls (TURN, P6)', settings_key: 'Settings key' };
+
+/**
+ * v2 P2.6 — names, help, groups and the "are you sure" come from the shared settings registry (the same list the
+ * website and the API use). Owner-only rows (privacy numbers, login lifetimes, maintenance…) show to the owner.
+ */
 export default function AdminSettingsScreen(): React.JSX.Element {
+  const { user } = useAuth();
+  const owner = user?.role === 'ADMIN' && user.isGlobalAdmin === true;
+  const [ints, setInts] = useState<Integration[] | null>(null);
   const [rows, setRows] = useState<SettingRow[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const { busy, err, ok, setErr, run } = useAdminAction();
@@ -33,30 +50,60 @@ export default function AdminSettingsScreen(): React.JSX.Element {
   const load = useCallback(async () => {
     try { setRows(await api.get<SettingRow[]>('/admin/settings')); }
     catch (e) { setErr(errText(e, true)); }
+    api.get<Integration[]>('/admin/settings/integrations').then(setInts).catch(() => setInts([]));
   }, [setErr]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const save = (s: SettingRow, value: string): void => {
-    void run(s.key, () => api.put('/admin/settings', { changes: { [s.key]: value } }), 'Saved', () => {
+  const doSave = (s: SettingRow, value: string, confirm: boolean): void => {
+    // PUT /admin/settings takes `{ changes: { key: value } }` with every value a STRING.
+    void run(s.key, () => api.put('/admin/settings', { changes: { [s.key]: value }, confirm }), 'Saved', () => {
       setDraft((p) => ({ ...p, [s.key]: '' })); void load();
     });
   };
+  // risky keys need a clear "yes" (the server refuses without it)
+  const save = (s: SettingRow, value: string): void => {
+    const spec = settingSpec(s.key);
+    if (!spec?.confirm) return doSave(s, value, false);
+    Alert.alert('Confirm this change', spec.labelEn, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Yes, save', onPress: () => doSave(s, value, true) },
+    ]);
+  };
 
-  // ⚠️ PUT /admin/settings takes `{ changes: { key: value } }` with every value a STRING. It was
-  // being sent `{ settings: [...] }`, which the schema rejects, so no setting could be saved.
-  // Feature flags and vertical switches live on the owner's Features screen, not here.
-  const shown = (rows ?? []).filter((r) => !r.globalOnly);
-  const groups = [...new Set(shown.map((r) => r.groupName ?? r.group_name ?? 'General'))];
+  // Feature flags and vertical switches live on the owner's Features screen, not here; other owner-only
+  // rows (privacy numbers, login lifetimes…) show to the owner.
+  const groupOf = (r: SettingRow): string => settingSpec(r.key)?.group ?? r.groupName ?? r.group_name ?? 'other';
+  const shown = (rows ?? []).filter((r) => !r.globalOnly || (owner && !/^(feature|vertical)_/.test(r.key)));
+  const order = (g: string): number => {
+    const i = (SETTING_GROUPS as readonly string[]).indexOf(g);
+    return i < 0 ? 99 : i;
+  };
+  const groups = [...new Set(shown.map(groupOf))].sort((a, b) => order(a) - order(b));
 
   return (
     <AdminScreen title="Settings" err={err} ok={ok} loading={rows === null}>
+      <Card>
+        <Text style={{ fontWeight: '700', fontSize: 16, color: colors.ink }}>Integrations</Text>
+        <Text style={{ color: colors.ink2, marginBottom: space[2] }}>Only whether each is set and where from — a key is never shown.</Text>
+        {(ints ?? []).map((i) => (
+          <Row
+            key={i.key}
+            label={INT_NAMES[i.key] ?? i.key}
+            value={<Pill text={`${i.status === 'NOT_SET' ? 'Not set' : i.status === 'ON' ? 'On' : i.status === 'OFF' ? 'Off' : 'Set'}${i.source === 'env' ? ' · .env' : i.source === 'panel' ? ' · panel' : ''}`} tone={i.status === 'NOT_SET' ? 'warn' : i.status === 'OFF' ? 'muted' : 'ok'} />}
+          />
+        ))}
+      </Card>
       {groups.map((g) => (
         <View key={g} style={{ gap: space[2] }}>
-          <Row label="Group" value={g} strong />
-          {shown.filter((r) => (r.groupName ?? r.group_name ?? 'General') === g).map((s) => (
+          <Text style={{ fontWeight: '700', fontSize: 17, color: colors.ink, marginTop: space[2] }}>{SETTING_GROUP_LABELS[g as SettingGroup]?.en ?? g}</Text>
+          {shown.filter((r) => groupOf(r) === g).map((s) => {
+            const spec = settingSpec(s.key);
+            return (
             <Card key={s.key}>
-              <Row label="Setting" value={s.label ?? s.key} strong />
+              <Row label="Setting" value={spec?.labelEn ?? s.label ?? s.key} strong />
+              {spec?.helpEn ? <Text style={{ color: colors.ink2 }}>{spec.helpEn}</Text> : null}
+              {spec?.globalOnly ? <Pill text="Owner only" tone="warn" /> : null}
               <Row label="Key" value={s.key} />
               {s.locked ? (
                 <>
@@ -87,7 +134,8 @@ export default function AdminSettingsScreen(): React.JSX.Element {
                 </>
               )}
             </Card>
-          ))}
+            );
+          })}
         </View>
       ))}
     </AdminScreen>

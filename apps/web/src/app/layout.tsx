@@ -1,3 +1,5 @@
+import { ContactProvider } from '@/components/ContactContext';
+import { getSettings } from '@/lib/data';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@/styles/globals.css';
@@ -45,6 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }):
   // A32 — owner's text overrides: set for this server process and handed to the browser (same list).
   const overrides = await safeApi<OverrideList | null>('/content/i18n', null, 60);
   setTextOverrides(overrides);
+  const site = await getSettings();
   return (
     <html lang={lang} dir="ltr">
       <head>
@@ -64,7 +67,9 @@ export default async function RootLayout({ children }: { children: ReactNode }):
         >
           {lang === 'hi' ? 'मुख्य सामग्री पर जाएं' : 'Skip to content'}
         </a>
-        <TextOverrides list={overrides}>{children}</TextOverrides>
+        <TextOverrides list={overrides}>
+          <ContactProvider value={{ phone: site.supportPhone, whatsapp: site.whatsapp, email: site.email }}>{children}</ContactProvider>
+        </TextOverrides>
       </body>
     </html>
   );

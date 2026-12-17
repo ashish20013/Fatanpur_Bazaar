@@ -17,8 +17,10 @@ import { isFeatureOn } from '@fb/shared-types';
  * website falls back to, so the shop still works on a bad connection.
  */
 export interface PublicSettings {
+  /** sent by the API only while the owner shows the shop number (C75) */
   supportPhone: string;
   whatsapp: string;
+  email: string;
   deliveryFee: string;
   minOrder: string;
   freeDeliveryAbove: string;
@@ -52,6 +54,7 @@ export interface PublicSettings {
 export const DEFAULT_SETTINGS: PublicSettings = {
   supportPhone: '',
   whatsapp: '',
+  email: '',
   deliveryFee: '20.00',
   minOrder: '99.00',
   freeDeliveryAbove: '299.00',
@@ -84,6 +87,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
   return {
     supportPhone: s('support_phone'),
     whatsapp: s('whatsapp_number', s('support_phone')),
+    email: s('email'),
     deliveryFee: s('delivery_fee', DEFAULT_SETTINGS.deliveryFee),
     minOrder: s('min_order', DEFAULT_SETTINGS.minOrder),
     freeDeliveryAbove: s('free_delivery_above', DEFAULT_SETTINGS.freeDeliveryAbove),

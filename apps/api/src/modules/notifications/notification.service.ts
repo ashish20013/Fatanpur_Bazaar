@@ -9,6 +9,7 @@ import { isDuplicateKey } from '../../common/errors';
 import { Log } from '../../common/logger';
 import { FcmProvider, WebPushProvider } from './providers';
 import { sha256 } from '../../common/utils/hash';
+import { SettingsService } from '../settings/settings.service';
 
 export type Channel = 'IN_APP' | 'PUSH' | 'SMS';
 export interface NotifyInput {
@@ -30,19 +31,46 @@ export interface NotifyInput {
  */
 @Injectable()
 export class NotificationService implements OnModuleInit {
-  private readonly fcm: FcmProvider;
-  private readonly webpush: WebPushProvider;
+  /**
+   * v2 P2.6 (MASTER §5.2) — push keys come from the Global Admin panel first (stored encrypted), the server
+   * .env second. Providers are rebuilt only when the effective keys change (keyed by a hash, never logged).
+   */
+  private cached: { sig: string; fcm: FcmProvider; webpush: WebPushProvider } | null = null;
   /** Set by the tracking gateway so in-app notifications also reach open sockets. */
   socketEmitter: ((userId: number, payload: { id: number; title: string; body: string; linkUrl: string | null }) => void) | null = null;
 
   constructor(
     @Inject(KNEX) private readonly db: Knex,
-    @Inject(ENV) env: Env,
+    @Inject(ENV) private readonly env: Env,
     private readonly queue: QueueService,
     private readonly identity: IdentityService,
-  ) {
-    this.fcm = new FcmProvider(env.FIREBASE_SERVICE_ACCOUNT);
-    this.webpush = new WebPushProvider(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT);
+    private readonly settings: SettingsService,
+  ) {}
+
+  /** The keys in force: panel value when set, else .env. Also tells where each came from (for the status screen). */
+  async pushConfig(): Promise<{ fcm: string | undefined; vapidPublic: string | undefined; vapidPrivate: string | undefined; source: { fcm: 'panel' | 'env' | 'none'; webpush: 'panel' | 'env' | 'none' } }> {
+    const fcmPanel = await this.settings.secret('fcm_service_account');
+    const pubPanel = await this.settings.str('vapid_public_key', '');
+    const privPanel = await this.settings.secret('vapid_private_key');
+    const fcm = fcmPanel || this.env.FIREBASE_SERVICE_ACCOUNT || undefined;
+    const panelVapid = Boolean(pubPanel && privPanel);
+    const vapidPublic = panelVapid ? pubPanel : this.env.VAPID_PUBLIC_KEY;
+    const vapidPrivate = panelVapid ? privPanel : this.env.VAPID_PRIVATE_KEY;
+    return {
+      fcm,
+      vapidPublic: vapidPublic || undefined,
+      vapidPrivate: vapidPrivate || undefined,
+      source: { fcm: fcmPanel ? 'panel' : this.env.FIREBASE_SERVICE_ACCOUNT ? 'env' : 'none', webpush: panelVapid ? 'panel' : this.env.VAPID_PUBLIC_KEY && this.env.VAPID_PRIVATE_KEY ? 'env' : 'none' },
+    };
+  }
+
+  private async providers(): Promise<{ fcm: FcmProvider; webpush: WebPushProvider }> {
+    const c = await this.pushConfig();
+    const sig = sha256(`${c.fcm ?? ''}|${c.vapidPublic ?? ''}|${c.vapidPrivate ?? ''}`);
+    if (!this.cached || this.cached.sig !== sig) {
+      this.cached = { sig, fcm: new FcmProvider(c.fcm), webpush: new WebPushProvider(c.vapidPublic, c.vapidPrivate, this.env.VAPID_SUBJECT) };
+    }
+    return this.cached;
   }
 
   onModuleInit(): void {
@@ -112,11 +140,12 @@ export class NotificationService implements OnModuleInit {
     if (n.data_json) try { extra = JSON.parse(n.data_json as string) as Record<string, string>; } catch { extra = {}; }
     const msg = { title: n.title as string, body: n.body as string, linkUrl: n.link_url as string | null, data: { ...extra, type: n.type as string, id: String(n.id) } };
     let retry = false;
-    if (this.fcm.enabled) {
+    const { fcm, webpush } = await this.providers();
+    if (fcm.enabled) {
       const tokens = (await this.db('device_tokens').where({ user_id: n.user_id, is_active: 1 }).select('id', 'token')) as { id: number; token: string }[];
       for (const t of tokens) {
         try {
-          const r = await this.fcm.send(t.token, msg);
+          const r = await fcm.send(t.token, msg);
           if (r === 'INVALID_TOKEN') await this.db('device_tokens').where({ id: t.id }).update({ is_active: 0 });
         } catch (e) {
           retry = true;
@@ -124,11 +153,11 @@ export class NotificationService implements OnModuleInit {
         }
       }
     }
-    if (this.webpush.enabled) {
+    if (webpush.enabled) {
       const subs = (await this.db('push_subscriptions').where({ user_id: n.user_id }).select('id', 'endpoint', 'p256dh', 'auth_key')) as { id: number; endpoint: string; p256dh: string; auth_key: string }[];
       for (const s of subs) {
         try {
-          const r = await this.webpush.send(JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }), msg);
+          const r = await webpush.send(JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }), msg);
           if (r === 'INVALID_TOKEN') await this.db('push_subscriptions').where({ id: s.id }).delete();
         } catch (e) {
           retry = true;

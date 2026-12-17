@@ -291,6 +291,18 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Settings control plane (P2.6 — MASTER §5)
+
+| Method | Path | Auth | Kya |
+|---|---|---|---|
+| GET | `/admin/settings` | ADMIN + settings.manage | rows (secret = dots + `isSet`, `locked` = .env/system) — naam/help registry (`@fb/shared-types` `SETTINGS_REGISTRY`) se |
+| PUT | `/admin/settings` | wahi | `{changes:{key:value}, confirm?:boolean}` — owner-only key par non-owner 403; risky key bina `confirm:true` = 409 `CONFIRM_REQUIRED` (`data.keys`); galat maan 422 |
+| GET | `/admin/settings/integrations` | wahi | `[{key: otp/cashfree/fcm/webpush/maps/smtp/turn/settings_key, status: ON/OFF/SET/NOT_SET, source: panel/env/none, detail}]` — kabhi key nahi |
+| GET | `/notifications/vapid-public-key` | public | panel ki key pehle, phir .env |
+
+Public `/content/settings`: `support_phone` sirf jab `show_support_phone=1`. Order detail / tracking / rider assignments me
+`rider.phone` / `customer.phone` = `null` jab `share_phone_rider_customer=0`.
+
 ### Location (P2.5b — A52, MASTER §11)
 
 | Method | Path | Auth | Kya |

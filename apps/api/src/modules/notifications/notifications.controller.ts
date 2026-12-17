@@ -1,21 +1,17 @@
-import { Body, Controller, Get, Inject, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser, Public } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { pageArgs, type AppRequest, type AuthUser } from '../../common/types';
 import { NotificationService } from './notification.service';
-import { ENV, type Env } from '../../config/config.module';
 
 const DeviceToken = z.object({ token: z.string().min(20).max(255), platform: z.enum(['ANDROID', 'IOS']), deviceId: z.string().max(64).optional() });
 const WebPushSub = z.object({ endpoint: z.string().url().max(600), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) });
 
 @Controller()
 export class NotificationsController {
-  constructor(
-    private readonly notify: NotificationService,
-    @Inject(ENV) private readonly env: Env,
-  ) {}
+  constructor(private readonly notify: NotificationService) {}
 
   @Get('users/me/notifications')
   async list(@CurrentUser() u: AuthUser, @Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
@@ -56,7 +52,8 @@ export class NotificationsController {
 
   @Public()
   @Get('notifications/vapid-public-key')
-  vapid(): { key: string | null } {
-    return { key: this.env.VAPID_PUBLIC_KEY ?? null };
+  async vapid(): Promise<{ key: string | null }> {
+    // the public key in force (panel first, then .env) — the browser subscribes with it
+    return { key: (await this.notify.pushConfig()).vapidPublic ?? null };
   }
 }
