@@ -56,6 +56,16 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P5d — Weekly / monthly plans (Dec 2026, C122–C126)
+- Migration 033: `plans`, `plan_items`, `subscriptions` (price + money locked), `subscription_items`, `orders.subscription_id`,
+  ENUM `PLAN` on orders/payments, settings `plan_*`, feature `plans` (OFF).
+- `modules/plans/plans.service.ts`: plans CRUD, subscribe (gap options → deliveries), Cashfree via `PaymentsService.registerExternal`
+  ("SUB-" refs: webhook/reconcile hand the capture to the plan), worker crons `plans:deliveries` (morning/evening, row-locked,
+  one order per due date, items out of stock skipped) and `plans:unpaid` (2 h → EXPIRED), state hook: a cancelled plan order gives
+  its money back to the plan (payments hook skips PLAN). Cancel → refund queue; admin refund WALLET/MANUAL once.
+- Web: `/plans` (PlanCard), `/mera/plans`, `/mera/plans/[subNo]` (PlanActions), `/admin/plans` (PlansAdmin). App: Plans, MyPlans,
+  PlanDetail (customer), AdminPlans (staff). Tests: `plans.spec.ts`; harness `flow-plans.cjs`, `flow-admin-plans.cjs`.
+
 ## v2 P5b — Rider's two maps + routing contract (Dec 2026)
 - `location/routing.service.ts` — `route(from, to)`: STRAIGHT (haversine, no guessed time) or VALHALLA (`POST {routing_url}/route`,
   motorcycle, timeout, cache, polyline6 decode); any failure → STRAIGHT (§11.8). Settings `routing_*` (migration 032, globalOnly).

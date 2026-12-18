@@ -612,3 +612,63 @@ export interface RiderMaps {
   approach: (RiderMapPoint & { status: 'UNVERIFIED' | 'VERIFIED' | 'REJECTED' | string; note: string | null }) | null;
   route: { kind: 'ROAD' | 'STRAIGHT'; straightM: number; roadM: number | null; durationS: number | null; line: [number, number][] } | null;
 }
+
+/** v2 P5d — weekly / monthly plans. */
+export type PlanPeriod = 'WEEKLY' | 'MONTHLY';
+export type PlanSlot = 'MORNING' | 'EVENING';
+export interface PlanItemView {
+  productId: number;
+  name: string;
+  nameHi: string | null;
+  unit: string | null;
+  unitValue: string | null;
+  imageUrl: string | null;
+  quantity: number;
+  unitPrice: string;
+  available: boolean;
+}
+export interface PlanView {
+  id: number;
+  nameHi: string;
+  nameEn: string | null;
+  descriptionHi: string | null;
+  descriptionEn: string | null;
+  period: PlanPeriod;
+  /** How long the plan runs (7 / 30). */
+  days: number;
+  isActive: boolean;
+  sortOrder: number;
+  items: PlanItemView[];
+  /** Price of one delivery (all items), locked when bought. */
+  perDelivery: string;
+  /** What the customer can pick: delivery every N days → how many deliveries, what it costs (all paid first). */
+  options: { everyDays: number; deliveries: number; total: string }[];
+}
+export interface SubscriptionView {
+  subNumber: string;
+  planId: number;
+  planNameHi: string;
+  planNameEn: string | null;
+  period: PlanPeriod;
+  slot: PlanSlot;
+  slotLabel: string;
+  status: 'PENDING_PAYMENT' | 'ACTIVE' | 'CANCELLED' | 'COMPLETED' | 'EXPIRED';
+  deliveriesTotal: number;
+  deliveriesDone: number;
+  everyDays: number;
+  startDate: string;
+  nextDate: string | null;
+  perDelivery: string;
+  amountTotal: string;
+  amountPaid: string;
+  amountUsed: string;
+  refundDue: string;
+  refundStatus: 'NONE' | 'PENDING' | 'DONE';
+  refundMethod: 'WALLET' | 'MANUAL' | null;
+  refundReference: string | null;
+  createdAt: string;
+  cancelledAt: string | null;
+  items: { name: string; nameHi: string | null; unit: string | null; unitValue: string | null; unitPrice: string; quantity: number }[];
+  deliveries?: { orderNumber: string; status: string; placedAt: string; total: string }[];
+  customer?: { id: number; name: string | null; village: string | null };
+}

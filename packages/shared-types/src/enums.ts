@@ -56,7 +56,7 @@ export const OrderStatus = {
 } as const;
 export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
 
-export const PaymentMethod = { COD: 'COD', UPI: 'UPI', GATEWAY: 'GATEWAY', WALLET: 'WALLET' } as const;
+export const PaymentMethod = { COD: 'COD', UPI: 'UPI', GATEWAY: 'GATEWAY', WALLET: 'WALLET', PLAN: 'PLAN' } as const;
 export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod];
 
 export const PaymentStatus = {

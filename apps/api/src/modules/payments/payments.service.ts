@@ -85,6 +85,50 @@ export class PaymentsService implements OnModuleInit {
     );
   }
 
+  /**
+   * P5d — money for something that is not an order (a plan) goes through the same gateway, keys and signed
+   * webhook. Its reference starts with its own prefix ("SUB-"); a captured payment is handed to its owner.
+   */
+  private readonly external: { prefix: string; captured: (ref: string, gatewayPaymentId: string | null, amountPaise: number | null) => Promise<void> }[] = [];
+  registerExternal(prefix: string, captured: (ref: string, gatewayPaymentId: string | null, amountPaise: number | null) => Promise<void>): void {
+    this.external.push({ prefix, captured });
+  }
+  private externalFor(ref: string): ((ref: string, id: string | null, amt: number | null) => Promise<void>) | null {
+    return this.external.find((e) => ref.startsWith(e.prefix))?.captured ?? null;
+  }
+
+  /** A Cashfree checkout session for an external reference (plan). Never marks anything paid. */
+  async externalSession(i: { ref: string; amount: string; userId: number; returnUrl: string }): Promise<{ driver: string; mode: string; paymentSessionId: string; amount: string }> {
+    const ready = await this.gatewayReady();
+    if (!ready.ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE', { reason: 'ऑनलाइन भुगतान अभी चालू नहीं है', reasonEn: 'Online payment is not switched on yet' });
+    const provider = await this.provider();
+    if (!(provider instanceof CashfreeProvider)) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
+    const customer = await this.db('users').where({ id: i.userId }).first('name', 'phone');
+    const session = await provider.createOrder({
+      orderNumber: i.ref,
+      amountPaise: toPaise(i.amount),
+      customerId: `fb-${i.userId}`,
+      phone10: String(customer?.phone ?? '').replace(/^91/, ''),
+      name: customer?.name ?? null,
+      returnUrl: i.returnUrl,
+      paymentMethods: await this.onlineMethods(),
+    });
+    Log.info('payment.gateway_session', { ref: i.ref, driver: provider.name, mode: ready.mode });
+    return { driver: provider.name, mode: ready.mode, paymentSessionId: session.paymentSessionId, amount: i.amount };
+  }
+
+  /** Ask the gateway about an external reference (the customer came back before the webhook). */
+  async externalReconcile(ref: string): Promise<boolean> {
+    const captured = this.externalFor(ref);
+    if (!captured || !(await this.gatewayReady()).ready) return false;
+    const provider = await this.provider();
+    if (!(provider instanceof CashfreeProvider)) return false;
+    const r = await provider.orderPayments(ref);
+    if (r.status !== 'SUCCESS') return false;
+    await captured(ref, r.cfPaymentId, r.amountPaise);
+    return true;
+  }
+
   gatewayReady(): Promise<GatewayState> {
     return this.methods.gatewayReady();
   }
@@ -107,6 +151,8 @@ export class PaymentsService implements OnModuleInit {
     const { trx, order, to } = ctx;
     const pay = await trx('payments').where({ order_id: order.id }).forUpdate().first();
     if (!pay) return;
+    // P5d — a plan delivery was paid from the plan: its money goes back to the plan (plans hook), never to the wallet here.
+    if (pay.method === 'PLAN') return;
     if (NEGATIVE.includes(to)) {
       // From what the shop HOLDS — received minus anything already given back — never from what is
       // owed. Using "owed" here subtracted an adjustment's refund twice (domain/payment-money.ts).
@@ -404,7 +450,7 @@ export class PaymentsService implements OnModuleInit {
     try {
       if (evt.orderNumber && evt.type === 'captured') {
         await this.applyCaptured(evt.orderNumber, evt.gatewayPaymentId, evt.amountPaise);
-      } else if (evt.orderNumber && evt.type === 'failed') {
+      } else if (evt.orderNumber && evt.type === 'failed' && !this.externalFor(evt.orderNumber)) {
         await this.state.changeStatus(evt.orderNumber, 'PAYMENT_FAILED', SYSTEM_ACTOR, { note: 'gateway failed' }).catch((err) => Log.warn('webhook.fail_transition', { err: String(err) }));
       }
       await this.db('webhook_events').where({ provider: driver, event_id: evt.eventId.slice(0, 120) }).update({ processed_at: this.db.fn.now() });
@@ -417,6 +463,11 @@ export class PaymentsService implements OnModuleInit {
 
   /** A gateway payment the gateway says it took — from a signed webhook or from asking it (reconcile). */
   private async applyCaptured(orderNumber: string, gatewayPaymentId: string | null, amountPaise: number | null): Promise<'PAID' | 'REFUND_PENDING' | 'SKIPPED'> {
+    const ext = this.externalFor(orderNumber);
+    if (ext) {
+      await ext(orderNumber, gatewayPaymentId, amountPaise);
+      return 'PAID';
+    }
     // The read and the write happen under one row lock: a webhook and a reconcile (or two retries)
     // arriving together must not both record the money.
     const r = await this.db.transaction(async (trx) => {

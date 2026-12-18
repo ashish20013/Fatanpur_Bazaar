@@ -16,3 +16,9 @@ export async function openGatewayPayment(orderNumber: string): Promise<void> {
 export function checkGatewayPayment(orderNumber: string): Promise<{ paymentStatus: string }> {
   return api.post<{ paymentStatus: string }>(`/payments/gateway/check/${orderNumber}`, {});
 }
+
+/** v2 P5d — the same checkout for a plan (SUB-…): the server makes the session from the plan's own total. */
+export async function openPlanPayment(subNumber: string): Promise<void> {
+  const s = await api.post<{ paymentSessionId: string; mode: string }>(`/users/me/plans/${subNumber}/pay?client=app`, {});
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(subNumber)}`);
+}

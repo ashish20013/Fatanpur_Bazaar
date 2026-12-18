@@ -35,6 +35,13 @@ export const FEATURES = [
     labelEn: 'Refer & earn',
     hintEn: 'Referral code in the customer account; new sign-ups with a code are recorded and rewarded.',
   },
+  {
+    key: 'plans',
+    defaultOn: false,
+    labelHi: 'साप्ताहिक / मासिक प्लान',
+    labelEn: 'Weekly / monthly plans',
+    hintEn: 'Plan pages, "मेरे प्लान" in the customer account, plan deliveries every morning/evening.',
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];

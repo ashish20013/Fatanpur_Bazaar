@@ -17,7 +17,7 @@ import { Money } from '../../components/Money';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
-import { useLang, useSite } from '../../store/lang';
+import { useLang, useSite, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { CONFIG } from '../../config';
 import { APP_VERSION } from '../../constants';
@@ -58,6 +58,7 @@ interface AddressRow {
  */
 export default function ProfileScreen({ navigation }: Props): React.JSX.Element {
   const site = useSite();
+  const hi = useT();
   const settings = useSettings();
   const { lang, setLang } = useLang();
   const { user, logout } = useAuth();
@@ -462,6 +463,8 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       <View style={{ height: space[4] }} />
       {[
         { label: site.account.wallet, route: 'Wallet' as const, icon: 'wallet' },
+        // v2 P5d — only while the owner keeps plans ON
+        ...(settings.plansOn ? [{ label: hi.plans.mine, route: 'MyPlans' as const, icon: 'calendar' }, { label: hi.plans.seePlans, route: 'Plans' as const, icon: 'basket' }] : []),
         // { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
         { label: site.account.notifications, route: 'Notifications' as const, icon: 'bell' },
       ].map((l) => (

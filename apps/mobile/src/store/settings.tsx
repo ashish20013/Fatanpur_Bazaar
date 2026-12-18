@@ -47,6 +47,9 @@ export interface PublicSettings {
   acceptOrdersWhenClosed: boolean;
   /** v2 P2.2 — owner's feature flag: Refer & earn exists at all. */
   referralOn: boolean;
+  /** v2 P5d — weekly / monthly plans (feature flag) and their slot words. */
+  plansOn: boolean;
+  planSlots: { morning: string; evening: string };
   /** v2 P2.2 — owner's flag for the seller / worker / rider application form. */
   partnerApplyOn: boolean;
   /** v2 P3d — dukan patti switch and the social links (https only). */
@@ -78,6 +81,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   showUpcomingCategories: true,
   acceptOrdersWhenClosed: false,
   referralOn: true,
+  plansOn: false,
+  planSlots: { morning: 'सुबह 7–10 बजे', evening: 'शाम 5–8 बजे' },
   partnerApplyOn: false,
   shopStripOn: true,
   social: [],
@@ -119,6 +124,8 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     showUpcomingCategories: s('show_upcoming_categories', '1') === '1',
     acceptOrdersWhenClosed: s('accept_orders_when_closed', '0') === '1',
     referralOn: isFeatureOn(raw, 'referral'),
+    plansOn: isFeatureOn(raw, 'plans'),
+    planSlots: { morning: s('plan_morning_label', DEFAULT_SETTINGS.planSlots.morning) || DEFAULT_SETTINGS.planSlots.morning, evening: s('plan_evening_label', DEFAULT_SETTINGS.planSlots.evening) || DEFAULT_SETTINGS.planSlots.evening },
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
     shopStripOn: s('shop_strip_enabled', '1') !== '0',
     social: [

@@ -48,7 +48,7 @@ export function RiderMaps({ lang, assignmentId, map }: { lang: Lang; assignmentI
       </button>
       {open ? (
         <div className="mt-3 space-y-4">
-          {err ? <p role="alert" className="rounded bg-r-100 px-3 py-2 text-base text-danger">{err}</p> : null}
+          {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
           {!data && !err ? <p className="text-base text-ink-3">{t.staff.mapLoading}</p> : null}
           {data ? (
             <>

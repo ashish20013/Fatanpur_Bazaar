@@ -30,6 +30,7 @@ import AdminSellersScreen from '../screens/staff/AdminSellers';
 import AdminEnquiriesScreen from '../screens/staff/AdminEnquiries';
 import AdminTestimonialsScreen from '../screens/staff/AdminTestimonials';
 import AdminSlotsScreen from '../screens/staff/AdminSlots';
+import AdminPlansScreen from '../screens/staff/AdminPlans';
 import AdminCouponsScreen from '../screens/staff/AdminCoupons';
 import AdminBannersScreen from '../screens/staff/AdminBanners';
 import AdminContentScreen from '../screens/staff/AdminContent';
@@ -78,6 +79,7 @@ export type StaffStackParamList = {
   AdminEnquiries: undefined;
   AdminTestimonials: undefined;
   AdminSlots: undefined;
+  AdminPlans: undefined;
 };
 
 export type StaffTabParamList = {
@@ -150,6 +152,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminEnquiries', component: AdminEnquiriesScreen, title: 'Enquiries' },
   { name: 'AdminTestimonials', component: AdminTestimonialsScreen, title: 'Testimonials' },
   { name: 'AdminSlots', component: AdminSlotsScreen, title: 'Delivery slots' },
+  { name: 'AdminPlans', component: AdminPlansScreen, title: 'Weekly / monthly plans' },
   { name: 'AdminCoupons', component: AdminCouponsScreen, title: 'Coupons' },
   { name: 'AdminBanners', component: AdminBannersScreen, title: 'Banners' },
   { name: 'AdminContent', component: AdminContentScreen, title: 'Blog, pages & FAQ' },

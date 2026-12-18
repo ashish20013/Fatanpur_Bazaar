@@ -170,6 +170,15 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   cod_alert_amount: S('payment', 'decimal', 'राइडर के पास इतना नकद हो तो अलर्ट (₹)', 'Alert when a rider holds this much cash (₹)', { min: 0, max: 1000000 }),
   cod_alert_days: S('payment', 'int', 'इतने दिन पुराना नकद हो तो अलर्ट', 'Alert when cash is this many days old', { min: 1, max: 60 }),
 
+  // ── plans (P5d) ──
+  plan_gap_options: S('order', 'string', 'प्लान: कितने दिन में एक डिलीवरी — ग्राहक के विकल्प', 'Plan: delivery every N days — customer choices', { pattern: '^[1-7](,[1-7]){0,6}$', helpHi: 'जैसे 1,2,3 = रोज़ / एक दिन छोड़कर / दो दिन छोड़कर', helpEn: 'e.g. 1,2,3 = daily / every 2nd day / every 3rd day' }),
+  plan_morning_label: S('order', 'string', 'प्लान: सुबह का समय (ग्राहक को दिखे)', 'Plan: morning slot label', { max: 60 }),
+  plan_evening_label: S('order', 'string', 'प्लान: शाम का समय (ग्राहक को दिखे)', 'Plan: evening slot label', { max: 60 }),
+  plan_morning_create_at: S('order', 'string', 'प्लान: सुबह के ऑर्डर कब बनें (IST)', 'Plan: morning orders made at (IST)', { pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }),
+  plan_evening_create_at: S('order', 'string', 'प्लान: शाम के ऑर्डर कब बनें (IST)', 'Plan: evening orders made at (IST)', { pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }),
+  plan_morning_by: S('order', 'string', 'प्लान: सुबह डिलीवरी इतने बजे तक', 'Plan: morning delivery by', { pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }),
+  plan_evening_by: S('order', 'string', 'प्लान: शाम डिलीवरी इतने बजे तक', 'Plan: evening delivery by', { pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }),
+
   // ── service area ──
   boundary_mode: S('geo', 'string', 'क्षेत्र का नियम', 'Boundary rule', { options: ['VILLAGE_ONLY', 'ZONE_ONLY', 'VILLAGE_PLUS_ZONE'], confirm: true }),
   service_radius_km: S('geo', 'decimal', 'डिलीवरी का दायरा (किमी)', 'Delivery radius (km)', { min: 1, max: 50, confirm: true }),

@@ -490,3 +490,17 @@ Detail: `LIVE_TRACKING.md` §4.
 | `DUPLICATE_REQUEST` | 409 | यह ऑर्डर पहले ही बन चुका है |
 | `SLOT_UNAVAILABLE` | 422 | यह समय उपलब्ध नहीं — दूसरा चुनें |
 | `INTERNAL` | 500 | कुछ गड़बड़ हो गई। दोबारा कोशिश करें। |
+
+
+## v2 P5d — Plans (weekly / monthly)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/plans` | Public, feature `plans` (else 404). `PlanView[]` with `options[{everyDays, deliveries, total}]` |
+| POST | `/plans/:id/subscribe` | `{addressId, slot: MORNING/EVENING, everyDays, startDate?}` → `SubscriptionView` (PENDING_PAYMENT) |
+| GET | `/users/me/plans` · `/users/me/plans/:subNo` | Own plans only (else 404) |
+| POST | `/users/me/plans/:subNo/pay?client=web/app` | Cashfree session for the plan total (422 when online payment is off) |
+| POST | `/users/me/plans/:subNo/check` | Asks the gateway; never trusts the client |
+| POST | `/users/me/plans/:subNo/cancel` | `{reason}` — no new order after this; rest → refund queue |
+| GET/POST/PATCH | `/admin/plans` (`products.manage`) | Plan + items (`{nameHi, period, days, isActive, items[{productId, quantity}]}`) |
+| GET | `/admin/subscriptions?status=&refund=1` (`orders.view_all`) | Paged; customer name + village (no phone) |
+| POST | `/admin/subscriptions/:subNo/cancel` (`orders.cancel`) · `/refund` (`payments.refund`) | Refund `{method: WALLET \| MANUAL, reference}` — once |

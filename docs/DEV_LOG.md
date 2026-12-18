@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 19:00 IST — P5d — साप्ताहिक / मासिक प्लान (website + app + admin)
+Kya maanga gaya: admin plan banaye aur saaman daale (abhi namune ke daal do); sabzi/phal/rashan; delivery free; kabhi bhi cancel —
+agle din order nahi, admin bache paise lautaye; subah/shaam slot; customer chune — roz / 1 din chhodkar / 2 din chhodkar. C120: P6 me.
+Kya kiya: C122–C126 (upar ke niyam), migration 033 (additive; ENUM ke aakhir me PLAN). Har din ka plan order = aam order (pool,
+tracking, OTP), PLAN se paid, fee 0. Cancel → refund queue → admin wallet/bank (reference). Payments hook PLAN ko skip karta hai
+(dobara refund nahi). Sandbox dev DB me 3 namune ke plan (sabzi, phal, rashan) + flag ON — live/migration me koi plan nahi.
+Files: plans module (service, controller, module), payments.service (external refs + PLAN skip), shared-types (PlanView,
+SubscriptionView, PLAN, feature, settings), web /plans + /mera/plans + /admin/plans, app Plans/MyPlans/PlanDetail/AdminPlans
+DB: 033_plans (additive)
+Test: api unit 160/160 · int 191/191 (plans 4/4) · harness plans 10/10, admin-plans 7/7 · web 360/1280: plan choose → ₹480,
+cancel → "वापस मिलेंगे ₹480", admin refund → wallet ₹480, overflow 0, console errors 0 · web E2E 23/24 (1 OTP-cooldown wala
+test akela dobara chalaya → 5/5 pass)
+Kahan hai: sandbox commit · PC patch
+Owner ko karna hai: patch lagana + push + staging; production me plans tabhi ON jab Cashfree live ho.
+Baaki / agla kadam: P6 (customer care chat + in-app call, phone number har jagah se hatana — C120).
+
 ## 2026-12-18 18:20 IST — P5b infra — routing har project ke apne stack me, sirf UP (owner faisla C121)
 Kya maanga gaya: alag container na bane to Fatanpur me sirf UP ka map; aage ke project apna state; poora India sirf alag
 shared container me. "Jo fast, smooth, reliable ho wahi."
