@@ -17,6 +17,20 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 18:20 IST — P5b infra — routing har project ke apne stack me, sirf UP (owner faisla C121)
+Kya maanga gaya: alag container na bane to Fatanpur me sirf UP ka map; aage ke project apna state; poora India sirf alag
+shared container me. "Jo fast, smooth, reliable ho wahi."
+Kya kiya: Fatanpur compose me `geo` service (Valhalla 3.9.3, digest pinned, profile `geo` = band jab tak install na ho,
+sirf andar ka network, read-only, RAM/CPU seema, tile cache 128 MB). `tools/geo/build-tiles.sh <state…>` (VPS ke bahar
+tiles), `infra/vps/fb-geo.sh install|rollback|status` (checksum, test route, apne-aap rollback). `vps-setup.sh`: deploy me
+`--profile geo` sirf jis project me tiles hain (warna `--remove-orphans` geo hata sakta tha). Design `GEO_SHARED.md` dobara likha.
+Files: infra/vps/fatanpurbazaar/compose.yaml, infra/vps/fb-geo.sh (naya), infra/vps/vps-setup.sh, tools/geo/build-tiles.sh (naya),
+docs/design/GEO_SHARED.md, settings help text            DB: koi badlav nahi
+Test: `docker compose --profile geo config` sahi; scripts `bash -n`; api unit (neeche). Asli tile build + RAM naap NAHI hua
+(auto mode ne roka — ijazat baaki).
+Kahan hai: sandbox commit · PC patch · VPS par kuch nahi
+Owner ko karna hai: tile build ki ijazat (sandbox) ya PC par `build-tiles.sh uttar_pradesh`; phir staging par `fb-geo.sh install`.
+
 ## 2026-12-18 17:50 IST — P5b (code) — rider ke do nakshe + rasta ka switch; geo service ka naap auto-mode ne roka
 Kya maanga gaya: "Next" (P5b).
 Kya kiya: API `GET /delivery/assignments/:id/maps` + RoutingService (STRAIGHT default, VALHALLA switch Global Admin se, fail → seedhi

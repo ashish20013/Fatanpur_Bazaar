@@ -1,44 +1,38 @@
-# Shared map + routing service ("fb-geo") — design note (18 Dec 2026)
+# Map + road routing — design note (18 Dec 2026, owner decision C121)
 
-Owner (18 Dec): one map/routing service for **all** projects (Fatanpur Bazaar, Badshahpur Bazaar, and the next ones),
-covering **all of India**, that loads only what a request needs: no wasted RAM, and still smooth and accurate.
+## Owner's decision (18 Dec)
+- **Now:** routing lives **inside each project's own stack** (no separate shared project). Fatanpur Bazaar loads **only
+  Uttar Pradesh**. Each later project (Badshahpur Bazaar, …) loads **only its own state(s)**.
+- **All-India** only if a separate shared container is made later, which all projects would then use.
+- Rule: whatever is fast, smooth and reliable.
 
-## Choice
-
-| Part | Tech (free, open source) | Why it fits "load only what is needed" |
+## What we run (per project)
+| Part | Choice | Why |
 |---|---|---|
-| Road routing (rider route, distance, ETA) | **Valhalla** (motorcycle + auto profiles) | Its road graph is stored as small geographic tiles inside one archive (tar) that is memory-mapped. A tile is read only when a route reaches it, so a Pratapgarh route touches a few tiles, not all of India. Each request picks a vehicle profile; no separate graph per profile. |
-| Map pictures (website + app maps) | **PMTiles** — one India vector-tile file (Protomaps OSM build), served as a static file | MapLibre (web and app) asks for byte ranges of just the tiles on screen. No tile server, no database, almost no RAM. |
-| Not used | OSRM | It loads its whole prepared dataset into RAM, unless run with `--mmap`, which is much slower once data is read from disk. One road graph also serves one vehicle profile. Valhalla avoids both. |
+| Road route (rider map) | **Valhalla 3.9.3** (image pinned by digest), `motorcycle` costing | Road graph is stored as small tiles in one memory-mapped archive; a route reads only the tiles it passes through. RAM is capped by `max_cache_size` (128 MB of tiles). One graph serves every vehicle profile. |
+| Map picture | unchanged: raster tiles from `map_tile_url` (Global Admin) | The app has no map SDK (light for 2–4 GB phones); vector tiles (PMTiles) would need one. Revisit in P12. |
+| Not chosen | OSRM | It loads its whole prepared dataset into RAM; with `--mmap` it slows once data comes from disk. One graph per profile. |
 
-## Shape on the VPS
+## Shape
+- `geo` service in `infra/vps/fatanpurbazaar/compose.yaml`, **profile `geo`** = off until installed. Internal `backend`
+  network only (no host port, no internet), `read_only`, `no-new-privileges`, `mem_limit` (768 MB until measured), 1 CPU.
+- API calls `http://geo:8002/route` when Global Admin sets `routing_provider=VALHALLA`, `routing_url=http://geo:8002`.
+  Timeout, 10-min cache; any failure → straight-line estimate with its label (§11.8). The site never depends on it.
+- Requests are limited to 2 points and 100 km (`service_limits`), so one bad call cannot eat the CPU.
+- Deploys keep it: `vps-setup.sh` adds `--profile geo` only for a project that has tiles installed.
 
-- Its own Docker Compose project `geo` (like the other projects), its own internal network `geo_net`. Each project's API joins
-  `geo_net` and calls `http://geo-router:8002` — **no public port**. Map tiles go out through the shared Nginx at
-  `tiles.<domain>` (or one `maps.` host), with long cache headers.
-- One data volume: `india.valhalla.tar` + `india.pmtiles` + a version file. All projects read the same files; a second
-  project adds **zero** extra RAM for data.
-- Limits so one project cannot starve another: container memory limit (e.g. 1.5 GB to start; measured, then set),
-  CPU share, request timeout and maximum route distance per request, per-project key and rate limit at the API side.
-- Health check + Netdata alert; if the router is down the apps fall back to the straight-line estimate with the label
-  "सीधी रेखा का अनुमान — सड़क का रास्ता नहीं मिला" (MASTER §11.8). The site never breaks because of routing.
+## Data (built OFF the VPS)
+- `tools/geo/build-tiles.sh uttar_pradesh` — OSM state extract (download.openstreetmap.fr) → Valhalla tiles with the same
+  pinned image → `geo-<date>-uttar_pradesh.tar.gz` (+ SHA256SUMS, VERSION). A border project: `build-tiles.sh up bihar`.
+- `infra/vps/fb-geo.sh install <tar.gz>` (owner, on the VPS): checksum → `geo/releases/<ver>` → `current` symlink →
+  start → test route; no answer → automatic rollback. `fb-geo.sh rollback`, `fb-geo.sh status` (RAM/CPU + test route).
+- Monthly rebuild is enough (roads change slowly); rural roads OSM lacks are handled by approach points + admin fixes.
 
-## Building the data (not on the VPS)
+## Later: one shared all-India container
+Same image and scripts with `india` instead of a state, one `geo` stack joined by every project's API network. Only if the
+owner decides it — the per-project setup above does not need to change for that (only `routing_url`).
 
-Building all-India tiles needs far more RAM than serving them, so the build runs **off the VPS**: in the sandbox or on the
-owner's PC, from the free Geofabrik India `.osm.pbf` extract. Only the finished files are copied to the VPS. The plan is
-a monthly rebuild, with a version file and an atomic swap (new dir → symlink flip → restart), and rollback to the
-previous folder.
-
-## Accuracy
-
-- Rural roads missing in OSM → the approach point (P2.5b) and admin road corrections stay the source of truth for the
-  last metres; routing ends at the approach point and the exact pin is shown separately (§11.9).
-- Coordinates always DB → screen unchanged (§11.7); routing never moves a pin.
-
-## Steps (each one needs owner approval — infra changes, MASTER §1.1/§1.15)
-
-1. Build the India tiles off-VPS; measure the sizes (disk) and the RAM of a test router under Pratapgarh-area load.
-2. Owner approval with those numbers: new `geo` project on the VPS (disk, RAM limit, Nginx `tiles.` host, DNS record).
-3. Fatanpur API: an `IRoutingProvider` for Valhalla behind a switch in the Global Admin panel (off → straight line),
-   rider's two maps use it (P5b). Badshahpur and later projects use the same provider code and the same service.
+## Approvals still needed
+1. Running the Valhalla build in the sandbox to measure UP tile size and serving RAM (auto mode stopped it: running a
+   downloaded package's programs).
+2. VPS: copy the tiles, install `fb-geo.sh` + the updated `vps-setup.sh`, `fb-geo.sh install` (staging first).

@@ -81,6 +81,24 @@ services:
       api: { condition: service_healthy }
     networks: [edge]
 
+  # v2 P5b — road routing for the rider's map (MASTER §11.8, C121). OFF until the owner approves: profile `geo`
+  # (`fb-geo.sh install` starts it). Only the UP tiles (owner 18 Dec); reads tiles from disk on demand, keeps at most
+  # 128 MB of them in RAM (valhalla.json). Internal network only — no port on the host, no internet. If it is down
+  # or slow, the API shows the straight-line estimate (routing_provider fallback), so nothing else depends on it.
+  geo:
+    image: ghcr.io/valhalla/valhalla:3.9.3@sha256:cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d
+    profiles: [geo]
+    restart: unless-stopped
+    entrypoint: ["valhalla_service"]
+    command: ["/data/valhalla.json", "2"]
+    volumes:
+      - ./geo/current:/data:ro
+    mem_limit: ${GEO_MEM_LIMIT:-768m}
+    cpus: ${GEO_CPUS:-1.0}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend]
+
 networks:
   backend: { internal: true }   # DB tak sirf isi project ke containers; internet bhi nahi
   edge: {}

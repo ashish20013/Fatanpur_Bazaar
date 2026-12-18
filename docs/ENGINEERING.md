@@ -64,6 +64,7 @@ Do alag cheezen, jaanbujh kar:
   approach point else the pin. Test: `rider-maps.spec.ts` (exact strings, fake Valhalla, fallback, approach).
 - Web `components/delivery/RouteMap.tsx` + `RiderMaps.tsx` (inside RiderPanel, loaded on tap); app `components/RouteMap.tsx` +
   `screens/delivery/RiderMaps.tsx` (button on every active state of OrderDetail). Harness: `flow-rider-maps.cjs`.
+- Infra (C121): `geo` service per project stack (profile `geo`, UP only for Fatanpur), `tools/geo/build-tiles.sh`, `infra/vps/fb-geo.sh`.
 
 ## v2 P5c — Order messages with time + names (Dec 2026)
 - `istClock()` (common/utils/time.ts) — "DD/MM HH:mm" IST, used in every order notification body.

@@ -236,7 +236,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   }),
   routing_url: S('integrations', 'string', 'रास्ता सेवा का अंदरूनी लिंक', 'Routing service internal URL', {
     pattern: '^(|https?://[^\\s/]+(:\\d+)?(/\\S*)?)$', globalOnly: true, confirm: true,
-    helpHi: 'जैसे http://geo-router:8002 (सिर्फ़ अंदरूनी नेटवर्क)', helpEn: 'e.g. http://geo-router:8002 (internal network only)',
+    helpHi: 'जैसे http://geo:8002 (सिर्फ़ अंदरूनी नेटवर्क)', helpEn: 'e.g. http://geo:8002 (internal network only)',
   }),
   routing_timeout_ms: S('integrations', 'int', 'रास्ता सेवा: इंतज़ार (ms)', 'Routing: timeout (ms)', { min: 300, max: 10000, globalOnly: true }),
   routing_cache_sec: S('integrations', 'int', 'रास्ता याद रखें (सेकंड)', 'Routing: cache (seconds)', { min: 0, max: 86400, globalOnly: true }),
