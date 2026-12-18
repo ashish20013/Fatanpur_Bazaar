@@ -14,6 +14,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { useLang } from '../../store/lang';
 import { useT } from '../../store/lang';
 
 interface AddressRow {
@@ -47,6 +48,7 @@ interface WalletInfo {
 /** A12/A14: this screen never trusts its own math — every total shown comes from POST /orders/quote. */
 export default function CheckoutScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'Checkout'>): React.JSX.Element {
   const hi = useT();
+  const { lang } = useLang();
   const { cart, clear } = useCart();
   const [mode, setMode] = useState<'form' | 'add-address'>('form');
   const [addresses, setAddresses] = useState<AddressRow[] | null>(null);
@@ -71,6 +73,8 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const [prescriptions, setPrescriptions] = useState<PrescriptionRow[] | null>(null);
   const [prescriptionId, setPrescriptionId] = useState<number | null>(null);
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
+  // P5a — delivery slot (null = the server's default for this cart)
+  const [slotId, setSlotId] = useState<number | null>(null);
   const [quoteError, setQuoteError] = useState<ApiError | null>(null);
   // A31 — why COD is off for this cart right now (one reason, from the server). null = COD fine.
   const [codBlock, setCodBlock] = useState<string | null>(null);
@@ -133,7 +137,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
     setQuoteError(null);
     try {
       // FIX C1: Include orderType in quote request
-      const q = await api.post<QuoteResponse>('/orders/quote', { addressId, items, couponCode: appliedCoupon, useWallet, paymentMethod: method, orderType });
+      const q = await api.post<QuoteResponse>('/orders/quote', { addressId, items, couponCode: appliedCoupon, useWallet, paymentMethod: method, orderType, slotId: orderType !== 'SERVICE' && slotId ? slotId : undefined });
       setQuote(q);
       setCodBlock(q.cod && !q.cod.allowed ? (q.cod.reasonHi ?? hi.checkout.codOff) : null);
     } catch (e) {
@@ -156,7 +160,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       setQuoting(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addressId, JSON.stringify(items), appliedCoupon, useWallet, method, orderType]);
+  }, [addressId, JSON.stringify(items), appliedCoupon, useWallet, method, orderType, slotId]);
 
   useEffect(() => {
     void runQuote();
@@ -184,6 +188,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           // FIX C1: Include orderType in order placement
           orderType,
           slot: serviceSlotItem?.slotDate && serviceSlotItem.slotStart ? { date: serviceSlotItem.slotDate, start: serviceSlotItem.slotStart } : undefined,
+          slotId: orderType !== 'SERVICE' && quote?.slots ? quote.slots.selectedId : undefined,
           locationConfirmed: needsHere ? hereFor === addressId : undefined,
         },
         { 'X-Idempotency-Key': idemKey.current },
@@ -282,6 +287,22 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
         </View>
       )}
 
+      {orderType !== 'SERVICE' && quote?.slots && quote.slots.options.length ? (
+        <>
+          <Text style={styles.section}>{hi.checkout.when}</Text>
+          <View style={styles.methodRow}>
+            {quote.slots.options.map((o) => {
+              const on = o.id === quote.slots!.selectedId;
+              return (
+                <Pressable key={o.id} style={[styles.methodChip, on && styles.methodChipActive]} onPress={() => setSlotId(o.id)} accessibilityRole="radio" aria-checked={on}>
+                  <Text style={[styles.methodText, on && styles.methodTextActive]}>{lang === 'en' ? o.labelEn : o.labelHi}</Text>
+                  {o.fee !== null ? <Text style={[styles.methodText, on && styles.methodTextActive, { fontSize: 12 }]}>{Number(o.fee) === 0 ? hi.checkout.slotFree : hi.checkout.slotFee(o.fee)}</Text> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
       <Text style={styles.section}>{hi.checkout.paymentMethod}</Text>
       <View style={styles.methodRow}>
         <Pressable
@@ -292,7 +313,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           <Text style={[styles.methodText, method === 'COD' && !codBlock && styles.methodTextActive]}>{hi.checkout.cod}</Text>
         </Pressable>
         {online.gateway ? (
-          <Pressable style={[styles.methodChip, method === 'GATEWAY' && styles.methodChipActive]} onPress={() => setMethod('GATEWAY')} accessibilityRole="radio" accessibilityState={{ checked: method === 'GATEWAY' }}>
+          <Pressable style={[styles.methodChip, method === 'GATEWAY' && styles.methodChipActive]} onPress={() => setMethod('GATEWAY')} accessibilityRole="radio" aria-checked={method === 'GATEWAY'}>
             <Text style={[styles.methodText, method === 'GATEWAY' && styles.methodTextActive]}>{hi.checkout.online}</Text>
           </Pressable>
         ) : null}
@@ -438,7 +459,7 @@ const styles = StyleSheet.create({
   addrLine: { fontSize: t.sm, color: colors.ink2, marginTop: 2 },
   addrBadge: { fontSize: t.xs, color: colors.danger, fontWeight: '600', marginTop: 4 },
   link: { fontSize: t.sm, color: colors.g700, fontWeight: '600', marginTop: space[2] },
-  methodRow: { flexDirection: 'row', gap: space[2] },
+  methodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   methodChip: { flex: 1, paddingVertical: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, alignItems: 'center', backgroundColor: colors.card },
   methodChipActive: { borderColor: colors.g600, backgroundColor: colors.g100 },
   methodText: { fontWeight: '600', color: colors.ink2 },

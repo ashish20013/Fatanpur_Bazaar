@@ -54,6 +54,7 @@ function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
     { href: '/admin/service-area', label: 'Delivery boundary', icon: 'map-2', group: 'Service area', adminOnly: true },
     // v2 P2.5b (A52) — shop pin, pins to review, approach points
     { href: '/admin/locations', label: 'Locations', icon: 'current-location', group: 'Service area', adminOnly: true },
+    { href: '/admin/slots', label: 'Delivery slots', icon: 'clock', group: 'Service area', adminOnly: true },
     { href: '/admin/area-requests', label: 'Area requests', icon: 'flag', group: 'Service area', adminOnly: true },
     { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },
     { href: '/admin/banners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },

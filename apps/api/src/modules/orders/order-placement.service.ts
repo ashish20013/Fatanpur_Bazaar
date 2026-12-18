@@ -188,6 +188,11 @@ export class OrderPlacementService {
         prescription_status: !q.out.needsPrescription ? 'NONE' : rxStatus === 'APPROVED' ? 'APPROVED' : 'PENDING_REVIEW',
         customer_note: input.note?.slice(0, 500) ?? null,
         eta_minutes: q.etaMinutes,
+        // P5a — the slot as promised at checkout (a later slot edit never changes this order)
+        slot_id: q.slot?.chosen.id ?? null,
+        slot_label: q.slot?.chosen.label_hi ?? null,
+        promised_by: q.slot ? trx.raw('NOW() + INTERVAL ? MINUTE', [Math.max(Number(q.slot.chosen.max_minutes), q.etaMinutes)]) : null,
+        slot_needs_admin: q.slot && Number(q.slot.chosen.requires_admin) === 1 ? 1 : 0,
         confirmed_at: status === 'CONFIRMED' ? trx.fn.now() : null,
       });
 
@@ -264,6 +269,9 @@ export class OrderPlacementService {
       // 21. notifications written in-trx (dedupe'd), pushes delivered by the queue after commit
       await this.notify.send({ userId, type: 'order.placed', title: 'ऑर्डर मिल गया', body: `ऑर्डर मिल गया — ${orderNo}। ₹${Number(fromPaise(o.grandTotal))}`, linkUrl: `/mera/order/${orderNo}`, dedupeKey: `order:${orderNo}:placed` }, trx);
       await this.notify.sendToPermission('orders.view_all', { type: 'order.placed', title: 'नया ऑर्डर', body: `${orderNo} · ₹${Number(fromPaise(o.grandTotal))} · ${q.villageName ?? ''}`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:placed` }, trx);
+      if (q.slot && Number(q.slot.chosen.requires_admin) === 1) {
+        await this.notify.sendToPermission('orders.view_all', { type: 'order.slot', title: 'समय तय करें', body: `${orderNo}: ग्राहक ने "${q.slot.chosen.label_hi}" चुना — डिलीवरी का समय तय करें`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:slot` }, trx);
+      }
       if (needsReview) await this.notify.sendToPermission('prescriptions.review', { type: 'rx.pending', title: 'पर्ची जाँचें', body: `${orderNo} की पर्ची जाँच बाकी है`, linkUrl: '/admin/prescriptions', channels: ['IN_APP', 'PUSH'], dedupeKey: `rx:${orderNo}` }, trx);
       return { orderId, orderNo, status, grandTotal: fromPaise(o.grandTotal), villageName: q.villageName, orderType: q.orderType };
     });

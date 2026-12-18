@@ -368,6 +368,8 @@ export interface QuoteRequest {
   useWallet?: boolean;
   paymentMethod: PaymentMethod;
   orderType?: OrderType;
+  /** P5a — chosen delivery slot (omit = default). */
+  slotId?: number;
 }
 export interface QuoteLine {
   label: string;
@@ -390,6 +392,8 @@ export interface QuoteResponse {
   online?: { upi: boolean; gateway: boolean; gatewayOptions: string[] };
   /** A53 — items whose shop/category is closed now: they come after it opens. */
   closedItems?: { productId: number; opensAt: string }[];
+  /** P5a — delivery slots this cart can use (null = none set up / service order). fee null = normal delivery fee. */
+  slots?: { selectedId: number; options: { id: number; labelHi: string; labelEn: string; maxMinutes: number; fee: string | null; isDefault: boolean }[] } | null;
 }
 export interface PlaceOrderRequest extends QuoteRequest {
   prescriptionId?: number;
@@ -459,6 +463,9 @@ export interface OrderDetail extends OrderSummary {
   adjustmentNote: string | null;
   prescriptionStatus: PrescriptionStatus;
   etaMinutes: number | null;
+  /** P5a — the delivery slot chosen at checkout and the latest time it was promised for (IST "YYYY-MM-DD HH:mm"). */
+  slotLabel?: string | null;
+  promisedBy?: string | null;
   ship: { name: string; phone: string; line1: string; landmark: string | null; village: string | null; lat: number | null; lng: number | null; mapsUrl: string | null } & AddressExtras;
   timeline: { status: OrderStatus; labelHi: string; at: string }[];
   rider: { name: string | null; /** null when the owner has switched rider↔customer numbers off (C75) */ phone: string | null } | null;

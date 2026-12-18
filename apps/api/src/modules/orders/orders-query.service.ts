@@ -110,6 +110,8 @@ export class OrdersQueryService {
       adjustmentNote: (order.adjustment_note as string) ?? null,
       prescriptionStatus: order.prescription_status as OrderDetail['prescriptionStatus'],
       etaMinutes: order.eta_minutes === null ? null : Number(order.eta_minutes),
+      slotLabel: (order.slot_label as string | null) ?? null,
+      promisedBy: order.promised_by ? istStamp(order.promised_by) : null,
       ship: {
         name: String(order.ship_name), phone: localPhone(String(order.ship_phone)), line1: String(order.ship_line1), landmark: (order.ship_landmark as string) ?? null,
         village: (order.ship_village as string) ?? null, lat: shipLat, lng: shipLng, mapsUrl: mapsUrl(shipLat, shipLng), ...extrasView((extras as Record<string, unknown>) ?? {}),
@@ -146,3 +148,13 @@ export class OrdersQueryService {
     return { ...d, deliveryOtp: null, service: d.service ? { ...d.service, completionOtp: null } : null };
   }
 }
+
+/** DATETIME from the DB (session timezone is +05:30) → "YYYY-MM-DD HH:mm". */
+function istStamp(v: unknown): string {
+  if (v instanceof Date) {
+    const d = new Date(v.getTime() + 5.5 * 3600_000);
+    return d.toISOString().slice(0, 16).replace('T', ' ');
+  }
+  return String(v).slice(0, 16);
+}
+

@@ -60,6 +60,8 @@ export async function resetDb(db: Knex, cache: ICacheProvider, dbName: string): 
   for (const t of tables) {
     if (KEEP_TABLES.has(t)) continue;
     // P3a — the default seller is migration data (026), like settings: keep it, drop every other seller.
+    // P5a — slot sets/slots are migration data (031): put the shipped ones back exactly
+    if (t === 'delivery_slots' || t === 'slot_sets') continue;
     if (t === 'sellers') {
       await db.raw('DELETE FROM `sellers` WHERE is_default = 0');
       await db('sellers').where({ is_default: 1 }).update({ status: 'ACTIVE', cod_enabled: 1, commission_pct: '0.00' });
@@ -67,6 +69,7 @@ export async function resetDb(db: Knex, cache: ICacheProvider, dbName: string): 
     }
     await db.raw(`DELETE FROM \`${t}\``);
   }
+  await reseedSlots(db);
   await db.raw('SET FOREIGN_KEY_CHECKS=1');
   await applyBaselineSettings(db);
   cache.delPrefix('');
@@ -114,3 +117,23 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     await db('settings').where({ key }).update({ value });
   }
 }
+
+/** The slot sets and slots exactly as migration 031 ships them. */
+async function reseedSlots(db: Knex): Promise<void> {
+  await db.raw('DELETE FROM `delivery_slots`');
+  await db.raw('DELETE FROM `slot_sets`');
+  await db('slot_sets').insert([
+    { id: 1, code: 'standard', name_hi: 'सामान्य', name_en: 'Standard', is_default: 1 },
+    { id: 2, code: 'building', name_hi: 'भवन सामग्री', name_en: 'Building material', is_default: 0 },
+  ]);
+  const s = (set: number, hi: string, en: string, min: number, max: number, fee: string | null, def: number, so: number) => ({ slot_set_id: set, label_hi: hi, label_en: en, min_minutes: min, max_minutes: max, fee, is_default: def, sort_order: so });
+  await db('delivery_slots').insert([
+    s(1, '30–60 मिनट', '30–60 min', 30, 60, null, 1, 1),
+    s(1, '2 घंटे में', 'Within 2 h', 60, 120, null, 0, 2),
+    s(1, '4 घंटे में', 'Within 4 h', 120, 240, null, 0, 3),
+    s(1, '6 घंटे में', 'Within 6 h', 240, 360, null, 0, 4),
+    s(2, '8 घंटे में', 'Within 8 h', 240, 480, null, 1, 1),
+    s(2, '24 घंटे में', 'Within 24 h', 480, 1440, '0.00', 0, 2),
+  ]);
+}
+

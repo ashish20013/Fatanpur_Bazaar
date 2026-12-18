@@ -83,6 +83,8 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
+  // P5a — delivery slot (null = the server's default for this cart)
+  const [slotId, setSlotId] = useState<number | null>(null);
   const [quoteErr, setQuoteErr] = useState<string | null>(null);
   const [sorry, setSorry] = useState<ServiceabilityResult | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -104,7 +106,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
     try {
       const q = await call<QuoteResponse>('/orders/quote', {
         method: 'POST',
-        body: { addressId, items, couponCode: appliedCoupon ?? undefined, useWallet, paymentMethod: method, orderType: slot ? 'SERVICE' : undefined },
+        body: { addressId, items, couponCode: appliedCoupon ?? undefined, useWallet, paymentMethod: method, orderType: slot ? 'SERVICE' : undefined, slotId: !slot && slotId ? slotId : undefined },
       });
       setQuote(q);
       setCodBlock(q.cod && !q.cod.allowed ? ((lang === 'hi' ? q.cod.reasonHi : q.cod.reasonEn) ?? t.checkout.codOffBecause) : null);
@@ -135,7 +137,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
       if (e instanceof ClientError && e.code === 'COUPON_INVALID') setAppliedCoupon(null);
       setQuoteErr(errText(e, lang));
     }
-  }, [addressId, appliedCoupon, useWallet, method, items, slot, lang, online.gateway, online.upi, t.checkout.codOffBecause]);
+  }, [addressId, appliedCoupon, useWallet, method, items, slot, slotId, lang, online.gateway, online.upi, t.checkout.codOffBecause]);
 
   useEffect(() => {
     void refreshQuote();
@@ -158,6 +160,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
           note: note.trim() || undefined,
           orderType: slot ? 'SERVICE' : undefined,
           slot: slot ? { date: slot.date, start: slot.start } : undefined,
+          slotId: !slot && quote?.slots ? quote.slots.selectedId : undefined,
           locationConfirmed: needsHere ? hereFor === addressId : undefined,
         },
       });
@@ -339,6 +342,33 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               </>
             )}
           </section>
+
+          {!slot && quote?.slots && quote.slots.options.length ? (
+            // P5a — "कब चाहिए": only slots the shop can keep for this cart and village (server decides)
+            <section className="fb-card p-4 sm:p-5">
+              <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold">
+                <Icon name="clock" size={20} className="text-au-600" /> {t.checkout.when}
+              </h2>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.checkout.when}>
+                {quote.slots.options.map((o) => {
+                  const on = o.id === quote.slots!.selectedId;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setSlotId(o.id)}
+                      className={`min-h-12 rounded-xl border px-4 text-left text-base ${on ? 'border-em-600 bg-em-50 font-semibold ring-1 ring-em-600' : 'border-line-2 bg-white'}`}
+                    >
+                      {lang === 'en' ? o.labelEn : o.labelHi}
+                      {o.fee !== null ? <span className="block text-sm font-normal text-ink-3">{Number(o.fee) === 0 ? t.checkout.slotFree : t.checkout.slotFee(o.fee)}</span> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
 
           <section className="fb-card p-4 sm:p-5">
             <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold">

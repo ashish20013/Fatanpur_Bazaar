@@ -174,6 +174,9 @@
 | C111 | Bikri me kaunse order gine | Sirf DELIVERED/COMPLETED, tareekh = order rakhne ka din (IST). Paisa (finance) us din jis din aaya/lauta | ✅ technical |
 | C112 | Report me grahak ki jaankari | Naam + phone ke aakhri 4 ank; customers.view chahiye; export bhi audit me | ✅ technical (§2 privacy) |
 | C113 | Refund ka rasta kaise pehchane | refund_ref 'WALLET' = wallet; gateway + 'rf-…' = Cashfree; baaki = haath se (UPI/bank). Aadha refund kai baar ho to aakhri tareekh par jod | ✅ technical |
+| C114 | Slot ka charge (A54 `bm_fast_fee`/`bm_slow_fee` settings) | Charge slot row par hi (Admin → Delivery slots): khaali = area ka normal delivery fee, number = uski jagah (0 = muft). Alag settings nahi — ek jagah se badle | ✅ technical |
+| C115 | Cart me alag-alag set wale saaman | Poore cart ka ek set — jiska sabse tez slot sabse dheema (building material cart = building delivery). Alag order me todna P7 multi-seller ke saath | ✅ technical |
+| C116 | Building material category abhi nahi (P9) | Set taiyar hai; category banne par admin us par set lagaye — migration kisi category ko nahi badalta (live data) | ✅ niyam 5 |
 
 ## G. Khule sawaal (10 Dec)
 

@@ -169,6 +169,13 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
           <UpiPayment orderNumber={orderNumber} upi={order.upi} onClaimed={() => void reload()} />
         </View>
       ) : null}
+      {order.slotLabel ? (
+        // P5a — the slot chosen at checkout and the time it was promised by
+        <Text style={styles.slotLine}>
+          🕒 {order.slotLabel}
+          {order.promisedBy ? ` · ${order.promisedBy.slice(8, 10)}/${order.promisedBy.slice(5, 7)} ${order.promisedBy.slice(11)} ${hi.checkout.slotBy}` : ''}
+        </Text>
+      ) : null}
       {order.paymentStatus === 'AWAITING_VERIFICATION' ? <Text style={styles.awaiting}>⏳ भुगतान की जाँच हो रही है</Text> : null}
       {gatewayPending && !['CANCELLED', 'REJECTED', 'PAYMENT_FAILED'].includes(order.status) ? (
         <View style={styles.upiCard}>
@@ -274,6 +281,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   upiCard: { marginBottom: space[4], borderRadius: radius.md, overflow: 'hidden' },
   awaiting: { color: colors.warn, fontWeight: '600', marginBottom: space[3] },
+  slotLine: { color: colors.ink2, fontWeight: '600', marginBottom: space[2] },
   otpCard: { backgroundColor: colors.g100, borderRadius: radius.md, padding: space[4], alignItems: 'center', marginBottom: space[4] },
   otpLabel: { fontSize: t.sm, color: colors.g700, fontWeight: '600' },
   otpValue: { fontSize: 40, fontWeight: '700', color: colors.g700, letterSpacing: 8, marginVertical: space[1] },

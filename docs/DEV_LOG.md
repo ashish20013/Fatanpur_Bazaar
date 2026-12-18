@@ -17,6 +17,29 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 IST (dopahar) — P5a — delivery slots ("कब चाहिए") + category slot sets (building material 8 h / 24 h)
+Kya maanga gaya: "Next, Work Faster" → P5 (design note `docs/design/P5.md`, slices P5a–P5d). Ye P5a.
+Kya kiya: `slot_sets` + `delivery_slots` (owner 10 Dec: 30–60 मिनट default, 2/4/6 घंटे; building set: "8 घंटे में" normal delivery charge,
+  "24 घंटे में" apna charge default ₹0 — K6) · category (ya uska parent) admin se doosra set chun sake · checkout par sirf wahi slot jo nibh sake
+  (gaon ka samay A30 + saaman ka samay A53 se pehle khatam hone wala slot nahi), poore cart ka ek set — sabse dheema jeetta (C115) · slot ka fee
+  khaali = area ka delivery fee, number = uski jagah (0 = muft) (C114) · order par slot + "kab tak" (promised_by) snapshot, "admin chahiye" slot
+  par order flag + admin ko notification · web: checkout "कब चाहिए" chips, order page par slot + samay, Admin → Delivery slots (sets, slot edit,
+  naya slot, category → set) · app: checkout chips (aria-checked), order screen line, staff "Delivery slots" screen.
+  Order ki transaction ke andar slot padhna usi connection se (das order ek saath par pool na atke — CONCURRENT test ne pakda).
+Files: api orders/slots.service (new), slots-admin.controller (new), quote.service, order-placement, orders-query, orders.controller/module,
+  catalog.service (slot_set); shared-types api.ts; web Checkout, SlotsAdmin (new), admin/slots page, nav, order page, ns checkout/order; app Checkout,
+  OrderTracking, AdminSlots (new), StaffStack, Menu, i18n; harness flow-slots.cjs; test helpers db.ts (slot reseed)
+DB: migration 031 — 2 naye table + NULL-able columns (categories.slot_set_id, orders.slot_id/slot_label/promised_by/slot_needs_admin) + 6 slot rows.
+  Koi purani row nahi badli (har category default set par).
+Test: api unit 160/160 · int 183/183 (SLOT-01 default + saare nibhne wale, SLOT-02 90 min gaon ko 30–60 nahi + maangne par 422, SLOT-03 building
+  set poore cart par, 24 h = ₹0, order me slot + ~1440 min promise, order detail me dikhe, SLOT-04 admin add/edit/off, min>max 422, "admin chahiye"
+  flag + notification, audit, customer 403) · web E2E 24/24 · web checkout 360: 4 slot, "4 घंटे में" chunne par quote me slotId, overflow 0;
+  admin slots 1280: dono set + 20 category select, console error 0 · home JS 159.8 KB · harness flow-slots 6/6
+Pata hai (baaki): naye admin screens (Payments buttons, Slots) ke label abhi sirf English — staff i18n saaf karna P12 hardening me.
+Kahan hai: sandbox commit (neeche) · PC repo git am · push owner · staging baaki
+Owner ko karna hai: push + staging deploy → Admin → Delivery slots me building material category ko "Building material" set dein (jab category bane)
+Baaki / agla kadam: P5b rider do map + OSRM (VPS par naya container — pehle RAM naap + aapki ijazat), P5c success page + notifications, P5d plans (aapke faisle)
+
 ## 2026-12-18 IST (subah) — sandbox dev data dobara (owner ki ijazat) + ruke hue test
 Kya maanga gaya: owner: "esko bhi kar lo, ijazat hai" — sandbox dev DB seed karke E2E, harness flows aur Reports screenshot.
 Kya kiya: sirf sandbox `fb_dev`: pehle dump (sandbox me `fb_dev_before_reseed.sql`), phir DB naya + migrate + seed (purana test kachra seed ko v1

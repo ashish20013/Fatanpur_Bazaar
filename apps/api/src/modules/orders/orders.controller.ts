@@ -33,6 +33,7 @@ const QuoteSchema = z.object({
   useWallet: z.boolean().optional(),
   paymentMethod: z.enum(['COD', 'UPI', 'WALLET', 'GATEWAY']),
   orderType: z.enum(['DELIVERY', 'SERVICE']).optional(),
+  slotId: z.number().int().positive().optional(),
   locationConfirmed: z.boolean().optional(),
 });
 const PlaceSchema = QuoteSchema.extend({

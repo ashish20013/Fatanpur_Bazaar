@@ -15,6 +15,7 @@ import { CatalogService, type ProductForOrder, lineKey } from '../catalog/catalo
 import { CouponsService } from '../coupons/coupons.service';
 import { WalletService } from '../wallet/wallet.service';
 import { PaymentMethodsService } from '../payments/payment-methods.service';
+import { SlotsService, type SlotChoice } from './slots.service';
 
 export interface QuoteInput {
   addressId: number;
@@ -24,6 +25,8 @@ export interface QuoteInput {
   useWallet?: boolean;
   paymentMethod: 'COD' | 'UPI' | 'WALLET' | 'GATEWAY';
   orderType?: 'DELIVERY' | 'SERVICE';
+  /** P5a — the delivery slot the customer picked (none = the default slot). */
+  slotId?: number | null;
   /**
    * A52 / §10 — "इसी जगह डिलीवरी" ticked for THIS order (saved pin shown on a small map). New clients always send it;
    * `false` blocks the order; missing = an older app build (C69) — allowed, recorded as not confirmed.
@@ -44,6 +47,7 @@ export interface QuoteContext {
   /** A31 decision for this cart, now (v2 P2.5a) */
   cod: CodDecision;
   online: { upi: boolean; gateway: boolean; gatewayOptions: string[] };
+  slot: SlotChoice | null;
   /** A53 items closed now and when they open */
   closedItems: { productId: number; opensAt: string }[];
 }
@@ -60,6 +64,7 @@ export class QuoteService {
     private readonly coupons: CouponsService,
     private readonly wallet: WalletService,
     private readonly payMethods: PaymentMethodsService,
+    private readonly slots: SlotsService,
   ) {}
 
   /** A31 — active COD-off windows (IST), cached 60 s; any save clears `rules:cod-windows`. */
@@ -129,6 +134,23 @@ export class QuoteService {
       couponId = r.coupon.id;
     }
 
+    // A53 / C61 item rules (product → category → global), needed by the slot floor and COD below
+    const now = istNow();
+    const itemRules = new Map(
+      [...products.values()].map((p) => [
+        p.id,
+        resolveItemRules([
+          { codEnabled: nb(p.p_cod), etaMinutes: p.p_eta, openTime: p.p_open, closeTime: p.p_close, daysMask: p.p_days },
+          { codEnabled: nb(p.c_cod), etaMinutes: p.c_eta, openTime: p.c_open, closeTime: p.c_close, daysMask: p.c_days },
+        ]),
+      ]),
+    );
+    // 14. ETA (A8.8 — never empty): the LONGER of the area time and every item's own time (A53)
+    const etaMinutes = displayEta(check.etaMinutes, [...itemRules.values()].map((r) => r.etaMinutes));
+    // P5a — delivery slot (A38/A54): only slots that can be kept; a slot's own fee REPLACES the area fee (C114)
+    const slot = orderType === 'DELIVERY' ? await this.slots.choose([...products.values()].map((p) => (p.slot_set ? Number(p.slot_set) : null)), etaMinutes, input.slotId, trx) : null;
+    const deliveryFee = slot?.chosen.fee !== null && slot?.chosen.fee !== undefined ? toPaise(slot.chosen.fee) : check.deliveryFee;
+
     // 12. trust facts
     const user = await conn('users').where({ id: userId }).first('phone_verified');
     const [{ delivered }] = (await conn('orders').where({ customer_id: userId }).whereIn('status', ['DELIVERED', 'COMPLETED']).count({ delivered: '*' })) as { delivered: number }[];
@@ -141,7 +163,7 @@ export class QuoteService {
         products: new Map([...products].map(([k, p]) => [k, { ...p, stock_qty: Number(p.stock_qty) }])),
         orderType,
         minOrder: check.minOrder,
-        deliveryFee: check.deliveryFee,
+        deliveryFee,
         freeDeliveryAbove: await this.settings.money('free_delivery_above', 0),
         discount,
         walletBalance,
@@ -163,16 +185,6 @@ export class QuoteService {
     // 13. A53 / C61 item rules (product → category → global) and A31 COD — decided here, so the quote
     //     and POST /orders (which rebuilds this) can never disagree: a quote at 7:59 and an order at 8:01
     //     get different answers, and the order gets the right one.
-    const now = istNow();
-    const itemRules = new Map(
-      [...products.values()].map((p) => [
-        p.id,
-        resolveItemRules([
-          { codEnabled: nb(p.p_cod), etaMinutes: p.p_eta, openTime: p.p_open, closeTime: p.p_close, daysMask: p.p_days },
-          { codEnabled: nb(p.c_cod), etaMinutes: p.c_eta, openTime: p.c_open, closeTime: p.c_close, daysMask: p.c_days },
-        ]),
-      ]),
-    );
     const cod = evaluateCod({
       globalCod: await this.settings.bool('cod_enabled', true),
       items: [...products.values()].map((p) => ({ name: p.name_hi ?? p.name, codEnabled: itemRules.get(p.id)?.codEnabled ?? true, vertical: p.vertical })),
@@ -189,10 +201,8 @@ export class QuoteService {
       if (!st.open && st.opensAt) closedItems.push({ productId: id, opensAt: st.opensAt });
     }
 
-    // 14. ETA (A8.8 — never empty): the LONGER of the area time and every item's own time (A53)
-    const etaMinutes = displayEta(check.etaMinutes, [...itemRules.values()].map((r) => r.etaMinutes));
     const online = await this.payMethods.online();
-    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems, online };
+    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems, online, slot };
   }
 
   toResponse(ctx: QuoteContext): QuoteResponse {
@@ -209,6 +219,12 @@ export class QuoteService {
       cod: ctx.cod,
       online: ctx.online,
       closedItems: ctx.closedItems,
+      slots: ctx.slot
+        ? {
+            selectedId: ctx.slot.chosen.id,
+            options: ctx.slot.options.map((x) => ({ id: x.id, labelHi: x.label_hi, labelEn: x.label_en, maxMinutes: Number(x.max_minutes), fee: x.fee, isDefault: Number(x.is_default) === 1 })),
+          }
+        : null,
       breakdown: quoteBreakdown(o),
       warnings: ctx.warnings,
     };

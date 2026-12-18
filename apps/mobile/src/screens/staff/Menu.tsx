@@ -60,6 +60,7 @@ const LINKS: StaffLink[] = [
 
   { route: 'AdminContent', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
   { route: 'AdminTestimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
+  { route: 'AdminSlots', label: 'Delivery slots', icon: 'clock', group: 'Service area', adminOnly: true },
 
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
   { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },

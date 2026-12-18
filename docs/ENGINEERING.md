@@ -56,6 +56,17 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P5a — Delivery slots + category slot sets (Dec 2026)
+
+- `orders/slots.service.ts` `choose(itemSetIds, floorMinutes, wantedId, trx)`: set per item = category → parent → default; one set per cart (slowest
+  fastest-slot wins); options = active slots with `max_minutes ≥` the cart's ETA floor (else the slowest one); wanted must be an option
+  (SLOT_UNAVAILABLE). Cache `delivery:slots` 60 s, cleared by admin edits; reads inside the order trx use the trx connection.
+- Quote: slot fee (not NULL) replaces the area delivery fee before `computeQuote`; `QuoteResponse.slots {selectedId, options[]}`. Placement stores
+  `slot_id`, `slot_label`, `promised_by` (now + max(slot max, ETA)), `slot_needs_admin` + notification. Order detail `slotLabel`, `promisedBy`.
+- Admin: `orders/slots-admin.controller.ts` — `GET/POST /admin/slots`, `PATCH /admin/slots/:id`, `PATCH /admin/categories/:id/slot-set` (service_area.manage, audited).
+- Web `Checkout.tsx` "कब चाहिए", `components/admin/SlotsAdmin.tsx` + `/admin/slots`; app Checkout chips, OrderTracking line, `screens/staff/AdminSlots.tsx`.
+- Tests `slots.spec.ts` SLOT-01..04 (test reset re-seeds the shipped slots); harness `flow-slots.cjs`.
+
 ## v2 P4b — Sales analytics + finance dashboard (Dec 2026)
 
 - `admin/analytics.service.ts`: `breakdown(by, from, to)` (product/seller/village/rider/customer/hour/day; delivered orders; grouped in SQL, ≤200 rows),

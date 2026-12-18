@@ -549,6 +549,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "भुगतान",
     "en": "Payment"
   },
+  "checkout.when": {
+    "hi": "कब चाहिए",
+    "en": "When do you want it"
+  },
+  "checkout.slotFree": {
+    "hi": "डिलीवरी मुफ़्त",
+    "en": "Free delivery"
+  },
   "checkout.cod": {
     "hi": "कैश ऑन डिलीवरी",
     "en": "Cash on delivery"

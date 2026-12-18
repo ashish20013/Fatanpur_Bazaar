@@ -187,6 +187,11 @@ export const hi = {
     couponApplied: 'कूपन लग गया',
     useWallet: (balance: string) => `वॉलेट से ₹${balance} इस्तेमाल करें`,
     paymentMethod: 'भुगतान का तरीका',
+    // P5a
+    when: 'कब चाहिए',
+    slotFree: 'डिलीवरी मुफ़्त',
+    slotFee: (fee: string): string => `डिलीवरी ₹${Number(fee)}`,
+    slotBy: 'तक',
     cod: 'कैश ऑन डिलीवरी',
     upi: 'UPI (तुरंत भुगतान)',
     // v2 P4 — Cashfree

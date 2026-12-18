@@ -171,6 +171,7 @@ export default async function OrderDetailPage({
             {Number(order.walletUsed) > 0 ? <Row label={t.cart.wallet} value={`− ${rupees(order.walletUsed)}`} /> : null}
             <Row label={t.cart.grandTotal} value={rupees(order.payable)} strong />
             <Row label={t.order.payMode} value={order.paymentMethod === 'COD' ? t.order.cod : order.paymentMethod === 'GATEWAY' ? t.checkout.online : t.order.upi} />
+            {order.slotLabel ? <Row label={t.checkout.when} value={order.promisedBy ? `${order.slotLabel} · ${t.order.by(order.promisedBy)}` : order.slotLabel} /> : null}
           </dl>
         </section>
 

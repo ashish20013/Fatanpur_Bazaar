@@ -152,6 +152,8 @@ export interface ProductForOrder {
   c_open: string | null;
   c_close: string | null;
   c_days: number | null;
+  /** P5a — slot set of the category (or its parent); NULL = the default set. */
+  slot_set?: number | null;
 }
 
 @Injectable()
@@ -703,6 +705,8 @@ export class CatalogService {
         'c.open_time as c_open',
         'c.close_time as c_close',
         'c.days_mask as c_days',
+        // P5a — the category's slot set, else its parent's (A54)
+        this.db.raw('COALESCE(c.slot_set_id, pc.slot_set_id) AS slot_set'),
         this.db.raw('COALESCE(s.name_hi, s.name) AS supplier_name'),
       )
       .select(this.db.raw('CASE WHEN s.show_on_product = 1 THEN s.mediator_note END AS supplier_note'))

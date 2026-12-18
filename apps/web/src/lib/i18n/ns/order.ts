@@ -1,6 +1,8 @@
 import type { Widen } from '../widen';
 
 const hi = {
+  // P5a — "by" time of the chosen slot (IST)
+  by: (stamp: string): string => `${stamp.slice(8, 10)}/${stamp.slice(5, 7)} ${stamp.slice(11)} तक`,
   title: 'ऑर्डर',
   myOrders: 'मेरे ऑर्डर',
   none: 'अभी कोई ऑर्डर नहीं',
@@ -36,6 +38,7 @@ const hi = {
 };
 
 const en: Widen<typeof hi> = {
+  by: (stamp: string): string => `by ${stamp.slice(8, 10)}/${stamp.slice(5, 7)} ${stamp.slice(11)}`,
   title: 'Order',
   myOrders: 'My orders',
   none: 'No orders yet',

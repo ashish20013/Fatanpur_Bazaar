@@ -291,6 +291,15 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 
 ---
 
+### Delivery slots (P5a)
+
+- Quote/order body: `slotId?` (omit = default). Quote returns `slots: { selectedId, options: [{ id, labelHi, labelEn, maxMinutes, fee|null, isDefault }] } | null`;
+  a slot not allowed for this cart/village → 422 `SLOT_UNAVAILABLE`. A slot `fee` replaces the area delivery fee (null = normal fee).
+- Order detail: `slotLabel`, `promisedBy` ("YYYY-MM-DD HH:mm" IST).
+- Admin (service_area.manage): `GET /admin/slots` → `{ sets: [{ id, code, nameHi, nameEn, isDefault, slots[] }], categories[] }` ·
+  `POST /admin/slots { slotSetId, labelHi, labelEn, minMinutes, maxMinutes, fee|null, isDefault, isActive, requiresAdmin, sortOrder }` ·
+  `PATCH /admin/slots/:id` (any of these) · `PATCH /admin/categories/:id/slot-set { slotSetId|null }`.
+
 ### Reports: sales analytics + finance (P4b)
 
 - `GET /admin/reports/breakdown?by=product|seller|village|rider|customer|hour|day&from=YYYY-MM-DD&to=YYYY-MM-DD` (reports.view; `customer` also customers.view)
