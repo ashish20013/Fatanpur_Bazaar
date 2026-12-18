@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 03:45 IST — P6a-3 — dukaandar ↔ customer band, customer bhi rider se baat shuru kare
+Kya maanga gaya: customer bhi chat/call shuru kar sake; dukaandar customer se baat na kare — issue customer care dekhe aur customer ki
+taraf se dukaandar se baat kare. Kya kiya: C135. API: `/chats/order/:no/seller` hataya, `ORDER_SELLER` hamesha band (purana data bhi),
+`/chats/order/:no/rider` ab rider **ya** us order ka customer khol sakta hai; rider ↔ customer call dono taraf. Web + app: order page par
+"राइडर से बात करें" (rider assign hone ke baad, deliver/cancel tak). Sandbox ki web build ab API URL ke saath (socket CSP error local tha).
+Files: chat.service/controller, chat.spec, OpenOrderChat, RiderPanel, order page (web), OrderTracking (app), docs
+Test: api unit 160/160 · int 195/195 (chat 4/4) · web 360: customer → "राइडर से बात करें" → rider offline rok → rider ne site kholi →
+customer ne likha, dikha; phone number 0, overflow 0, console 0 · harness help 9/9, rider-maps 7/7 · home JS 159.9 KB
+Kahan hai: sandbox commit · PC patch P6a3.patch (P6a2 ke baad)
+Baaki / agla kadam: P6b voice call (2 min) — coturn approval.
+
 ## 2026-12-19 03:00 IST — P6a-2 — chat ke naye niyam, online, read tick (website + app)
 Kya maanga gaya: Customer → customer care; seller → customer; rider → customer sirf order chalu tak; customer care → kisi se bhi;
 online hone par hi chat/call; WhatsApp jaisa read tick; call sirf voice, 2 min (P6b); delivery boy = bike rider (ride ke dauran hi baat).

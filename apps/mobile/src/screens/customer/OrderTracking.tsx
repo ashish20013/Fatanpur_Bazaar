@@ -29,7 +29,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [cancelling, setCancelling] = useState(false);
-  // v2 P6a-2 — chats the shop / rider started for this order (only while it is on)
+  // v2 P6a-2 — the rider chat of this order (only while his delivery is on); the customer can start it too (C135)
   const { supportChatOn } = useSettings();
   const [chats, setChats] = useState<ChatListItem[]>([]);
   useEffect(() => {
@@ -188,6 +188,21 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
               <Text style={styles.chatText}>{c.peerName}{c.unread ? ` · ${c.unread}` : ''}</Text>
             </Pressable>
           ))}
+        </View>
+      ) : supportChatOn && order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(order.status) ? (
+        <View style={styles.chatRow}>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.chatBtn}
+            onPress={() =>
+              void api
+                .post<{ id: number }>(`/chats/order/${orderNumber}/rider`, {})
+                .then((v) => navigation.navigate('Chat', { id: v.id }))
+                .catch((e: unknown) => Alert.alert(hi.common.somethingWrong, e instanceof Error ? e.message : String(e)))
+            }
+          >
+            <Text style={styles.chatText}>राइडर से बात करें</Text>
+          </Pressable>
         </View>
       ) : null}
       {order.slotLabel ? (

@@ -84,17 +84,22 @@ describe('chat (P6a-2)', () => {
     assert.equal(c.status, 200, JSON.stringify(c.body));
     assert.equal(c.body.data!.canCall, true, 'rider → customer call');
     assert.equal((await post(t, `/chats/order/${no}/rider`, { token: p.rider2Tok })).status, 404, 'another rider');
-    assert.equal((await post(t, `/chats/order/${no}/rider`, { token: p.custTok })).status, 403, 'customer cannot open it as a rider');
+    assert.equal((await post(t, `/chats/order/${no}/rider`, { token: p.otherTok })).status, 404, 'another customer');
     assert.equal((await post(t, `/chats/${c.body.data!.id}/messages`, { token: p.riderTok, body: { body: 'gate par hoon' } })).status, 201);
     assert.equal((await get(t, `/chats/${c.body.data!.id}`, { token: p.otherTok })).status, 404, "a stranger can't read it");
     const mine = await get<ChatListItem[]>(t, `/chats/order/${no}`, { token: p.custTok });
     assert.equal(mine.body.data!.length, 1);
     assert.match(mine.body.data![0]!.peerName, /Sonu/);
     const cv = (await get<ChatView>(t, `/chats/${c.body.data!.id}`, { token: p.custTok })).body.data!;
-    assert.equal(cv.canCall, false, 'customer does not call the rider (owner rule)');
     assert.equal(cv.canSend, false, 'rider offline');
+    assert.equal(cv.canCall, false, 'no call while the rider is offline');
     presence.ping(p.riderId, false);
     assert.equal((await post(t, `/chats/${c.body.data!.id}/messages`, { token: p.custTok, body: { body: 'aa raha hoon' } })).status, 201, 'customer answers');
+    // the customer may start it too (owner 19 Dec, C135) — same conversation, and may call
+    const fromCustomer = await post<ChatView>(t, `/chats/order/${no}/rider`, { token: p.custTok });
+    assert.equal(fromCustomer.status, 200, JSON.stringify(fromCustomer.body));
+    assert.equal(fromCustomer.body.data!.id, c.body.data!.id);
+    assert.equal(fromCustomer.body.data!.canCall, true, 'customer → rider call while his delivery is on');
     // delivered → the chat ends
     await t.db('orders').where({ order_number: no }).update({ status: 'DELIVERED' });
     const r = await post<unknown>(t, `/chats/${c.body.data!.id}/messages`, { token: p.riderTok, body: { body: 'ek baat' } });
@@ -102,7 +107,7 @@ describe('chat (P6a-2)', () => {
     assert.equal((await get<ChatView>(t, `/chats/${c.body.data!.id}`, { token: p.riderTok })).body.data!.blocked, 'ORDER_OVER');
   });
 
-  test('CHAT-03 seller → customer for an order with his items; customer care starts with anyone; close/assign audited', async () => {
+  test('CHAT-03 no seller ↔ customer chat (customer care handles the shop); customer care starts with anyone; close/assign audited', async () => {
     const p = await people();
     await on();
     const addressId = await createServiceableAddress(t.db, p.custId);
@@ -110,13 +115,10 @@ describe('chat (P6a-2)', () => {
     const pr = await createProduct(t.db, cat.id, { price: '150.00', stockQty: 5 });
     const o = await post<{ orderNumber: string }>(t, '/orders', { token: p.custTok, idempotencyKey: idemKey(), body: { addressId, items: [{ productId: pr.id, quantity: 1 }], paymentMethod: 'COD' } });
     const no = o.body.data!.orderNumber;
-    assert.equal((await post(t, `/chats/order/${no}/seller`, { token: p.sellerTok })).status, 404, 'no item of his');
     const [sid] = await t.db('sellers').insert({ user_id: p.sellerUserId, name: 'Gupta Kirana', slug: 'gupta-kirana-t', is_default: 0, commission_pct: 0, cod_enabled: 1, rating_avg: 0 });
     await t.db('order_items').whereIn('order_id', t.db('orders').where({ order_number: no }).select('id')).update({ seller_id: sid });
-    const c = await post<ChatView>(t, `/chats/order/${no}/seller`, { token: p.sellerTok });
-    assert.equal(c.status, 200, JSON.stringify(c.body));
-    const cv = (await get<ChatView>(t, `/chats/${c.body.data!.id}`, { token: p.custTok })).body.data!;
-    assert.equal(cv.peerName, 'Gupta Kirana');
+    assert.equal((await post(t, `/chats/order/${no}/seller`, { token: p.sellerTok })).status, 404, 'no seller ↔ customer chat (C135)');
+    assert.equal((await post(t, `/chats/order/${no}/rider`, { token: p.sellerTok })).status, 404, 'a seller is not the rider');
     // customer care → a rider, any time
     presence.ping(p.riderId, false);
     const s = await post<SupportMessage>(t, `/admin/support/users/${p.riderId}/messages`, { token: p.adminTok, body: { body: 'Sonu, FB-1 dekh lo' } });
@@ -129,7 +131,10 @@ describe('chat (P6a-2)', () => {
     assert.equal(u.body.data!.assignedName, 'Care Didi');
     assert.equal(Number((await t.db('audit_logs').where({ action: 'support.update' }).count({ c: '*' }))[0]!.c), 1);
     assert.equal((await get(t, `/admin/support/threads/${th.id}`, { token: p.supTok })).status, 403, 'supervisor without support.manage');
-    assert.equal((await get(t, `/admin/support/threads/${c.body.data!.id}`, { token: p.adminTok })).status, 404, 'customer care hub = support chats only');
+    const [osId] = await t.db('conversations').insert({ kind: 'ORDER_SELLER', ukey: `OS:x:${sid}`, user_id: p.custId, partner_id: p.sellerUserId, seller_id: sid });
+    presence.ping(p.custId, false);
+    assert.equal((await post(t, `/chats/${osId}/messages`, { token: p.sellerTok, body: { body: 'hello' } })).status, 422, 'an old shop chat stays shut');
+    assert.equal((await get(t, `/admin/support/threads/${osId}`, { token: p.adminTok })).status, 404, 'customer care hub = support chats only');
   });
 
   test('CHAT-04 Global Admin can allow offline chat; calls still need online; text is cleaned', async () => {

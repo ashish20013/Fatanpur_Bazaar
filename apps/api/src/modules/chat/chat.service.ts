@@ -46,10 +46,11 @@ type Seat = 'USER' | 'PARTNER' | 'STAFF';
 export const isSupportStaff = (u: AuthUser): boolean => (u.role === 'ADMIN' || u.role === 'SUPERVISOR') && (u.isGlobalAdmin || u.permissions.has('support.manage'));
 
 /**
- * v2 P6a-2 — every allowed conversation, one rule book (owner 19 Dec, C129–C133):
+ * v2 P6a-2 — every allowed conversation, one rule book (owner 19 Dec, C129–C135):
  *   customer / seller / rider / worker ↔ customer care (SUPPORT, any time; customer care can reach anyone),
- *   seller → customer (ORDER_SELLER) and rider → customer (ORDER_RIDER) only while that order is on,
- *   nobody else; chat and calls only while the other side is online (Global Admin can allow offline chat);
+ *   rider ↔ customer (ORDER_RIDER) only while that delivery/ride is on — either side may start;
+ *   seller ↔ customer: never (customer care talks to the shop on the customer's behalf — C135);
+ *   chat and calls only while the other side is online (Global Admin can allow offline chat);
  *   ✓ sent · ✓✓ delivered · blue ✓✓ read. No phone numbers anywhere.
  */
 @Injectable()
@@ -84,6 +85,7 @@ export class ChatService implements OnModuleInit {
   /** Order conversations live only while the order (and, for the rider, his assignment) is on. */
   async isActive(c: ConvRow, trx: Knex | Knex.Transaction = this.db): Promise<boolean> {
     if (c.kind === 'SUPPORT') return true;
+    if (c.kind === 'ORDER_SELLER') return false; // C135 — shop ↔ customer goes through customer care only
     if (!c.order_id) return false;
     const o = (await trx('orders').where({ id: c.order_id }).first('status')) as { status: OrderStatus } | undefined;
     if (!o || !isActiveStatus(o.status)) return false;
@@ -99,10 +101,10 @@ export class ChatService implements OnModuleInit {
     return this.presence.isOnline(seat === 'USER' ? Number(c.partner_id) : c.user_id);
   }
 
-  /** Calls follow the owner's arrows: customer → customer care, customer care → anyone, seller → customer, rider → customer. */
+  /** Calls: customer ↔ customer care, customer care → anyone, rider ↔ customer (either side — C135). */
   static canStartCall(c: ConvRow, seat: Seat): boolean {
-    if (c.kind === 'SUPPORT') return true;
-    return seat === 'PARTNER';
+    void seat;
+    return c.kind === 'SUPPORT' || c.kind === 'ORDER_RIDER';
   }
 
   async state(c: ConvRow, seat: Seat): Promise<{ active: boolean; online: boolean; canSend: boolean; canCall: boolean; blocked: ChatView['blocked'] }> {
@@ -134,30 +136,20 @@ export class ChatService implements OnModuleInit {
   }
 
   /**
-   * Seller or rider opens the conversation with the customer of an order (only they start it — C130). The
-   * customer can then answer in it. Anything else → 404 (no hint whether the order exists).
+   * Rider ↔ customer of an active delivery: the rider (assigned, ACCEPTED/PICKED_UP) or the order's customer opens it —
+   * either side may start (owner 19 Dec, C135). Anything else → 404 (no hint whether the order exists).
    */
-  async openForOrder(u: AuthUser, orderNumber: string, kind: 'ORDER_SELLER' | 'ORDER_RIDER'): Promise<ChatView> {
+  async openRiderChat(u: AuthUser, orderNumber: string): Promise<ChatView> {
     await this.gate();
     const o = (await this.db('orders').where({ order_number: orderNumber }).first('id', 'customer_id', 'status')) as { id: number; customer_id: number; status: OrderStatus } | undefined;
     if (!o || !isActiveStatus(o.status)) throw notFound();
-    let ukey: string;
-    let row: Record<string, unknown>;
-    if (kind === 'ORDER_SELLER') {
-      const s = (await this.db('order_items as i').join('sellers as s', 's.id', 'i.seller_id').where({ 'i.order_id': o.id, 's.user_id': u.id }).first('s.id')) as { id: number } | undefined;
-      if (!s || u.role !== 'SELLER') throw notFound();
-      ukey = `OS:${o.id}:${s.id}`;
-      row = { kind, ukey, user_id: o.customer_id, partner_id: u.id, order_id: o.id, seller_id: s.id };
-    } else {
-      const a = (await this.db('delivery_assignments').where({ order_id: o.id, rider_id: u.id }).whereIn('status', ['ACCEPTED', 'PICKED_UP']).first('id')) as { id: number } | undefined;
-      if (!a) throw notFound();
-      ukey = `OR:${a.id}`;
-      row = { kind, ukey, user_id: o.customer_id, partner_id: u.id, order_id: o.id, assignment_id: a.id };
-    }
-    await this.db.raw(
-      `INSERT IGNORE INTO conversations (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`,
-      Object.values(row) as Knex.Value[],
-    );
+    const q = this.db('delivery_assignments').where({ order_id: o.id }).whereIn('status', ['ACCEPTED', 'PICKED_UP']);
+    if (u.role === 'DELIVERY_BOY') q.where({ rider_id: u.id });
+    else if (Number(o.customer_id) !== u.id) throw notFound();
+    const a = (await q.orderBy('id', 'desc').first('id', 'rider_id')) as { id: number; rider_id: number } | undefined;
+    if (!a) throw notFound();
+    const ukey = `OR:${a.id}`;
+    await this.db.raw('INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, order_id, assignment_id) VALUES (?, ?, ?, ?, ?, ?)', ['ORDER_RIDER', ukey, o.customer_id, a.rider_id, o.id, a.id]);
     const c = (await this.db('conversations').where({ ukey }).first('id')) as { id: number };
     return this.view(c.id, u, null);
   }
@@ -231,6 +223,7 @@ export class ChatService implements OnModuleInit {
     await this.gate();
     const rows = (await this.db('conversations')
       .where((w) => w.where('user_id', u.id).orWhere('partner_id', u.id))
+      .whereNot('kind', 'ORDER_SELLER')
       .orderByRaw('last_message_at IS NULL, last_message_at DESC')
       .limit(50)) as ConvRow[];
     const out: ChatListItem[] = [];

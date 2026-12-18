@@ -53,22 +53,15 @@ export class ChatController {
     return this.chat.view(c.id, u, before(b));
   }
 
-  /** Seller / rider opens the chat with the customer of an active order. */
-  @Post('chats/order/:orderNumber/seller')
-  @HttpCode(200)
-  @Roles('SELLER')
-  openSeller(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.chat.openForOrder(u, orderNo(n), 'ORDER_SELLER');
-  }
-
+  /** Rider ↔ customer of an active delivery — either side opens it (C135). No seller ↔ customer chat. */
   @Post('chats/order/:orderNumber/rider')
   @HttpCode(200)
-  @Roles('DELIVERY_BOY')
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
   openRider(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.chat.openForOrder(u, orderNo(n), 'ORDER_RIDER');
+    return this.chat.openRiderChat(u, orderNo(n));
   }
 
-  /** Customer: the chats the shop / rider started for this order. */
+  /** Customer: the rider chat of this order, if there is one. */
   @Get('chats/order/:orderNumber')
   forOrder(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
     return this.chat.forOrderAsCustomer(u, orderNo(n));

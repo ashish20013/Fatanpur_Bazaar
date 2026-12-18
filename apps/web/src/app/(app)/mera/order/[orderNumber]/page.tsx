@@ -5,6 +5,7 @@ import { isFeatureOn, type ChatListItem, type OrderDetail, type TrackingSnapshot
 import { DeliveryTimer } from '@/components/DeliveryTimer';
 import { Icon } from '@/components/icons';
 import { OrderActions } from '@/components/OrderActions';
+import { OpenOrderChat } from '@/components/chat/OpenOrderChat';
 import { OrderTracking } from '@/components/OrderTracking';
 import { ProductVisual } from '@/components/ProductVisual';
 import { UpiPay } from '@/components/UpiPay';
@@ -51,8 +52,9 @@ export default async function OrderDetailPage({
 
   const live = LIVE_STATUSES.has(order.status);
   const snapshot = live ? await authed<TrackingSnapshot>(`/orders/${encodeURIComponent(orderNumber)}/track`).catch(() => null) : null;
-  // v2 P6a-2 — chats the shop / rider started for this order (only while it is on)
-  const chats = isFeatureOn(settings.raw, 'support_chat') && live ? await authed<ChatListItem[]>(`/chats/order/${encodeURIComponent(orderNumber)}`).catch(() => [] as ChatListItem[]) : [];
+  // v2 P6a-2 — the rider chat of this order (only while his delivery is on); the customer can start it too (C135)
+  const chatOn = isFeatureOn(settings.raw, 'support_chat');
+  const chats = chatOn && live ? await authed<ChatListItem[]>(`/chats/order/${encodeURIComponent(orderNumber)}`).catch(() => [] as ChatListItem[]) : [];
   const adjusted = order.finalGrandTotal !== null && order.finalGrandTotal !== order.grandTotal;
   const done = order.status === 'DELIVERED' || order.status === 'COMPLETED';
   const dead = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'].includes(order.status);
@@ -100,6 +102,10 @@ export default async function OrderDetailPage({
             </Link>
           ))}
         </nav>
+      ) : chatOn && order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(order.status) ? (
+        <div>
+          <OpenOrderChat lang={lang} orderNumber={order.orderNumber} label={lang === 'en' ? 'Talk to the rider' : 'राइडर से बात करें'} base="/mera/chats" />
+        </div>
       ) : null}
 
       {/* Owner's rule: 30 min green → 30 min yellow → "delivered" the moment the rider marks it. */}

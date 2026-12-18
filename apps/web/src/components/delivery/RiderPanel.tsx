@@ -294,7 +294,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
 
               {isDelivery && ['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status) ? <RiderMaps lang={lang} assignmentId={a.id} map={map} /> : null}
               {/* v2 P6a-2 — rider ↔ customer only while this delivery is on; no phone numbers */}
-              {chatOn && ['ACCEPTED', 'PICKED_UP'].includes(a.status) ? <OpenOrderChat lang={lang} orderNumber={a.orderNumber} as="rider" base="/delivery/chat" label={lang === 'en' ? 'Talk to the customer' : 'ग्राहक से बात करें'} /> : null}
+              {chatOn && ['ACCEPTED', 'PICKED_UP'].includes(a.status) ? <OpenOrderChat lang={lang} orderNumber={a.orderNumber} base="/delivery/chat" label={lang === 'en' ? 'Talk to the customer' : 'ग्राहक से बात करें'} /> : null}
 
               <div className="flex flex-wrap gap-2">
                 {maps ? (
