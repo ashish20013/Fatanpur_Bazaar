@@ -23,7 +23,10 @@ describe('chat (P6a-2)', () => {
     presence.reset();
   });
   const setS = (k: string, v: string): Promise<void> => setSetting(t.db, () => t.cache.delPrefix(''), k, v);
-  const on = (): Promise<void> => setS('feature_support_chat_enabled', '1');
+  const on = async (): Promise<void> => {
+    await setS('feature_support_chat_enabled', '1');
+    await setS('feature_voice_call_enabled', '1');
+  };
 
   async function people(): Promise<{ adminTok: string; supTok: string; custTok: string; otherTok: string; riderTok: string; rider2Tok: string; sellerTok: string; custId: number; riderId: number; adminId: number; sellerUserId: number }> {
     const admin = await createStaff(t.db, 'ADMIN', { globalAdmin: true, name: 'Care Didi' });

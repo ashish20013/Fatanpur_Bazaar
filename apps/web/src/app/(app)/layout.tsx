@@ -12,6 +12,7 @@ import { Header } from '@/components/Header';
 import { Icon } from '@/components/icons';
 import { getMe, getSettings } from '@/lib/data';
 import { PresencePing } from '@/components/PresencePing';
+import { CallSlot } from '@/components/call/CallSlot';
 import { dict, type Lang } from '@/lib/i18n';
 import { getShell } from '@/lib/shell';
 import { staffLang } from '@/lib/session';
@@ -125,12 +126,14 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
     const slang = await staffLang(me.role);
     const st = dict(slang);
     const title = me.role === 'ADMIN' ? st.staff.panelAdmin : me.role === 'SUPERVISOR' ? st.staff.panelSupervisor : st.staff.panelDelivery;
+    const staffRaw = (await getSettings()).raw;
     const labels = { store: st.nav.home, logout: st.nav.logout, menu: st.header.menu, openMenu: st.header.menu, close: st.common.close };
     return (
       <div lang={slang} className="min-h-dvh bg-paper lg:flex">
         <PresencePing />
+        {isFeatureOn(staffRaw, 'support_chat') && isFeatureOn(staffRaw, 'voice_call') ? <CallSlot lang={slang} /> : null}
         <StaffNav
-          links={staffLinks(me, slang, isFeatureOn((await getSettings()).raw, 'support_chat'))}
+          links={staffLinks(me, slang, isFeatureOn(staffRaw, 'support_chat'))}
           title={title}
           who={`${me.name ?? ''} · ${me.phone}`}
           langToggle={<StaffLangToggle lang={slang} title={st.staff.langToggle} />}
@@ -159,6 +162,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         cartCount={s.cart?.itemCount ?? 0}
         showRail={false}
         showBlog={isFeatureOn(s.settings.raw, 'blog')}
+        callsOn={isFeatureOn(s.settings.raw, 'support_chat') && isFeatureOn(s.settings.raw, 'voice_call')}
       />
       <div className="fb-container pb-28 pt-4">
         <nav aria-label={dict(s.lang).nav.myAccount} className="fb-scroll-x -mx-[14px] mb-5 px-[14px]">

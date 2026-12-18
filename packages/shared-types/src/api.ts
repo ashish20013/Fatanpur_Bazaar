@@ -707,6 +707,42 @@ export interface ChatView {
   messages: SupportMessage[];
   hasMore: boolean;
 }
+/** v2 P6b — one ICE server as the browser / react-native-webrtc wants it. */
+export interface IceServer {
+  urls: string[];
+  username?: string;
+  credential?: string;
+}
+/** v2 P6b — what the caller gets on start and the callee on answer. */
+export interface CallSession {
+  callId: string;
+  conversationId: number;
+  peerName: string;
+  ice: IceServer[];
+  maxSec: number;
+  ringSec: number;
+  /** ISO — set once the call is answered; the server ends it then (no matter what the phone does). */
+  endsAt: string | null;
+}
+/** Socket `call.ring` (to the callee — or to all customer care when a customer calls them). */
+export interface CallRing {
+  callId: string;
+  conversationId: number;
+  fromName: string;
+  ringSec: number;
+  maxSec: number;
+}
+export type CallEndReason = 'HANGUP' | 'REJECTED' | 'NO_ANSWER' | 'MAX' | 'TAKEN' | 'FAILED' | 'CANCELLED';
+export interface CallLogRow {
+  id: number;
+  at: string;
+  callerName: string;
+  calleeName: string | null;
+  kind: ChatKind;
+  status: 'RINGING' | 'ACTIVE' | 'ENDED' | 'MISSED' | 'REJECTED' | 'FAILED';
+  durationSec: number | null;
+  endReason: string | null;
+}
 export interface ChatListItem {
   id: number;
   kind: ChatKind;

@@ -39,6 +39,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         deliveryWindow={s.settings.deliveryWindow}
         cartCount={s.cart?.itemCount ?? 0}
         showBlog={isFeatureOn(s.settings.raw, 'blog')}
+        callsOn={isFeatureOn(s.settings.raw, 'support_chat') && isFeatureOn(s.settings.raw, 'voice_call')}
       />
       <AutoLocate lang={s.lang} hasAddress={Boolean(s.addressLabel)} />
       {/* The page body leaves room at the bottom for whatever is pinned there — the call/app strip

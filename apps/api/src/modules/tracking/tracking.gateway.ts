@@ -20,7 +20,7 @@ interface SocketUser {
   isGlobalAdmin: boolean;
 }
 const ALLOWED_CLIENT_EVENTS = new Set(['delivery.location', 'client.ping']);
-const MAX_SOCKETS_PER_USER = 3;
+const MAX_SOCKETS_PER_USER = 5; // P6b: a page + the call listener + a second tab
 const MAX_STRIKES = 3;
 
 /**

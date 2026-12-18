@@ -41,7 +41,7 @@ export type ConvRow = {
 };
 
 /** Who I am in this conversation. STAFF = customer care (support.manage) in a SUPPORT conversation. */
-type Seat = 'USER' | 'PARTNER' | 'STAFF';
+export type Seat = 'USER' | 'PARTNER' | 'STAFF';
 
 export const isSupportStaff = (u: AuthUser): boolean => (u.role === 'ADMIN' || u.role === 'SUPERVISOR') && (u.isGlobalAdmin || u.permissions.has('support.manage'));
 
@@ -108,9 +108,9 @@ export class ChatService implements OnModuleInit {
   }
 
   async state(c: ConvRow, seat: Seat): Promise<{ active: boolean; online: boolean; canSend: boolean; canCall: boolean; blocked: ChatView['blocked'] }> {
-    const [active, online, offlineOk] = await Promise.all([this.isActive(c), this.peerOnline(c, seat), this.settings.bool('chat_offline_send_enabled', false)]);
+    const [active, online, offlineOk, callsOn] = await Promise.all([this.isActive(c), this.peerOnline(c, seat), this.settings.bool('chat_offline_send_enabled', false), this.settings.feature('voice_call')]);
     const canSend = active && (online || offlineOk);
-    return { active, online, canSend, canCall: active && online && ChatService.canStartCall(c, seat), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
+    return { active, online, canSend, canCall: callsOn && active && online && ChatService.canStartCall(c, seat), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
   }
 
   async load(id: number): Promise<ConvRow> {
@@ -188,7 +188,7 @@ export class ChatService implements OnModuleInit {
     return ['USER'];
   }
 
-  private async peerName(c: ConvRow, seat: Seat): Promise<string> {
+  async peerName(c: ConvRow, seat: Seat): Promise<string> {
     if (seat === 'USER') {
       if (c.kind === 'SUPPORT') return 'कस्टमर केयर';
       if (c.kind === 'ORDER_SELLER') {

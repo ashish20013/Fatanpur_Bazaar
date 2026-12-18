@@ -1,0 +1,36 @@
+# Rendered by fb-turn.sh (never committed with values). Short-lived credentials only (use-auth-secret):
+# the API signs "expiry:userId" with the secret; nobody can relay without logging in to Fatanpur Bazaar.
+listening-port=3478
+min-port=49160
+max-port=49200
+external-ip=__PUBLIC_IP__
+realm=__REALM__
+use-auth-secret
+static-auth-secret=__SECRET__
+fingerprint
+no-tls
+no-dtls
+no-cli
+no-multicast-peers
+no-tcp-relay
+stale-nonce=600
+# limits: 4 sessions per user, 60 in all, ~96 KB/s each (a voice call needs ~5–10 KB/s)
+user-quota=4
+total-quota=60
+max-bps=96000
+# never relay into private / internal networks (no SSRF through the relay)
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=224.0.0.0-255.255.255.255
+denied-peer-ip=::1
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+log-file=stdout
+simple-log

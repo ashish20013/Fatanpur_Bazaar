@@ -7,6 +7,7 @@ import { AddressChip } from './header/AddressChip';
 import { LangToggle } from './header/LangToggle';
 import { Logo } from './header/Logo';
 import { PresencePing } from './PresencePing';
+import { CallSlot } from './call/CallSlot';
 import { ProfileMenu } from './header/ProfileMenu';
 import { SearchBar } from './header/SearchBar';
 import { Icon } from './icons';
@@ -35,6 +36,7 @@ export function Header({
   searchQuery,
   showRail = true,
   showBlog = true,
+  callsOn = false,
 }: {
   lang: Lang;
   roots: RootCategory[];
@@ -53,6 +55,8 @@ export function Header({
   showRail?: boolean;
   /** v2 P2.2 — false when the owner has switched the blog off. */
   showBlog?: boolean;
+  /** v2 P6b — in-app voice call switched on (feature voice_call + support_chat). */
+  callsOn?: boolean;
 }): ReactNode {
   const t = dict(lang);
   return (
@@ -83,6 +87,7 @@ export function Header({
               ) : null}
             </Link>
             {isLoggedIn ? <PresencePing /> : null}
+            {isLoggedIn && callsOn ? <CallSlot lang={lang} /> : null}
             <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} />
           </div>
         </div>

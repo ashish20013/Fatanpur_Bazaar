@@ -531,3 +531,17 @@ Socket event `support.message` `{threadId, userId, message}` → `user:<id>` and
 | POST | `/chats/:id/messages` | 409 other side offline (unless setting), 422 order over |
 | POST | `/chats/:id/ack` | `{upTo, read}` → ✓✓ / blue ✓✓ for the writer |
 Socket: `chat.message` {conversationId, kind, userId, message}, `chat.receipt` {conversationId, upTo, state}.
+
+
+## v2 P6b — In-app voice call (feature `voice_call`, audio only)
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/chats/:id/call` | Start a call in a conversation I may call in (C136): `CallSession` {callId, peerName, ice[], maxSec, ringSec}. 409 OFFLINE/BUSY, 422 ORDER_OVER |
+| POST | `/admin/support/users/:userId/call` (support.manage) | Customer care calls anyone |
+| POST | `/calls/:callId/answer` | Callee picks up (customer-care ring: the first one) → `CallSession` with `endsAt` |
+| POST | `/calls/:callId/signal` | `{type: offer|answer|ice, data}` (≤16 KB) → passed to the other person only; only while ACTIVE |
+| POST | `/calls/:callId/end` | `{reason: HANGUP|REJECTED|FAILED}` |
+| GET | `/admin/support/calls` (support.manage) | Call log: who, whom, when, how long (no audio, no numbers) |
+Socket: `call.ring` {callId, conversationId, fromName, ringSec, maxSec} · `call.answer` {callId, endsAt} · `call.signal` {callId, type, data} ·
+`call.end` {callId, reason: HANGUP|REJECTED|NO_ANSWER|MAX|TAKEN|FAILED|CANCELLED}. TURN credential: username `expiry:userId`, password
+`base64(HMAC-SHA1(turn_secret, username))` (coturn use-auth-secret).

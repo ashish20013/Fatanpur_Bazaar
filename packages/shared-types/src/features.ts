@@ -49,6 +49,13 @@ export const FEATURES = [
     labelEn: 'Customer care chat',
     hintEn: '"मदद / चैट" for customers, sellers, riders; the Customer care hub for staff with support.manage.',
   },
+  {
+    key: 'voice_call',
+    defaultOn: false,
+    labelHi: 'ऐप/वेबसाइट के अंदर कॉल',
+    labelEn: 'In-app voice call',
+    hintEn: 'Audio only, max length from "Voice call: maximum length". Needs customer care chat on, and the TURN relay (Integrations) for village networks.',
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];

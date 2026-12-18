@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 05:10 IST — P6b — voice call (API + website), TURN files tayyar (chalana owner ka)
+Kya maanga gaya: sirf voice call, 2 min max phir apne aap kate; chat ke niyam (customer ↔ care, rider ↔ customer order tak, care → sab).
+Kya kiya: C136–C138. Call service (ghanti 30 s, 2 min par server se cut, busy, care ki ghanti sab staff ko — pehla uthaye), WebRTC audio
+website par (upar patti, ulti ginti, mute), call log (record nahi), TURN short-lived credential. coturn ke liye alag `/srv/fbturn`
+project + `fb-turn.sh` (VPS par kuch nahi chalaya). App call P6b-2 me (native library + APK). Flag `voice_call` default OFF.
+Files: migration 036, call.service/controller, chat.service (canCall ← flag), gateway cap 5, shared-types (CallSession, CallRing,
+CallLogRow, feature), web CallLayer/CallSlot/CallLogTable/call-bus/ns call + Header/layouts/ChatThread/SupportHub + call log pages,
+infra/vps/fbturn/*, infra/vps/fb-turn.sh
+Test: api unit 160/160 · int 198/198 (call 3/3: asli 10 s ghanti timeout aur 30 s cut) · web asli do-browser call 360 px: customer ne rider ko
+call → rider ko ghanti → uthaya → dono taraf WebRTC "connected" + awaaz ka track → 30 s par dono ki call server ne kaati ("समय पूरा") ·
+console 0, overflow 0 · E2E mobile 12/12, desktop pehli baar 3 fail (timeout), dobara 12/12 · home JS 160.0 KB (logged-out, seema par)
+· coturn sandbox me nahi chala (Docker/VPS nahi) — sirf syntax/YAML jaancha
+Kahan hai: sandbox commit · PC patch P6b.patch
+Owner ko karna hai: patch + push + staging; TURN ki approval; tab tak flag OFF.
+Baaki / agla kadam: P6b-2 app call (react-native-webrtc + APK + emulator) · P6c numbers hatana (rider sidebar me apna number bhi).
+
 ## 2026-12-19 03:45 IST — P6a-3 — dukaandar ↔ customer band, customer bhi rider se baat shuru kare
 Kya maanga gaya: customer bhi chat/call shuru kar sake; dukaandar customer se baat na kare — issue customer care dekhe aur customer ki
 taraf se dukaandar se baat kare. Kya kiya: C135. API: `/chats/order/:no/seller` hataya, `ORDER_SELLER` hamesha band (purana data bhi),

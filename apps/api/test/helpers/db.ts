@@ -83,6 +83,10 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     // P5d — plans off by default, the shipped choices
     feature_plans_enabled: '0',
     feature_support_chat_enabled: '0',
+    feature_voice_call_enabled: '0',
+    call_max_seconds: '120',
+    call_ring_seconds: '30',
+    turn_url: '',
     chat_offline_send_enabled: '0',
     plan_gap_options: '1,2,3',
     routing_url: '',

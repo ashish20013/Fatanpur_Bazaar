@@ -445,6 +445,74 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "रेट बात करके तय",
     "en": "Rate fixed on call"
   },
+  "call.call": {
+    "hi": "कॉल करें",
+    "en": "Call"
+  },
+  "call.accept": {
+    "hi": "उठाएँ",
+    "en": "Answer"
+  },
+  "call.reject": {
+    "hi": "मना करें",
+    "en": "Decline"
+  },
+  "call.hangUp": {
+    "hi": "कॉल काटें",
+    "en": "Hang up"
+  },
+  "call.connecting": {
+    "hi": "जोड़ रहे हैं…",
+    "en": "Connecting…"
+  },
+  "call.mute": {
+    "hi": "आवाज़ बंद",
+    "en": "Mute"
+  },
+  "call.unmute": {
+    "hi": "आवाज़ चालू",
+    "en": "Unmute"
+  },
+  "call.ended": {
+    "hi": "कॉल खत्म",
+    "en": "Call ended"
+  },
+  "call.ends.MAX": {
+    "hi": "समय पूरा — कॉल अपने आप कट गई",
+    "en": "Time is up — the call ended by itself"
+  },
+  "call.ends.NO_ANSWER": {
+    "hi": "किसी ने कॉल नहीं उठाई",
+    "en": "Nobody answered"
+  },
+  "call.ends.REJECTED": {
+    "hi": "कॉल मना कर दी गई",
+    "en": "The call was declined"
+  },
+  "call.ends.CANCELLED": {
+    "hi": "कॉल रद्द हो गई",
+    "en": "The call was cancelled"
+  },
+  "call.ends.HANGUP": {
+    "hi": "कॉल खत्म",
+    "en": "Call ended"
+  },
+  "call.ends.TAKEN": {
+    "hi": "कस्टमर केयर के दूसरे साथी ने कॉल उठा ली",
+    "en": "Another customer-care member answered"
+  },
+  "call.ends.FAILED": {
+    "hi": "कॉल जुड़ नहीं पाई — नेटवर्क देखें और दोबारा कोशिश करें",
+    "en": "The call could not connect — check the network and try again"
+  },
+  "call.mic": {
+    "hi": "माइक की इजाज़त चाहिए — ब्राउज़र में माइक चालू करें",
+    "en": "Microphone permission needed — allow it in the browser"
+  },
+  "call.noSupport": {
+    "hi": "यह ब्राउज़र कॉल नहीं कर सकता — Chrome में खोलें",
+    "en": "This browser cannot make calls — open it in Chrome"
+  },
   "cart.title": {
     "hi": "कार्ट",
     "en": "Cart"

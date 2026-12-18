@@ -1,5 +1,6 @@
 'use client';
 
+import { startCall } from '@/lib/call-bus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupportMessage, SupportThreadRow } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
@@ -16,7 +17,7 @@ const ROLE: Record<string, string> = { CUSTOMER: 'Customer', SELLER: 'Seller', D
  * close; start a chat with anyone by their user id. Live over the socket (`ops:support`), polling as the fallback.
  * Names, roles and villages only — no phone numbers.
  */
-export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRow[]; openId: number | null; meId: number }): React.ReactNode {
+export function SupportHub({ initial, openId, meId, callsOn = false }: { initial: SupportThreadRow[]; openId: number | null; meId: number; callsOn?: boolean }): React.ReactNode {
   const [rows, setRows] = useState(initial);
   const [filter, setFilter] = useState<'OPEN' | 'CLOSED' | 'MINE' | 'ALL'>('OPEN');
   const [open, setOpen] = useState<Thread | null>(null);
@@ -157,6 +158,9 @@ export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRo
                 <p className="text-sm text-ink-3">{open.peerOnline ? '● online' : 'offline'} · {ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}{open.assignedName ? ` · with ${open.assignedName}` : ''}</p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {callsOn && open.peerOnline ? (
+                  <button type="button" className={buttonClass('primary', 'sm')} onClick={() => startCall({ userId: open.userId })}>Call</button>
+                ) : null}
                 {open.assignedTo !== meId ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void updateThread({ assignedTo: meId })}>Take it</button> : null}
                 {open.status === 'OPEN' ? (
                   <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void updateThread({ status: 'CLOSED' })}>Close</button>

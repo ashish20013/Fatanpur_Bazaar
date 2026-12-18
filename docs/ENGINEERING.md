@@ -56,6 +56,17 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P6b — In-app voice call (19 Dec 2026, C136–C138)
+- API `modules/chat/call.service.ts` + `call.controller.ts`: live calls in memory (one API process), the `calls` row is the log
+  (closed as FAILED/RESTART on boot). Ring and max timers are server-side. Rules reuse `ChatService.access/state`.
+  TURN credential = coturn use-auth-secret. Migration 036: feature `voice_call`.
+- Web: `components/call/CallLayer.tsx` (WebRTC audio, top bar, countdown, mute) loaded by `CallSlot` (next/dynamic) only when logged in
+  and the feature is on — the logged-out home page does not load it. `lib/call-bus.ts` → any button starts a call.
+  ChatThread "कॉल करें", SupportHub "Call", `/admin|supervisor/support/calls` (CallLogTable). Socket cap per user 3 → 5.
+- VPS: `infra/vps/fbturn/` (compose + config template) and `infra/vps/fb-turn.sh install|status|rollback` — owner only.
+  Note: Docker-published ports open even without ufw rules; `rollback` (compose down) is what closes them.
+- App: P6b-2 (react-native-webrtc, APK test).
+
 ## v2 P6a-2 — Chat rules, presence, read ticks (19 Dec 2026, C129–C134)
 - Migration 035: `conversations`, `conversation_messages` (delivered_at / read_at), `calls`; P6a data copied; settings
   `chat_offline_send_enabled`, `presence_timeout_sec`, `call_max_seconds`, `call_ring_seconds`, `stun_urls`.

@@ -8,6 +8,8 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
 import { useLive } from '@/lib/use-live';
+import { startCall } from '@/lib/call-bus';
+import { call as nsCall } from '@/lib/i18n/ns/call';
 import { buttonClass } from '../ui';
 
 /** ✓ sent · ✓✓ delivered · blue ✓✓ read (like WhatsApp — owner 19 Dec). */
@@ -31,6 +33,7 @@ export function Ticks({ m, label }: { m: SupportMessage; label: { sent: string; 
  */
 export function ChatThread({ lang, source, welcome, hours }: { lang: Lang; source: string; welcome?: string; hours?: string }): React.ReactNode {
   const t = pickNs(lang, { support: nsSupport }).support;
+  const tc = pickNs(lang, { call: nsCall }).call;
   const [v, setV] = useState<ChatView | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,10 +114,17 @@ export function ChatThread({ lang, source, welcome, hours }: { lang: Lang; sourc
           </p>
         </div>
         {v ? (
-          <span className={`flex shrink-0 items-center gap-1 text-sm font-semibold ${v.peerOnline ? 'text-em-700' : 'text-ink-3'}`}>
-            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${v.peerOnline ? 'bg-em-600' : 'bg-ink-3/40'}`} />
-            {v.peerOnline ? t.online : t.offline}
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <span className={`flex items-center gap-1 text-sm font-semibold ${v.peerOnline ? 'text-em-700' : 'text-ink-3'}`}>
+              <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${v.peerOnline ? 'bg-em-600' : 'bg-ink-3/40'}`} />
+              {v.peerOnline ? t.online : t.offline}
+            </span>
+            {v.canCall ? (
+              <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => startCall({ conversationId: v.id })}>
+                {tc.call}
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </header>
       <div className="max-h-[60dvh] min-h-[240px] space-y-2 overflow-y-auto rounded-lg bg-paper p-3" aria-live="polite">
