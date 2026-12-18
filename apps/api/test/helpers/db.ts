@@ -82,6 +82,7 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     routing_provider: 'STRAIGHT',
     // P5d — plans off by default, the shipped choices
     feature_plans_enabled: '0',
+    feature_support_chat_enabled: '0',
     plan_gap_options: '1,2,3',
     routing_url: '',
     store_open_time: '00:00',

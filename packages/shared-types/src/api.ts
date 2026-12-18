@@ -672,3 +672,35 @@ export interface SubscriptionView {
   deliveries?: { orderNumber: string; status: string; placedAt: string; total: string }[];
   customer?: { id: number; name: string | null; village: string | null };
 }
+
+/** v2 P6a — customer care chat. */
+export interface SupportMessage {
+  id: number;
+  side: 'USER' | 'STAFF' | 'SYSTEM';
+  body: string;
+  createdAt: string;
+  /** Staff side: the staff member's name (customer sees "कस्टमर केयर"). */
+  senderName?: string | null;
+}
+export interface SupportThreadView {
+  id: number;
+  status: 'OPEN' | 'CLOSED';
+  unread: number;
+  messages: SupportMessage[];
+  /** true when older messages exist (load with ?before=<first id>). */
+  hasMore: boolean;
+}
+export interface SupportThreadRow {
+  id: number;
+  userId: number;
+  userName: string | null;
+  userRole: string;
+  village: string | null;
+  status: 'OPEN' | 'CLOSED';
+  assignedTo: number | null;
+  assignedName: string | null;
+  lastMessageAt: string | null;
+  lastPreview: string | null;
+  lastSide: 'USER' | 'STAFF' | 'SYSTEM' | null;
+  unreadStaff: number;
+}

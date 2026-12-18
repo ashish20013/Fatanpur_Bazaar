@@ -44,6 +44,7 @@ export const SETTING_GROUPS = [
   'service',
   'catalog',
   'content',
+  'communication',
   'integrations',
   'auth',
   'security',
@@ -62,6 +63,7 @@ export const SETTING_GROUP_LABELS: Record<SettingGroup, { hi: string; en: string
   service: { hi: 'सेवाएं (बुकिंग)', en: 'Services (booking)' },
   catalog: { hi: 'सामान', en: 'Catalog' },
   content: { hi: 'वेबसाइट सामग्री', en: 'Website content' },
+  communication: { hi: 'कस्टमर केयर / चैट', en: 'Customer care / chat' },
   integrations: { hi: 'जुड़ी सेवाएं', en: 'Integrations' },
   auth: { hi: 'लॉगिन', en: 'Login' },
   security: { hi: 'सुरक्षा', en: 'Security' },
@@ -171,6 +173,10 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   cod_alert_days: S('payment', 'int', 'इतने दिन पुराना नकद हो तो अलर्ट', 'Alert when cash is this many days old', { min: 1, max: 60 }),
 
   // ── plans (P5d) ──
+  support_welcome_hi: S('communication', 'string', 'चैट: पहली लाइन (हिंदी)', 'Chat: first line (Hindi)', { max: 200 }),
+  support_welcome_en: S('communication', 'string', 'चैट: पहली लाइन (English)', 'Chat: first line (English)', { max: 200 }),
+  support_hours_label: S('communication', 'string', 'चैट: जवाब का समय', 'Chat: answering hours', { max: 80 }),
+  support_retention_days: S('communication', 'int', 'चैट: इतने दिन पुराने संदेश हटें', 'Chat: delete messages older than (days)', { min: 30, max: 3650 }),
   plan_gap_options: S('order', 'string', 'प्लान: कितने दिन में एक डिलीवरी — ग्राहक के विकल्प', 'Plan: delivery every N days — customer choices', { pattern: '^[1-7](,[1-7]){0,6}$', helpHi: 'जैसे 1,2,3 = रोज़ / एक दिन छोड़कर / दो दिन छोड़कर', helpEn: 'e.g. 1,2,3 = daily / every 2nd day / every 3rd day' }),
   plan_morning_label: S('order', 'string', 'प्लान: सुबह का समय (ग्राहक को दिखे)', 'Plan: morning slot label', { max: 60 }),
   plan_evening_label: S('order', 'string', 'प्लान: शाम का समय (ग्राहक को दिखे)', 'Plan: evening slot label', { max: 60 }),

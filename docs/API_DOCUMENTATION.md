@@ -504,3 +504,16 @@ Detail: `LIVE_TRACKING.md` §4.
 | GET/POST/PATCH | `/admin/plans` (`products.manage`) | Plan + items (`{nameHi, period, days, isActive, items[{productId, quantity}]}`) |
 | GET | `/admin/subscriptions?status=&refund=1` (`orders.view_all`) | Paged; customer name + village (no phone) |
 | POST | `/admin/subscriptions/:subNo/cancel` (`orders.cancel`) · `/refund` (`payments.refund`) | Refund `{method: WALLET \| MANUAL, reference}` — once |
+
+
+## v2 P6a — Customer care chat (feature `support_chat`)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/support/thread?before=` | Own thread (any logged-in role), 40 per page, marks read |
+| GET | `/support/unread` | `{unread}` |
+| POST | `/support/messages` | `{body}` ≤ 1000, plain text; 30 / 10 min |
+| GET | `/admin/support/threads?status=OPEN\|CLOSED&mine=1&q=` | `support.manage`; unread first, newest first; name, role, village (no phone) |
+| GET | `/admin/support/threads/:id?before=` | Messages; marks read |
+| POST | `/admin/support/threads/:id/messages` · `/admin/support/users/:userId/messages` | Reply · start a chat with anyone |
+| PATCH | `/admin/support/threads/:id` | `{status?, assignedTo?}` (staff only), audited |
+Socket event `support.message` `{threadId, userId, message}` → `user:<id>` and `ops:support`.

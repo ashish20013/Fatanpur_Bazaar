@@ -56,6 +56,15 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P6a — Customer care chat (Dec 2026, C127–C128, design `docs/design/P6.md`)
+- Migration 034: `support_threads` (one per user, unread counts, assigned, status), `support_messages`; permission `support.manage`;
+  feature `support_chat`; settings `support_*` (group `communication`).
+- `modules/support/` (service, controller): `cleanBody` (plain text), user send / staff send / start-with-anyone, assign/close
+  (audited), retention cron `support:retention`. Socket: `TrackingGateway.emitSupport`, room `ops:support` joined by the server.
+- Web: `lib/use-live.ts` (socket + polling fallback), `components/support/SupportChat.tsx` (/mera/help, /delivery/help),
+  `SupportHub.tsx` (/admin/support, /supervisor/support). App: `components/SupportChatView.tsx` (customer Help, rider Help),
+  `screens/staff/AdminSupport.tsx`. Tests: `support.spec.ts`; harness `flow-help.cjs`, `flow-admin-support.cjs`.
+
 ## v2 P5d — Weekly / monthly plans (Dec 2026, C122–C126)
 - Migration 033: `plans`, `plan_items`, `subscriptions` (price + money locked), `subscription_items`, `orders.subscription_id`,
   ENUM `PLAN` on orders/payments, settings `plan_*`, feature `plans` (OFF).

@@ -12,8 +12,6 @@ import { useT } from '../../store/lang';
 import { rupees as rs } from '../../utils/format';
 
 const rupees = (v: string | number | null | undefined): string => `₹${rs(v)}`;
-/** "1.000" + "kg" → "1 kg" */
-const qty = (v: string | null, u: string | null): string => `${v === null ? '' : String(Number(v))} ${u ?? ''}`.trim();
 import { space } from '../../theme/tokens';
 import { planStyles as styles } from './Plans';
 

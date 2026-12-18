@@ -187,6 +187,8 @@
 | C124 | Cancel (owner: kabhi bhi; agle din order nahi; admin paise lautaye) | Cancel ke baad koi naya order nahi banta; aaj ka bana hua order chala jaata hai. Bache paise = diya − istemal → "Refunds due" queue → admin wallet me ya bank/UPI (reference zaroori) se lautata hai, ek hi baar, audit | ✅ owner |
 | C125 | Kisi din saaman na ho | Wo saaman us din nahi jaata, uske paise plan me jama; plan poora/band hone par refund me jud jaate hain. Kuch bhi na ho to us din order nahi, customer ko sandesh | ✅ technical |
 | C126 | Plan ka bhugtan sirf online | Cashfree se (COD/plan-ke-liye-UPI-direct nahi). Production me Cashfree chalu hone tak plans flag OFF rakhein. Bina bhugtan plan 2 ghante baad EXPIRED. Sandbox me namune ke 3 plan (sirf dev DB) | ⏳ Cashfree live ke saath |
+| C127 | Customer care chat (P6a, MASTER §9.1) | Har insaan ka ek thread; customer/seller/rider/worker/doctor sirf customer care se baat karte hain, customer care (`support.manage`) kisi se bhi. Live = Socket.IO (server `ops:support` / `user:<id>` room join karata hai) + 15 s polling fallback. Sirf plain text (control/direction characters hataye), 1000 akshar, 30 sandesh / 10 min. Hub me naam, role, gaon — phone kabhi nahi. Customer ko staff ka naam nahi, sirf "कस्टमर केयर". Feature flag OFF tak band | ✅ technical |
+| C128 | `support.manage` kisko | GLOBAL_ADMIN ko hamesha; naye scoped admin ke starter set me bhi (customer care manager ka kaam); supervisor ko sirf grant se | ✅ technical |
 
 ## G. Khule sawaal (10 Dec)
 

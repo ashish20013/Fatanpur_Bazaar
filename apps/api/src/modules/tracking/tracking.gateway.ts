@@ -160,6 +160,8 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     // admin joins them only if he was actually granted those two permissions.
     if (u.isGlobalAdmin || u.perms.has('delivery.track')) await socket.join('ops:delivery');
     if (u.isGlobalAdmin || u.perms.has('orders.view_all')) await socket.join('ops:orders');
+    // v2 P6a — customer care sees every chat line live; only with the permission (the API checks again).
+    if ((u.role === 'ADMIN' || u.role === 'SUPERVISOR') && (u.isGlobalAdmin || u.perms.has('support.manage'))) await socket.join('ops:support');
   }
 
   private async onLocation(socket: Socket, u: SocketUser, raw: unknown): Promise<void> {
@@ -267,6 +269,11 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
    */
   emitAlert(room: 'ops:pool' | 'ops:orders' | 'ops:delivery', event: string, payload: Record<string, unknown>): void {
     this.server?.to(room).emit(event, payload);
+  }
+
+  /** v2 P6a — a chat line: to the person (userId) or to everyone in customer care (null → `ops:support`). */
+  emitSupport(userId: number | null, payload: Record<string, unknown>): void {
+    this.server?.to(userId === null ? 'ops:support' : `user:${userId}`).emit('support.message', payload);
   }
 
   /** The same, to specific people — used when the owner picks individual recipients. */

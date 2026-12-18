@@ -17,6 +17,8 @@ import { useAuth } from '../../store/auth';
 import { Icon } from '../../components/Icon';
 import { useRiderDict } from '../../store/lang';
 import { LangToggle } from '../../components/LangToggle';
+import { Button } from '../../components/Button';
+import { useSettings } from '../../store/settings';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'Dashboard'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -37,6 +39,7 @@ interface Earnings {
  */
 export default function DeliveryDashboardScreen({ navigation }: Props): React.JSX.Element {
   const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const settings = useSettings();
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
   const bottomPad = useScrollBottomPad();
@@ -154,6 +157,12 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       <View style={styles.langRow}>
         <LangToggle tone="light" scope="rider" />
       </View>
+      {/* v2 P6a — customer care chat (no phone numbers) */}
+      {settings.supportChatOn ? (
+        <View style={{ marginBottom: space[3] }}>
+          <Button label={en.support.title} variant="secondary" onPress={() => navigation.navigate('Help')} />
+        </View>
+      ) : null}
       <View style={styles.dutyCard}>
         <View style={{ flex: 1 }}>
           <Text style={styles.dutyTitle}>{earnings?.onDuty ? en.delivery.onDuty : en.delivery.offDuty}</Text>

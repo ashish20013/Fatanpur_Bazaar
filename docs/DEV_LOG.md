@@ -17,6 +17,20 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 00:30 IST — P6a — कस्टमर केयर चैट (website + app + admin hub)
+Kya maanga gaya: "Next" → P6 (customer care, chat, call, phone number hatana — C120).
+Kya kiya: design `docs/design/P6.md` (P6a chat · P6b in-app call + TURN · P6c numbers hatana + helpdesk mail). P6a bana: har insaan
+ka ek thread, customer care hub (unread upar, assign, close, kisi se bhi nayi baat), live socket + polling, plain text + rate limit,
+hub me phone nahi (C127, C128). P5d me chhoota `i18n-keys.ts` bhi yahin theek (plans/support namespaces).
+Files: migration 034 (additive), modules/support/*, tracking.gateway (room + emit), shared-types (types, feature, permission,
+settings), web lib/use-live.ts + components/support/* + pages /mera/help /delivery/help /admin/support /supervisor/support + nav,
+app SupportChatView + Help (customer, rider) + AdminSupport + nav
+Test: api unit 160/160 · int 194/194 (support 3/3) · harness help 6/6, admin-support 6/6 · web: customer 360 likha → hub 1280 me
+dikha (phone nahi) → jawab customer ke page par aaya, overflow 0, console 0 · web E2E 24/24 · home JS 159.8 KB
+Kahan hai: sandbox commit · PC patch
+Owner ko karna hai: patch + push + staging; Features me chat ON karna (jab customer care staff tayyar ho).
+Baaki / agla kadam: P6b in-app call — TURN (coturn) container + firewall ports = owner approval.
+
 ## 2026-12-18 19:00 IST — P5d — साप्ताहिक / मासिक प्लान (website + app + admin)
 Kya maanga gaya: admin plan banaye aur saaman daale (abhi namune ke daal do); sabzi/phal/rashan; delivery free; kabhi bhi cancel —
 agle din order nahi, admin bache paise lautaye; subah/shaam slot; customer chune — roz / 1 din chhodkar / 2 din chhodkar. C120: P6 me.

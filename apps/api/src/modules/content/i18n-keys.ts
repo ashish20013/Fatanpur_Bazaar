@@ -1657,6 +1657,170 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "भुगतान मिल गया",
     "en": "Payment received"
   },
+  "plans.title": {
+    "hi": "साप्ताहिक / मासिक प्लान",
+    "en": "Weekly / monthly plans"
+  },
+  "plans.intro": {
+    "hi": "सब्ज़ी, फल, राशन — तय समय पर घर तक। डिलीवरी मुफ़्त, पूरा पैसा पहले, कीमत पक्की। कभी भी बंद करें — बचे पैसे वापस।",
+    "en": "Vegetables, fruit, groceries — at your door on a fixed time. Free delivery, pay once, price locked. Stop any time — the rest comes back."
+  },
+  "plans.weekly": {
+    "hi": "साप्ताहिक",
+    "en": "Weekly"
+  },
+  "plans.monthly": {
+    "hi": "मासिक",
+    "en": "Monthly"
+  },
+  "plans.perDelivery": {
+    "hi": "एक डिलीवरी",
+    "en": "One delivery"
+  },
+  "plans.how": {
+    "hi": "कितने दिन में एक बार?",
+    "en": "How often?"
+  },
+  "plans.when": {
+    "hi": "कब चाहिए?",
+    "en": "When?"
+  },
+  "plans.morning": {
+    "hi": "सुबह",
+    "en": "Morning"
+  },
+  "plans.evening": {
+    "hi": "शाम",
+    "en": "Evening"
+  },
+  "plans.freeDelivery": {
+    "hi": "डिलीवरी मुफ़्त",
+    "en": "Free delivery"
+  },
+  "plans.loginFirst": {
+    "hi": "प्लान लेने के लिए लॉगिन करें",
+    "en": "Log in to take a plan"
+  },
+  "plans.addressFirst": {
+    "hi": "पहले डिलीवरी का पता जोड़ें",
+    "en": "Add a delivery address first"
+  },
+  "plans.addAddress": {
+    "hi": "पता जोड़ें",
+    "en": "Add address"
+  },
+  "plans.address": {
+    "hi": "पता",
+    "en": "Address"
+  },
+  "plans.none": {
+    "hi": "अभी कोई प्लान नहीं है — जल्द आएगा",
+    "en": "No plans yet — coming soon"
+  },
+  "plans.outOfStock": {
+    "hi": "अभी नहीं",
+    "en": "Not now"
+  },
+  "plans.mine": {
+    "hi": "मेरे प्लान",
+    "en": "My plans"
+  },
+  "plans.mineEmpty": {
+    "hi": "आपका कोई प्लान नहीं",
+    "en": "You have no plan"
+  },
+  "plans.seePlans": {
+    "hi": "प्लान देखें",
+    "en": "See plans"
+  },
+  "plans.status.PENDING_PAYMENT": {
+    "hi": "भुगतान बाकी",
+    "en": "Payment due"
+  },
+  "plans.status.ACTIVE": {
+    "hi": "चालू",
+    "en": "Active"
+  },
+  "plans.status.CANCELLED": {
+    "hi": "बंद किया",
+    "en": "Stopped"
+  },
+  "plans.status.COMPLETED": {
+    "hi": "पूरा हुआ",
+    "en": "Completed"
+  },
+  "plans.status.EXPIRED": {
+    "hi": "भुगतान नहीं हुआ",
+    "en": "Not paid"
+  },
+  "plans.next": {
+    "hi": "अगली डिलीवरी",
+    "en": "Next delivery"
+  },
+  "plans.paid": {
+    "hi": "दिया",
+    "en": "Paid"
+  },
+  "plans.used": {
+    "hi": "इस्तेमाल",
+    "en": "Used"
+  },
+  "plans.refundDue": {
+    "hi": "वापस मिलेंगे",
+    "en": "Coming back"
+  },
+  "plans.refundDone": {
+    "hi": "वापस किए गए",
+    "en": "Returned"
+  },
+  "plans.refundWallet": {
+    "hi": "वॉलेट में",
+    "en": "to your wallet"
+  },
+  "plans.refundManual": {
+    "hi": "आपके खाते में",
+    "en": "to your account"
+  },
+  "plans.items": {
+    "hi": "हर डिलीवरी में",
+    "en": "In every delivery"
+  },
+  "plans.history": {
+    "hi": "अब तक की डिलीवरी",
+    "en": "Deliveries so far"
+  },
+  "plans.cancel": {
+    "hi": "प्लान बंद करें",
+    "en": "Stop plan"
+  },
+  "plans.cancelAsk": {
+    "hi": "प्लान बंद करना है? अगले दिन से डिलीवरी नहीं आएगी, बचे पैसे वापस मिलेंगे। वजह लिखें:",
+    "en": "Stop this plan? No delivery from the next day, the rest of the money comes back. Reason:"
+  },
+  "plans.cancelled": {
+    "hi": "प्लान बंद हो गया — बचे पैसे जल्द वापस मिलेंगे",
+    "en": "Plan stopped — the rest of the money comes back soon"
+  },
+  "plans.pay": {
+    "hi": "भुगतान करें",
+    "en": "Pay"
+  },
+  "plans.check": {
+    "hi": "भुगतान हुआ? जाँचें",
+    "en": "Paid? Check"
+  },
+  "plans.payOff": {
+    "hi": "ऑनलाइन भुगतान अभी चालू नहीं है — थोड़ी देर बाद कोशिश करें",
+    "en": "Online payment is not on yet — try again a little later"
+  },
+  "plans.priceLocked": {
+    "hi": "कीमत पक्की — बीच में दाम बदले तो भी यही रहेगी",
+    "en": "Price locked — stays the same even if prices change"
+  },
+  "plans.outNote": {
+    "hi": "किसी दिन कोई सामान न हो तो उसके पैसे प्लान में जमा रहते हैं और अंत में वापस मिलते हैं",
+    "en": "If an item is missing on a day, its money stays in the plan and comes back at the end"
+  },
   "product.addToCart": {
     "hi": "कार्ट में डालें",
     "en": "Add to cart"
@@ -2513,6 +2677,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कमाई",
     "en": "Earnings"
   },
+  "staff.navHelp": {
+    "hi": "मदद / चैट",
+    "en": "Help / chat"
+  },
   "staff.navGroupDeliveries": {
     "hi": "डिलीवरी",
     "en": "Deliveries"
@@ -3001,6 +3169,58 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "OTP गलत है",
     "en": "Wrong OTP"
   },
+  "staff.mapsOpen": {
+    "hi": "दोनों नक्शे",
+    "en": "Both maps"
+  },
+  "staff.mapsClose": {
+    "hi": "नक्शे बंद करें",
+    "en": "Close maps"
+  },
+  "staff.mapPickup": {
+    "hi": "नक्शा 1 — सामान यहाँ से लें",
+    "en": "Map 1 — pick up here"
+  },
+  "staff.mapDrop": {
+    "hi": "नक्शा 2 — ग्राहक की सही जगह",
+    "en": "Map 2 — customer's exact spot"
+  },
+  "staff.mapPin": {
+    "hi": "लाल पिन = ग्राहक की पक्की जगह",
+    "en": "Red pin = customer's confirmed spot"
+  },
+  "staff.mapApproach": {
+    "hi": "नीला निशान = गाड़ी यहाँ तक",
+    "en": "Blue mark = vehicles reach here"
+  },
+  "staff.mapApproachUnverified": {
+    "hi": "नीला निशान अभी जाँचा नहीं गया — पिन पर ही जाएँ",
+    "en": "Blue mark not checked yet — go to the pin"
+  },
+  "staff.mapStraight": {
+    "hi": "सीधी रेखा का अनुमान — सड़क का रास्ता नहीं मिला",
+    "en": "Straight-line estimate — road route unavailable"
+  },
+  "staff.mapNoPin": {
+    "hi": "ग्राहक का पिन नहीं है — पता और निशानी देखें, ज़रूरत हो तो कस्टमर केयर से बात करें",
+    "en": "No customer pin — use the address and landmark, call customer care if needed"
+  },
+  "staff.mapLandmark": {
+    "hi": "निशानी",
+    "en": "Landmark"
+  },
+  "staff.mapNote": {
+    "hi": "ग्राहक का संदेश",
+    "en": "Customer's note"
+  },
+  "staff.mapNavTo": {
+    "hi": "यहाँ तक नेविगेशन",
+    "en": "Navigate here"
+  },
+  "staff.mapLoading": {
+    "hi": "नक्शे आ रहे हैं…",
+    "en": "Loading maps…"
+  },
   "staff.navigate": {
     "hi": "रास्ता देखें",
     "en": "Directions"
@@ -3108,6 +3328,50 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "strip.sub": {
     "hi": "फतनपुर बाज़ार से 6 किमी तक · 30–60 मिनट में",
     "en": "Up to 6 km from Fatanpur Bazaar — in 30–60 minutes"
+  },
+  "support.title": {
+    "hi": "मदद / चैट",
+    "en": "Help / chat"
+  },
+  "support.care": {
+    "hi": "कस्टमर केयर",
+    "en": "Customer care"
+  },
+  "support.you": {
+    "hi": "आप",
+    "en": "You"
+  },
+  "support.placeholder": {
+    "hi": "अपनी बात लिखें…",
+    "en": "Write your message…"
+  },
+  "support.send": {
+    "hi": "भेजें",
+    "en": "Send"
+  },
+  "support.sending": {
+    "hi": "भेज रहे हैं…",
+    "en": "Sending…"
+  },
+  "support.older": {
+    "hi": "पुराने संदेश",
+    "en": "Older messages"
+  },
+  "support.empty": {
+    "hi": "अभी कोई बातचीत नहीं — नीचे लिखकर भेजें",
+    "en": "No conversation yet — write below"
+  },
+  "support.failed": {
+    "hi": "संदेश नहीं गया — दोबारा भेजें",
+    "en": "Message not sent — send again"
+  },
+  "support.offline": {
+    "hi": "इंटरनेट नहीं है — जुड़ते ही दोबारा भेजें",
+    "en": "No internet — send again once connected"
+  },
+  "support.noNumbers": {
+    "hi": "किसी का फ़ोन नंबर नहीं दिखता — सारी बात यहीं होती है",
+    "en": "Nobody's phone number is shown — everything happens here"
   },
   "timer.title": {
     "hi": "आपका सामान आ रहा है",

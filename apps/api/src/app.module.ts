@@ -27,6 +27,7 @@ import { ServicesModule } from './modules/services/services.module';
 import { PrescriptionsModule } from './modules/prescriptions/prescriptions.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { PlansModule } from './modules/plans/plans.module';
+import { SupportModule } from './modules/support/support.module';
 import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { ContentModule } from './modules/content/content.module';
@@ -74,6 +75,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     PrescriptionsModule,
     ReviewsModule,
     PlansModule,
+    SupportModule,
     EnquiriesModule,
     ReferralsModule,
     ContentModule,

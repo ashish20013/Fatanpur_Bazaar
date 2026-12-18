@@ -361,6 +361,19 @@ export const hi = {
     languageEn: 'English',
     addAddress: '+ नया पता जोड़ें',
   },
+  // v2 P6a — customer care chat
+  support: {
+    title: 'मदद / चैट',
+    care: 'कस्टमर केयर',
+    you: 'आप',
+    hours: (h: string) => `जवाब का समय: ${h}`,
+    placeholder: 'अपनी बात लिखें…',
+    send: 'भेजें',
+    older: 'पुराने संदेश',
+    empty: 'अभी कोई बातचीत नहीं — नीचे लिखकर भेजें',
+    failed: 'संदेश नहीं गया — दोबारा भेजें',
+    noNumbers: 'किसी का फ़ोन नंबर नहीं दिखता — सारी बात यहीं होती है',
+  },
   delivery: {
     // v2 P5b — rider's two maps
     mapsOpen: 'दोनों नक्शे',

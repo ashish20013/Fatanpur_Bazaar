@@ -96,6 +96,18 @@ export const en = {
   },
 
   /** The rider's own screens — English on the website too (the staff shell covers DELIVERY_BOY). */
+  support: {
+    title: 'Help / chat',
+    care: 'Customer care',
+    you: 'You',
+    hours: (h: string) => `We answer: ${h}`,
+    placeholder: 'Write your message…',
+    send: 'Send',
+    older: 'Older messages',
+    empty: 'No conversation yet — write below',
+    failed: 'Message not sent — send again',
+    noNumbers: "Nobody's phone number is shown — everything happens here",
+  },
   delivery: {
     mapsOpen: 'Both maps',
     mapPickup: 'Map 1 — pick up here',

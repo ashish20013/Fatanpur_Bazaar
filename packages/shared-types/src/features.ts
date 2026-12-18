@@ -42,6 +42,13 @@ export const FEATURES = [
     labelEn: 'Weekly / monthly plans',
     hintEn: 'Plan pages, "मेरे प्लान" in the customer account, plan deliveries every morning/evening.',
   },
+  {
+    key: 'support_chat',
+    defaultOn: false,
+    labelHi: 'कस्टमर केयर चैट',
+    labelEn: 'Customer care chat',
+    hintEn: '"मदद / चैट" for customers, sellers, riders; the Customer care hub for staff with support.manage.',
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];

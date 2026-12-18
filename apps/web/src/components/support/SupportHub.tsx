@@ -1,0 +1,193 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SupportMessage, SupportThreadRow } from '@fb/shared-types';
+import { call, errText } from '@/lib/client';
+import { useLive } from '@/lib/use-live';
+import { Badge, buttonClass } from '../ui';
+
+type Thread = SupportThreadRow & { messages: SupportMessage[]; hasMore: boolean };
+const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '');
+const ROLE: Record<string, string> = { CUSTOMER: 'Customer', SELLER: 'Seller', DELIVERY_BOY: 'Rider', WORKER: 'Worker', DOCTOR: 'Doctor', SUPERVISOR: 'Supervisor', ADMIN: 'Admin' };
+
+/**
+ * v2 P6a — customer care hub (MASTER §9.1): every conversation, newest and unread first; open one, answer, assign,
+ * close; start a chat with anyone by their user id. Live over the socket (`ops:support`), polling as the fallback.
+ * Names, roles and villages only — no phone numbers.
+ */
+export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRow[]; openId: number | null; meId: number }): React.ReactNode {
+  const [rows, setRows] = useState(initial);
+  const [filter, setFilter] = useState<'OPEN' | 'CLOSED' | 'MINE' | 'ALL'>('OPEN');
+  const [open, setOpen] = useState<Thread | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [startId, setStartId] = useState('');
+  const end = useRef<HTMLDivElement>(null);
+  const openRef = useRef<Thread | null>(null);
+  openRef.current = open;
+
+  const loadList = useCallback(async () => {
+    const q = filter === 'OPEN' ? '?status=OPEN' : filter === 'CLOSED' ? '?status=CLOSED' : filter === 'MINE' ? '?mine=1' : '';
+    try {
+      setRows(await call<SupportThreadRow[]>(`/admin/support/threads${q}`));
+    } catch (e) {
+      setErr(errText(e, 'en'));
+    }
+  }, [filter]);
+  const openThread = useCallback(async (id: number) => {
+    setErr(null);
+    try {
+      setOpen(await call<Thread>(`/admin/support/threads/${id}`));
+      setRows((x) => x.map((r) => (r.id === id ? { ...r, unreadStaff: 0 } : r)));
+    } catch (e) {
+      setErr(errText(e, 'en'));
+    }
+  }, []);
+  useEffect(() => {
+    void loadList();
+  }, [loadList]);
+  useEffect(() => {
+    if (openId) void openThread(openId);
+  }, [openId, openThread]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [open?.messages.length]);
+
+  useLive(
+    {
+      'support.message': (p) => {
+        const e = p as { threadId: number; message: SupportMessage };
+        const cur = openRef.current;
+        if (cur && cur.id === e.threadId) {
+          setOpen({ ...cur, messages: cur.messages.some((m) => m.id === e.message.id) ? cur.messages : [...cur.messages, e.message] });
+          if (e.message.side === 'USER') void call(`/admin/support/threads/${e.threadId}`).catch(() => undefined); // mark read
+        }
+        void loadList();
+      },
+    },
+    () => {
+      void loadList();
+      if (openRef.current) void openThread(openRef.current.id);
+    },
+  );
+
+  const send = async (): Promise<void> => {
+    if (!open || !text.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const m = await call<SupportMessage>(`/admin/support/threads/${open.id}/messages`, { method: 'POST', body: { body: text.trim() } });
+      setOpen({ ...open, status: 'OPEN', messages: open.messages.some((x) => x.id === m.id) ? open.messages : [...open.messages, m] });
+      setText('');
+      void loadList();
+    } catch (e) {
+      setErr(errText(e, 'en'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const updateThread = async (b: { status?: 'OPEN' | 'CLOSED'; assignedTo?: number | null }): Promise<void> => {
+    if (!open) return;
+    try {
+      const r = await call<SupportThreadRow>(`/admin/support/threads/${open.id}`, { method: 'PATCH', body: b });
+      setOpen({ ...open, ...r });
+      void loadList();
+    } catch (e) {
+      setErr(errText(e, 'en'));
+    }
+  };
+  const start = async (): Promise<void> => {
+    const id = Number(startId);
+    if (!Number.isSafeInteger(id) || id <= 0 || !text.trim()) return setErr('Write a message and the person’s user id (Customers page).');
+    try {
+      await call(`/admin/support/users/${id}/messages`, { method: 'POST', body: { body: text.trim() } });
+      setText('');
+      setStartId('');
+      setFilter('ALL');
+      await loadList();
+    } catch (e) {
+      setErr(errText(e, 'en'));
+    }
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
+      <section className="space-y-2" aria-label="Conversations">
+        <div className="flex flex-wrap gap-2">
+          {(['OPEN', 'MINE', 'CLOSED', 'ALL'] as const).map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={buttonClass(filter === f ? 'primary' : 'secondary', 'sm')}>
+              {f === 'OPEN' ? 'Open' : f === 'MINE' ? 'Mine' : f === 'CLOSED' ? 'Closed' : 'All'}
+            </button>
+          ))}
+        </div>
+        <ul className="divide-y divide-line rounded-lg border border-line bg-card">
+          {rows.length ? (
+            rows.map((r) => (
+              <li key={r.id}>
+                <button type="button" onClick={() => void openThread(r.id)} aria-current={open?.id === r.id ? 'true' : undefined} className={`block w-full p-3 text-left ${open?.id === r.id ? 'bg-em-50' : ''}`}>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{r.userName ?? `User #${r.userId}`}</span>
+                    {r.unreadStaff > 0 ? <Badge tone="warn">{r.unreadStaff} new</Badge> : <span className="text-xs text-ink-3">{when(r.lastMessageAt)}</span>}
+                  </span>
+                  <span className="block text-sm text-ink-3">{ROLE[r.userRole] ?? r.userRole}{r.village ? ` · ${r.village}` : ''}{r.assignedName ? ` · ${r.assignedName}` : ''}{r.status === 'CLOSED' ? ' · closed' : ''}</span>
+                  <span className="block truncate text-sm text-ink-2">{r.lastSide === 'STAFF' ? 'You: ' : ''}{r.lastPreview}</span>
+                </button>
+              </li>
+            ))
+          ) : (
+            <li className="p-3 text-base text-ink-3">No conversations.</li>
+          )}
+        </ul>
+      </section>
+
+      <section className="fb-card flex min-h-[420px] flex-col gap-3 p-4" aria-label="Conversation">
+        {open ? (
+          <>
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-lg font-bold">{open.userName ?? `User #${open.userId}`}</p>
+                <p className="text-sm text-ink-3">{ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}{open.assignedName ? ` · with ${open.assignedName}` : ''}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {open.assignedTo !== meId ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void updateThread({ assignedTo: meId })}>Take it</button> : null}
+                {open.status === 'OPEN' ? (
+                  <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void updateThread({ status: 'CLOSED' })}>Close</button>
+                ) : (
+                  <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void updateThread({ status: 'OPEN' })}>Reopen</button>
+                )}
+              </div>
+            </header>
+            <div className="max-h-[55dvh] flex-1 space-y-2 overflow-y-auto rounded-lg bg-paper p-3" aria-live="polite">
+              {open.messages.map((m) => (
+                <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 ${m.side === 'STAFF' ? 'ml-auto rounded-tr-sm bg-em-700 text-white' : 'mr-auto rounded-tl-sm bg-card text-ink ring-1 ring-line'}`}>
+                  <p className="whitespace-pre-wrap break-words text-base">{m.body}</p>
+                  <p className={`mt-0.5 text-xs ${m.side === 'STAFF' ? 'text-white/75' : 'text-ink-3'}`}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}</p>
+                </div>
+              ))}
+              <div ref={end} />
+            </div>
+          </>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-base text-ink-3">Pick a conversation — or start one with anyone (customer, seller, rider) by their user id:</p>
+            <label className="block text-sm">User id<input inputMode="numeric" value={startId} onChange={(e) => setStartId(e.target.value.replace(/\D/g, ''))} className="mt-1 h-11 w-40 rounded border border-line bg-card px-3 text-base" /></label>
+          </div>
+        )}
+        {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void (open ? send() : start());
+          }}
+        >
+          <label className="sr-only" htmlFor="care-text">Message</label>
+          <textarea id="care-text" value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} rows={2} maxLength={1000} placeholder="Write a reply…" className="min-h-12 flex-1 resize-none rounded-lg border border-line bg-card px-3 py-2 text-base" />
+          <button type="submit" disabled={busy || !text.trim()} className={buttonClass('primary', 'md')}>{open ? 'Send' : 'Start chat'}</button>
+        </form>
+        {open ? <button type="button" className={buttonClass('ghost', 'sm')} onClick={() => setOpen(null)}>← All conversations / new chat</button> : null}
+      </section>
+    </div>
+  );
+}

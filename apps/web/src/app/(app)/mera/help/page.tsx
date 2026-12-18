@@ -1,0 +1,16 @@
+import { notFound } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { isFeatureOn } from '@fb/shared-types';
+import { SupportChat } from '@/components/support/SupportChat';
+import { getSettings } from '@/lib/data';
+import { currentLang } from '@/lib/session';
+
+export const dynamic = 'force-dynamic';
+
+/** v2 P6a — chat with customer care (customers, sellers, workers). */
+export default async function HelpPage(): Promise<ReactNode> {
+  const [lang, settings] = await Promise.all([currentLang(), getSettings()]);
+  if (!isFeatureOn(settings.raw, 'support_chat')) notFound();
+  const welcome = (lang === 'en' ? settings.raw.support_welcome_en : settings.raw.support_welcome_hi) || '';
+  return <SupportChat lang={lang} welcome={welcome} hours={settings.raw.support_hours_label || ''} />;
+}

@@ -31,6 +31,7 @@ import ShopScreen from '../screens/customer/Shop';
 import PlansScreen from '../screens/customer/Plans';
 import MyPlansScreen from '../screens/customer/MyPlans';
 import PlanDetailScreen from '../screens/customer/PlanDetail';
+import HelpScreen from '../screens/customer/Help';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
@@ -64,6 +65,7 @@ export type CustomerStackParamList = {
   Plans: undefined;
   MyPlans: undefined;
   PlanDetail: { subNumber: string };
+  Help: undefined;
 };
 export type CustomerTabParamList = {
   Home: undefined;
@@ -177,6 +179,7 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Plans" component={PlansScreen} options={{ title: hi.plans.title }} />
         <Stack.Screen name="MyPlans" component={MyPlansScreen} options={{ title: hi.plans.mine }} />
         <Stack.Screen name="PlanDetail" component={PlanDetailScreen} options={{ title: hi.plans.mine }} />
+        <Stack.Screen name="Help" component={HelpScreen} options={{ title: hi.support.title }} />
       </Stack.Navigator>
 
       {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows

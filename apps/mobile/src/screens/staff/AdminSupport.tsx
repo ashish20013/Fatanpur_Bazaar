@@ -1,0 +1,134 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { SupportMessage, SupportThreadRow } from '@fb/shared-types';
+import { api, errText } from '../../services/api';
+import { onAlert } from '../../services/socket';
+import { useAuth } from '../../store/auth';
+import { AdminScreen, Btn, Card, Pill } from '../../components/admin/AdminKit';
+import { colors, radius, space, type as t } from '../../theme/tokens';
+
+type Thread = SupportThreadRow & { messages: SupportMessage[]; hasMore: boolean };
+const ROLE: Record<string, string> = { CUSTOMER: 'Customer', SELLER: 'Seller', DELIVERY_BOY: 'Rider', WORKER: 'Worker', DOCTOR: 'Doctor' };
+const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '');
+
+/** v2 P6a — customer care on the phone (same API as the website's Customer care hub). No phone numbers. */
+export default function AdminSupportScreen(): React.JSX.Element {
+  const { user } = useAuth();
+  const [rows, setRows] = useState<SupportThreadRow[] | null>(null);
+  const [open, setOpen] = useState<Thread | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const loadList = useCallback(async () => {
+    try {
+      setRows(await api.get<SupportThreadRow[]>('/admin/support/threads?status=OPEN'));
+    } catch (e) {
+      setErr(errText(e, true));
+    }
+  }, []);
+  const openThread = useCallback(async (id: number) => {
+    try {
+      setOpen(await api.get<Thread>(`/admin/support/threads/${id}`));
+    } catch (e) {
+      setErr(errText(e, true));
+    }
+  }, []);
+  useEffect(() => {
+    void loadList();
+    const off = onAlert('support.message', (p) => {
+      void loadList();
+      setOpen((cur) => {
+        if (!cur || Number(p.threadId) !== cur.id) return cur;
+        const m = p.message as SupportMessage;
+        return cur.messages.some((x) => x.id === m.id) ? cur : { ...cur, messages: [...cur.messages, m] };
+      });
+    });
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void loadList();
+    }, 20_000);
+    return () => {
+      off();
+      clearInterval(timer);
+    };
+  }, [loadList]);
+
+  const send = async (): Promise<void> => {
+    if (!open || !text.trim()) return;
+    setBusy(true);
+    try {
+      const m = await api.post<SupportMessage>(`/admin/support/threads/${open.id}/messages`, { body: text.trim() });
+      setOpen({ ...open, messages: open.messages.some((x) => x.id === m.id) ? open.messages : [...open.messages, m] });
+      setText('');
+      void loadList();
+    } catch (e) {
+      setErr(errText(e, true));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const update = async (b: { status?: 'OPEN' | 'CLOSED'; assignedTo?: number }): Promise<void> => {
+    if (!open) return;
+    try {
+      const r = await api.patch<SupportThreadRow>(`/admin/support/threads/${open.id}`, b);
+      setOpen({ ...open, ...r });
+      void loadList();
+    } catch (e) {
+      setErr(errText(e, true));
+    }
+  };
+
+  if (open) {
+    return (
+      <AdminScreen title={open.userName ?? `User #${open.userId}`} err={err}>
+        <Text style={styles.sub}>{ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}</Text>
+        <View style={styles.row}>
+          <Btn label="← All" tone="secondary" onPress={() => setOpen(null)} />
+          {user && open.assignedTo !== user.id ? <Btn label="Take it" tone="secondary" onPress={() => void update({ assignedTo: user.id })} /> : null}
+          <Btn label={open.status === 'OPEN' ? 'Close' : 'Reopen'} tone="secondary" onPress={() => void update({ status: open.status === 'OPEN' ? 'CLOSED' : 'OPEN' })} />
+        </View>
+        <View style={{ gap: space[2] }}>
+          {open.messages.map((m) => (
+            <View key={m.id} style={[styles.bubble, m.side === 'STAFF' ? styles.me : styles.them]}>
+              <Text style={[styles.body, m.side === 'STAFF' && { color: colors.white }]}>{m.body}</Text>
+              <Text style={[styles.meta, m.side === 'STAFF' && { color: 'rgba(255,255,255,0.8)' }]}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}</Text>
+            </View>
+          ))}
+        </View>
+        <TextInput value={text} onChangeText={(v) => setText(v.slice(0, 1000))} placeholder="Write a reply…" accessibilityLabel="Reply" multiline style={styles.input} placeholderTextColor={colors.ink3} />
+        <Btn label="Send" busy={busy} disabled={!text.trim()} onPress={() => void send()} />
+      </AdminScreen>
+    );
+  }
+  return (
+    <AdminScreen title="Customer care" err={err} loading={rows === null}>
+      {(rows ?? []).length ? (
+        (rows ?? []).map((r) => (
+          <Pressable key={r.id} accessibilityRole="button" onPress={() => void openThread(r.id)}>
+            <Card>
+              <View style={styles.row}>
+                <Text style={styles.name}>{r.userName ?? `User #${r.userId}`}</Text>
+                {r.unreadStaff > 0 ? <Pill text={`${r.unreadStaff} new`} tone="warn" /> : <Text style={styles.meta}>{when(r.lastMessageAt)}</Text>}
+              </View>
+              <Text style={styles.sub}>{ROLE[r.userRole] ?? r.userRole}{r.village ? ` · ${r.village}` : ''}{r.assignedName ? ` · ${r.assignedName}` : ''}</Text>
+              <Text style={styles.body} numberOfLines={1}>{r.lastSide === 'STAFF' ? 'You: ' : ''}{r.lastPreview}</Text>
+            </Card>
+          </Pressable>
+        ))
+      ) : (
+        <Text style={styles.sub}>No open conversations.</Text>
+      )}
+    </AdminScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], flexWrap: 'wrap' },
+  name: { fontSize: t.md, fontWeight: '700', color: colors.ink },
+  sub: { fontSize: t.sm, color: colors.ink3 },
+  body: { fontSize: t.base, color: colors.ink },
+  meta: { fontSize: 12, color: colors.ink3, marginTop: 2 },
+  bubble: { maxWidth: '85%', borderRadius: radius.lg, paddingHorizontal: space[3], paddingVertical: space[2] },
+  them: { alignSelf: 'flex-start', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  me: { alignSelf: 'flex-end', backgroundColor: colors.g700 },
+  input: { minHeight: 56, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: space[3], fontSize: t.md, color: colors.ink, backgroundColor: colors.card },
+});

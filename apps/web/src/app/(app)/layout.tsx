@@ -10,7 +10,7 @@ import { ErrorReporter } from '@/components/ErrorReporter';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/icons';
-import { getMe } from '@/lib/data';
+import { getMe, getSettings } from '@/lib/data';
 import { dict, type Lang } from '@/lib/i18n';
 import { getShell } from '@/lib/shell';
 import { staffLang } from '@/lib/session';
@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
  * ⚠️ These menus are UX only — a hidden link is not security.
  * The real gate is the API guards (JwtAuth → Roles → Permissions → Ownership).
  */
-function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
+function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
   const has = (p: Permission): boolean => me.role === 'ADMIN' || me.permissions.includes(p);
   const r = dict(lang).staff;
   if (me.role === 'DELIVERY_BOY') {
@@ -33,6 +33,8 @@ function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
       { href: '/delivery/assignments', label: r.navMyDeliveries, icon: 'truck-delivery', group: r.navGroupDeliveries },
       { href: '/delivery/history', label: r.navHistory, icon: 'history', group: r.navGroupDeliveries },
       { href: '/delivery/earnings', label: r.navEarnings, icon: 'wallet', group: r.navGroupDeliveries },
+      // v2 P6a — customer care chat (no phone numbers anywhere)
+      ...(chatOn ? [{ href: '/delivery/help', label: r.navHelp, icon: 'message', group: r.navGroupDeliveries }] : []),
     ];
   }
   const b = me.role === 'ADMIN' ? '/admin' : '/supervisor';
@@ -45,6 +47,8 @@ function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
     { href: '/admin/cod-windows', label: 'COD off times', icon: 'clock', group: 'Sales', adminOnly: true },
     // v2 P5d — weekly / monthly plans and their refunds
     { href: '/admin/plans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', adminOnly: true },
+    // v2 P6a — every chat with customers, sellers and riders
+    { href: `${b}/support`, label: 'Customer care', icon: 'headset', group: 'Sales', perm: 'support.manage' },
     { href: `${b}/customers`, label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
     { href: '/admin/products', label: 'Products', icon: 'basket', group: 'Catalog', adminOnly: true },
     { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },
@@ -80,7 +84,7 @@ function staffLinks(me: MeResponse, lang: Lang): StaffLink[] {
   return all.filter((l) => (l.adminOnly ? me.role === 'ADMIN' : !l.perm || has(l.perm))).filter((l) => !(me.role === 'ADMIN' && l.href === '/supervisor/riders'));
 }
 
-function customerTabs(lang: Lang): { href: string; label: string; icon: string }[] {
+function customerTabs(lang: Lang, chatOn = false): { href: string; label: string; icon: string }[] {
   const t = dict(lang);
   return [
     { href: '/mera', label: t.account.title, icon: 'user-circle' },
@@ -89,6 +93,7 @@ function customerTabs(lang: Lang): { href: string; label: string; icon: string }
     { href: '/mera/wallet', label: t.menu.wallet, icon: 'wallet' },
     { href: '/mera/notifications', label: t.menu.notifications, icon: 'bell' },
     { href: '/mera/profile', label: t.menu.profile, icon: 'settings' },
+    ...(chatOn ? [{ href: '/mera/help', label: lang === 'en' ? 'Help / chat' : 'मदद / चैट', icon: 'message' }] : []),
   ];
 }
 
@@ -123,7 +128,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
     return (
       <div lang={slang} className="min-h-dvh bg-paper lg:flex">
         <StaffNav
-          links={staffLinks(me, slang)}
+          links={staffLinks(me, slang, isFeatureOn((await getSettings()).raw, 'support_chat'))}
           title={title}
           who={`${me.name ?? ''} · ${me.phone}`}
           langToggle={<StaffLangToggle lang={slang} title={st.staff.langToggle} />}
@@ -156,7 +161,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
       <div className="fb-container pb-28 pt-4">
         <nav aria-label={dict(s.lang).nav.myAccount} className="fb-scroll-x -mx-[14px] mb-5 px-[14px]">
           <ul className="flex gap-2">
-            {customerTabs(s.lang).map((l) => (
+            {customerTabs(s.lang, isFeatureOn(s.settings.raw, 'support_chat')).map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line-2 bg-card px-4 text-base text-ink-2 no-underline hover:border-em-300 hover:text-em-800">
                   <Icon name={l.icon} size={16} className="text-au-600" /> {l.label}
