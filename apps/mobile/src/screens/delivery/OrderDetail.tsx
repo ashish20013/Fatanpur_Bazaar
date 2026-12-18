@@ -151,6 +151,8 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
           </View>
         ) : (
           <View>
+            <Button label={en.delivery.mapsOpen} onPress={() => navigation.navigate('RiderMaps', { assignmentId })} variant="secondary" />
+            <View style={{ height: space[2] }} />
             <Button label={en.delivery.accept} onPress={() => void accept()} loading={busy} />
             <View style={{ height: space[2] }} />
             <Button label={en.delivery.reject} onPress={() => setShowReject(true)} variant="danger" />
@@ -160,7 +162,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
 
       {a.status === 'ACCEPTED' ? (
         <View>
-          <Button label={en.delivery.navigate} onPress={() => navigation.navigate('Navigate', { lat: a.customer.lat, lng: a.customer.lng, address: a.customer.line1 })} variant="secondary" />
+          <Button label={en.delivery.mapsOpen} onPress={() => navigation.navigate('RiderMaps', { assignmentId })} variant="secondary" />
           <View style={{ height: space[2] }} />
           <Button label={en.delivery.pickup} onPress={() => void pickup()} loading={busy} />
         </View>
@@ -168,7 +170,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
 
       {a.status === 'PICKED_UP' && a.orderStatus === 'PICKED_UP' ? (
         <View>
-          <Button label={en.delivery.navigate} onPress={() => navigation.navigate('Navigate', { lat: a.customer.lat, lng: a.customer.lng, address: a.customer.line1 })} variant="secondary" />
+          <Button label={en.delivery.mapsOpen} onPress={() => navigation.navigate('RiderMaps', { assignmentId })} variant="secondary" />
           <View style={{ height: space[2] }} />
           <Button label={en.delivery.startDelivery} onPress={() => navigation.navigate('StartDelivery', { assignmentId })} />
         </View>
@@ -176,6 +178,8 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
 
       {a.status === 'PICKED_UP' && a.orderStatus === 'OUT_FOR_DELIVERY' ? (
         <View>
+          <Button label={en.delivery.mapsOpen} onPress={() => navigation.navigate('RiderMaps', { assignmentId })} variant="secondary" />
+          <View style={{ height: space[2] }} />
           <Button label={en.tracking.title} onPress={() => navigation.navigate('LiveLocation', { assignmentId, orderNumber: a.orderNumber })} variant="secondary" />
           <View style={{ height: space[2] }} />
           <Button label={en.delivery.complete} onPress={() => navigation.navigate('CompleteDelivery', { assignmentId, orderNumber: a.orderNumber })} />

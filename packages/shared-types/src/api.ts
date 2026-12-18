@@ -599,3 +599,16 @@ export interface Testimonial {
   rating: number | null;
 }
 
+
+/** v2 P5b — GET /delivery/assignments/:id/maps. Coordinates are the exact DB strings (MASTER §11.7). */
+export interface RiderMapPoint {
+  lat: string;
+  lng: string;
+}
+export interface RiderMaps {
+  orderNumber: string;
+  pickups: (RiderMapPoint & { name: string; address: string | null })[];
+  drop: (RiderMapPoint & { source: string | null; address: string | null; landmark: string | null; village: string | null; note: string | null; name: string | null }) | null;
+  approach: (RiderMapPoint & { status: 'UNVERIFIED' | 'VERIFIED' | 'REJECTED' | string; note: string | null }) | null;
+  route: { kind: 'ROAD' | 'STRAIGHT'; straightM: number; roadM: number | null; durationS: number | null; line: [number, number][] } | null;
+}

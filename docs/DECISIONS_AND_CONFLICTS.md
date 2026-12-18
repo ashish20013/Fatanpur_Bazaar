@@ -179,6 +179,8 @@
 | C116 | Building material category abhi nahi (P9) | Set taiyar hai; category banne par admin us par set lagaye — migration kisi category ko nahi badalta (live data) | ✅ niyam 5 |
 | C117 | Notification me "naam" (MASTER §9: customer/seller/rider naam) | Sirf naam — phone kabhi nahi (§2). Customer ko rider ka naam, rider ko customer + dukaan ka naam, admin ko customer + gaon; har sandesh me IST samay "18/12 06:43" | ✅ technical |
 | C118 | Map/routing container (owner 18 Dec: saare projects ke liye, poora India, kam resource) | Ek shared `geo` service: Valhalla (tile on-demand, memory-mapped) + India PMTiles (sirf dikhne wale tile). OSRM nahi (poora data RAM me). Tiles VPS ke bahar banenge. Design `docs/design/GEO_SHARED.md`; VPS par banana = owner approval (§1.15) | ⏳ owner approval |
+| C119 | Rider maps (P5b) bina map SDK | Web + app dono me hamare raster tiles + SVG (pin wahi DB string). Rasta: `routing_provider` STRAIGHT default; VALHALLA sirf geo service + owner approval ke baad. Valhalla ki line (precision 6) sirf drawing ke liye — pin hamesha DB se. Unverified approach point = sirf marker, rasta pin tak | ✅ technical |
+| C120 | ⚠️ Rider card par customer ka phone number dikhta hai (purana v1) — MASTER §8 "customer naam (number nahi)" + §9.1 in-app call | Abhi **nahi badla**: in-app call (P6) se pehle hataya to rider ke paas customer tak pahunchne ka rasta nahi bachega. Owner tay kare: (a) P6 tak rahe, (b) abhi hatao + customer care se baat | ⏳ owner |
 
 ## G. Khule sawaal (10 Dec)
 

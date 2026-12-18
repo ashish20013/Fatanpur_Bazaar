@@ -4,6 +4,7 @@ import { CurrentUser, Owns, RequirePermission, Resource, Roles } from '../../com
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
 import { DeliveryService } from './delivery.service';
+import { RiderMapsService } from './rider-maps.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 
 type A = { id: number; rider_id: number; status: string; order_id: number };
@@ -17,6 +18,7 @@ export class DeliveryController {
   constructor(
     private readonly delivery: DeliveryService,
     private readonly gateway: TrackingGateway,
+    private readonly maps: RiderMapsService,
   ) {}
 
   @Get('assignments')
@@ -51,6 +53,13 @@ export class DeliveryController {
   claim(@Param('orderNumber') no: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.delivery.claim(no, u, clientIp(req));
   }
+  /** P5b — the rider's two maps: pickup pin(s), the customer's exact pin, the approach point and the route. */
+  @Get('assignments/:id/maps')
+  @Owns('assignment')
+  riderMaps(@Resource() a: A): Promise<unknown> {
+    return this.maps.forAssignment(a);
+  }
+
   @Post('assignments/:id/accept')
   @HttpCode(200)
   @Owns('assignment')

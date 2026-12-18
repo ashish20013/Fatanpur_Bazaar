@@ -17,6 +17,19 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 17:50 IST — P5b (code) — rider ke do nakshe + rasta ka switch; geo service ka naap auto-mode ne roka
+Kya maanga gaya: "Next" (P5b).
+Kya kiya: API `GET /delivery/assignments/:id/maps` + RoutingService (STRAIGHT default, VALHALLA switch Global Admin se, fail → seedhi
+rekha). Web + app dono me "दोनों नक्शे" (pickup map + customer pin, approach point, label). C119. Phone number takraav C120 (owner).
+India data ka naap: India + UP OSM extract sandbox me aa gaye (2.0 GB / 201 MB); Valhalla tiles banana auto mode ne roka
+(download kiye package ka code chalana) — owner ki ijazat chahiye.
+Files: location/routing.service.ts, delivery/rider-maps.service.ts, migration 032_routing (additive, sirf settings), web RouteMap +
+RiderMaps, app RouteMap + RiderMaps screen, harness flow-rider-maps.cjs, test rider-maps.spec.ts      DB: 032 (additive)
+Test: api unit 160/160 · int 187/187 · harness rider-maps 7/7, rider-lang 6/6 · web 360 + 1280 rider maps (2 maps, overflow 0)
+Kahan hai: sandbox commit · PC repo v2-p2 · staging baaki
+Owner ko karna hai: push + build/deploy; C120 faisla; Valhalla tiles banane ki ijazat.
+Baaki / agla kadam: geo naap (ijazat ke baad), P5d plans (faisle).
+
 ## 2026-12-18 06:50 IST — P5c — success page par slot + har order sandesh me samay aur naam
 Kya maanga gaya: P5c (success page, notifications me date-time + naam); map container saare projects ke liye, poora India, kam resource.
 Kya kiya: success page par "30–60 मिनट · 18/12 07:43 तक"; order mila / rider tay / rider nikla / status sandesh me IST samay; rider ko

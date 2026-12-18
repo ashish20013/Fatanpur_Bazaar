@@ -56,6 +56,15 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P5b — Rider's two maps + routing contract (Dec 2026)
+- `location/routing.service.ts` — `route(from, to)`: STRAIGHT (haversine, no guessed time) or VALHALLA (`POST {routing_url}/route`,
+  motorcycle, timeout, cache, polyline6 decode); any failure → STRAIGHT (§11.8). Settings `routing_*` (migration 032, globalOnly).
+- `delivery/rider-maps.service.ts` + `GET /delivery/assignments/:id/maps` (OwnershipGuard; closed assignment → 409): pickups (default
+  shop = snapshot pickup pin, other sellers = `sellers.lat/lng`), drop = checkout snapshot pin, approach point, route to the VERIFIED
+  approach point else the pin. Test: `rider-maps.spec.ts` (exact strings, fake Valhalla, fallback, approach).
+- Web `components/delivery/RouteMap.tsx` + `RiderMaps.tsx` (inside RiderPanel, loaded on tap); app `components/RouteMap.tsx` +
+  `screens/delivery/RiderMaps.tsx` (button on every active state of OrderDetail). Harness: `flow-rider-maps.cjs`.
+
 ## v2 P5c — Order messages with time + names (Dec 2026)
 - `istClock()` (common/utils/time.ts) — "DD/MM HH:mm" IST, used in every order notification body.
 - Placed (customer + admin), assigned/claimed (rider gets customer + shop names via `shopNames()`, customer gets rider name),

@@ -78,6 +78,9 @@ export async function resetDb(db: Knex, cache: ICacheProvider, dbName: string): 
 async function applyBaselineSettings(db: Knex): Promise<void> {
   const changes: Record<string, string> = {
     // Store/service "open" 24x7 so quote/order tests never depend on the wall-clock IST hour.
+    // P5b — routing back to the straight line (a test may point it at a fake server)
+    routing_provider: 'STRAIGHT',
+    routing_url: '',
     store_open_time: '00:00',
     store_close_time: '23:59',
     service_open_time: '00:00',

@@ -10,6 +10,7 @@ import DashboardScreen from '../screens/delivery/Dashboard';
 import AssignedOrdersScreen from '../screens/delivery/AssignedOrders';
 import OrderDetailScreen from '../screens/delivery/OrderDetail';
 import NavigateScreen from '../screens/delivery/Navigate';
+import RiderMapsScreen from '../screens/delivery/RiderMaps';
 import StartDeliveryScreen from '../screens/delivery/StartDelivery';
 import LiveLocationScreen from '../screens/delivery/LiveLocation';
 import CompleteDeliveryScreen from '../screens/delivery/CompleteDelivery';
@@ -20,6 +21,7 @@ export type DeliveryStackParamList = {
   Tabs: undefined;
   OrderDetail: { assignmentId: number };
   Navigate: { lat: number | null; lng: number | null; address: string };
+  RiderMaps: { assignmentId: number };
   StartDelivery: { assignmentId: number };
   LiveLocation: { assignmentId: number; orderNumber: string };
   CompleteDelivery: { assignmentId: number; orderNumber: string };
@@ -67,6 +69,7 @@ export function DeliveryNavigator(): React.JSX.Element {
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: en.orders.viewDetail }} />
       <Stack.Screen name="Navigate" component={NavigateScreen} options={{ title: en.delivery.navigate }} />
+      <Stack.Screen name="RiderMaps" component={RiderMapsScreen} options={{ title: en.delivery.mapsOpen }} />
       <Stack.Screen name="StartDelivery" component={StartDeliveryScreen} options={{ title: en.delivery.startDelivery }} />
       <Stack.Screen name="LiveLocation" component={LiveLocationScreen} options={{ title: en.tracking.title }} />
       <Stack.Screen name="CompleteDelivery" component={CompleteDeliveryScreen} options={{ title: en.delivery.complete }} />

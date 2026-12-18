@@ -200,6 +200,7 @@ Errors: `OUT_OF_SERVICE_AREA` · `MIN_ORDER_NOT_MET` · `STOCK_INSUFFICIENT` ·
 | Method | Path | Kya |
 |---|---|---|
 | GET | `/delivery/assignments` | Apne active + offered |
+| GET | `/delivery/assignments/:id/maps` | P5b: `{pickups[], drop, approach, route{kind ROAD/STRAIGHT, straightM, roadM, durationS, line[[lng,lat]]}}` — sirf apna active assignment (warna 403/409); coordinates DB strings |
 | POST | `/delivery/assignments/:id/accept` | |
 | POST | `/delivery/assignments/:id/reject` | `{reason}` — order wapas pool me |
 | POST | `/delivery/assignments/:id/pickup` | |

@@ -97,6 +97,19 @@ export const en = {
 
   /** The rider's own screens — English on the website too (the staff shell covers DELIVERY_BOY). */
   delivery: {
+    mapsOpen: 'Both maps',
+    mapPickup: 'Map 1 — pick up here',
+    mapDrop: "Map 2 — customer's exact spot",
+    mapPin: "Red pin = customer's confirmed spot",
+    mapApproach: 'Blue mark = vehicles reach here',
+    mapApproachUnverified: 'Blue mark not checked yet — go to the pin',
+    mapStraight: 'Straight-line estimate — road route unavailable',
+    mapStraightKm: (km: string) => `Straight distance ${km} km`,
+    mapRoad: (km: string, min: number) => `By road ${km} km · about ${min} min`,
+    mapNoPin: 'No customer pin — use the address and landmark, call customer care if needed',
+    mapLandmark: 'Landmark',
+    mapNote: "Customer's note",
+    mapNavTo: 'Navigate here',
     dashTitle: 'Dashboard',
     onDuty: 'I am on duty',
     offDuty: 'Off duty',

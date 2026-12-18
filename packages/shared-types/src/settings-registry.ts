@@ -229,6 +229,17 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
     helpEn: 'An https URL with {z}/{x}/{y}. A new host also needs MAP_TILE_ORIGIN in the website build',
     confirm: true,
   }),
+  routing_provider: S('integrations', 'string', 'सड़क का रास्ता (राइडर का नक्शा)', 'Road routing (rider map)', {
+    options: ['STRAIGHT', 'VALHALLA'], globalOnly: true, confirm: true,
+    helpHi: 'STRAIGHT = सीधी रेखा का अनुमान (कोई सर्वर नहीं)। VALHALLA = साझा geo सेवा — पहले मालिक की मंज़ूरी से सर्वर बने',
+    helpEn: 'STRAIGHT = straight-line estimate (no server). VALHALLA = the shared geo service — only after the owner approves the server',
+  }),
+  routing_url: S('integrations', 'string', 'रास्ता सेवा का अंदरूनी लिंक', 'Routing service internal URL', {
+    pattern: '^(|https?://[^\\s/]+(:\\d+)?(/\\S*)?)$', globalOnly: true, confirm: true,
+    helpHi: 'जैसे http://geo-router:8002 (सिर्फ़ अंदरूनी नेटवर्क)', helpEn: 'e.g. http://geo-router:8002 (internal network only)',
+  }),
+  routing_timeout_ms: S('integrations', 'int', 'रास्ता सेवा: इंतज़ार (ms)', 'Routing: timeout (ms)', { min: 300, max: 10000, globalOnly: true }),
+  routing_cache_sec: S('integrations', 'int', 'रास्ता याद रखें (सेकंड)', 'Routing: cache (seconds)', { min: 0, max: 86400, globalOnly: true }),
   map_tile_attribution: S('integrations', 'string', 'नक्शे पर क्रेडिट', 'Map credit', { max: 120 }),
   vapid_public_key: S('integrations', 'string', 'वेब पुश — Public key', 'Web Push — public key', { max: 200, helpHi: 'खाली = सर्वर .env वाली चाबी', helpEn: 'Empty = the key from the server .env' }),
   vapid_private_key: S('integrations', 'string', 'वेब पुश — Private key', 'Web Push — private key', { secret: true, confirm: true }),

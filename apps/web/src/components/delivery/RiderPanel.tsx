@@ -11,6 +11,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { Icon } from '../icons';
+import { RiderMaps } from './RiderMaps';
 
 /**
  * Rider ka poora kaam ek screen me — broadcast model (Option A).
@@ -25,7 +26,7 @@ import { Icon } from '../icons';
  *  • हर फ़ैसला API पे होता है (A15 GATE-OTP/GATE-PAY-PICKUP) — UI सिर्फ़ button दिखाता है।
  */
 
-export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean }): React.ReactNode {
+export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true, map }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean; map?: { tileUrl: string; attribution: string } }): React.ReactNode {
   const t = pickNs(lang, { staff: nsStaff });
   const ASSIGNMENT_LABEL: Record<string, string> = {
     OFFERED: t.staff.asgOffered,
@@ -289,6 +290,8 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
                 <p className="rounded bg-g-100 px-3 py-2 text-base text-ok">{t.staff.alreadyPaid}</p>
               )}
               <p className="text-sm text-ink-3">{t.staff.earningLabel}: {rupees(a.earning)}</p>
+
+              {isDelivery && ['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status) ? <RiderMaps lang={lang} assignmentId={a.id} map={map} /> : null}
 
               <div className="flex flex-wrap gap-2">
                 {maps ? (

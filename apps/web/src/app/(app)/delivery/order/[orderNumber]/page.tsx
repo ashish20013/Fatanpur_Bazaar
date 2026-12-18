@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { AssignmentView } from '@fb/shared-types';
 import { RiderPanel } from '@/components/delivery/RiderPanel';
-import { authed } from '@/lib/data';
+import { authed, getSettings } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { staffLang } from '@/lib/session';
 
@@ -19,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ orderNumber: 
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{orderNumber}</h1>
-      <RiderPanel lang={lang} assignments={one} onDuty showPool={false} />
+      <RiderPanel map={(await getSettings()).map} lang={lang} assignments={one} onDuty showPool={false} />
       <Link href="/delivery" className="text-base font-semibold text-g-700">
         ← {t.staff.dashboard}
       </Link>
