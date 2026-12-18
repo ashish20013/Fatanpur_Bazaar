@@ -5,8 +5,9 @@ import type { SupportMessage, SupportThreadRow } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { useLive } from '@/lib/use-live';
 import { Badge, buttonClass } from '../ui';
+import { Ticks } from '../chat/ChatThread';
 
-type Thread = SupportThreadRow & { messages: SupportMessage[]; hasMore: boolean };
+type Thread = SupportThreadRow & { messages: SupportMessage[]; hasMore: boolean; canSend: boolean; peerOnline: boolean; blocked: string | null };
 const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '');
 const ROLE: Record<string, string> = { CUSTOMER: 'Customer', SELLER: 'Seller', DELIVERY_BOY: 'Rider', WORKER: 'Worker', DOCTOR: 'Doctor', SUPERVISOR: 'Supervisor', ADMIN: 'Admin' };
 
@@ -56,14 +57,20 @@ export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRo
 
   useLive(
     {
-      'support.message': (p) => {
-        const e = p as { threadId: number; message: SupportMessage };
+      'chat.message': (p) => {
+        const e = p as { conversationId: number; kind: string; message: SupportMessage };
+        if (e.kind !== 'SUPPORT') return;
         const cur = openRef.current;
-        if (cur && cur.id === e.threadId) {
+        if (cur && cur.id === e.conversationId) {
           setOpen({ ...cur, messages: cur.messages.some((m) => m.id === e.message.id) ? cur.messages : [...cur.messages, e.message] });
-          if (e.message.side === 'USER') void call(`/admin/support/threads/${e.threadId}`).catch(() => undefined); // mark read
+          if (e.message.side === 'USER') void call(`/chats/${e.conversationId}/ack`, { method: 'POST', body: { upTo: e.message.id, read: true } }).catch(() => undefined);
         }
         void loadList();
+      },
+      'chat.receipt': (p) => {
+        const e = p as { conversationId: number; upTo: number; state: 'delivered' | 'read' };
+        const cur = openRef.current;
+        if (cur && cur.id === e.conversationId) setOpen({ ...cur, messages: cur.messages.map((m) => (m.mine && m.id <= e.upTo ? { ...m, delivered: true, read: m.read || e.state === 'read' } : m)) });
       },
     },
     () => {
@@ -127,7 +134,7 @@ export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRo
               <li key={r.id}>
                 <button type="button" onClick={() => void openThread(r.id)} aria-current={open?.id === r.id ? 'true' : undefined} className={`block w-full p-3 text-left ${open?.id === r.id ? 'bg-em-50' : ''}`}>
                   <span className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{r.userName ?? `User #${r.userId}`}</span>
+                    <span className="flex items-center gap-1.5 font-semibold"><span aria-label={r.online ? 'online' : 'offline'} className={`h-2 w-2 rounded-full ${r.online ? 'bg-em-600' : 'bg-ink-3/40'}`} />{r.userName ?? `User #${r.userId}`}</span>
                     {r.unreadStaff > 0 ? <Badge tone="warn">{r.unreadStaff} new</Badge> : <span className="text-xs text-ink-3">{when(r.lastMessageAt)}</span>}
                   </span>
                   <span className="block text-sm text-ink-3">{ROLE[r.userRole] ?? r.userRole}{r.village ? ` · ${r.village}` : ''}{r.assignedName ? ` · ${r.assignedName}` : ''}{r.status === 'CLOSED' ? ' · closed' : ''}</span>
@@ -147,7 +154,7 @@ export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRo
             <header className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-lg font-bold">{open.userName ?? `User #${open.userId}`}</p>
-                <p className="text-sm text-ink-3">{ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}{open.assignedName ? ` · with ${open.assignedName}` : ''}</p>
+                <p className="text-sm text-ink-3">{open.peerOnline ? '● online' : 'offline'} · {ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}{open.assignedName ? ` · with ${open.assignedName}` : ''}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {open.assignedTo !== meId ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void updateThread({ assignedTo: meId })}>Take it</button> : null}
@@ -162,7 +169,7 @@ export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRo
               {open.messages.map((m) => (
                 <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 ${m.side === 'STAFF' ? 'ml-auto rounded-tr-sm bg-em-700 text-white' : 'mr-auto rounded-tl-sm bg-card text-ink ring-1 ring-line'}`}>
                   <p className="whitespace-pre-wrap break-words text-base">{m.body}</p>
-                  <p className={`mt-0.5 text-xs ${m.side === 'STAFF' ? 'text-white/75' : 'text-ink-3'}`}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}</p>
+                  <p className={`mt-0.5 text-xs ${m.side === 'STAFF' ? 'text-white/75' : 'text-ink-3'}`}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}<Ticks m={m} label={{ sent: 'Sent', delivered: 'Delivered', read: 'Read' }} /></p>
                 </div>
               ))}
               <div ref={end} />
@@ -175,6 +182,7 @@ export function SupportHub({ initial, openId, meId }: { initial: SupportThreadRo
           </div>
         )}
         {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
+        {open && !open.canSend ? <p role="status" className="rounded bg-a-100 px-3 py-2 text-base">The customer is offline — chat and calls work while they have the app or website open.</p> : null}
         <form
           className="flex items-end gap-2"
           onSubmit={(e) => {

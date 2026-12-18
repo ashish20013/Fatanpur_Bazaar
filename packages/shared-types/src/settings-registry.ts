@@ -177,6 +177,10 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   support_welcome_en: S('communication', 'string', 'चैट: पहली लाइन (English)', 'Chat: first line (English)', { max: 200 }),
   support_hours_label: S('communication', 'string', 'चैट: जवाब का समय', 'Chat: answering hours', { max: 80 }),
   support_retention_days: S('communication', 'int', 'चैट: इतने दिन पुराने संदेश हटें', 'Chat: delete messages older than (days)', { min: 30, max: 3650 }),
+  chat_offline_send_enabled: S('communication', 'bool', 'चैट: सामने वाला ऑफ़लाइन हो तब भी भेजें', 'Chat: allow sending while the other side is offline', { helpHi: 'बंद = सिर्फ़ ऑनलाइन होने पर चैट/कॉल (मालिक 19 Dec)', helpEn: 'Off = chat/call only while online (owner, 19 Dec)' }),
+  presence_timeout_sec: S('communication', 'int', 'ऑनलाइन: आख़िरी संकेत के बाद कितने सेकंड', 'Online: seconds since the last sign of life', { min: 30, max: 600 }),
+  call_max_seconds: S('communication', 'int', 'कॉल: अधिकतम लंबाई (सेकंड)', 'Voice call: maximum length (seconds)', { min: 30, max: 1800 }),
+  call_ring_seconds: S('communication', 'int', 'कॉल: कितनी देर घंटी', 'Voice call: ring time (seconds)', { min: 10, max: 90 }),
   plan_gap_options: S('order', 'string', 'प्लान: कितने दिन में एक डिलीवरी — ग्राहक के विकल्प', 'Plan: delivery every N days — customer choices', { pattern: '^[1-7](,[1-7]){0,6}$', helpHi: 'जैसे 1,2,3 = रोज़ / एक दिन छोड़कर / दो दिन छोड़कर', helpEn: 'e.g. 1,2,3 = daily / every 2nd day / every 3rd day' }),
   plan_morning_label: S('order', 'string', 'प्लान: सुबह का समय (ग्राहक को दिखे)', 'Plan: morning slot label', { max: 60 }),
   plan_evening_label: S('order', 'string', 'प्लान: शाम का समय (ग्राहक को दिखे)', 'Plan: evening slot label', { max: 60 }),
@@ -257,6 +261,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   routing_cache_sec: S('integrations', 'int', 'रास्ता याद रखें (सेकंड)', 'Routing: cache (seconds)', { min: 0, max: 86400, globalOnly: true }),
   map_tile_attribution: S('integrations', 'string', 'नक्शे पर क्रेडिट', 'Map credit', { max: 120 }),
   vapid_public_key: S('integrations', 'string', 'वेब पुश — Public key', 'Web Push — public key', { max: 200, helpHi: 'खाली = सर्वर .env वाली चाबी', helpEn: 'Empty = the key from the server .env' }),
+  stun_urls: S('integrations', 'string', 'STUN सर्वर', 'STUN URLs (comma separated)', { globalOnly: true }),
   vapid_private_key: S('integrations', 'string', 'वेब पुश — Private key', 'Web Push — private key', { secret: true, confirm: true }),
   fcm_service_account: S('integrations', 'json', 'Firebase (ऐप पुश) — Service account JSON', 'Firebase (app push) — service account JSON', {
     secret: true,

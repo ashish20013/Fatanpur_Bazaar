@@ -1,5 +1,5 @@
 import React from 'react';
-import { SupportChatView } from '../../components/SupportChatView';
+import { ChatThreadView } from '../../components/ChatThreadView';
 import { useSettings } from '../../store/settings';
 import { useLang, useT } from '../../store/lang';
 
@@ -8,5 +8,5 @@ export default function HelpScreen(): React.JSX.Element {
   const hi = useT();
   const { support } = useSettings();
   const en = useLang().lang === 'en';
-  return <SupportChatView w={hi.support} welcome={en ? support.welcomeEn : support.welcomeHi} hours={support.hours} />;
+  return <ChatThreadView w={hi.support} source="/chats/support" welcome={en ? support.welcomeEn : support.welcomeHi} hours={support.hours} />;
 }

@@ -1,3 +1,4 @@
+import { isFeatureOn } from '@fb/shared-types';
 import type { ReactNode } from 'react';
 import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
 import { RiderPanel } from '@/components/delivery/RiderPanel';
@@ -18,7 +19,7 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.staff.assignments}</h1>
-      <RiderPanel map={(await getSettings()).map} lang={lang} assignments={assignments} pool={pool} onDuty={earnings.onDuty} />
+      <RiderPanel map={(await getSettings()).map} chatOn={isFeatureOn((await getSettings()).raw, 'support_chat')} lang={lang} assignments={assignments} pool={pool} onDuty={earnings.onDuty} />
     </div>
   );
 }

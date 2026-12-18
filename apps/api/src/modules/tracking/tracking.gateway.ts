@@ -271,9 +271,18 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     this.server?.to(room).emit(event, payload);
   }
 
-  /** v2 P6a — a chat line: to the person (userId) or to everyone in customer care (null → `ops:support`). */
-  emitSupport(userId: number | null, payload: Record<string, unknown>): void {
-    this.server?.to(userId === null ? 'ops:support' : `user:${userId}`).emit('support.message', payload);
+  /** v2 P6a — a chat event to one person (userId) or to everyone in customer care (null → `ops:support`). */
+  emitChat(userId: number | null, event: 'chat.message' | 'chat.receipt' | 'call.ring' | 'call.answer' | 'call.signal' | 'call.end', payload: Record<string, unknown>): void {
+    this.server?.to(userId === null ? 'ops:support' : `user:${userId}`).emit(event, payload);
+  }
+
+  /** v2 P6a-2 — presence: the app keeps a socket while it is open. */
+  isConnected(userId: number): boolean {
+    return (this.userSockets.get(userId)?.length ?? 0) > 0;
+  }
+
+  supportStaffConnected(): boolean {
+    return (this.server?.sockets?.adapter?.rooms?.get('ops:support')?.size ?? 0) > 0;
   }
 
   /** The same, to specific people — used when the owner picks individual recipients. */

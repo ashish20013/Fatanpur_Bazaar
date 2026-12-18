@@ -32,6 +32,8 @@ import PlansScreen from '../screens/customer/Plans';
 import MyPlansScreen from '../screens/customer/MyPlans';
 import PlanDetailScreen from '../screens/customer/PlanDetail';
 import HelpScreen from '../screens/customer/Help';
+import ChatsScreen from '../screens/customer/Chats';
+import ChatScreen from '../screens/customer/Chat';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
@@ -66,6 +68,8 @@ export type CustomerStackParamList = {
   MyPlans: undefined;
   PlanDetail: { subNumber: string };
   Help: undefined;
+  Chats: undefined;
+  Chat: { id: number };
 };
 export type CustomerTabParamList = {
   Home: undefined;
@@ -180,6 +184,8 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="MyPlans" component={MyPlansScreen} options={{ title: hi.plans.mine }} />
         <Stack.Screen name="PlanDetail" component={PlanDetailScreen} options={{ title: hi.plans.mine }} />
         <Stack.Screen name="Help" component={HelpScreen} options={{ title: hi.support.title }} />
+        <Stack.Screen name="Chats" component={ChatsScreen} options={{ title: hi.support.chats }} />
+        <Stack.Screen name="Chat" component={ChatScreen} options={{ title: '' }} />
       </Stack.Navigator>
 
       {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows

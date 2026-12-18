@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AssignmentView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
 import { api, ApiError, errText } from '../../services/api';
+import { useSettings } from '../../store/settings';
 import { LocationTracker } from '../../services/location';
 import { Money } from '../../components/Money';
 import { Button } from '../../components/Button';
@@ -16,10 +17,20 @@ import { useRiderDict } from '../../store/lang';
 /** Rider's action hub for one job — every state transition of A18 happens from here. */
 export default function DeliveryOrderDetailScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'OrderDetail'>): React.JSX.Element {
   const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const settings = useSettings();
   const { assignmentId } = route.params;
   const [assignment, setAssignment] = useState<AssignmentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const openChat = async (): Promise<void> => {
+    if (!assignment) return;
+    try {
+      const v = await api.post<{ id: number }>(`/chats/order/${assignment.orderNumber}/rider`, {});
+      navigation.navigate('RiderChat', { id: v.id });
+    } catch (e) {
+      setError(errText(e, true));
+    }
+  };
   const [rejectReason, setRejectReason] = useState('');
   const [showReject, setShowReject] = useState(false);
   const [failReason, setFailReason] = useState('');
@@ -160,6 +171,12 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
         )
       ) : null}
 
+      {/* v2 P6a-2 — rider ↔ customer only while this delivery is on (no phone numbers) */}
+      {settings.supportChatOn && (a.status === 'ACCEPTED' || a.status === 'PICKED_UP') ? (
+        <View style={{ marginBottom: space[3] }}>
+          <Button label={en.support.talkCustomer} variant="secondary" onPress={() => void openChat()} />
+        </View>
+      ) : null}
       {a.status === 'ACCEPTED' ? (
         <View>
           <Button label={en.delivery.mapsOpen} onPress={() => navigation.navigate('RiderMaps', { assignmentId })} variant="secondary" />

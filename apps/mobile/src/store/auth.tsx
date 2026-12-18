@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import type { MeResponse } from '@fb/shared-types';
 import { setStaffMode } from '../services/storage';
 import { AuthApi } from '../services/auth';
-import { onUnauthorized, restoreTokens } from '../services/api';
+import { api, onUnauthorized, restoreTokens } from '../services/api';
 import { connectSocket, disconnectSocket } from '../services/socket';
 import { registerDeviceToken } from '../services/fcm';
 
@@ -81,6 +81,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       disconnectSocket();
     });
   }, []);
+
+  // v2 P6a-2 — "online" while the app is open: the socket says so, and a small ping every 45 s covers the
+  // moments the socket cannot connect (weak network). Stops in the background and when logged out.
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    const ping = (): void => {
+      if (AppState.currentState === 'active') void api.post('/presence/ping', {}).catch(() => undefined);
+    };
+    ping();
+    const timer = setInterval(ping, 45_000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') ping();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [status]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {

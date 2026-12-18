@@ -2,6 +2,7 @@
 const { openApp, shot } = require('./lib.cjs');
 const dir = process.argv[2];
 const phone = process.env.FB_PHONE;
+const otpFor = () => process.env.FB_TEST_OTP;
 (async () => {
   const { browser, page, errors } = await openApp();
   const texts = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
@@ -32,6 +33,19 @@ const phone = process.env.FB_PHONE;
     check(/Customer care/.test(body) && /Test Customer|App Test|User #/.test(body), 'conversation listed');
     check(!/\b\d{10}\b/.test(body), 'no phone number on the hub');
     await page.getByText('Test Customer', { exact: true }).first().click();
+    await page.waitForTimeout(2000);
+    // owner rule: the answer goes only while the customer is online → first the offline gate, then the customer
+    // opens the app (an API ping as the customer) and the reply goes through
+    body = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+    check(/The customer is offline/.test(body), 'offline gate shown');
+    const api = process.env.FB_API_LOCAL + '/v1';
+    const cph = process.env.FB_CUSTOMER_PHONE;
+    await fetch(api + '/auth/otp/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: cph }) });
+    const cv = await (await fetch(api + '/auth/otp/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: cph, otp: otpFor(cph) }) })).json();
+    await fetch(api + '/presence/ping', { method: 'POST', headers: { authorization: 'Bearer ' + (cv.data?.accessToken || cv.data?.tokens?.accessToken) } });
+    await page.getByText('← All', { exact: true }).first().click();
+    await page.waitForTimeout(1500);
+    await page.getByText(/Test Customer/).first().click();
     await page.waitForTimeout(2000);
     const reply = 'Admin app reply ' + Date.now();
     await page.getByLabel('Reply').fill(reply);

@@ -673,23 +673,53 @@ export interface SubscriptionView {
   customer?: { id: number; name: string | null; village: string | null };
 }
 
-/** v2 P6a — customer care chat. */
+/** v2 P6a/P6a-2 — chat (owner 19 Dec, C127–C133): customer care, seller ↔ customer and rider ↔ customer while the order
+ *  is on, read ticks, online-only. */
+export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE';
 export interface SupportMessage {
   id: number;
-  side: 'USER' | 'STAFF' | 'SYSTEM';
+  side: 'USER' | 'PARTNER' | 'STAFF' | 'SYSTEM';
   body: string;
   createdAt: string;
-  /** Staff side: the staff member's name (customer sees "कस्टमर केयर"). */
+  /** true = I wrote it (ticks show only on mine). */
+  mine?: boolean;
+  /** ✓✓ grey */
+  delivered?: boolean;
+  /** ✓✓ blue */
+  read?: boolean;
+  /** Staff view only: the staff member's name (customers see "कस्टमर केयर"). */
   senderName?: string | null;
 }
-export interface SupportThreadView {
+export type ChatMessage = SupportMessage;
+export interface ChatView {
   id: number;
-  status: 'OPEN' | 'CLOSED';
-  unread: number;
+  kind: ChatKind;
+  orderNumber: string | null;
+  /** The other side as I should see it: "कस्टमर केयर", the shop name, the rider's / customer's name. */
+  peerName: string;
+  peerOnline: boolean;
+  /** Writing is allowed now (order still on, other side online unless the owner allows offline sending). */
+  canSend: boolean;
+  /** A voice call can be started now (direction rules + online). */
+  canCall: boolean;
+  /** Why not: OFFLINE · ORDER_OVER · CLOSED_FOR_YOU */
+  blocked: 'OFFLINE' | 'ORDER_OVER' | null;
   messages: SupportMessage[];
-  /** true when older messages exist (load with ?before=<first id>). */
   hasMore: boolean;
 }
+export interface ChatListItem {
+  id: number;
+  kind: ChatKind;
+  orderNumber: string | null;
+  peerName: string;
+  peerOnline: boolean;
+  lastPreview: string | null;
+  lastMessageAt: string | null;
+  unread: number;
+  active: boolean;
+}
+/** Kept for the P6a shape: the person's own customer-care chat. */
+export type SupportThreadView = ChatView;
 export interface SupportThreadRow {
   id: number;
   userId: number;
@@ -701,6 +731,7 @@ export interface SupportThreadRow {
   assignedName: string | null;
   lastMessageAt: string | null;
   lastPreview: string | null;
-  lastSide: 'USER' | 'STAFF' | 'SYSTEM' | null;
+  lastSide: 'USER' | 'PARTNER' | 'STAFF' | 'SYSTEM' | null;
   unreadStaff: number;
+  online?: boolean;
 }

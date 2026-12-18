@@ -12,6 +12,7 @@ import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { Icon } from '../icons';
 import { RiderMaps } from './RiderMaps';
+import { OpenOrderChat } from '../chat/OpenOrderChat';
 
 /**
  * Rider ka poora kaam ek screen me — broadcast model (Option A).
@@ -26,7 +27,7 @@ import { RiderMaps } from './RiderMaps';
  *  • हर फ़ैसला API पे होता है (A15 GATE-OTP/GATE-PAY-PICKUP) — UI सिर्फ़ button दिखाता है।
  */
 
-export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true, map }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean; map?: { tileUrl: string; attribution: string } }): React.ReactNode {
+export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true, map, chatOn = false }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean; map?: { tileUrl: string; attribution: string }; chatOn?: boolean }): React.ReactNode {
   const t = pickNs(lang, { staff: nsStaff });
   const ASSIGNMENT_LABEL: Record<string, string> = {
     OFFERED: t.staff.asgOffered,
@@ -292,6 +293,8 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
               <p className="text-sm text-ink-3">{t.staff.earningLabel}: {rupees(a.earning)}</p>
 
               {isDelivery && ['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status) ? <RiderMaps lang={lang} assignmentId={a.id} map={map} /> : null}
+              {/* v2 P6a-2 — rider ↔ customer only while this delivery is on; no phone numbers */}
+              {chatOn && ['ACCEPTED', 'PICKED_UP'].includes(a.status) ? <OpenOrderChat lang={lang} orderNumber={a.orderNumber} as="rider" base="/delivery/chat" label={lang === 'en' ? 'Talk to the customer' : 'ग्राहक से बात करें'} /> : null}
 
               <div className="flex flex-wrap gap-2">
                 {maps ? (

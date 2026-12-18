@@ -517,3 +517,17 @@ Detail: `LIVE_TRACKING.md` §4.
 | POST | `/admin/support/threads/:id/messages` · `/admin/support/users/:userId/messages` | Reply · start a chat with anyone |
 | PATCH | `/admin/support/threads/:id` | `{status?, assignedTo?}` (staff only), audited |
 Socket event `support.message` `{threadId, userId, message}` → `user:<id>` and `ops:support`.
+
+
+## v2 P6a-2 — Chat for everybody (replaces `/support/*` of P6a; hub paths unchanged)
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/presence/ping` | "I am here" (web every 45 s, app too); `{online:true}` |
+| GET | `/chats` · `/chats/unread` | My conversations (as customer, seller or rider) with peer online + unread |
+| GET | `/chats/support?before=` | My customer-care conversation (made on first use) |
+| POST | `/chats/order/:orderNumber/seller` (SELLER) · `/rider` (DELIVERY_BOY) | Open the chat with the customer of an ACTIVE order of mine; else 404 |
+| GET | `/chats/order/:orderNumber` | Customer: chats the shop / rider started for this order |
+| GET | `/chats/:id?before=` | `ChatView` {peerName, peerOnline, canSend, canCall, blocked: OFFLINE \| ORDER_OVER, messages[mine, delivered, read]} — marks read |
+| POST | `/chats/:id/messages` | 409 other side offline (unless setting), 422 order over |
+| POST | `/chats/:id/ack` | `{upTo, read}` → ✓✓ / blue ✓✓ for the writer |
+Socket: `chat.message` {conversationId, kind, userId, message}, `chat.receipt` {conversationId, upTo, state}.

@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 03:00 IST — P6a-2 — chat ke naye niyam, online, read tick (website + app)
+Kya maanga gaya: Customer → customer care; seller → customer; rider → customer sirf order chalu tak; customer care → kisi se bhi;
+online hone par hi chat/call; WhatsApp jaisa read tick; call sirf voice, 2 min (P6b); delivery boy = bike rider (ride ke dauran hi baat).
+Kya kiya: C129–C134. Ek `conversations` table (P6a data copy), order chat (seller/rider kholte hain, customer jawab deta hai), presence
+(app socket + 45 s ping, website ping), ✓/✓✓/neela ✓✓, offline-gate (setting se badal sakte), order khatam → chat band.
+BFF ki ek purani kami theek: 204 jawab par 500 deta tha. `getMe` ab fail hone ki wajah log karta hai.
+Files: migration 035 (additive), modules/chat/* (support → chat), tracking.gateway (presence + emitChat), shared-types (ChatView,
+ChatListItem, settings), web ChatThread/OpenOrderChat/PresencePing + pages, BFF, app ChatThreadView/Chats/Chat/RiderChat + ping
+Test: api unit 160/160 · int 195/195 (chat 4/4) · harness help 9/9, admin-support 7/7, rider-maps 7/7, plans 10/10 · web 360:
+rider → "ग्राहक से बात करें" → offline gate → customer website khula → online → likha → customer ke order page par rider ka
+button → padha → rider ko neela ✓✓, console 0, overflow 0 · E2E mobile 12/12, desktop 12/12 (alag-alag; dono saath me login:ip
+seema 20/15 min lag jaati hai — test ki baat, niyam nahi badla) · home JS 160.0 KB (seema par — P12 me kam karna)
+Kahan hai: sandbox commit · PC patch
+Owner ko karna hai: patch + push + staging; C130 (order chat kaun shuru kare) dekh lein.
+Baaki / agla kadam: P6b voice call (2 min) — code + coturn approval.
+
 ## 2026-12-19 00:30 IST — P6a — कस्टमर केयर चैट (website + app + admin hub)
 Kya maanga gaya: "Next" → P6 (customer care, chat, call, phone number hatana — C120).
 Kya kiya: design `docs/design/P6.md` (P6a chat · P6b in-app call + TURN · P6c numbers hatana + helpdesk mail). P6a bana: har insaan

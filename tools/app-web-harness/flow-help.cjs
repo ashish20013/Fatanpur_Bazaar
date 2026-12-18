@@ -34,32 +34,40 @@ const otpFor = (p) => {
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
     const asStaff = page.getByText('स्टाफ़ के रूप में लॉगिन करें', { exact: true });
     if (await asStaff.count()) { await asStaff.first().click(); await page.waitForTimeout(3000); }
+    const api = process.env.FB_API_LOCAL + '/v1';
+    const adm = process.env.FB_ADMIN_PHONE;
+    await fetch(api + '/auth/otp/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: adm }) });
+    const v = await (await fetch(api + '/auth/otp/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: adm, otp: otpFor(adm) }) })).json();
+    const tok = v.data?.accessToken || v.data?.tokens?.accessToken;
+    const ping = () => fetch(api + '/presence/ping', { method: 'POST', headers: { authorization: 'Bearer ' + tok } });
+    await ping(); // customer care has the dashboard open
     await page.getByText('प्रोफ़ाइल', { exact: true }).last().click();
     await page.waitForTimeout(2000);
-    await page.getByText('मदद / चैट', { exact: true }).first().click();
+    await page.getByText('मेरी बातचीत', { exact: true }).first().click();
+    await page.waitForTimeout(1500);
+    await page.getByText('कस्टमर केयर से बात करें →', { exact: true }).first().click();
     await page.waitForTimeout(2500);
     let body = await texts();
     check(/किसी का फ़ोन नंबर नहीं दिखता/.test(body), 'chat screen (no numbers line)');
+    check(/ऑनलाइन/.test(body), 'customer care shows online');
     const line = 'harness: aloo kharab nikla ' + Date.now();
     await page.getByLabel('अपनी बात लिखें…').fill(line);
     await page.getByText('भेजें', { exact: true }).last().click();
     await page.waitForTimeout(2500);
     body = await texts();
     check(body.includes(line), 'own message shows');
-    // customer care answers (admin token straight from the API)
-    const api = process.env.FB_API_LOCAL + '/v1';
-    const adm = process.env.FB_ADMIN_PHONE;
-    await fetch(api + '/auth/otp/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: adm }) });
-    const v = await (await fetch(api + '/auth/otp/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: adm, otp: otpFor(adm) }) })).json();
-    const tok = v.data?.accessToken || v.data?.tokens?.accessToken;
+    check(await page.getByLabel('भेजा').count() > 0 || await page.getByLabel('पहुँच गया').count() > 0, 'tick on own message');
+    // customer care answers (admin token straight from the API); opening the thread = read → blue ticks
     const threads = await (await fetch(api + '/admin/support/threads?status=OPEN', { headers: { authorization: 'Bearer ' + tok } })).json();
     const tid = threads.data?.[0]?.id;
     const answer = 'Ji, badal denge ' + Date.now();
+    await fetch(api + `/admin/support/threads/${tid}`, { headers: { authorization: 'Bearer ' + tok } });
     await fetch(api + `/admin/support/threads/${tid}/messages`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ body: answer }) });
     await page.waitForTimeout(17000); // socket or the 15 s poll
     body = await texts();
     check(body.includes(answer), 'customer care answer arrives on the screen');
     check(/कस्टमर केयर ·/.test(body), 'answer labelled कस्टमर केयर (no staff details)');
+    check(await page.getByLabel('पढ़ लिया').count() > 0, 'blue ticks: customer care read it');
     await shot(page, dir, 'help_chat');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(overflow <= 0, `no horizontal overflow (${overflow})`);

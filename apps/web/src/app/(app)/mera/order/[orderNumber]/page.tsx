@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import type { OrderDetail, TrackingSnapshot } from '@fb/shared-types';
+import { isFeatureOn, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
 import { DeliveryTimer } from '@/components/DeliveryTimer';
 import { Icon } from '@/components/icons';
 import { OrderActions } from '@/components/OrderActions';
@@ -51,6 +51,8 @@ export default async function OrderDetailPage({
 
   const live = LIVE_STATUSES.has(order.status);
   const snapshot = live ? await authed<TrackingSnapshot>(`/orders/${encodeURIComponent(orderNumber)}/track`).catch(() => null) : null;
+  // v2 P6a-2 — chats the shop / rider started for this order (only while it is on)
+  const chats = isFeatureOn(settings.raw, 'support_chat') && live ? await authed<ChatListItem[]>(`/chats/order/${encodeURIComponent(orderNumber)}`).catch(() => [] as ChatListItem[]) : [];
   const adjusted = order.finalGrandTotal !== null && order.finalGrandTotal !== order.grandTotal;
   const done = order.status === 'DELIVERED' || order.status === 'COMPLETED';
   const dead = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'].includes(order.status);
@@ -88,6 +90,17 @@ export default async function OrderDetailPage({
         </div>
         <Badge tone={done ? 'ok' : dead ? 'danger' : 'info'}>{order.statusLabelHi}</Badge>
       </header>
+
+      {chats.length ? (
+        <nav aria-label={lang === 'en' ? 'Chats for this order' : 'इस ऑर्डर की बातचीत'} className="flex flex-wrap gap-2">
+          {chats.map((c) => (
+            <Link key={c.id} href={`/mera/chats/${c.id}`} className={buttonClass('secondary', 'sm')}>
+              <span aria-hidden="true" className={`mr-1.5 inline-block h-2 w-2 rounded-full ${c.peerOnline ? 'bg-em-600' : 'bg-ink-3/40'}`} />
+              {c.peerName}{c.unread ? ` · ${c.unread}` : ''}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       {/* Owner's rule: 30 min green → 30 min yellow → "delivered" the moment the rider marks it. */}
       <DeliveryTimer

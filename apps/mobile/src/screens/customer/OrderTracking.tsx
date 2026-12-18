@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { OrderDetail, TrackingSnapshot } from '@fb/shared-types';
+import type { ChatListItem, OrderDetail, TrackingSnapshot } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
-import { onSocketEvent } from '../../services/socket';
+import { onAlert, onSocketEvent } from '../../services/socket';
+import { useSettings } from '../../store/settings';
 import { useCart } from '../../store/cart';
 import { OrderTimeline } from '../../components/OrderTimeline';
 import { UpiPayment } from '../../components/UpiPayment';
@@ -28,6 +29,16 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [cancelling, setCancelling] = useState(false);
+  // v2 P6a-2 — chats the shop / rider started for this order (only while it is on)
+  const { supportChatOn } = useSettings();
+  const [chats, setChats] = useState<ChatListItem[]>([]);
+  useEffect(() => {
+    if (!supportChatOn) return;
+    const pull = (): void => void api.get<ChatListItem[]>(`/chats/order/${orderNumber}`).then(setChats).catch(() => setChats([]));
+    pull();
+    const off = onAlert('chat.message', pull);
+    return off;
+  }, [supportChatOn, orderNumber]);
   const [reordering, setReordering] = useState(false);
   const [rating, setRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
@@ -169,6 +180,16 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
           <UpiPayment orderNumber={orderNumber} upi={order.upi} onClaimed={() => void reload()} />
         </View>
       ) : null}
+      {chats.length ? (
+        <View style={styles.chatRow}>
+          {chats.map((c) => (
+            <Pressable key={c.id} accessibilityRole="button" style={styles.chatBtn} onPress={() => navigation.navigate('Chat', { id: c.id })}>
+              <View style={[styles.chatDot, { backgroundColor: c.peerOnline ? colors.g600 : colors.line }]} />
+              <Text style={styles.chatText}>{c.peerName}{c.unread ? ` · ${c.unread}` : ''}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {order.slotLabel ? (
         // P5a — the slot chosen at checkout and the time it was promised by
         <Text style={styles.slotLine}>
@@ -281,6 +302,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   upiCard: { marginBottom: space[4], borderRadius: radius.md, overflow: 'hidden' },
   awaiting: { color: colors.warn, fontWeight: '600', marginBottom: space[3] },
+  chatRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
+  chatBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  chatDot: { width: 8, height: 8, borderRadius: 4 },
+  chatText: { fontSize: t.base, fontWeight: '600', color: colors.ink },
   slotLine: { color: colors.ink2, fontWeight: '600', marginBottom: space[2] },
   otpCard: { backgroundColor: colors.g100, borderRadius: radius.md, padding: space[4], alignItems: 'center', marginBottom: space[4] },
   otpLabel: { fontSize: t.sm, color: colors.g700, fontWeight: '600' },

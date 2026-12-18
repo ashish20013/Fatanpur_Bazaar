@@ -6,6 +6,7 @@ import { CategoryRail } from './CategoryRail';
 import { AddressChip } from './header/AddressChip';
 import { LangToggle } from './header/LangToggle';
 import { Logo } from './header/Logo';
+import { PresencePing } from './PresencePing';
 import { ProfileMenu } from './header/ProfileMenu';
 import { SearchBar } from './header/SearchBar';
 import { Icon } from './icons';
@@ -81,6 +82,7 @@ export function Header({
                 </span>
               ) : null}
             </Link>
+            {isLoggedIn ? <PresencePing /> : null}
             <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} />
           </div>
         </div>

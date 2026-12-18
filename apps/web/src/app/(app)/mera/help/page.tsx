@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { isFeatureOn } from '@fb/shared-types';
-import { SupportChat } from '@/components/support/SupportChat';
+import { ChatThread } from '@/components/chat/ChatThread';
 import { getSettings } from '@/lib/data';
 import { currentLang } from '@/lib/session';
 
@@ -12,5 +12,5 @@ export default async function HelpPage(): Promise<ReactNode> {
   const [lang, settings] = await Promise.all([currentLang(), getSettings()]);
   if (!isFeatureOn(settings.raw, 'support_chat')) notFound();
   const welcome = (lang === 'en' ? settings.raw.support_welcome_en : settings.raw.support_welcome_hi) || '';
-  return <SupportChat lang={lang} welcome={welcome} hours={settings.raw.support_hours_label || ''} />;
+  return <ChatThread lang={lang} source="/chats/support" welcome={welcome} hours={settings.raw.support_hours_label || ''} />;
 }

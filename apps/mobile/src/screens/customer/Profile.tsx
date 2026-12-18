@@ -465,7 +465,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         { label: site.account.wallet, route: 'Wallet' as const, icon: 'wallet' },
         // v2 P5d — only while the owner keeps plans ON
         // v2 P6a — chat with customer care (no phone numbers)
-        ...(settings.supportChatOn ? [{ label: hi.support.title, route: 'Help' as const, icon: 'message' }] : []),
+        ...(settings.supportChatOn ? [{ label: hi.support.chats, route: 'Chats' as const, icon: 'message' }] : []),
         ...(settings.plansOn ? [{ label: hi.plans.mine, route: 'MyPlans' as const, icon: 'calendar' }, { label: hi.plans.seePlans, route: 'Plans' as const, icon: 'basket' }] : []),
         // { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
         { label: site.account.notifications, route: 'Notifications' as const, icon: 'bell' },

@@ -138,6 +138,8 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
       headers: { 'content-type': type, 'content-disposition': disposition.slice(0, 200), 'cache-control': 'private, no-store' },
     });
   }
+  // a body-less reply (204/205/304) cannot carry a body — Response() throws if it does
+  if (res.status === 204 || res.status === 205 || res.status === 304) return new NextResponse(null, { status: res.status, headers: { 'cache-control': 'no-store' } });
   const text = await res.text();
   return new NextResponse(text, {
     status: res.status,

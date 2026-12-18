@@ -127,7 +127,9 @@ export const getMe = cache(async (): Promise<MeResponse | null> => {
   if (!token) return null;
   try {
     return await api<MeResponse>('/auth/me', { token });
-  } catch {
+  } catch (e) {
+    // A failed /auth/me sends the person to /login — say why in the server log (never the token).
+    console.warn('getMe failed:', e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : String(e).slice(0, 200));
     return null;
   }
 });

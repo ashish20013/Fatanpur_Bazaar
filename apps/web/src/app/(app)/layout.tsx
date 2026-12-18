@@ -11,6 +11,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/icons';
 import { getMe, getSettings } from '@/lib/data';
+import { PresencePing } from '@/components/PresencePing';
 import { dict, type Lang } from '@/lib/i18n';
 import { getShell } from '@/lib/shell';
 import { staffLang } from '@/lib/session';
@@ -93,7 +94,7 @@ function customerTabs(lang: Lang, chatOn = false): { href: string; label: string
     { href: '/mera/wallet', label: t.menu.wallet, icon: 'wallet' },
     { href: '/mera/notifications', label: t.menu.notifications, icon: 'bell' },
     { href: '/mera/profile', label: t.menu.profile, icon: 'settings' },
-    ...(chatOn ? [{ href: '/mera/help', label: lang === 'en' ? 'Help / chat' : 'मदद / चैट', icon: 'message' }] : []),
+    ...(chatOn ? [{ href: '/mera/chats', label: lang === 'en' ? 'Chats' : 'बातचीत', icon: 'message' }] : []),
   ];
 }
 
@@ -127,6 +128,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
     const labels = { store: st.nav.home, logout: st.nav.logout, menu: st.header.menu, openMenu: st.header.menu, close: st.common.close };
     return (
       <div lang={slang} className="min-h-dvh bg-paper lg:flex">
+        <PresencePing />
         <StaffNav
           links={staffLinks(me, slang, isFeatureOn((await getSettings()).raw, 'support_chat'))}
           title={title}

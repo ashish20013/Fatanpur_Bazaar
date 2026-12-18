@@ -3365,13 +3365,65 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "संदेश नहीं गया — दोबारा भेजें",
     "en": "Message not sent — send again"
   },
-  "support.offline": {
+  "support.noNet": {
     "hi": "इंटरनेट नहीं है — जुड़ते ही दोबारा भेजें",
     "en": "No internet — send again once connected"
   },
   "support.noNumbers": {
     "hi": "किसी का फ़ोन नंबर नहीं दिखता — सारी बात यहीं होती है",
     "en": "Nobody's phone number is shown — everything happens here"
+  },
+  "support.online": {
+    "hi": "ऑनलाइन",
+    "en": "Online"
+  },
+  "support.offline": {
+    "hi": "ऑफ़लाइन",
+    "en": "Offline"
+  },
+  "support.blockedOffline": {
+    "hi": "सामने वाला अभी ऑनलाइन नहीं है — ऑनलाइन होने पर लिख पाएँगे",
+    "en": "The other side is not online — you can write once they are"
+  },
+  "support.blockedOver": {
+    "hi": "यह ऑर्डर पूरा हो गया — अब बात कस्टमर केयर से करें",
+    "en": "This order is over — talk to customer care now"
+  },
+  "support.sent": {
+    "hi": "भेजा",
+    "en": "Sent"
+  },
+  "support.delivered": {
+    "hi": "पहुँच गया",
+    "en": "Delivered"
+  },
+  "support.read": {
+    "hi": "पढ़ लिया",
+    "en": "Read"
+  },
+  "support.chats": {
+    "hi": "मेरी बातचीत",
+    "en": "My chats"
+  },
+  "support.chatsEmpty": {
+    "hi": "अभी कोई बातचीत नहीं",
+    "en": "No chats yet"
+  },
+  "support.withCare": {
+    "hi": "कस्टमर केयर से बात करें",
+    "en": "Talk to customer care"
+  },
+  "support.talkRider": {
+    "hi": "राइडर से बात करें",
+    "en": "Talk to the rider"
+  },
+  "support.talkCustomer": {
+    "hi": "ग्राहक से बात करें",
+    "en": "Talk to the customer"
+  },
+  "support.over": {
+    "hi": "बंद",
+    "en": "Closed"
   },
   "timer.title": {
     "hi": "आपका सामान आ रहा है",

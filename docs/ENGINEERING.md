@@ -56,6 +56,17 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P6a-2 — Chat rules, presence, read ticks (19 Dec 2026, C129–C134)
+- Migration 035: `conversations`, `conversation_messages` (delivered_at / read_at), `calls`; P6a data copied; settings
+  `chat_offline_send_enabled`, `presence_timeout_sec`, `call_max_seconds`, `call_ring_seconds`, `stun_urls`.
+- `modules/chat/` (was `support/`): `ChatService` (seat USER/PARTNER/STAFF, `isActive` per order/assignment, `state` →
+  canSend/canCall/blocked, `ack` receipts), `PresenceService` (gateway sockets + pings), `ChatController`.
+- Web: `ChatThread` (ticks, online dot, blocked line), `/mera/chats`, `/mera/chats/[id]`, `/delivery/chat/[id]`,
+  `OpenOrderChat` (rider card), order page chat links, `PresencePing` (header + staff shell). BFF: 204 replies pass through.
+  `getMe` logs why /auth/me failed. App: `ChatThreadView`, Chats/Chat (customer), RiderChat, presence ping in auth store.
+- E2E note: the suite logs in ~12 times; the production `login:ip` limit (20 / 15 min) is hit when both projects run back
+  to back from one IP → run `--project=mobile` and `--project=desktop` separately with a fresh limit (each 12/12).
+
 ## v2 P6a — Customer care chat (Dec 2026, C127–C128, design `docs/design/P6.md`)
 - Migration 034: `support_threads` (one per user, unread counts, assigned, status), `support_messages`; permission `support.manage`;
   feature `support_chat`; settings `support_*` (group `communication`).

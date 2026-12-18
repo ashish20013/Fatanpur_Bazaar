@@ -7,7 +7,7 @@ import { useAuth } from '../../store/auth';
 import { AdminScreen, Btn, Card, Pill } from '../../components/admin/AdminKit';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 
-type Thread = SupportThreadRow & { messages: SupportMessage[]; hasMore: boolean };
+type Thread = SupportThreadRow & { messages: SupportMessage[]; hasMore: boolean; canSend: boolean; peerOnline: boolean };
 const ROLE: Record<string, string> = { CUSTOMER: 'Customer', SELLER: 'Seller', DELIVERY_BOY: 'Rider', WORKER: 'Worker', DOCTOR: 'Doctor' };
 const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '');
 
@@ -35,19 +35,25 @@ export default function AdminSupportScreen(): React.JSX.Element {
   }, []);
   useEffect(() => {
     void loadList();
-    const off = onAlert('support.message', (p) => {
+    const off = onAlert('chat.message', (p) => {
+      if (p.kind !== 'SUPPORT') return;
       void loadList();
       setOpen((cur) => {
-        if (!cur || Number(p.threadId) !== cur.id) return cur;
+        if (!cur || Number(p.conversationId) !== cur.id) return cur;
         const m = p.message as SupportMessage;
+        if (m.side === 'USER') void api.post(`/chats/${cur.id}/ack`, { upTo: m.id, read: true }).catch(() => undefined);
         return cur.messages.some((x) => x.id === m.id) ? cur : { ...cur, messages: [...cur.messages, m] };
       });
+    });
+    const offR = onAlert('chat.receipt', (p) => {
+      setOpen((cur) => (cur && Number(p.conversationId) === cur.id ? { ...cur, messages: cur.messages.map((m) => (m.mine && m.id <= Number(p.upTo) ? { ...m, delivered: true, read: m.read || p.state === 'read' } : m)) } : cur));
     });
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') void loadList();
     }, 20_000);
     return () => {
       off();
+      offR();
       clearInterval(timer);
     };
   }, [loadList]);
@@ -80,7 +86,7 @@ export default function AdminSupportScreen(): React.JSX.Element {
   if (open) {
     return (
       <AdminScreen title={open.userName ?? `User #${open.userId}`} err={err}>
-        <Text style={styles.sub}>{ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}</Text>
+        <Text style={styles.sub}>{open.peerOnline ? '● online' : 'offline'} · {ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}</Text>
         <View style={styles.row}>
           <Btn label="← All" tone="secondary" onPress={() => setOpen(null)} />
           {user && open.assignedTo !== user.id ? <Btn label="Take it" tone="secondary" onPress={() => void update({ assignedTo: user.id })} /> : null}
@@ -90,12 +96,13 @@ export default function AdminSupportScreen(): React.JSX.Element {
           {open.messages.map((m) => (
             <View key={m.id} style={[styles.bubble, m.side === 'STAFF' ? styles.me : styles.them]}>
               <Text style={[styles.body, m.side === 'STAFF' && { color: colors.white }]}>{m.body}</Text>
-              <Text style={[styles.meta, m.side === 'STAFF' && { color: 'rgba(255,255,255,0.8)' }]}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}</Text>
+              <Text style={[styles.meta, m.side === 'STAFF' && { color: 'rgba(255,255,255,0.8)' }]}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}{m.mine ? (m.read ? ' ✓✓ read' : m.delivered ? ' ✓✓' : ' ✓') : ''}</Text>
             </View>
           ))}
         </View>
+        {!open.canSend ? <Text style={styles.sub}>The customer is offline — chat and calls work while they have the app or website open.</Text> : null}
         <TextInput value={text} onChangeText={(v) => setText(v.slice(0, 1000))} placeholder="Write a reply…" accessibilityLabel="Reply" multiline style={styles.input} placeholderTextColor={colors.ink3} />
-        <Btn label="Send" busy={busy} disabled={!text.trim()} onPress={() => void send()} />
+        <Btn label="Send" busy={busy} disabled={!text.trim() || !open.canSend} onPress={() => void send()} />
       </AdminScreen>
     );
   }
@@ -106,7 +113,7 @@ export default function AdminSupportScreen(): React.JSX.Element {
           <Pressable key={r.id} accessibilityRole="button" onPress={() => void openThread(r.id)}>
             <Card>
               <View style={styles.row}>
-                <Text style={styles.name}>{r.userName ?? `User #${r.userId}`}</Text>
+                <Text style={styles.name}>{r.online ? '● ' : ''}{r.userName ?? `User #${r.userId}`}</Text>
                 {r.unreadStaff > 0 ? <Pill text={`${r.unreadStaff} new`} tone="warn" /> : <Text style={styles.meta}>{when(r.lastMessageAt)}</Text>}
               </View>
               <Text style={styles.sub}>{ROLE[r.userRole] ?? r.userRole}{r.village ? ` · ${r.village}` : ''}{r.assignedName ? ` · ${r.assignedName}` : ''}</Text>
