@@ -56,6 +56,13 @@ Do alag cheezen, jaanbujh kar:
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
+## v2 P5c — Order messages with time + names (Dec 2026)
+- `istClock()` (common/utils/time.ts) — "DD/MM HH:mm" IST, used in every order notification body.
+- Placed (customer + admin), assigned/claimed (rider gets customer + shop names via `shopNames()`, customer gets rider name),
+  PICKED_UP/OUT_FOR_DELIVERY (rider name) — names only, never a phone (C117). Test: `notify-messages.spec.ts`.
+- Web success banner shows the slot + promised time (`slotLabel`, `promisedBy`); the app shows the same on OrderTracking (P5a).
+- Shared map/routing service design: `docs/design/GEO_SHARED.md` (C118).
+
 ## v2 P5a — Delivery slots + category slot sets (Dec 2026)
 
 - `orders/slots.service.ts` `choose(itemSetIds, floorMinutes, wantedId, trx)`: set per item = category → parent → default; one set per cart (slowest

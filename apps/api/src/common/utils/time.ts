@@ -44,3 +44,10 @@ export function isOpenAt(nowMin: number, open: string, close: string): boolean {
 export function toSqlDateTime(d: Date): string {
   return istNow(d).toISOString().slice(0, 19).replace('T', ' ');
 }
+
+/** P5c — "18/12 06:15" (IST) for notification texts: when it happened, without opening the app. */
+export function istClock(d: Date = new Date()): string {
+  const x = istNow(d);
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${p(x.getUTCDate())}/${p(x.getUTCMonth() + 1)} ${p(x.getUTCHours())}:${p(x.getUTCMinutes())}`;
+}

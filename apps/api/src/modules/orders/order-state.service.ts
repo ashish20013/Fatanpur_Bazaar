@@ -1,3 +1,4 @@
+import { istClock } from '../../common/utils/time';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import {
@@ -221,8 +222,14 @@ export class OrderStateService {
       SCHEDULED: 'आपकी सेवा का समय तय हो गया।',
       DELIVERY_FAILED: 'डिलीवरी नहीं हो पाई — हम आपसे संपर्क करेंगे।',
     };
-    const text = body[to];
+    let text = body[to];
     if (!text) return;
+    // P5c — the rider's name when he is on the way, and when it happened
+    if (to === 'PICKED_UP' || to === 'OUT_FOR_DELIVERY') {
+      const r = await trx('delivery_assignments as da').join('users as u', 'u.id', 'da.rider_id').where('da.order_id', order.id).whereNotIn('da.status', ['REJECTED', 'CANCELLED']).orderBy('da.id', 'desc').first('u.name');
+      if (r?.name) text = to === 'PICKED_UP' ? `${r.name} आपका सामान लेकर निकल गए हैं।` : `${r.name} आपके पास आ रहे हैं।`;
+    }
+    text = `${text} · ${istClock()}`;
     await this.notify.send(
       { userId: order.customer_id, type: `order.${to.toLowerCase()}`, title: ORDER_STATUS_LABEL_HI[to], body: text, linkUrl: `/mera/order/${order.order_number}`, channels: pushWorthy.includes(to) ? ['IN_APP', 'PUSH'] : ['IN_APP'], dedupeKey: `order:${order.order_number}:${to}` },
       trx,

@@ -68,6 +68,12 @@ export default async function OrderDetailPage({
           <div>
             <p className="fb-display text-xl text-em-800">{t.order.placedTitle}</p>
             <p className="text-base text-ink-2">{t.order.placedSub}</p>
+            {order.slotLabel ? (
+              // P5c — the success page says when it will come (the slot promised at checkout)
+              <p className="mt-1 flex items-center gap-1 text-base font-semibold text-em-800">
+                <Icon name="clock" size={18} /> {order.promisedBy ? `${order.slotLabel} · ${t.order.by(order.promisedBy)}` : order.slotLabel}
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}

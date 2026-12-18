@@ -1,3 +1,4 @@
+import { istClock } from '../../common/utils/time';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { CLAIMABLE_STATUSES, isClaimableStatus, type AvailableOrder } from '@fb/shared-types';
@@ -193,8 +194,10 @@ export class DeliveryService implements OnModuleInit {
         afterCommit.push(...ac.map((f) => () => void f()));
       }
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: existing ? 'delivery.reassign' : 'delivery.assign', entityType: 'order', entityId: orderNumber, before: existing ? { riderId: existing.rider_id } : null, after: { riderId, assignmentId }, ip }, trx);
-      await this.notify.send({ userId: riderId, type: 'delivery.assigned', title: isService ? 'नया सेवा काम' : 'नई डिलीवरी', body: `${orderNumber} · ${order.ship_village ?? ''} — ऐप में स्वीकार करें`, linkUrl: `/delivery/${assignmentId}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}` }, trx);
-      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${rider.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे।${isService ? '' : ` डिलीवरी कोड: ${otp}`}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
+      // P5c — rider sees whom and from which shop(s), customer sees who; both see when. Never a number.
+      const shops = await this.shopNames(trx, order.id);
+      await this.notify.send({ userId: riderId, type: 'delivery.assigned', title: isService ? 'नया सेवा काम' : 'नई डिलीवरी', body: `${orderNumber} · ${order.ship_name ?? ''} · ${order.ship_village ?? ''}${shops ? ` · दुकान: ${shops}` : ''} · ${istClock()} — ऐप में स्वीकार करें`, linkUrl: `/delivery/${assignmentId}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}` }, trx);
+      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${rider.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे।${isService ? '' : ` डिलीवरी कोड: ${otp}`} · ${istClock()}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
       afterCommit.push(() => {
         this.alerts.resolve(orderNumber, `assigned to #${riderId}`);
         this.gateway.joinRiderToAssignment(riderId, assignmentId, orderNumber);
@@ -278,7 +281,7 @@ export class DeliveryService implements OnModuleInit {
       await this.tracking.startSession(trx, assignmentId, rider.id);
       await this.audit.log({ actorId: rider.id, actorRole: rider.role, action: 'delivery.claim', entityType: 'order', entityId: orderNumber, after: { riderId: rider.id, assignmentId }, ip }, trx);
       const riderRow = (await trx('users').where({ id: rider.id }).first('name', 'phone')) as { name: string | null; phone: string } | undefined;
-      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${riderRow?.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे। डिलीवरी कोड: ${otp}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
+      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${riderRow?.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे। डिलीवरी कोड: ${otp} · ${istClock()}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
       // The admin only watches — a quiet line on the monitor, not a job to do.
       await this.notify.sendToPermission('orders.view_all', { type: 'delivery.claimed', title: 'राइडर ने ऑर्डर लिया', body: `${orderNumber}${order.ship_village ? ` · ${order.ship_village}` : ''} · ${riderRow?.name ?? 'राइडर'}`, linkUrl: `/admin/orders/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `claimed:${assignmentId}` }, trx);
       afterCommit.push(() => {
@@ -508,5 +511,11 @@ export class DeliveryService implements OnModuleInit {
       await this.notify.sendToRole('ADMIN', { type: 'cod.high', title: 'राइडर के पास ज़्यादा नकद', body: `${r.name}: ₹${Number(r.cod_in_hand)} जमा करवाएं`, linkUrl: '/admin/cod', channels: ['IN_APP', 'PUSH'], dedupeKey: `cod:${r.id}:${new Date().toISOString().slice(0, 10)}` });
     }
     return rows.length;
+  }
+
+  /** P5c — the shops in an order ("Fatanpur Bazaar, Sharma Kirana") for the rider's message. */
+  private async shopNames(trx: Knex.Transaction, orderId: number): Promise<string> {
+    const rows = (await trx('order_items').where({ order_id: orderId, is_removed: 0 }).distinct(trx.raw("COALESCE(seller_name, 'Fatanpur Bazaar') AS s")).limit(4)) as { s: string }[];
+    return rows.map((r) => r.s).join(', ');
   }
 }

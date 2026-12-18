@@ -177,6 +177,8 @@
 | C114 | Slot ka charge (A54 `bm_fast_fee`/`bm_slow_fee` settings) | Charge slot row par hi (Admin → Delivery slots): khaali = area ka normal delivery fee, number = uski jagah (0 = muft). Alag settings nahi — ek jagah se badle | ✅ technical |
 | C115 | Cart me alag-alag set wale saaman | Poore cart ka ek set — jiska sabse tez slot sabse dheema (building material cart = building delivery). Alag order me todna P7 multi-seller ke saath | ✅ technical |
 | C116 | Building material category abhi nahi (P9) | Set taiyar hai; category banne par admin us par set lagaye — migration kisi category ko nahi badalta (live data) | ✅ niyam 5 |
+| C117 | Notification me "naam" (MASTER §9: customer/seller/rider naam) | Sirf naam — phone kabhi nahi (§2). Customer ko rider ka naam, rider ko customer + dukaan ka naam, admin ko customer + gaon; har sandesh me IST samay "18/12 06:43" | ✅ technical |
+| C118 | Map/routing container (owner 18 Dec: saare projects ke liye, poora India, kam resource) | Ek shared `geo` service: Valhalla (tile on-demand, memory-mapped) + India PMTiles (sirf dikhne wale tile). OSRM nahi (poora data RAM me). Tiles VPS ke bahar banenge. Design `docs/design/GEO_SHARED.md`; VPS par banana = owner approval (§1.15) | ⏳ owner approval |
 
 ## G. Khule sawaal (10 Dec)
 

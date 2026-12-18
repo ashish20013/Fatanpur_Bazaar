@@ -1,3 +1,4 @@
+import { istClock } from '../../common/utils/time';
 import { lineKey } from '../catalog/catalog.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
@@ -267,8 +268,11 @@ export class OrderPlacementService {
       // 19. cart
       await this.cart.clear({ userId }, trx);
       // 21. notifications written in-trx (dedupe'd), pushes delivered by the queue after commit
-      await this.notify.send({ userId, type: 'order.placed', title: 'ऑर्डर मिल गया', body: `ऑर्डर मिल गया — ${orderNo}। ₹${Number(fromPaise(o.grandTotal))}`, linkUrl: `/mera/order/${orderNo}`, dedupeKey: `order:${orderNo}:placed` }, trx);
-      await this.notify.sendToPermission('orders.view_all', { type: 'order.placed', title: 'नया ऑर्डर', body: `${orderNo} · ₹${Number(fromPaise(o.grandTotal))} · ${q.villageName ?? ''}`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:placed` }, trx);
+      // P5c — every order message says when, and who (names only — never a phone number)
+      const when = istClock();
+      const slotTxt = q.slot ? ` · ${q.slot.chosen.label_hi}` : '';
+      await this.notify.send({ userId, type: 'order.placed', title: 'ऑर्डर मिल गया', body: `ऑर्डर मिल गया — ${orderNo} · ₹${Number(fromPaise(o.grandTotal))}${slotTxt} · ${when}`, linkUrl: `/mera/order/${orderNo}`, dedupeKey: `order:${orderNo}:placed` }, trx);
+      await this.notify.sendToPermission('orders.view_all', { type: 'order.placed', title: 'नया ऑर्डर', body: `${orderNo} · ${a.receiver_name ?? 'ग्राहक'} · ${q.villageName ?? ''} · ₹${Number(fromPaise(o.grandTotal))}${slotTxt} · ${when}`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:placed` }, trx);
       if (q.slot && Number(q.slot.chosen.requires_admin) === 1) {
         await this.notify.sendToPermission('orders.view_all', { type: 'order.slot', title: 'समय तय करें', body: `${orderNo}: ग्राहक ने "${q.slot.chosen.label_hi}" चुना — डिलीवरी का समय तय करें`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:slot` }, trx);
       }

@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-18 06:50 IST — P5c — success page par slot + har order sandesh me samay aur naam
+Kya maanga gaya: P5c (success page, notifications me date-time + naam); map container saare projects ke liye, poora India, kam resource.
+Kya kiya: success page par "30–60 मिनट · 18/12 07:43 तक"; order mila / rider tay / rider nikla / status sandesh me IST samay; rider ko
+customer + dukaan ka naam, customer ko rider ka naam, admin ko customer + gaon (C117, phone kabhi nahi). Shared map/routing design (C118).
+Files: common/utils/time.ts (istClock), orders/order-placement, orders/order-state, delivery/delivery.service, web order page,
+test/integration/notify-messages.spec.ts, docs/design/GEO_SHARED.md            DB: koi migration nahi
+Test: api unit 160/160 · int 184/184 · web 360 px success page (overflow 0, slot line dikhi) · sandbox order ke asli sandesh padhe
+Kahan hai: sandbox commit · PC repo v2-p2 · staging baaki
+Owner ko karna hai: push + `vps-build fbstaging v2-p2` + `vps-deploy`; GEO_SHARED.md padh kar "haan/na".
+Baaki / agla kadam: P5b (geo service — approval ke baad naap), P5d plans (owner ke faisle chahiye).
+
 ## 2026-12-18 IST (dopahar) — P5a — delivery slots ("कब चाहिए") + category slot sets (building material 8 h / 24 h)
 Kya maanga gaya: "Next, Work Faster" → P5 (design note `docs/design/P5.md`, slices P5a–P5d). Ye P5a.
 Kya kiya: `slot_sets` + `delivery_slots` (owner 10 Dec: 30–60 मिनट default, 2/4/6 घंटे; building set: "8 घंटे में" normal delivery charge,
