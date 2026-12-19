@@ -17,6 +17,12 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 20:05 IST — callrelay fix — container restart loop on the VPS
+Kya hua: `install` ke baad container baar-baar restart — "/usr/bin/turnserver: Operation not permitted". Wajah: coturn image ka
+binary file-capability (net_bind_service) ke saath aata hai; `cap_drop: [ALL]` se wo bounding set se hat gayi to kernel ne exec mana
+kar diya. Theek: `cap_add: [NET_BIND_SERVICE]` (no-new-privileges ke saath ye capability mil hi nahi sakti; ports 1024 se upar).
+Files: infra/shared/callrelay/compose.yaml · Test: sandbox me coturn nahi chalta — VPS par owner ke `selftest`/`loadtest` se.
+
 ## 2026-12-19 19:10 IST — P6b-3 — Android app me voice call
 Kya maanga gaya: ("ok") relay ke kadam owner chalayega; app call aage.
 Kya kiya: C141, C142. App: CallOverlay (ghanti + vibrate, uthao/mana, ulti ginti, mute, kaato), chat me "कॉल करें", care hub me

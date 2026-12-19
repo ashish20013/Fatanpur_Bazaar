@@ -20,6 +20,10 @@ services:
     read_only: true
     tmpfs: ["/tmp", "/var/tmp"]
     cap_drop: [ALL]
+    # The image's /usr/bin/turnserver carries the file capability cap_net_bind_service; if that capability is not
+    # in the bounding set the kernel refuses to exec it ("Operation not permitted", restart loop). Keep just this
+    # one; with no-new-privileges it is never actually granted (all our ports are above 1024).
+    cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
