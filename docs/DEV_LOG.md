@@ -17,6 +17,12 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 20:15 IST — callrelay: VPS par chal gaya; tenant hatane ka command theek
+VPS (owner ka output): container Up, RAM 5.2 MB / 128 MB, sirf 200.141.9.34 par sunta hai, ufw me 3 niyam (v4+v6) ✅ ·
+selftest: asli relay session PASS (0 packet loss) ✅ · phir `remove-tenant` galat flag (`-X -s` — turnadmin me `-X <secret>` hota hai)
+se script ruk gaya → revoke jaanch aur loadtest nahi chale, `selftest6742` tenant bacha. Theek: `turnadmin -X <secret>`.
+Files: infra/shared/callrelay/callrelay.sh · Test: bash -n; asli jaanch VPS par selftest (revoke) + loadtest.
+
 ## 2026-12-19 20:05 IST — callrelay fix — container restart loop on the VPS
 Kya hua: `install` ke baad container baar-baar restart — "/usr/bin/turnserver: Operation not permitted". Wajah: coturn image ka
 binary file-capability (net_bind_service) ke saath aata hai; `cap_drop: [ALL]` se wo bounding set se hat gayi to kernel ne exec mana

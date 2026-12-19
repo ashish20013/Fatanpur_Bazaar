@@ -86,7 +86,7 @@ remove_tenant() {
   local n=$1
   [[ -s $DIR/tenants/$n.secret ]] || die "tenant $n nahi mila"
   # shellcheck disable=SC2046
-  dc exec -T turn turnadmin -X -s "$(cat "$DIR/tenants/$n.secret")" $(realm_db) >/dev/null
+  dc exec -T turn turnadmin -X "$(cat "$DIR/tenants/$n.secret")" $(realm_db) >/dev/null
   rm -f "$DIR/tenants/$n.secret"
 }
 cred() { # tenant ttl → "user pass" (same scheme as the apps: expiry:tenant-user, HMAC-SHA1, base64)
