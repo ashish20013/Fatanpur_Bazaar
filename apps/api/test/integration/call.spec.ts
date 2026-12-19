@@ -55,6 +55,7 @@ describe('voice call (P6b)', () => {
     assert.equal(off.status, 409, 'nobody from customer care online');
     presence.ping(p.adminId, true);
     await setS('turn_url', 'turn:turn.example.in:3478?transport=udp');
+    await setS('turn_tenant', 'fbstaging');
     await t.app.get(SettingsService).update({ turn_secret: 'unit-test-relay-key' }, p.adminId, true, true);
     const s = await post<CallSession>(t, `/chats/${conv.id}/call`, { token: p.custTok });
     assert.equal(s.status, 200, JSON.stringify(s.body));
@@ -63,7 +64,9 @@ describe('voice call (P6b)', () => {
     assert.equal(sess.peerName, 'कस्टमर केयर');
     const turn = sess.ice.find((x) => x.urls.some((u) => u.startsWith('turn:')))!;
     assert.ok(turn, 'TURN offered');
-    assert.match(turn.username!, new RegExp(`^\\d+:${p.custId}$`));
+    assert.match(turn.username!, new RegExp(`^\\d+:fbstaging-${p.custId}$`), 'tenant tag of this environment');
+    const life = Number(turn.username!.split(':')[0]) - Date.now() / 1000;
+    assert.ok(life > 60 && life < 400, `short-lived (${Math.round(life)} s)`);
     assert.ok(Number(turn.username!.split(':')[0]) > Date.now() / 1000, 'credential expires in the future');
     assert.equal(turn.credential, createHmac('sha1', 'unit-test-relay-key').update(turn.username!).digest('base64'), 'coturn use-auth-secret');
     assert.ok(!JSON.stringify(s.body).includes('unit-test-relay-key'), 'the secret itself never leaves the server');

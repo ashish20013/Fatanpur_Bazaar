@@ -87,6 +87,7 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     call_max_seconds: '120',
     call_ring_seconds: '30',
     turn_url: '',
+    turn_tenant: 'fb',
     chat_offline_send_enabled: '0',
     plan_gap_options: '1,2,3',
     routing_url: '',

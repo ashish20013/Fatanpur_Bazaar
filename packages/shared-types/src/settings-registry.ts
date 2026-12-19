@@ -274,8 +274,9 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   smtp_user: S('integrations', 'string', 'ईमेल (SMTP) यूज़र', 'Email (SMTP) user', { max: 200 }),
   smtp_password: S('integrations', 'string', 'ईमेल (SMTP) पासवर्ड', 'Email (SMTP) password', { secret: true }),
   smtp_from: S('integrations', 'string', 'ईमेल किस पते से जाए', 'Email from address', { pattern: EMAIL }),
-  turn_url: S('integrations', 'string', 'कॉल सर्वर (TURN) लिंक', 'Call relay (TURN) URL', { pattern: '^(|turns?:\\S+)$', helpHi: 'P6 ऐप कॉल से इस्तेमाल होगा', helpEn: 'Used from P6 (in-app calls)' }),
-  turn_secret: S('integrations', 'string', 'कॉल सर्वर (TURN) secret', 'Call relay (TURN) secret', { secret: true }),
+  turn_url: S('integrations', 'string', 'कॉल सर्वर (TURN) लिंक', 'Call relay (TURN) URL', { pattern: '^(|turns?:\\S+)$', globalOnly: true, helpHi: 'साझा कॉल सर्वर, जैसे turn:turn.shrigwal.com:3478?transport=udp,turn:turn.shrigwal.com:3478?transport=tcp', helpEn: 'Shared call relay, e.g. turn:turn.shrigwal.com:3478?transport=udp,turn:turn.shrigwal.com:3478?transport=tcp' }),
+  turn_tenant: S('integrations', 'string', 'कॉल सर्वर पर इस प्रोजेक्ट का नाम', 'Call relay: tenant name of this site', { pattern: '^[a-z0-9]{1,24}$', globalOnly: true, helpHi: 'हर प्रोजेक्ट और हर माहौल का अलग — जैसे fbprod, fbstaging', helpEn: 'One per project AND environment — e.g. fbprod, fbstaging' }),
+  turn_secret: S('integrations', 'string', 'कॉल सर्वर (TURN) secret', 'Call relay (TURN) secret', { secret: true, globalOnly: true, confirm: true, helpHi: 'इसी tenant का secret (callrelay.sh add-tenant से) — staging और live के अलग', helpEn: "This tenant's secret (from callrelay.sh add-tenant) — staging and live differ" }),
 
   // ── login ──
   otp_driver: S('auth', 'string', 'OTP भेजने का तरीका', 'OTP sending method', { envOnly: true }),

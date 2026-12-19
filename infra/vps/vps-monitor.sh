@@ -9,6 +9,7 @@
 # Alerts (sirf badlav par mail: ❌ toota / ✅ theek hua; toota rahe to har 6 ghante yaad):
 #   website / API+DB down · container band/unhealthy · disk > 85% · RAM < 10% khaali · swap > 50%
 #   OOM kill · raat ka backup 26 ghante se purana · Drive backup 26 ghante se purana · SSL < 14 din
+#   /srv/*/health-check (jaise callrelay: RAM % aur relay traffic seema se upar)
 # Thresholds: /srv/_infra/monitor.conf (badalne ke liye script dobara nahi chalana)
 # Dashboard: Netdata (Docker, official image), sirf 127.0.0.1:19999 → Nginx + password + HTTPS
 # =============================================================================
@@ -144,6 +145,13 @@ if command -v vps-offsite >/dev/null && [[ -f /var/lib/vps-offsite.last ]]; then
   oa=$(( (NOW - $(date -d "$(cat /var/lib/vps-offsite.last)" +%s))/3600 ))
   result offsite $(( oa <= OFFSITE_MAX_AGE_H )) "Google Drive backup ${oa} ghante purana"
 fi
+
+# 6b. shared services' own checks (e.g. /srv/callrelay/health-check — RAM %, relay traffic, running, OOM)
+for h in "$ROOT"/*/health-check; do
+  [[ -x $h ]] || continue; hn=$(basename "$(dirname "$h")")
+  if hmsg=$(timeout 30 "$h" 2>&1); then hok=1; else hok=0; fi
+  result "$hn" $hok "$(tail -1 <<<"$hmsg")"
+done
 
 # 7. SSL certificates
 for c in /etc/letsencrypt/live/*/cert.pem; do

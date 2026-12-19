@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CallRing, CallSession } from '@fb/shared-types';
+import { CallPeer, type PeerSignal, type RtcImpl } from '@fb/shared-types/dist/call/peer';
 import { call as api, errText } from '@/lib/client';
 import { CALL_EVENT, type CallTarget } from '@/lib/call-bus';
 import type { Lang } from '@/lib/i18n';
@@ -34,20 +35,15 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
   const [phase, setPhase] = useState<Phase>({ k: 'idle' });
   const [now, setNow] = useState(Date.now());
   const [muted, setMuted] = useState(false);
-  const pc = useRef<RTCPeerConnection | null>(null);
-  const mic = useRef<MediaStream | null>(null);
+  const peer = useRef<CallPeer | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const callId = useRef<string | null>(null);
-  const pending = useRef<RTCIceCandidateInit[]>([]);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
   const cleanup = useCallback((): void => {
-    pc.current?.close();
-    pc.current = null;
-    mic.current?.getTracks().forEach((x) => x.stop());
-    mic.current = null;
-    pending.current = [];
+    peer.current?.close();
+    peer.current = null;
     callId.current = null;
     setMuted(false);
   }, []);
@@ -75,28 +71,29 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
     [over],
   );
 
-  /** Microphone + peer connection; the remote voice goes to a hidden <audio>. */
+  /** Microphone + peer connection (shared call kit); the remote voice goes to a hidden <audio>. Audio only here. */
   const prepare = useCallback(
-    async (s: { ice: CallSession['ice'] }): Promise<RTCPeerConnection> => {
+    async (sess: { ice: CallSession['ice'] }): Promise<CallPeer> => {
       if (typeof RTCPeerConnection === 'undefined' || !navigator.mediaDevices?.getUserMedia) throw new Error('nosupport');
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
-      mic.current = stream;
-      const conn = new RTCPeerConnection({ iceServers: s.ice });
-      stream.getTracks().forEach((tr) => conn.addTrack(tr, stream));
-      conn.ontrack = (e) => {
-        if (audio.current) {
-          audio.current.srcObject = e.streams[0] ?? null;
-          void audio.current.play().catch(() => undefined);
-        }
-      };
-      conn.onicecandidate = (e) => {
-        if (e.candidate) send('ice', e.candidate.toJSON() as Record<string, unknown>);
-      };
-      conn.onconnectionstatechange = () => {
-        if (conn.connectionState === 'failed') hangUp('FAILED');
-      };
-      pc.current = conn;
-      return conn;
+      const rtc = { RTCPeerConnection, getUserMedia: (c: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(c) } as unknown as RtcImpl;
+      const p = new CallPeer({
+        rtc,
+        ice: sess.ice,
+        video: false,
+        onSignal: (x: PeerSignal) => send(x.type, x.data),
+        onRemoteStream: (st) => {
+          if (audio.current) {
+            audio.current.srcObject = st as unknown as MediaStream;
+            void audio.current.play().catch(() => undefined);
+          }
+        },
+        onState: (st) => {
+          if (st === 'failed') hangUp('FAILED');
+        },
+      });
+      peer.current = p;
+      await p.open();
+      return p;
     },
     [send, hangUp],
   );
@@ -127,14 +124,6 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prepare, hangUp, cleanup]);
 
-  const addIce = async (c: RTCIceCandidateInit): Promise<void> => {
-    if (pc.current?.remoteDescription) await pc.current.addIceCandidate(c).catch(() => undefined);
-    else pending.current.push(c);
-  };
-  const flushIce = async (): Promise<void> => {
-    for (const c of pending.current.splice(0)) await pc.current?.addIceCandidate(c).catch(() => undefined);
-  };
-
   useLive(
     {
       'call.ring': (p) => {
@@ -148,30 +137,12 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
         const cur = phaseRef.current;
         if (cur.k !== 'out' || e.callId !== callId.current) return;
         setPhase({ k: 'live', s: cur.s, endsAt: Date.parse(e.endsAt) });
-        void (async () => {
-          const conn = pc.current;
-          if (!conn) return;
-          const offer = await conn.createOffer();
-          await conn.setLocalDescription(offer);
-          send('offer', { type: offer.type, sdp: offer.sdp ?? '' });
-        })();
+        void peer.current?.offer().catch(() => hangUp('FAILED'));
       },
       'call.signal': (p) => {
-        const s = p as Sig;
-        if (s.callId !== callId.current || !pc.current) return;
-        void (async () => {
-          const conn = pc.current as RTCPeerConnection;
-          if (s.type === 'offer') {
-            await conn.setRemoteDescription(s.data as unknown as RTCSessionDescriptionInit);
-            await flushIce();
-            const ans = await conn.createAnswer();
-            await conn.setLocalDescription(ans);
-            send('answer', { type: ans.type, sdp: ans.sdp ?? '' });
-          } else if (s.type === 'answer') {
-            await conn.setRemoteDescription(s.data as unknown as RTCSessionDescriptionInit);
-            await flushIce();
-          } else await addIce(s.data as RTCIceCandidateInit);
-        })().catch(() => hangUp('FAILED'));
+        const x = p as Sig;
+        if (x.callId !== callId.current || !peer.current) return;
+        void peer.current.handle({ type: x.type, data: x.data }).catch(() => hangUp('FAILED'));
       },
       'call.end': (p) => {
         const e = p as { callId: string; reason: string };
@@ -211,7 +182,7 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
 
   const toggleMute = (): void => {
     const m = !muted;
-    mic.current?.getAudioTracks().forEach((x) => (x.enabled = !m));
+    peer.current?.setMuted(m);
     setMuted(m);
   };
 

@@ -1,4 +1,5 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { turnCredential } from '@fb/shared-types/dist/call/turn';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { CallEndReason, CallLogRow, CallSession, IceServer } from '@fb/shared-types';
@@ -68,8 +69,8 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     if (stun.length) out.push({ urls: stun });
     const turn = (await this.settings.str('turn_url', '')).split(',').map((x) => x.trim()).filter((x) => /^turns?:\S+$/.test(x));
     if (turn.length && (await this.settings.hasSecret('turn_secret'))) {
-      const username = `${Math.floor(Date.now() / 1000) + ttlSec}:${userId}`;
-      const credential = createHmac('sha1', await this.settings.secret('turn_secret')).update(username).digest('base64');
+      // Shared relay (C139): this site's own tenant + secret; the client gets a pair that dies after this call.
+      const { username, credential } = turnCredential({ secret: (await this.settings.secret('turn_secret')).trim(), tenant: await this.settings.str('turn_tenant', 'fb'), userId, ttlSec });
       out.push({ urls: turn, username, credential });
     }
     return out;

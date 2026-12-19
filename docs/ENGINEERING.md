@@ -63,8 +63,12 @@ Do alag cheezen, jaanbujh kar:
 - Web: `components/call/CallLayer.tsx` (WebRTC audio, top bar, countdown, mute) loaded by `CallSlot` (next/dynamic) only when logged in
   and the feature is on — the logged-out home page does not load it. `lib/call-bus.ts` → any button starts a call.
   ChatThread "कॉल करें", SupportHub "Call", `/admin|supervisor/support/calls` (CallLogTable). Socket cap per user 3 → 5.
-- VPS: `infra/vps/fbturn/` (compose + config template) and `infra/vps/fb-turn.sh install|status|rollback` — owner only.
-  Note: Docker-published ports open even without ufw rules; `rollback` (compose down) is what closes them.
+- Reusable call kit (C140): `packages/shared-types/src/call/peer.ts` (`CallPeer`, injected RTC impl — browser or
+  react-native-webrtc, audio/video) + `call/turn.ts` (`turnCredential`, server only; deep import `@fb/shared-types/dist/call/turn`).
+  Not exported from the package index (keeps node:crypto out of client bundles). Tests: `packages/shared-types/test/call-kit.test.js`.
+- Shared relay (C139): `infra/shared/callrelay/` — compose (host network), config template, `callrelay.sh`
+  (check/install/add-tenant/remove-tenant/selftest/loadtest/set/status/usage/health-check/rollback), README. Setting `turn_tenant`
+  (migration 037). `vps-monitor.sh` runs every `/srv/*/health-check`.
 - App: P6b-2 (react-native-webrtc, APK test).
 
 ## v2 P6a-2 — Chat rules, presence, read ticks (19 Dec 2026, C129–C134)

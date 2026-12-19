@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 07:30 IST — P6b+ — saajha call relay (turn.shrigwal.com) + dusre projects ke liye call kit
+Kya maanga gaya: relay ki 6 shartein (compose/firewall/port jaanch · sirf short-lived credential · staging/live alag · bandwidth nigrani
+aur VPS par asar nahi · 128 MB par asli jaanch, badal sakein · rollback ke baad ports sach me band); service har project me chale;
+shrigwal.com ka subdomain; phir Fatanpur me use.
+Kya kiya: C139, C140. `infra/shared/callrelay/` (fbturn hataya): tenants (har project+mahaul ka secret), host network + ufw, seema,
+health-check → vps-health, check/selftest/loadtest/set/usage/rollback(+jaanch). Call kit `shared-types/src/call` (CallPeer audio/video,
+turnCredential); API usme se, `turn_tenant` setting (037); website CallLayer CallPeer par. shared-types ke 2 purane permission-ginti
+test (P6a se 37) theek kiye.
+Test: shared-types 58/58 (call kit 3) · api unit 160/160 · int 198/198 · asli do-browser call dobara: connected dono taraf, awaaz track,
+30 s cut, console 0 · E2E mobile pehli baar 1 fail phir 12/12, desktop 12/12 (ek test kabhi-kabhi pehli baar girta hai — wajah abhi nahi
+mili) · callrelay.sh: bash syntax + render + credential (TS jaisa HMAC) sandbox me jaanche; coturn khud yahan nahi chala (Docker/VPS
+nahi) → selftest/loadtest VPS par owner chalayega, asli number tab
+Kahan hai: sandbox commit · PC patch P6b2.patch
+Owner ko karna hai: DNS turn.shrigwal.com → VPS IP; approval ke baad callrelay check → install → loadtest → add-tenant fbstaging.
+Baaki / agla kadam: app call (react-native-webrtc + APK) · P6c numbers.
+
 ## 2026-12-19 05:10 IST — P6b — voice call (API + website), TURN files tayyar (chalana owner ka)
 Kya maanga gaya: sirf voice call, 2 min max phir apne aap kate; chat ke niyam (customer ↔ care, rider ↔ customer order tak, care → sab).
 Kya kiya: C136–C138. Call service (ghanti 30 s, 2 min par server se cut, busy, care ki ghanti sab staff ko — pehla uthaye), WebRTC audio
