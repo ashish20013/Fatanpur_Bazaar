@@ -17,6 +17,13 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 20:30 IST — callrelay VPS par PASS; loadtest ki report adhoori thi
+VPS (owner): selftest PASS (relay + revoke) · loadtest 30×60 s: RAM peak 6 MB / 128 MB (4%), CPU peak 12% / 50%, OOM nahi ·
+tenant `fbstaging` bana. Report me packet-loss aur website-samay ki lines nahi aayin: load client ne "Total lost packets" nahi
+likha to `grep` (pipefail) se script wahin ruk gaya. Theek: wo lines na hon to client ke aakhri sandesh dikhao, script chalta rahe.
+PC repo: P6b4 + P6b5 PC par laga diye (tree b5e88036 ✅), push PC ke VM se nahi hua (TLS) → owner push kare.
+Staging: health commit 3dd70ab = P6b3 tak sab ✅; P6b4/5 sirf VPS relay files (wahan haath se theek ho chuke).
+
 ## 2026-12-19 20:15 IST — callrelay: VPS par chal gaya; tenant hatane ka command theek
 VPS (owner ka output): container Up, RAM 5.2 MB / 128 MB, sirf 200.141.9.34 par sunta hai, ufw me 3 niyam (v4+v6) ✅ ·
 selftest: asli relay session PASS (0 packet loss) ✅ · phir `remove-tenant` galat flag (`-X -s` — turnadmin me `-X <secret>` hota hai)

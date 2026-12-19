@@ -193,7 +193,11 @@ case "${1:-}" in
     echo "    RAM peak        : ${peak} MB of $(( lim / 1024 / 1024 )) MB limit ($(( peak * 100 / (lim / 1024 / 1024) ))%)"
     echo "    CPU peak        : ${cpu}% (limit ${RELAY_CPUS} CPU = $(awk -v c="$RELAY_CPUS" 'BEGIN{print c*100}')%)"
     echo "    OOM killed      : $oom"
-    echo "$out" | grep -E "Total lost packets|Average round trip delay|Total send dropped" | sed 's/^/    /'
+    if echo "$out" | grep -q "Total lost packets"; then
+      echo "$out" | grep -E "Total lost packets|Average round trip delay" | sed 's/^/    /'
+    else
+      warn "load client ne packet-loss nahi bataya — uske aakhri sandesh:"; echo "$out" | tail -8 | sed 's/^/    /'
+    fi
     echo "    site p80 (s)    : before $before · during $during   ($RELAY_PROBE_URLS)"
     if [[ $oom == true || $(( peak * 100 / (lim / 1024 / 1024) )) -ge $RELAY_ALERT_MEM_PCT ]]; then
       warn "RAM kam — badhaiye: callrelay.sh set RELAY_MEM 192m   (phir loadtest dobara)"; exit 1
