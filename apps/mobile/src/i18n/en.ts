@@ -97,6 +97,7 @@ export const en = {
 
   /** The rider's own screens — English on the website too (the staff shell covers DELIVERY_BOY). */
   support: {
+    call: 'Call',
     title: 'Help / chat',
     care: 'Customer care',
     you: 'You',

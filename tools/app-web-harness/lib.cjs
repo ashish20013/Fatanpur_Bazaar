@@ -5,10 +5,21 @@ const API = 'https://staging-api.fatanpurbazaar.com';
 // FB_API_LOCAL=http://127.0.0.1:PORT sends the app's API calls to a local API (sandbox test DB)
 // instead of staging — for testing a screen whose endpoint is not deployed yet.
 const LOCAL = process.env.FB_API_LOCAL || '';
-async function openApp({ width = 360, height = 740, gps } = {}) {
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'hi-IN' });
+async function openApp({ width = 360, height = 740, gps, media = false } = {}) {
+  // media: fake microphone (call flows) — the browser stands in for react-native-webrtc
+  const browser = await chromium.launch(media ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } : {});
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'hi-IN', ...(media ? { permissions: ['microphone'] } : {}) });
+  if (media) await ctx.addInitScript(() => { const O = window.RTCPeerConnection; window.__pcs = []; window.RTCPeerConnection = function (...a) { const p = new O(...a); window.__pcs.push(p); return p; }; window.RTCPeerConnection.prototype = O.prototype; });
   if (gps !== undefined) await ctx.addInitScript((g) => { globalThis.__FB_GPS__ = g; }, gps);
+  // The app's socket (websocket only, like on the phone) goes to the same local API as the forwarded HTTP calls.
+  if (LOCAL) await ctx.addInitScript(([api, local]) => {
+    const W = window.WebSocket;
+    const to = (u) => String(u).replace(api.replace(/^http/, 'ws'), local.replace(/^http/, 'ws'));
+    function LocalWS(u, p) { return p === undefined ? new W(to(u)) : new W(to(u), p); }
+    LocalWS.prototype = W.prototype;
+    Object.assign(LocalWS, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+    window.WebSocket = LocalWS;
+  }, [API, LOCAL]);
   // The app is a native client: the browser's CORS rules do not apply to it on a phone. Here the
   // harness forwards API calls itself (no Origin header, as from the phone) and allows the reply.
   await ctx.route(`${API}/**`, async (route) => {

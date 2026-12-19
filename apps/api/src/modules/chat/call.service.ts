@@ -151,7 +151,8 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     clearTimeout(l.timer);
     l.timer = setTimeout(() => void this.finish(uuid, 'MAX', null), maxSec * 1000);
     await this.db('calls').where({ id: l.id }).update({ status: 'ACTIVE', callee_id: u.id, answered_at: this.db.fn.now() });
-    if (takenFromRoom) this.gateway.emitChat(null, 'call.end', { callId: uuid, reason: 'TAKEN' });
+    // the others of customer care stop ringing — not the one who just picked up (he is in that room too)
+    if (takenFromRoom) this.gateway.emitChat(null, 'call.end', { callId: uuid, reason: 'TAKEN' }, u.id);
     const endsAt = new Date(l.endsAt).toISOString();
     this.gateway.emitChat(l.callerId, 'call.answer', { callId: uuid, endsAt });
     void ringSec;

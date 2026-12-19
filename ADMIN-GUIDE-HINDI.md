@@ -632,4 +632,5 @@ building material के लिए 480), दुकान खुलने-बं�
 - कस्टमर केयर हब में खुली बातचीत पर "Call" बटन (सामने वाला ऑनलाइन हो तो)। "Call log" में कौन, किसे, कब, कितनी देर — रिकॉर्डिंग नहीं।
 - चालू करना: पहले VPS पर साझा कॉल सर्वर (turn.shrigwal.com, मालिक की मंज़ूरी से) लगे, फिर Integrations में TURN URL, STUN,
   tenant नाम (staging: fbstaging, live: fbprod) और उसी tenant का secret भरें — staging और live के secret अलग,
-  फिर Features → "In-app voice call" ON। ऐप में कॉल अगले हिस्से (P6b-2) में आएगी — तब तक इसे OFF रखें।
+  फिर Features → "In-app voice call" ON — ऐप और वेबसाइट दोनों में एक साथ चालू होगी (नया ऐप वर्ज़न फ़ोन पर जाँचने के बाद)।
+- ऐप में पहली कॉल पर फ़ोन माइक की इजाज़त माँगेगा। ऐप खुला हो तभी घंटी बजती है।

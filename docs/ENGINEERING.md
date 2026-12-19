@@ -69,7 +69,10 @@ Do alag cheezen, jaanbujh kar:
 - Shared relay (C139): `infra/shared/callrelay/` — compose (host network), config template, `callrelay.sh`
   (check/install/add-tenant/remove-tenant/selftest/loadtest/set/status/usage/health-check/rollback), README. Setting `turn_tenant`
   (migration 037). `vps-monitor.sh` runs every `/srv/*/health-check`.
-- App: P6b-2 (react-native-webrtc, APK test).
+- App (P6b-3, C141): `components/CallOverlay.tsx` (root, top bar, vibrate on ring, mic permission), `services/callBus.ts`,
+  `i18n/call.ts`, ChatThreadView "कॉल करें", AdminSupport "Call"; `react-native-webrtc` 155.0.2; manifest RECORD_AUDIO +
+  MODIFY_AUDIO_SETTINGS. Harness: `mocks/webrtc.ts` (browser WebRTC), `flow-call.cjs` (app ↔ website call), and `lib.cjs` now
+  sends the app's websocket to the local API too (before, socket events never reached harness flows).
 
 ## v2 P6a-2 — Chat rules, presence, read ticks (19 Dec 2026, C129–C134)
 - Migration 035: `conversations`, `conversation_messages` (delivered_at / read_at), `calls`; P6a data copied; settings

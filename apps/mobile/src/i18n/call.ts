@@ -1,0 +1,51 @@
+/** v2 P6b — in-app voice call words (same as the website's). */
+const hi = {
+  call: 'कॉल करें',
+  calling: (n: string) => `${n} को कॉल हो रही है…`,
+  incoming: (n: string) => `${n} की कॉल`,
+  accept: 'उठाएँ',
+  reject: 'मना करें',
+  hangUp: 'कॉल काटें',
+  connecting: 'जोड़ रहे हैं…',
+  left: (s: string) => `${s} बाकी`,
+  limit: (sec: number) => `कॉल ज़्यादा से ज़्यादा ${sec % 60 === 0 ? `${sec / 60} मिनट` : `${sec} सेकंड`} की होती है`,
+  mute: 'आवाज़ बंद',
+  unmute: 'आवाज़ चालू',
+  ended: 'कॉल खत्म',
+  ends: {
+    MAX: 'समय पूरा — कॉल अपने आप कट गई',
+    NO_ANSWER: 'किसी ने कॉल नहीं उठाई',
+    REJECTED: 'कॉल मना कर दी गई',
+    CANCELLED: 'कॉल रद्द हो गई',
+    HANGUP: 'कॉल खत्म',
+    TAKEN: 'कस्टमर केयर के दूसरे साथी ने कॉल उठा ली',
+    FAILED: 'कॉल जुड़ नहीं पाई — नेटवर्क देखें और दोबारा कोशिश करें',
+  } as Record<string, string>,
+  mic: 'माइक की इजाज़त चाहिए — Settings में फ़तनपुर बाज़ार को माइक दें',
+};
+const en: typeof hi = {
+  call: 'Call',
+  calling: (n) => `Calling ${n}…`,
+  incoming: (n) => `Call from ${n}`,
+  accept: 'Answer',
+  reject: 'Decline',
+  hangUp: 'Hang up',
+  connecting: 'Connecting…',
+  left: (s) => `${s} left`,
+  limit: (sec) => `A call lasts at most ${sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`}`,
+  mute: 'Mute',
+  unmute: 'Unmute',
+  ended: 'Call ended',
+  ends: {
+    MAX: 'Time is up — the call ended by itself',
+    NO_ANSWER: 'Nobody answered',
+    REJECTED: 'The call was declined',
+    CANCELLED: 'The call was cancelled',
+    HANGUP: 'Call ended',
+    TAKEN: 'Another customer-care member answered',
+    FAILED: 'The call could not connect — check the network and try again',
+  },
+  mic: 'Microphone permission needed — allow it for Fatanpur Bazaar in Settings',
+};
+export const callWords = { hi, en };
+export type CallWords = typeof hi;

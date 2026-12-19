@@ -4,9 +4,11 @@ import type { ChatView, SupportMessage } from '@fb/shared-types';
 import { api, errText } from '../services/api';
 import { onAlert } from '../services/socket';
 import { Button } from './Button';
-import { colors, radius, space, type as t } from '../theme/tokens';
+import { startCall } from '../services/callBus';
+import { colors, font, radius, space, type as t } from '../theme/tokens';
 
 export type ChatWords = {
+  call: string;
   title: string;
   care: string;
   you: string;
@@ -117,9 +119,16 @@ export function ChatThreadView({ w, source, welcome, hours }: { w: ChatWords; so
           <Text style={styles.sub}>{v?.orderNumber ? `${w.order(v.orderNumber)} · ` : ''}{hours ? `${w.hours(hours)} · ` : ''}{w.noNumbers}</Text>
         </View>
         {v ? (
-          <View style={styles.presence} accessibilityLabel={v.peerOnline ? w.online : w.offline}>
-            <View style={[styles.dot, v.peerOnline ? styles.dotOn : styles.dotOff]} />
-            <Text style={[styles.presenceText, v.peerOnline && { color: colors.g700 }]}>{v.peerOnline ? w.online : w.offline}</Text>
+          <View style={{ alignItems: 'flex-end', gap: space[2] }}>
+            <View style={styles.presence} accessibilityLabel={v.peerOnline ? w.online : w.offline}>
+              <View style={[styles.dot, v.peerOnline ? styles.dotOn : styles.dotOff]} />
+              <Text style={[styles.presenceText, v.peerOnline && { color: colors.g700 }]}>{v.peerOnline ? w.online : w.offline}</Text>
+            </View>
+            {v.canCall ? (
+              <Pressable accessibilityRole="button" style={styles.callBtn} onPress={() => startCall({ conversationId: v.id })}>
+                <Text style={styles.callText}>{w.call}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -150,6 +159,8 @@ export function ChatThreadView({ w, source, welcome, hours }: { w: ChatWords; so
 }
 
 const styles = StyleSheet.create({
+  callBtn: { minHeight: 40, paddingHorizontal: space[3], borderRadius: 8, borderWidth: 1, borderColor: colors.em700, alignItems: 'center', justifyContent: 'center' },
+  callText: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.em700 },
   screen: { flex: 1, backgroundColor: colors.paper },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] },
   peer: { fontSize: t.md, fontWeight: '700', color: colors.ink },

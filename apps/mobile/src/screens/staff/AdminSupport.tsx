@@ -3,9 +3,11 @@ import { AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import type { SupportMessage, SupportThreadRow } from '@fb/shared-types';
 import { api, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
+import { startCall } from '../../services/callBus';
+import { useSettings } from '../../store/settings';
 import { useAuth } from '../../store/auth';
 import { AdminScreen, Btn, Card, Pill } from '../../components/admin/AdminKit';
-import { colors, radius, space, type as t } from '../../theme/tokens';
+import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 type Thread = SupportThreadRow & { messages: SupportMessage[]; hasMore: boolean; canSend: boolean; peerOnline: boolean };
 const ROLE: Record<string, string> = { CUSTOMER: 'Customer', SELLER: 'Seller', DELIVERY_BOY: 'Rider', WORKER: 'Worker', DOCTOR: 'Doctor' };
@@ -14,6 +16,7 @@ const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString
 /** v2 P6a — customer care on the phone (same API as the website's Customer care hub). No phone numbers. */
 export default function AdminSupportScreen(): React.JSX.Element {
   const { user } = useAuth();
+  const { voiceCallOn } = useSettings();
   const [rows, setRows] = useState<SupportThreadRow[] | null>(null);
   const [open, setOpen] = useState<Thread | null>(null);
   const [text, setText] = useState('');
@@ -87,6 +90,11 @@ export default function AdminSupportScreen(): React.JSX.Element {
     return (
       <AdminScreen title={open.userName ?? `User #${open.userId}`} err={err}>
         <Text style={styles.sub}>{open.peerOnline ? '● online' : 'offline'} · {ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''} · user #{open.userId}</Text>
+        {voiceCallOn && open.peerOnline ? (
+          <Pressable accessibilityRole="button" style={styles.callBtn} onPress={() => startCall({ userId: open.userId })}>
+            <Text style={styles.callText}>Call</Text>
+          </Pressable>
+        ) : null}
         <View style={styles.row}>
           <Btn label="← All" tone="secondary" onPress={() => setOpen(null)} />
           {user && open.assignedTo !== user.id ? <Btn label="Take it" tone="secondary" onPress={() => void update({ assignedTo: user.id })} /> : null}
@@ -129,6 +137,8 @@ export default function AdminSupportScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  callBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: space[4], marginTop: space[2], borderRadius: 8, backgroundColor: colors.em700, alignItems: 'center', justifyContent: 'center' },
+  callText: { fontFamily: font.bodySemi, fontSize: 16, color: colors.white },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], flexWrap: 'wrap' },
   name: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   sub: { fontSize: t.sm, color: colors.ink3 },

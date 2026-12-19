@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 19:10 IST — P6b-3 — Android app me voice call
+Kya maanga gaya: ("ok") relay ke kadam owner chalayega; app call aage.
+Kya kiya: C141, C142. App: CallOverlay (ghanti + vibrate, uthao/mana, ulti ginti, mute, kaato), chat me "कॉल करें", care hub me
+"Call", react-native-webrtc 155.0.2, mic permission. Harness ab app ka websocket local API par bhejta hai (pehle socket events
+harness tak pahunchte hi nahi the) + browser WebRTC shim → asli app ↔ website call test. Usi test se bug mila aur theek: care staff
+ko apni hi uthayi call par "TAKEN" jaakar call kat jaati thi.
+Files: apps/mobile (CallOverlay, callBus, i18n/call, ChatThreadView, AdminSupport, settings, App, manifest, package*.json),
+gateway (except), call.service, web CallLayer, harness (lib, vite alias, mocks/webrtc, flow-call)
+Test: api unit 160/160 · int 198/198 · app tsc + eslint 0 error · harness call 11/11 (app customer → website customer care: ghanti,
+uthana, dono taraf WebRTC connected, mute, 30 s par server cut, number 0, page error 0) · help 9/9, admin-support 7/7, rider-maps 7/7
+· release APK (sandbox, placeholder Firebase/keystore — commit nahi) ✅ 114.6 MB universal, arm64 lib 27.7 MB, 16 KB zipalign ✅,
+arm64 .so 16/16, RECORD_AUDIO ✅ · emulator/phone par ABHI NAHI (sandbox me KVM nahi)
+Kahan hai: sandbox commit · PC patch P6b3.patch
+Owner ko karna hai: patch, APK apne PC par banakar emulator/phone par call test (checklist chat me); Play Data safety me microphone.
+Baaki / agla kadam: relay VPS par (owner) → flag ON staging · P6c numbers hatana.
+
 ## 2026-12-19 07:30 IST — P6b+ — saajha call relay (turn.shrigwal.com) + dusre projects ke liye call kit
 Kya maanga gaya: relay ki 6 shartein (compose/firewall/port jaanch · sirf short-lived credential · staging/live alag · bandwidth nigrani
 aur VPS par asar nahi · 128 MB par asli jaanch, badal sakein · rollback ke baad ports sach me band); service har project me chale;

@@ -38,6 +38,7 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
   const peer = useRef<CallPeer | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const callId = useRef<string | null>(null);
+  const answering = useRef<string | null>(null); // the call I picked up (a TAKEN for it is not for me)
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
@@ -147,6 +148,7 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
       'call.end': (p) => {
         const e = p as { callId: string; reason: string };
         if (e.callId !== callId.current) return;
+        if (e.reason === 'TAKEN' && answering.current === callId.current) return; // we are the one who picked up
         over(e.reason);
       },
     },
@@ -168,6 +170,7 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
   const accept = (): void => {
     const cur = phaseRef.current;
     if (cur.k !== 'in') return;
+    answering.current = cur.r.callId;
     void (async () => {
       try {
         const s = await api<CallSession>(`/calls/${cur.r.callId}/answer`, { method: 'POST', body: {} });

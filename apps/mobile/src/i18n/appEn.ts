@@ -372,6 +372,7 @@ export const appEn: AppDict = {
     addAddress: '+ Add a new address',
   },
   support: {
+    call: 'Call',
     title: 'Help / chat',
     care: 'Customer care',
     you: 'You',

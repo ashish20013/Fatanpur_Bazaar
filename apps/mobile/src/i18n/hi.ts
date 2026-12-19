@@ -363,6 +363,7 @@ export const hi = {
   },
   // v2 P6a — customer care chat
   support: {
+    call: 'कॉल करें',
     title: 'मदद / चैट',
     care: 'कस्टमर केयर',
     you: 'आप',
