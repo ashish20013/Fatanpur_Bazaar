@@ -56,8 +56,8 @@ env_set() { # dir key value
   if grep -qE "^$2=" "$1/.env"; then sed -i "s|^$2=.*|$2=$3|" "$1/.env"; else echo "$2=$3" >>"$1/.env"; fi
 }
 dc() { (cd "$PDIR" && docker compose "$@"); }
-# P5b — a project with routing tiles installed (fb-geo.sh) keeps its `geo` service through deploys; others: unchanged.
-geo_prof() { [[ -L "$PDIR/geo/current" ]] && echo "--profile geo" || true; }
+# C143 — the shared road-routing network must exist before `up` (the API joins it); georoute itself may be off.
+geonet() { docker network inspect georoute >/dev/null 2>&1 || docker network create --internal georoute >/dev/null; }
 lock() { exec 9>"$PDIR/.ops.lock"; flock -n 9 || die "is project par dusra deploy/backup chal raha hai"; }
 LIB
 
@@ -116,7 +116,7 @@ env_set "$PDIR" IMAGE_TAG "$TAG"
 rollback_now() {
   echo "❌ $1 — purane tag '$PREV' par wapas ja raha hoon" >&2
   env_set "$PDIR" IMAGE_TAG "$PREV"
-  if [[ -n $PREV ]]; then dc --profile app $(geo_prof) up -d --remove-orphans; else dc --profile app stop api worker web || true; fi
+  if [[ -n $PREV ]]; then geonet; dc --profile app up -d --remove-orphans; else dc --profile app stop api worker web || true; fi
   echo "$(date -Is) ROLLBACK $TAG -> $PREV ($1)" >>"$PDIR/releases.log"
   exit 1
 }
@@ -129,7 +129,7 @@ if [[ -n $MIG ]]; then
   # shellcheck disable=SC2086  # MIGRATE_CMD jaan-boojhkar shabdon me tootna chahiye
   dc --profile app run --rm --no-deps api $MIG || rollback_now "migration fail (backup: $BK)"
 fi
-dc --profile app $(geo_prof) up -d --remove-orphans
+geonet; dc --profile app up -d --remove-orphans
 URL="http://127.0.0.1:$(env_get "$PDIR" API_PORT)$(env_get "$PDIR" HEALTH_PATH)"
 for _ in $(seq 1 30); do curl -fsS -o /dev/null "$URL" && break; sleep 2; done
 curl -fsS -o /dev/null "$URL" || rollback_now "health check fail ($URL)"
@@ -148,7 +148,7 @@ fi
 [[ -n $TAG ]] || die "koi pichhla tag nahi mila — tag khud do"
 lock; CUR=$(env_get "$PDIR" IMAGE_TAG || true)
 env_set "$PDIR" IMAGE_TAG "$TAG"
-dc --profile app $(geo_prof) up -d --remove-orphans
+geonet; dc --profile app up -d --remove-orphans
 echo "$(date -Is) ROLLBACK $CUR -> $TAG (manual)" >>"$PDIR/releases.log"
 say "$P wapas $TAG par. DB bhi purana chahiye to: vps-restore $P <backup>"
 SH
@@ -302,7 +302,7 @@ cat <<'YML'
     ports: ["127.0.0.1:${API_PORT}:${API_INTERNAL_PORT}"]
     depends_on:
       db: { condition: service_healthy }
-    networks: [backend, edge]
+    networks: [backend, edge, georoute]
 
   worker:
     image: ${API_IMAGE}:${IMAGE_TAG:-none}
@@ -342,6 +342,7 @@ cat <<'YML'
 networks:
   backend: { internal: true }   # DB tak sirf isi project ke containers; internet bhi nahi
   edge: {}
+  georoute: { external: true }  # C143 — shared road routing (infra/shared/georoute), http://georoute:8002
 
 volumes:
   db-data: {}

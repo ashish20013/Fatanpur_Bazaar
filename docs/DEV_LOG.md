@@ -17,6 +17,18 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-19 21:40 IST — georoute: ek saajha sadak-raasta seva (poora Bharat) + staging jaanch
+Kya maanga gaya: naksho ka sadak raasta alag container me, poora India, sab projects ke liye, kam se kam resource; zaroorat ho to
+shrigwal.com ka domain; staging me sab kuch.
+Kya kiya: C143. `infra/shared/georoute` (compose, georoute.sh: install/attach/detach/status/test/set/rollback/health-check/uninstall,
+README), GitHub Actions `geo-tiles.yml` (India tiles → release, < 2 GB parts + SHA256), build-tiles.sh `india` + build user ke naam
+files, project ka purana `geo` service aur fb-geo.sh hataye, vps-setup: `georoute` network deploy se pehle bane, naye compose me API
+us network par; migration 038 (routing_url = http://georoute:8002 jahan khaali). Domain ki zaroorat nahi (andar ka network).
+Staging: health commit 3dd70ab = P6b3 tak sab; P6b4–6 GitHub par (owner ne push kiya). /admin/settings error — wajah staging
+log se hi milegi (yahan same code theek chalta hai); staging site basic-auth ke kaaran browser se mera login nahi hua.
+Test: shared-types 58/58 · rider-maps int 3/3 · migration 038 dev par ✅ · scripts: bash -n, YAML ✅ · tiles build: Actions par chalega
+Kahan hai: sandbox → GitHub v2-p2 (push) · Actions geo-tiles
+
 ## 2026-12-19 20:30 IST — callrelay VPS par PASS; loadtest ki report adhoori thi
 VPS (owner): selftest PASS (relay + revoke) · loadtest 30×60 s: RAM peak 6 MB / 128 MB (4%), CPU peak 12% / 50%, OOM nahi ·
 tenant `fbstaging` bana. Report me packet-loss aur website-samay ki lines nahi aayin: load client ne "Total lost packets" nahi

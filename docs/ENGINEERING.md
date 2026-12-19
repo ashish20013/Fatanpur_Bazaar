@@ -112,7 +112,9 @@ Do alag cheezen, jaanbujh kar:
   approach point else the pin. Test: `rider-maps.spec.ts` (exact strings, fake Valhalla, fallback, approach).
 - Web `components/delivery/RouteMap.tsx` + `RiderMaps.tsx` (inside RiderPanel, loaded on tap); app `components/RouteMap.tsx` +
   `screens/delivery/RiderMaps.tsx` (button on every active state of OrderDetail). Harness: `flow-rider-maps.cjs`.
-- Infra (C121): `geo` service per project stack (profile `geo`, UP only for Fatanpur), `tools/geo/build-tiles.sh`, `infra/vps/fb-geo.sh`.
+- Infra (C143, replaces C121): shared `infra/shared/georoute/` (Valhalla, all-India tiles, `georoute.sh` install/attach/status/rollback),
+  tiles built by `.github/workflows/geo-tiles.yml` (`tools/geo/build-tiles.sh india`, trigger: `tools/geo/REGIONS`) → GitHub release
+  `geo-<ver>`. Project API joins network `georoute` (compose.override.yaml); `routing_url` = http://georoute:8002 (migration 038).
 
 ## v2 P5c — Order messages with time + names (Dec 2026)
 - `istClock()` (common/utils/time.ts) — "DD/MM HH:mm" IST, used in every order notification body.
