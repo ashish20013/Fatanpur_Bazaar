@@ -17,6 +17,11 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-20 14:00 IST — staging Settings 403: owner ka global admin staging script ne hataya tha
+Naya page ne asli wajah dikhayi: "403 FORBIDDEN". Staging par owner ka khata (id 1) ADMIN hai par is_global_admin = 0, permissions 0.
+Wajah: `fb-staging-testlogin.sh` sabhi ADMIN ka global admin 0 karke sirf Test Admin ko 1 karta tha. Theek: script ab sirf Test Admin
+ko 1 karta hai, kisi ko hatata nahi. Staging DB me owner ko wapas global admin banana = ek UPDATE (owner VPS par chalayega).
+
 ## 2026-12-20 13:45 IST — CI laal tha: das order ek saath par pool khatam
 CI (ab94f65, 167c6b0) me `ORD: CONCURRENT` — 10 me se 1 order bana, baaki "Knex: Timeout acquiring a connection". Wajah: order ki
 transaction ke andar quote service-area ki cached tables (villages, zones…) **pool** se padhta tha; thande cache par 8 transactions

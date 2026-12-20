@@ -44,8 +44,10 @@ role() { docker compose exec -T -e SETUP_TOKEN="$T" api node dist/cli.js set-rol
 role 6000000001 ADMIN "Test Admin"
 role 6000000002 SUPERVISOR "Test Supervisor"
 role 6000000003 DELIVERY_BOY "Test Rider"
-# Staging par global admin = Test Admin (taaki Claude global-admin wale screen test kar sake).
-docker compose exec -T db sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE" -e "UPDATE users SET is_global_admin = (phone = \"916000000001\") WHERE role = \"ADMIN\";"'
-echo "3/3 test accounts ✅ (staging me Test Admin global admin hai)"
+# Staging par Test Admin BHI global admin (global-admin wale screen test karne ke liye). Sirf jodta hai — kisi ka
+# global admin kabhi hatata nahi: pehle ye line baaki saare ADMIN (owner bhi) ko 0 kar deti thi, isliye owner ko
+# staging par Settings me 403 aata tha (20 Dec). Owner ka khata hamesha global admin rahe (MASTER §4).
+docker compose exec -T db sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE" -e "UPDATE users SET is_global_admin = 1 WHERE role = \"ADMIN\" AND phone = \"916000000001\";"'
+echo "3/3 test accounts ✅ (staging me Test Admin bhi global admin hai)"
 echo
 echo "OTP yahan save hai (chat me paste mat kariye):  grep TEST_LOGIN_OTP $E"
