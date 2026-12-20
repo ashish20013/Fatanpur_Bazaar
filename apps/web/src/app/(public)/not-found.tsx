@@ -1,5 +1,5 @@
-import { ContactLinks } from '@/components/ContactLinks';
 import Link from 'next/link';
+import { LazyContactLinks as ContactLinks } from '@/components/LazyContactLinks';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icons';
 import { buttonClass } from '@/components/ui';

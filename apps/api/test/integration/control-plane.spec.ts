@@ -35,17 +35,20 @@ describe('control plane (settings registry, secrets, number privacy)', () => {
     for (const [k, v] of Object.entries(SETTINGS_REGISTRY)) assert.ok(v.labelHi && v.labelEn, k);
   });
 
-  test('SET-02 shop number leaves the API only while the owner shows it (C75); default OFF', async () => {
+  test('SET-02 shop number AND WhatsApp number leave the API only while the owner shows them (C75, P6c); default OFF', async () => {
     await setRaw('support_phone', '9876543210');
+    await setRaw('whatsapp_number', '9876500000');
     let pub = (await get<Record<string, string>>(t, '/content/settings')).body.data as Record<string, string>;
     assert.equal(pub.show_support_phone, '0');
     assert.equal(pub.support_phone, undefined, 'hidden by default');
-    assert.ok('whatsapp_number' in pub && 'email' in pub, 'WhatsApp + email remain the contact');
+    assert.equal(pub.whatsapp_number, undefined, 'a WhatsApp number is a phone number too (P6c)');
+    assert.ok('email' in pub, 'email (and in-app chat) remain the contact');
     const tok = await owner();
     const on = await put(t, '/admin/settings', { token: tok, body: { changes: { show_support_phone: '1' }, confirm: true } });
     assert.equal(on.status, 200, JSON.stringify(on.body));
     pub = (await get<Record<string, string>>(t, '/content/settings')).body.data as Record<string, string>;
     assert.equal(pub.support_phone, '9876543210');
+    assert.equal(pub.whatsapp_number, '9876500000');
     assert.ok(await t.db('audit_logs').where({ action: 'settings.change' }).first('id'), 'audited');
   });
 

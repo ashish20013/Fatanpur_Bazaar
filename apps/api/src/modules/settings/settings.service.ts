@@ -174,7 +174,11 @@ export class SettingsService {
     for (const [k, r] of all) if (Number(r.is_public) === 1 && !SECRET_KEYS.has(k)) out[k] = r.value;
     // MASTER §2 / C75 — the shop number leaves the server only while the owner has switched it on.
     // Enforced here, so no client (old app build included) can show it when it is off.
-    if (all.get('show_support_phone')?.value !== '1') delete out.support_phone;
+    // P6c — a WhatsApp number IS a phone number: it follows the same switch (owner: no number anywhere; chat + in-app call).
+    if (all.get('show_support_phone')?.value !== '1') {
+      delete out.support_phone;
+      delete out.whatsapp_number;
+    }
     return out;
   }
 

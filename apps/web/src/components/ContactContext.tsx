@@ -10,6 +10,8 @@ export interface Contact {
   phone: string;
   whatsapp: string;
   email: string;
+  /** P6c — customer care chat is on: the first way to reach the shop (no number needed). */
+  chat?: boolean;
 }
 const Ctx = createContext<Contact>({ phone: '', whatsapp: '', email: '' });
 

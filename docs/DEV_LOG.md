@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-20 15:30 IST — P6c number hatana + staging par sab chalu
+Kya maanga gaya: "ok done, Next". Staging: owner global admin wapas ✅, deploy fd554d7 ✅, Settings page khulta hai ✅.
+Staging par maine (owner ki manzoori, sirf staging): TURN URL/STUN/tenant fbstaging, routing VALHALLA, customer care chat ON, voice call
+ON, dukaan number + rider↔customer number OFF. TURN secret owner bharega. Customer care hub, call log, plans staging par khule ✅.
+P6c (C144): API — WhatsApp number bhi phone switch ke saath; web ContactLinks + app ContactButtons me "कस्टमर केयर से चैट करें" pehle;
+UPI ID par chetavni; 404 page ke contact button browser me lazy (warna har page ke saath aate the — home JS 160.1 → 159.7 KB).
+Test: control-plane int 7/7 · shared-types 58/58 · app tsc/eslint ✅ · web E2E mobile 12/12, desktop 12/12 (taaza API par; bina
+restart ke ek baar 3 fail — login ki in-memory seema, test ki baat) · 404 par contact button ✅
+Owner ko karna hai: staging Integrations me TURN secret; phone par call test; phir live par switch.
+
 ## 2026-12-20 14:00 IST — staging Settings 403: owner ka global admin staging script ne hataya tha
 Naya page ne asli wajah dikhayi: "403 FORBIDDEN". Staging par owner ka khata (id 1) ADMIN hai par is_global_admin = 0, permissions 0.
 Wajah: `fb-staging-testlogin.sh` sabhi ADMIN ka global admin 0 karke sirf Test Admin ko 1 karta tha. Theek: script ab sirf Test Admin

@@ -151,7 +151,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   // ── payments ──
   cod_enabled: S('payment', 'bool', 'कैश ऑन डिलीवरी (COD)', 'Cash on delivery (COD)', { confirm: true }),
   upi_enabled: S('payment', 'bool', 'UPI (पुराना सीधा तरीका)', 'UPI (old direct method)', { confirm: true }),
-  upi_vpa: S('payment', 'string', 'UPI ID', 'UPI ID', { max: 100, confirm: true }),
+  upi_vpa: S('payment', 'string', 'UPI ID', 'UPI ID', { max: 100, confirm: true, helpHi: 'ग्राहक को दिखती है — ऐसी ID रखें जिसमें मोबाइल नंबर न हो (जैसे नाम@बैंक)', helpEn: 'Customers see it — use an ID without a mobile number in it (e.g. name@bank)' }),
   upi_payee_name: S('payment', 'string', 'UPI में दिखने वाला नाम', 'UPI payee name', { max: 100 }),
   upi_auto_accept_limit: S('payment', 'decimal', 'इससे ऊपर एडमिन जाँच ज़रूरी (₹)', 'Above this, admin must verify (₹)', { min: 0, max: 100000 }),
   gateway_enabled: S('payment', 'bool', 'ऑनलाइन भुगतान (गेटवे)', 'Online payment (gateway)', { confirm: true }),
