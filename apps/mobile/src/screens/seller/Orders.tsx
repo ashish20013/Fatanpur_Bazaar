@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { SellerHome, SellerTask } from '@fb/shared-types';
+import type { SellerHome, SellerMoney, SellerTask } from '@fb/shared-types';
 import { api, ApiError, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
 import { Button } from '../../components/Button';
@@ -22,7 +22,8 @@ export default function SellerOrdersScreen(): React.JSX.Element {
   const lang = staffLang ?? 'hi';
   const d = shopDict[lang];
   const { switchTo } = useAppMode();
-  const [tab, setTab] = useState<'open' | 'done'>('open');
+  const [tab, setTab] = useState<'open' | 'done' | 'money'>('open');
+  const [money, setMoney] = useState<SellerMoney | null>(null);
   const [home, setHome] = useState<SellerHome | null>(null);
   const [rows, setRows] = useState<SellerTask[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +34,14 @@ export default function SellerOrdersScreen(): React.JSX.Element {
 
   const load = useCallback(async (): Promise<void> => {
     try {
+      if (tab === 'money') {
+        const [h, m] = await Promise.all([api.get<SellerHome>('/seller/home'), api.get<SellerMoney>('/seller/money')]);
+        setHome(h);
+        setMoney(m);
+        setRows([]);
+        setError(null);
+        return;
+      }
       const [h, list] = await Promise.all([api.get<SellerHome>('/seller/home'), api.get<SellerTask[]>(`/seller/orders?scope=${tab}`)]);
       setHome(h);
       setRows(list);
@@ -90,16 +99,40 @@ export default function SellerOrdersScreen(): React.JSX.Element {
           <Text style={styles.pill}>{d.packingCount(home.counts.packing)}</Text>
           <Text style={styles.pill}>{d.readyToday(home.counts.readyToday)}</Text>
           <Text style={[styles.pill, styles.pillMoney]}>{d.grossToday(home.grossToday)}</Text>
+          <Text style={styles.pill} onPress={() => setTab('money')} accessibilityRole="button">{d.due(home.due)}</Text>
         </View>
       ) : null}
       <View style={styles.row}>
-        {(['open', 'done'] as const).map((k) => (
+        {(['open', 'done', 'money'] as const).map((k) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabOn]}>
-            <Text style={[styles.tabText, tab === k && styles.tabTextOn]}>{k === 'open' ? d.open : d.done}</Text>
+            <Text style={[styles.tabText, tab === k && styles.tabTextOn]}>{k === 'open' ? d.open : k === 'done' ? d.done : d.money}</Text>
           </Pressable>
         ))}
       </View>
       {error ? <Text style={styles.err}>{error}</Text> : null}
+      {tab === 'money' && money ? (
+        <View style={{ gap: space[2] }}>
+          <View style={styles.card}>
+            <Text style={styles.no}>{d.due(money.due)}</Text>
+            <Text style={styles.meta}>{d.paidTotal(money.paidTotal)} · {d.commission(money.commissionPct)}</Text>
+            <Text style={styles.meta}>{d.dueHelp}</Text>
+          </View>
+          {money.rows.length === 0 ? <Text style={styles.meta}>{d.noMoney}</Text> : null}
+          {money.rows.map((r, i) => (
+            <View key={i} style={styles.card}>
+              <View style={styles.row}>
+                <Text style={[styles.item, { flex: 1, fontWeight: '700' }]}>{r.kind === 'PAYOUT' ? d.payout : r.kind === 'ADJUST' ? d.adjust : d.sale(r.orderNumber ?? '')}</Text>
+                <Text style={[styles.item, { fontWeight: '700' }]}>₹{r.net}</Text>
+              </View>
+              <Text style={styles.meta}>
+                {new Date(r.at).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+                {r.kind === 'SALE' ? ` · ${d.saleLine(r.gross, r.commission, r.net)}` : r.reference ? ` · UTR ${r.reference}` : ''}
+                {r.kind !== 'PAYOUT' ? ` · ${r.paid ? d.paid : d.pending}` : ''}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 
@@ -118,7 +151,7 @@ export default function SellerOrdersScreen(): React.JSX.Element {
         keyExtractor={(r) => r.orderNumber}
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
-        ListEmptyComponent={rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
+        ListEmptyComponent={tab === 'money' ? undefined : rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
         ListFooterComponent={<Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />}
         contentContainerStyle={styles.list}
         renderItem={({ item: r }) => (

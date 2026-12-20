@@ -17,6 +17,21 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-20 17:30 IST — P7b saathiyon ka hisaab + "भेज दिया" — API, website, app
+Kya maanga gaya: "Next, Work Faster" → P7b: commission + payout ledger + 24/48 h alert + "भेज दिया".
+Kya kiya (C146): order deliver hote hi dukaan ki bikri (commission kaat kar) hisaab me; rider ki kamai wallet se. Admin → "Partner
+payouts": kise kitna, kab se (24 h peela, 48 h laal + push), "I have paid this" → UTR/tareekh → darj, saathi ko sandesh. Dukaan ko
+apne panel me "हिसाब" (bikri, commission, bheja gaya, UTR). Login page ka "सीधे हमें कॉल करें" hataya → "कस्टमर केयर से चैट या कॉल" (C144).
+Files: api migration 040 + modules/payouts/* + seller.service (due) + app.module · shared-types api.ts, permissions.ts
+(+payouts.manage), settings-registry · web admin/payouts page + PayoutsBoard, SellerPanel हिसाब tab, nav · mobile
+screens/staff/AdminPayouts.tsx, StaffStack, Menu, seller/Orders हिसाब tab, i18n/shop.ts · harness flow-payouts.cjs, flow-seller.cjs.
+DB: 040 additive — 2 nayi table (`seller_ledger`, `payouts`), 2 setting, 1 permission. Purana kuch nahi badla.
+Test: API lint 0 error · unit 160/160 · int 204/204 (payouts 3/3 naya) · shared-types 58/58 · harness seller 14/14, payouts 7/7 ·
+web /admin/payouts 360 + 1280 (console 0, h-scroll 0) · home JS 159.7 KB (hard 160) · app tsc/eslint ✅.
+Kahan hai: pushed v2-p2. Staging: owner vps-build + vps-deploy.
+Owner ko karna hai: deploy; staging par Admin → Partner payouts kholna.
+Baaki / agla kadam: P7c — dukaan registration/KYC + admin se dukaan ko login phone jodna + map pin.
+
 ## 2026-12-20 16:30 IST — P7a dukaan ka panel + order ghanti — API, website, app
 Kya maanga gaya: "Next, Work Faster" → P7: seller dashboard aur dukaandar ki order ghanti.
 Kya kiya (C145): order me login wali dukaan ka saaman ho to us dukaan ka hissa pehle pack hota hai — rider pool me tabhi jab

@@ -306,7 +306,7 @@ export const siteEn: SiteDict = {
     firstTime: 'New here? Name / referral code',
     perk1: 'Delivery to nearby villages in 30–60 minutes',
     perk2: 'Pay cash or UPI when the goods arrive',
-    perk3: 'Trouble online? Order by phone',
+    perk3: 'Any trouble? Chat or call customer care in the app.',
     welcomeBack: (n: string): string => `Welcome, ${n}`,
     choose: 'What would you like to do?',
     goPanel: 'Log in as staff',

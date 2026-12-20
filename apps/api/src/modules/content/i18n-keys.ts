@@ -318,8 +318,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Pay cash or UPI when the goods arrive"
   },
   "auth.perk3": {
-    "hi": "किसी भी समस्या के लिए सीधे हमें कॉल करें।",
-    "en": "Trouble online? Order by phone"
+    "hi": "कोई भी दिक्कत हो तो ऐप में कस्टमर केयर से चैट या कॉल करें।",
+    "en": "Any trouble? Chat or call customer care in the app."
   },
   "auth.staffNote": {
     "hi": "स्टाफ़ भी अपने रजिस्टर्ड नंबर से यहीं लॉगिन करें",
@@ -336,6 +336,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "auth.goPanelHint": {
     "hi": "एडमिन पैनल — ऑर्डर, सामान, स्टाफ़ और रिपोर्ट",
     "en": "Admin panel — orders, stock, staff and reports"
+  },
+  "auth.goPanelHintSeller": {
+    "hi": "दुकान पैनल — नए ऑर्डर, पैकिंग",
+    "en": "Shop panel — new orders, packing"
   },
   "auth.goPanelStaff": {
     "hi": "अपना पैनल खोलें",
@@ -2192,6 +2196,34 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shopPanel.noShop": {
     "hi": "आपकी दुकान अभी जुड़ी नहीं है — कस्टमर केयर से बात करें।",
     "en": "Your shop is not linked yet — talk to customer care."
+  },
+  "shopPanel.money": {
+    "hi": "हिसाब",
+    "en": "Account"
+  },
+  "shopPanel.dueHelp": {
+    "hi": "डिलीवर हुए ऑर्डर का पैसा (कमीशन काट कर) 24–48 घंटे में आपके बैंक में भेजा जाता है।",
+    "en": "Money for delivered orders (after commission) is sent to your bank within 24–48 hours."
+  },
+  "shopPanel.adjust": {
+    "hi": "सुधार",
+    "en": "Correction"
+  },
+  "shopPanel.payout": {
+    "hi": "बैंक में भेजा",
+    "en": "Sent to bank"
+  },
+  "shopPanel.pending": {
+    "hi": "बाकी",
+    "en": "Due"
+  },
+  "shopPanel.paid": {
+    "hi": "भेज दिया",
+    "en": "Paid"
+  },
+  "shopPanel.noMoney": {
+    "hi": "अभी कोई हिसाब नहीं। ऑर्डर डिलीवर होते ही यहाँ दिखेगा।",
+    "en": "Nothing yet. Delivered orders show here."
   },
   "shops.strip": {
     "hi": "हमारी दुकानें",

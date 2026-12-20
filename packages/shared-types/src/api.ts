@@ -698,6 +698,63 @@ export interface SellerHome {
   counts: { new: number; packing: number; readyToday: number };
   grossToday: string;
   acceptMinutes: number;
+  /** v2 P7b — earned (after commission) and not yet paid to the shop's bank. */
+  due: string;
+}
+// ───────────── v2 P7b — partner money (A41, C146) ─────────────
+export type PayoutParty = 'SELLER' | 'RIDER' | 'WORKER';
+export type PayoutMethod = 'BANK' | 'UPI' | 'CASH';
+/** One partner with money waiting. `level`: REMIND after payout_remind_hours, ALERT after payout_alert_hours. */
+export interface PayoutDue {
+  party: PayoutParty;
+  partyId: number;
+  name: string;
+  due: string;
+  entries: number;
+  oldestAt: string | null;
+  hours: number;
+  level: 'OK' | 'REMIND' | 'ALERT';
+}
+export interface PayoutRecord {
+  id: number;
+  party: PayoutParty;
+  partyId: number;
+  name: string;
+  amount: string;
+  method: PayoutMethod;
+  reference: string | null;
+  paidOn: string;
+  note: string | null;
+  paidBy: string;
+  createdAt: string;
+}
+export interface PayoutInput {
+  party: PayoutParty;
+  partyId: number;
+  /** Must equal the due shown (a shop is paid all its dues at once; a rider up to the due). */
+  amount: string;
+  method: PayoutMethod;
+  reference?: string;
+  paidOn: string;
+  note?: string;
+}
+/** A shop's statement: every sale after commission and every payment received, newest first. */
+export interface SellerStatementRow {
+  kind: 'SALE' | 'ADJUST' | 'PAYOUT';
+  orderNumber: string | null;
+  gross: string;
+  commissionPct: string;
+  commission: string;
+  net: string;
+  at: string;
+  paid: boolean;
+  reference: string | null;
+}
+export interface SellerMoney {
+  due: string;
+  paidTotal: string;
+  commissionPct: string;
+  rows: SellerStatementRow[];
 }
 export interface SupportMessage {
   id: number;

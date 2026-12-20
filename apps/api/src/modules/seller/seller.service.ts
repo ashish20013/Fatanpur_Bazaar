@@ -133,6 +133,7 @@ export class SellerService implements OnModuleInit {
       counts: { new: Number(counts.n_new ?? 0), packing: Number(counts.n_packing ?? 0), readyToday: Number(counts.n_ready ?? 0) },
       grossToday: Number(counts.gross_today ?? 0).toFixed(2),
       acceptMinutes,
+      due: Number(((await this.db('seller_ledger').where({ seller_id: shop.id }).whereNull('payout_id').sum({ v: 'net' }).first()) as { v: string | null } | undefined)?.v ?? 0).toFixed(2),
     };
   }
 

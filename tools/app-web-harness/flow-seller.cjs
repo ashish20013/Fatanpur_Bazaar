@@ -74,6 +74,14 @@ const j = async (path, tok, body, extra = {}) => {
     body = await texts();
     await shot(page, dir, 'seller-2-done');
     check(body.includes(no) && /तैयार — राइडर आएगा/.test(body), 'done list shows it ready');
+    // P7b — the shop's account: a delivered sale (written straight to the ledger here) shows with commission
+    sql(`INSERT INTO seller_ledger (seller_id, order_id, kind, gross, commission_pct, commission, net) VALUES (${sellerId}, ${oid}, 'SALE', 100.00, 10.00, 10.00, 90.00)`);
+    await page.getByText('हिसाब', { exact: true }).first().click();
+    await page.waitForTimeout(2500);
+    body = await texts();
+    await shot(page, dir, 'seller-3-money');
+    check(body.includes('आपका बाकी ₹90.00'), 'account: owed ₹90.00');
+    check(body.includes('₹100.00 − कमीशन ₹10.00 = ₹90.00'), 'account: sale line with commission');
     const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(w <= 0, 'no horizontal scroll');
     check(errors.length === 0, 'console errors 0 ' + errors.slice(0, 2).join(' | '));

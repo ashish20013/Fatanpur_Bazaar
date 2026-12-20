@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SellerHome, SellerTask } from '@fb/shared-types';
+import type { SellerHome, SellerMoney, SellerTask } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
@@ -31,7 +31,8 @@ function bell(ctx: AudioContext): void {
  */
 export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; initialHome: SellerHome; initialOpen: SellerTask[] }): React.ReactNode {
   const t = pickNs(lang, { shopPanel }).shopPanel;
-  const [tab, setTab] = useState<'open' | 'done'>('open');
+  const [tab, setTab] = useState<'open' | 'done' | 'money'>('open');
+  const [money, setMoney] = useState<SellerMoney | null>(null);
   const [home, setHome] = useState(initialHome);
   const [rows, setRows] = useState(initialOpen);
   const [busy, setBusy] = useState<string | null>(null);
@@ -43,6 +44,12 @@ export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; in
   const load = useCallback(
     async (which = tab): Promise<void> => {
       try {
+        if (which === 'money') {
+          const [h, m] = await Promise.all([call<SellerHome>('/seller/home'), call<SellerMoney>('/seller/money')]);
+          setHome(h);
+          setMoney(m);
+          return;
+        }
         const [h, list] = await Promise.all([call<SellerHome>('/seller/home'), call<SellerTask[]>(`/seller/orders?scope=${which}`)]);
         setHome(h);
         setRows(list);
@@ -106,16 +113,52 @@ export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; in
         <span className="rounded-full bg-paper-2 px-3 py-1">{t.packingCount(home.counts.packing)}</span>
         <span className="rounded-full bg-paper-2 px-3 py-1">{t.readyToday(home.counts.readyToday)}</span>
         <span className="rounded-full bg-em-50 px-3 py-1 font-semibold text-em-700 tabular-nums">{t.grossToday(home.grossToday)}</span>
+        <button type="button" onClick={() => setTab('money')} className="rounded-full bg-paper-2 px-3 py-1 font-semibold tabular-nums underline-offset-2 hover:underline">
+          {t.due(home.due)}
+        </button>
       </div>
       <div role="tablist" className="flex gap-2">
-        {(['open', 'done'] as const).map((k) => (
+        {(['open', 'done', 'money'] as const).map((k) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={buttonClass(tab === k ? 'primary' : 'ghost', 'sm')}>
-            {k === 'open' ? t.open : t.done}
+            {k === 'open' ? t.open : k === 'done' ? t.done : t.money}
           </button>
         ))}
       </div>
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
-      {rows.length === 0 ? (
+      {tab === 'money' ? (
+        money ? (
+          <div className="space-y-3">
+            <div className="fb-card space-y-1 p-4">
+              <p className="text-lg font-bold tabular-nums">{t.due(money.due)}</p>
+              <p className="text-sm text-ink-2">
+                {t.paidTotal(money.paidTotal)} · {t.commission(money.commissionPct)}
+              </p>
+              <p className="text-sm text-ink-3">{t.dueHelp}</p>
+            </div>
+            {money.rows.length === 0 ? (
+              <p className="fb-card p-4 text-base text-ink-2">{t.noMoney}</p>
+            ) : (
+              <ul className="fb-card divide-y divide-line">
+                {money.rows.map((r, i) => (
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 p-3 text-base">
+                    <span className="min-w-0">
+                      <span className="font-semibold">{r.kind === 'PAYOUT' ? t.payout : r.kind === 'ADJUST' ? t.adjust : t.sale(r.orderNumber ?? '')}</span>
+                      <span className="block text-sm text-ink-3">
+                        {new Date(r.at).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+                        {r.kind === 'SALE' ? ` · ${t.saleLine(r.gross, r.commission, r.net)}` : r.reference ? ` · UTR ${r.reference}` : ''}
+                      </span>
+                    </span>
+                    <span className={`font-bold tabular-nums ${r.kind === 'PAYOUT' ? 'text-em-700' : ''}`}>
+                      ₹{r.net}
+                      {r.kind !== 'PAYOUT' ? <span className="ml-2 text-sm font-semibold text-ink-3">{r.paid ? t.paid : t.pending}</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null
+      ) : rows.length === 0 ? (
         <p className="fb-card p-4 text-base text-ink-2">{tab === 'open' ? t.none : t.noneDone}</p>
       ) : (
         <ul className="space-y-3">

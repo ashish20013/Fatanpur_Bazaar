@@ -555,3 +555,12 @@ Socket: `call.ring` {callId, conversationId, fromName, ringSec, maxSec} · `call
 | POST | `/seller/orders/:orderNumber/start` | NEW → ACCEPTED. Other shop's order → 404; cancelled → 409 |
 | POST | `/seller/orders/:orderNumber/ready` | → READY; `{poolReady}` true when every shop of the order is ready (the order then goes to the rider pool) |
 Socket `seller.order` {orderNumber} to the shop. Push data `kind: seller_order`. Pool claim while a shop packs → 409 `PACKING`.
+
+### Partner payouts (v2 P7b, permission `payouts.manage`)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/admin/payouts/due` | `PayoutDue[]` oldest first: shops (unpaid ledger, after commission) and riders (wallet balance); `level` OK / REMIND (24 h) / ALERT (48 h) |
+| GET | `/admin/payouts?party=&partyId=` | `PayoutRecord[]` (latest 100) |
+| POST | `/admin/payouts` | `{party, partyId, amount, method: BANK|UPI|CASH, reference (UTR; required unless CASH), paidOn: YYYY-MM-DD (not future), note?}` → 201 `PayoutRecord`. Shop: amount must equal the whole due (422 otherwise, 409 nothing due). Rider: up to the wallet balance |
+| GET | `/seller/money` (SELLER) | `SellerMoney`: due, paidTotal, commissionPct, rows (SALE / ADJUST / PAYOUT) |
+`/seller/home` now also carries `due`.

@@ -36,6 +36,7 @@ export const PERMISSIONS = [
   { code: 'payments.view', group: 'payments', dangerous: false, labelHi: 'भुगतान देखना', labelEn: 'View payments' },
   { code: 'payments.verify', group: 'payments', dangerous: true, labelHi: 'UPI भुगतान जाँचना', labelEn: 'Verify UPI payments' },
   { code: 'payments.refund', group: 'payments', dangerous: true, labelHi: 'रिफंड', labelEn: 'Issue refunds' },
+  { code: 'payouts.manage', group: 'payments', dangerous: true, labelHi: 'साथियों का भुगतान: बाकी देखना और भेजा दर्ज करना', labelEn: 'Partner payouts: see dues and record bank payments' },
   { code: 'coupons.manage', group: 'marketing', dangerous: true, labelHi: 'कूपन', labelEn: 'Manage coupons' },
   { code: 'prescriptions.review', group: 'pharmacy', dangerous: true, labelHi: 'पर्ची जाँचना', labelEn: 'Review prescriptions' },
   { code: 'content.manage', group: 'content', dangerous: false, labelHi: 'ब्लॉग/पेज/FAQ', labelEn: 'Blog, pages & FAQ' },

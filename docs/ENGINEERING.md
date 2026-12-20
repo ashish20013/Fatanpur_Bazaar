@@ -338,3 +338,15 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `components/seller/SellerPanel.tsx`, `app/(app)/seller/page.tsx`, `ns/shopPanel.ts` | Awaaz browser ki apni (WebAudio, file nahi); browser tap ke bina awaaz nahi chalata → "घंटी चालू करें" |
 | App | `screens/seller/Orders.tsx`, `navigation/SellerStack.tsx`, `i18n/shop.ts`; `FbMessagingService.kt` kind `seller_order` | App band ho tab bhi rider jaisi ghanti (OrderAlertModule) |
 | Test | `test/integration/seller.spec.ts` SEL-01..03 · harness `flow-seller.cjs` | |
+
+## P7b — saathiyon ka hisaab aur payout (C146)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Dukaan ki bikri | `modules/payouts/payouts.service.ts` `recordSales` (state hook `seller-ledger` on DELIVERED) · table `seller_ledger` | `INSERT IGNORE` + unique(kind, order, seller) → do baar DELIVERED par bhi ek hi line |
+| Bakaya | `dues()` | Dukaan: `payout_id IS NULL` lines; rider: wallet balance (kamai A17 me wallet me jaati hai), purani kamai = aakhri PAYOUT ke baad ki pehli RIDER_EARNING |
+| भेज दिया | `pay()` · table `payouts` | Dukaan: lines `FOR UPDATE`, server ka jod == admin ki rakam warna 422; rider: `wallet.debit(PAYOUT)` (balance se zyada mana). Audit + notification `payout.sent` |
+| Yaad | cron `payouts:remind` | `sendToPermission('payouts.manage')`, dedupe din + saathi + level |
+| Dukaan ka hisaab | `GET /seller/money` | Sirf apni dukaan (login se) |
+| Web / app | `/admin/payouts` + `components/admin/PayoutsBoard.tsx` · app `AdminPayouts` · seller panel "हिसाब" tab dono me | |
+| Test | `test/integration/payouts.spec.ts` PAY-01..03 · harness `flow-payouts.cjs`, `flow-seller.cjs` | |
