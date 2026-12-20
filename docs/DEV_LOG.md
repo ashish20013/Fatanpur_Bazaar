@@ -17,6 +17,13 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-20 13:45 IST — CI laal tha: das order ek saath par pool khatam
+CI (ab94f65, 167c6b0) me `ORD: CONCURRENT` — 10 me se 1 order bana, baaki "Knex: Timeout acquiring a connection". Wajah: order ki
+transaction ke andar quote service-area ki cached tables (villages, zones…) **pool** se padhta tha; thande cache par 8 transactions
+pool ke saare connection pakde baithe aur har ek ko ek aur chahiye tha. Theek: transaction se pehle ek baar quote (cache garam +
+kharab cart lock se pehle hi lauta). Test: orders 14/14 (DB_POOL_MAX=4 par bhi) · api unit 160/160 · int 198/198.
+geo-tiles Actions ✅ — release geo-20261219-india (1.6 GB, 1 part).
+
 ## 2026-12-19 21:40 IST — georoute: ek saajha sadak-raasta seva (poora Bharat) + staging jaanch
 Kya maanga gaya: naksho ka sadak raasta alag container me, poora India, sab projects ke liye, kam se kam resource; zaroorat ho to
 shrigwal.com ka domain; staging me sab kuch.

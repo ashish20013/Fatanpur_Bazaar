@@ -115,6 +115,12 @@ export class OrderPlacementService {
     if (input.paymentMethod === 'UPI' && !(await this.payMethods.upiDirectAvailable())) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
     if (input.paymentMethod === 'GATEWAY' && !(await this.payMethods.gatewayReady()).ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
 
+    // The quote runs again inside the transaction below. Building it once here first fills every cached table it reads
+    // (villages, zones, area rules, settings…) from the pool. Inside the transaction those reads are cache hits — so ten
+    // orders at once can never each hold a transaction connection while waiting for another pool connection (pool
+    // starvation → "Timeout acquiring a connection", seen in CI). It also turns away a bad cart before any row lock.
+    await this.quotes.build(userId, input);
+
     const created = await this.db.transaction(async (trx) => {
       /*
        * One checkout per customer at a time.
