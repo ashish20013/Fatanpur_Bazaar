@@ -326,3 +326,15 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Status bar rang | `android/app/src/main/res/values/styles.xml` | RN 0.88 `StatusBar` me `backgroundColor` nahi; band ka rang theme me |
 | Mobile lint | `apps/mobile/.eslintrc.js` | Pehle config hi nahi tha. 0 error; 40 warning (purane unused naam) screen-by-screen saaf honge |
 | Android toolchain | `android/build.gradle`, `gradle.properties`, wrapper | Gradle 9.4.1, AGP 9 (RN plugin se), Kotlin 2.2, compileSdk 37, targetSdk 36, `newArchEnabled=true` |
+
+## P7a — dukaan ka panel aur order ghanti (C145)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Dukaan ka hissa | `apps/api/src/modules/seller/seller.service.ts` · table `order_seller_tasks` (039) | Ek order me kai dukaan; har dukaan ka apna NEW → ACCEPTED → READY. `holdForPacking` sirf login wali, ACTIVE, non-default dukaan ke liye task banata hai |
+| Pool rukna | `delivery.service.ts` `announceToPool` / `availablePool` / `poolAlert` / `claim` | `sellers.pendingSubquery()` — jab tak koi task NEW/ACCEPTED, order pool me nahi; claim 409 `PACKING`. Aakhri READY par `orderPacked` event → pool announce |
+| Escalation | cron `seller:escalate` | `seller_accept_minutes` (20) ke baad NEW task → `support.manage` walon ko ek baar (`escalated_at`) |
+| Cancel | state hook `seller-tasks` | CANCELLED/REJECTED/PAYMENT_FAILED par task CANCELLED |
+| Web | `components/seller/SellerPanel.tsx`, `app/(app)/seller/page.tsx`, `ns/shopPanel.ts` | Awaaz browser ki apni (WebAudio, file nahi); browser tap ke bina awaaz nahi chalata → "घंटी चालू करें" |
+| App | `screens/seller/Orders.tsx`, `navigation/SellerStack.tsx`, `i18n/shop.ts`; `FbMessagingService.kt` kind `seller_order` | App band ho tab bhi rider jaisi ghanti (OrderAlertModule) |
+| Test | `test/integration/seller.spec.ts` SEL-01..03 · harness `flow-seller.cjs` | |

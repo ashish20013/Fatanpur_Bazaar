@@ -4,6 +4,7 @@ import { AdminDeliveryController, DeliveryController } from './delivery.controll
 import { DeliveryService } from './delivery.service';
 import { TrackingModule } from '../tracking/tracking.module';
 import { AlertsModule } from '../alerts/alerts.module';
+import { SellerModule } from '../seller/seller.module';
 
-@Module({ imports: [TrackingModule, AlertsModule], controllers: [DeliveryController, AdminDeliveryController], providers: [DeliveryService, RiderMapsService], exports: [DeliveryService] })
+@Module({ imports: [TrackingModule, AlertsModule, SellerModule], controllers: [DeliveryController, AdminDeliveryController], providers: [DeliveryService, RiderMapsService], exports: [DeliveryService] })
 export class DeliveryModule {}

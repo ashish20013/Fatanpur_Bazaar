@@ -2133,6 +2133,66 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "यह सेवा कैसे चलती है",
     "en": "How this service works"
   },
+  "shopPanel.title": {
+    "hi": "मेरी दुकान — ऑर्डर",
+    "en": "My shop — orders"
+  },
+  "shopPanel.open": {
+    "hi": "पैक करने हैं",
+    "en": "To pack"
+  },
+  "shopPanel.done": {
+    "hi": "पूरे / रद्द",
+    "en": "Done / cancelled"
+  },
+  "shopPanel.none": {
+    "hi": "अभी कोई ऑर्डर नहीं। नया ऑर्डर आते ही यहाँ घंटी बजेगी।",
+    "en": "No orders right now. A new one will ring here."
+  },
+  "shopPanel.noneDone": {
+    "hi": "अभी कुछ नहीं।",
+    "en": "Nothing yet."
+  },
+  "shopPanel.start": {
+    "hi": "पैक करना शुरू करें",
+    "en": "Start packing"
+  },
+  "shopPanel.ready": {
+    "hi": "पिकअप के लिए तैयार",
+    "en": "Ready for pickup"
+  },
+  "shopPanel.statusNew": {
+    "hi": "नया",
+    "en": "New"
+  },
+  "shopPanel.statusAccepted": {
+    "hi": "पैक हो रहा है",
+    "en": "Packing"
+  },
+  "shopPanel.statusReady": {
+    "hi": "तैयार — राइडर आएगा",
+    "en": "Ready — rider will come"
+  },
+  "shopPanel.statusCancelled": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "shopPanel.enableSound": {
+    "hi": "घंटी चालू करें",
+    "en": "Turn the bell on"
+  },
+  "shopPanel.soundOn": {
+    "hi": "घंटी चालू है",
+    "en": "Bell is on"
+  },
+  "shopPanel.newOrder": {
+    "hi": "नया ऑर्डर आया!",
+    "en": "New order!"
+  },
+  "shopPanel.noShop": {
+    "hi": "आपकी दुकान अभी जुड़ी नहीं है — कस्टमर केयर से बात करें।",
+    "en": "Your shop is not linked yet — talk to customer care."
+  },
   "shops.strip": {
     "hi": "हमारी दुकानें",
     "en": "Our shops"

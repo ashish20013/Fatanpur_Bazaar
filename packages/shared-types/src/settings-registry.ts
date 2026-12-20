@@ -131,6 +131,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   delivery_timer_minutes: S('order', 'int', 'ऑर्डर टाइमर (मिनट)', 'Order timer (min)', { min: 5, max: 600 }),
   eta_buffer_minutes: S('order', 'int', 'समय में अतिरिक्त मिनट', 'ETA buffer (min)', { min: 0, max: 240 }),
   prep_minutes: S('order', 'int', 'पैकिंग का समय (मिनट)', 'Packing time (min)', { min: 0, max: 240 }),
+  seller_accept_minutes: S('order', 'int', 'दुकान इतने मिनट में पैकिंग शुरू करे (फिर कस्टमर केयर को अलर्ट)', 'Shop must start packing within (min) — then customer care is alerted', { min: 2, max: 240 }),
   minutes_per_km: S('order', 'int', 'प्रति किमी मिनट', 'Minutes per km', { min: 1, max: 60 }),
   store_open_time: S('order', 'string', 'दुकान खुलने का समय', 'Shop opens at', { pattern: HHMM }),
   store_close_time: S('order', 'string', 'दुकान बंद होने का समय', 'Shop closes at', { pattern: HHMM }),

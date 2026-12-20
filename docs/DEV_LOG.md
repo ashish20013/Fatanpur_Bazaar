@@ -17,6 +17,23 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-20 16:30 IST — P7a dukaan ka panel + order ghanti — API, website, app
+Kya maanga gaya: "Next, Work Faster" → P7: seller dashboard aur dukaandar ki order ghanti.
+Kya kiya (C145): order me login wali dukaan ka saaman ho to us dukaan ka hissa pehle pack hota hai — rider pool me tabhi jab
+dukaan "पिकअप के लिए तैयार" dabaye. Dukaan ko ghanti + 20 min (panel se) me shuru na kare to customer care ko alert.
+API `modules/seller` (home, orders open/done, start, ready, escalate cron, cancel hook); pool/claim/pool-alert me packing wale order bahar.
+Website `/seller` (ghanti chalu button, live, Hindi default); login ke baad dukaan wale ko "दुकान पैनल" chunav. App: SELLER ko
+"दुकान पैनल / ग्राहक" chunav → SellerNavigator (Orders screen, vibrate), Android push `seller_order` tez ghanti.
+Files: api migration 039 + modules/seller/* + delivery.service/module + order-events + tracking.gateway · shared-types api.ts +
+settings-registry · web components/seller/SellerPanel.tsx, app/(app)/seller/page.tsx, ns/shopPanel.ts, LoginForm, login/page, shell ·
+mobile screens/seller/Orders.tsx, navigation/SellerStack.tsx + RoleNavigator, i18n/shop.ts, FbMessagingService.kt · harness flow-seller.cjs
+DB: 039 additive (nayi table `order_seller_tasks` + setting `seller_accept_minutes`), koi purana column nahi badla.
+Test: API lint 0 error · unit 160/160 · int 201/201 (seller 3/3 naya) · harness seller 12/12 · web /seller 360 + 1280 (console 0,
+h-scroll 0) · home JS 159.7 KB (hard 160).
+Kahan hai: sandbox commit → pushed v2-p2. Staging: owner vps-build + vps-deploy.
+Owner ko karna hai: deploy; phir staging par ek dukaan banana (admin → Sellers, login phone jodna) — app/web me dukaan panel dekhna.
+Baaki / agla kadam: admin se dukaan ko login phone jodna (abhi `sellers.user_id` sirf DB/KYC se — P7c), P7b commission + payout ledger.
+
 ## 2026-12-20 15:30 IST — P6c number hatana + staging par sab chalu
 Kya maanga gaya: "ok done, Next". Staging: owner global admin wapas ✅, deploy fd554d7 ✅, Settings page khulta hai ✅.
 Staging par maine (owner ki manzoori, sirf staging): TURN URL/STUN/tenant fbstaging, routing VALHALLA, customer care chat ON, voice call

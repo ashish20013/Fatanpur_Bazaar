@@ -25,6 +25,7 @@ const HOME: Record<string, string> = {
   ADMIN: '/admin',
   SUPERVISOR: '/supervisor',
   DELIVERY_BOY: '/delivery',
+  SELLER: '/seller',
 };
 
 export default async function LoginPage({

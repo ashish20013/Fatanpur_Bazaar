@@ -50,6 +50,8 @@ export function staffHome(role: string | null | undefined): string | null {
       return '/supervisor';
     case 'DELIVERY_BOY':
       return '/delivery';
+    case 'SELLER':
+      return '/seller';
     default:
       return null;
   }

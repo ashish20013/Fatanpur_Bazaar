@@ -18,6 +18,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { OrderStateService, SYSTEM_ACTOR, type Actor, type TransitionCtx } from '../orders/order-state.service';
 import { OrderEvents } from '../orders/order-events';
 import { CronService } from '../jobs/cron.service';
+import { SellerService } from '../seller/seller.service';
 import { TrackingService } from '../tracking/tracking.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { AlertsService } from '../alerts/alerts.service';
@@ -43,6 +44,7 @@ export class DeliveryService implements OnModuleInit {
     private readonly state: OrderStateService,
     private readonly events: OrderEvents,
     private readonly cron: CronService,
+    private readonly sellers: SellerService,
     private readonly tracking: TrackingService,
     private readonly gateway: TrackingGateway,
     private readonly alerts: AlertsService,
@@ -54,6 +56,8 @@ export class DeliveryService implements OnModuleInit {
     // (it never imports delivery). UPI/rx orders reach CONFIRMED through the state machine and are
     // announced from the afterTransition hook below — so every path into CONFIRMED hits the pool.
     this.events.onOrderConfirmed((no) => void this.announceToPool(no).catch((e) => Log.warn('pool.announce_failed', { orderNumber: no, err: String(e) })));
+    // P7a — the last shop finished packing: now the riders are rung (announceToPool re-checks everything).
+    this.events.onOrderPacked((no) => void this.announceToPool(no).catch((e) => Log.warn('pool.announce_failed', { orderNumber: no, err: String(e) })));
     // A pool order nobody takes within pool_unclaimed_alert_min → re-ring the riders and alert the admin.
     this.cron.register({ name: 'delivery:pool-alert', schedule: { every: true }, run: () => this.poolAlert() });
     /*
@@ -224,6 +228,7 @@ export class DeliveryService implements OnModuleInit {
       .where('o.order_type', 'DELIVERY')
       .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
+      .whereNotExists(this.sellers.pendingSubquery()) // P7a — a shop still packing
       .orderByRaw('COALESCE(o.confirmed_at, o.placed_at) ASC')
       .orderBy('o.id', 'asc')
       .limit(50)
@@ -269,6 +274,7 @@ export class DeliveryService implements OnModuleInit {
       // one ACTIVE assignment per order — the race gate, under the order's row lock
       const existing = await trx('delivery_assignments').where({ order_id: order.id }).whereIn('status', ACTIVE).forUpdate().first('id');
       if (existing) throw conflict('यह ऑर्डर किसी और ने ले लिया', undefined, 'Another rider already took this order');
+      if (await this.sellers.isPacking(Number(order.id), trx)) throw conflict('दुकान अभी सामान पैक कर रही है', { reason: 'PACKING' }, 'The shop is still packing this order');
       const prof = await trx('staff_profiles').where({ user_id: rider.id }).first('is_available');
       if (!prof || !Number(prof.is_available)) throw new AppError('BUSINESS_RULE', { reason: 'पहले ड्यूटी चालू करें, फिर ऑर्डर लें', reasonEn: 'Turn duty on before taking an order' });
       const otp = fourDigitCode();
@@ -309,6 +315,8 @@ export class DeliveryService implements OnModuleInit {
     if (!order || order.order_type !== 'DELIVERY' || !isClaimableStatus(order.status)) return;
     const active = await this.db('delivery_assignments').where({ order_id: order.id }).whereIn('status', ACTIVE).first('id');
     if (active) return;
+    // P7a — a shop is still packing its part: ring the shop(s), not the riders. The last "ready" brings us back here.
+    if (await this.sellers.holdForPacking(Number(order.id), orderNumber)) return;
     const itemCount = Number(((await this.db('order_items').where({ order_id: order.id, is_removed: 0 }).count({ n: '*' }).first()) as { n: number | string } | undefined)?.n ?? 0);
     const cod = order.payment_method === 'COD';
     const collect = cod ? String(order.final_grand_total ?? order.grand_total) : '0.00';
@@ -345,6 +353,7 @@ export class DeliveryService implements OnModuleInit {
       .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
       .whereRaw('COALESCE(o.confirmed_at, o.placed_at) < NOW() - INTERVAL ? MINUTE', [mins])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
+      .whereNotExists(this.sellers.pendingSubquery()) // P7a — a shop still packing
       .limit(50)
       .select('o.order_number', 'o.ship_village')) as { order_number: string; ship_village: string | null }[];
     const bucket = Math.floor(Date.now() / (Math.max(1, mins) * 60000));

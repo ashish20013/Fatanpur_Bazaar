@@ -1,0 +1,160 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SellerHome, SellerTask } from '@fb/shared-types';
+import { call, errText } from '@/lib/client';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { shopPanel } from '@/lib/i18n/ns/shopPanel';
+import { useLive } from '@/lib/use-live';
+import { buttonClass } from '../ui';
+
+/** A short two-tone bell from the browser itself (no sound file to download). */
+function bell(ctx: AudioContext): void {
+  const now = ctx.currentTime;
+  for (const [i, f] of [880, 660, 880, 660].entries()) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, now + i * 0.25);
+    g.gain.exponentialRampToValueAtTime(0.35, now + i * 0.25 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.25 + 0.22);
+    o.connect(g).connect(ctx.destination);
+    o.start(now + i * 0.25);
+    o.stop(now + i * 0.25 + 0.24);
+  }
+}
+
+/**
+ * v2 P7a — the shop's panel: new orders ring (sound + browser notification once allowed), "पैक करना शुरू करें",
+ * "पिकअप के लिए तैयार". The shop sees items and order numbers only — never the customer's number or address.
+ */
+export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; initialHome: SellerHome; initialOpen: SellerTask[] }): React.ReactNode {
+  const t = pickNs(lang, { shopPanel }).shopPanel;
+  const [tab, setTab] = useState<'open' | 'done'>('open');
+  const [home, setHome] = useState(initialHome);
+  const [rows, setRows] = useState(initialOpen);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const seen = useRef(new Set(initialOpen.filter((r) => r.status === 'NEW').map((r) => r.orderNumber)));
+
+  const load = useCallback(
+    async (which = tab): Promise<void> => {
+      try {
+        const [h, list] = await Promise.all([call<SellerHome>('/seller/home'), call<SellerTask[]>(`/seller/orders?scope=${which}`)]);
+        setHome(h);
+        setRows(list);
+        if (which === 'open') {
+          const fresh = list.filter((r) => r.status === 'NEW' && !seen.current.has(r.orderNumber));
+          for (const r of fresh) seen.current.add(r.orderNumber);
+          if (fresh.length) {
+            if (audio.current) bell(audio.current);
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification(t.newOrder, { body: fresh.map((r) => r.orderNumber).join(', ') });
+          }
+        }
+      } catch (e) {
+        setErr(errText(e, lang));
+      }
+    },
+    [tab, t, lang],
+  );
+
+  useLive({ 'seller.order': () => void load('open') }, () => void load(), 20_000);
+  useEffect(() => {
+    void load(tab);
+  }, [tab, load]);
+
+  const enableSound = (): void => {
+    // Browsers play sound only after a tap; one tap here keeps the bell on for this page.
+    audio.current ??= new AudioContext();
+    void audio.current.resume();
+    bell(audio.current);
+    setSoundOn(true);
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission();
+  };
+
+  const act = async (no: string, what: 'start' | 'ready'): Promise<void> => {
+    setBusy(no + what);
+    setErr(null);
+    try {
+      await call(`/seller/orders/${no}/${what}`, { method: 'POST', body: {} });
+      await load('open');
+    } catch (e) {
+      setErr(errText(e, lang));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const label = (s: SellerTask['status']): string => (s === 'NEW' ? t.statusNew : s === 'ACCEPTED' ? t.statusAccepted : s === 'READY' ? t.statusReady : t.statusCancelled);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-bold">{t.title}</h1>
+          <p className="text-base text-ink-2">{home.shop.name}</p>
+        </div>
+        <button type="button" onClick={enableSound} className={buttonClass(soundOn ? 'ghost' : 'primary', 'sm')} aria-pressed={soundOn}>
+          🔔 {soundOn ? t.soundOn : t.enableSound}
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-2 text-sm">
+        <span className="rounded-full bg-au-50 px-3 py-1 font-semibold text-au-700">{t.newCount(home.counts.new)}</span>
+        <span className="rounded-full bg-paper-2 px-3 py-1">{t.packingCount(home.counts.packing)}</span>
+        <span className="rounded-full bg-paper-2 px-3 py-1">{t.readyToday(home.counts.readyToday)}</span>
+        <span className="rounded-full bg-em-50 px-3 py-1 font-semibold text-em-700 tabular-nums">{t.grossToday(home.grossToday)}</span>
+      </div>
+      <div role="tablist" className="flex gap-2">
+        {(['open', 'done'] as const).map((k) => (
+          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={buttonClass(tab === k ? 'primary' : 'ghost', 'sm')}>
+            {k === 'open' ? t.open : t.done}
+          </button>
+        ))}
+      </div>
+      {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
+      {rows.length === 0 ? (
+        <p className="fb-card p-4 text-base text-ink-2">{tab === 'open' ? t.none : t.noneDone}</p>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((r) => (
+            <li key={r.orderNumber} className={`fb-card space-y-2 p-4 ${r.status === 'NEW' ? 'ring-2 ring-au-300' : ''}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-bold tabular-nums">{r.orderNumber}</p>
+                <span className="text-sm font-semibold text-ink-2">{label(r.status)}</span>
+              </div>
+              <p className="text-sm text-ink-3">
+                {new Date(r.createdAt).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+                {r.village ? ` · ${r.village}` : ''} · {t.items(r.items.length)} · <span className="tabular-nums">₹{r.gross}</span>
+              </p>
+              <ul className="list-disc pl-5 text-base">
+                {r.items.map((i, n) => (
+                  <li key={n}>
+                    {i.name} — {i.quantity} × {i.unit}
+                  </li>
+                ))}
+              </ul>
+              {r.status === 'NEW' && r.acceptMinutesLeft !== null ? (
+                <p className={`text-sm font-semibold ${r.acceptMinutesLeft > 0 ? 'text-au-700' : 'text-danger'}`}>{t.minutesLeft(r.acceptMinutesLeft)}</p>
+              ) : null}
+              {tab === 'open' ? (
+                <div className="flex flex-wrap gap-2">
+                  {r.status === 'NEW' ? (
+                    <button type="button" disabled={busy !== null} onClick={() => void act(r.orderNumber, 'start')} className={buttonClass('secondary', 'md')}>
+                      {t.start}
+                    </button>
+                  ) : null}
+                  <button type="button" disabled={busy !== null} onClick={() => void act(r.orderNumber, 'ready')} className={buttonClass('primary', 'md')}>
+                    {t.ready}
+                  </button>
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

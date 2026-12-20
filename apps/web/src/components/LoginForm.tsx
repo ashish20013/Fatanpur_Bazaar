@@ -147,13 +147,13 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
         </div>
         <button type="button" onClick={() => go(choice.redirect)} className="fb-choice">
           <span className="fb-choice-ico">
-            <Icon name={isAdmin ? 'layout-dashboard' : 'clipboard-list'} size={20} />
+            <Icon name={isAdmin ? 'layout-dashboard' : choice.user.role === 'SELLER' ? 'building-store' : 'clipboard-list'} size={20} />
           </span>
           <span className="min-w-0">
             <span className="block text-body font-semibold text-ink">
               {isAdmin ? t.auth.goPanel : t.auth.goPanelStaff}
             </span>
-            <span className="block text-sm text-ink-3">{t.auth.goPanelHint}</span>
+            <span className="block text-sm text-ink-3">{choice.user.role === 'SELLER' ? t.auth.goPanelHintSeller : t.auth.goPanelHint}</span>
           </span>
           <Icon name="chevron-right" size={18} className="ml-auto shrink-0 text-ink-3" />
         </button>

@@ -545,3 +545,13 @@ Socket: `chat.message` {conversationId, kind, userId, message}, `chat.receipt` {
 Socket: `call.ring` {callId, conversationId, fromName, ringSec, maxSec} · `call.answer` {callId, endsAt} · `call.signal` {callId, type, data} ·
 `call.end` {callId, reason: HANGUP|REJECTED|NO_ANSWER|MAX|TAKEN|FAILED|CANCELLED}. TURN credential: username `expiry:userId`, password
 `base64(HMAC-SHA1(turn_secret, username))` (coturn use-auth-secret).
+
+
+### Shop panel (v2 P7a, role SELLER)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/seller/home` | `SellerHome`: shop, counts {new, packing, readyToday}, grossToday, acceptMinutes. No linked shop → 404 |
+| GET | `/seller/orders?scope=open|done` | `SellerTask[]` — this shop's lines only (name, qty, unit), order number, village; never the customer's name, number or address |
+| POST | `/seller/orders/:orderNumber/start` | NEW → ACCEPTED. Other shop's order → 404; cancelled → 409 |
+| POST | `/seller/orders/:orderNumber/ready` | → READY; `{poolReady}` true when every shop of the order is ready (the order then goes to the rider pool) |
+Socket `seller.order` {orderNumber} to the shop. Push data `kind: seller_order`. Pool claim while a shop packs → 409 `PACKING`.
