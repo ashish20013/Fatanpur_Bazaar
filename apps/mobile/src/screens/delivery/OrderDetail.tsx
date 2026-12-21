@@ -12,11 +12,13 @@ import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useRiderDict } from '../../store/lang';
+import { useLang, useRiderDict } from '../../store/lang';
+import { DoorReturn } from '../../components/DoorReturn';
 
 /** Rider's action hub for one job — every state transition of A18 happens from here. */
 export default function DeliveryOrderDetailScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'OrderDetail'>): React.JSX.Element {
   const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const { staffLang } = useLang();
   const settings = useSettings();
   const { assignmentId } = route.params;
   const [assignment, setAssignment] = useState<AssignmentView | null>(null);
@@ -191,6 +193,10 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
           <View style={{ height: space[2] }} />
           <Button label={en.delivery.startDelivery} onPress={() => navigation.navigate('StartDelivery', { assignmentId })} />
         </View>
+      ) : null}
+
+      {a.status === 'PICKED_UP' && (a.orderStatus === 'OUT_FOR_DELIVERY' || a.orderStatus === 'PICKED_UP') ? (
+        <DoorReturn lang={staffLang === 'en' ? 'en' : 'hi'} assignmentId={assignmentId} items={a.items} onDone={() => void load()} />
       ) : null}
 
       {a.status === 'PICKED_UP' && a.orderStatus === 'OUT_FOR_DELIVERY' ? (

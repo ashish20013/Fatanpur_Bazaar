@@ -24,6 +24,7 @@ import { TrackingModule } from './modules/tracking/tracking.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
 import { PayoutsModule } from './modules/payouts/payouts.module';
+import { ComplaintsModule } from './modules/complaints/complaints.module';
 import { ServicesModule } from './modules/services/services.module';
 import { PrescriptionsModule } from './modules/prescriptions/prescriptions.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
@@ -72,6 +73,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     TrackingModule,
     DeliveryModule,
     PayoutsModule,
+    ComplaintsModule,
     AlertsModule,
     ServicesModule,
     PrescriptionsModule,

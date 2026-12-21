@@ -54,6 +54,8 @@ export interface PublicSettings {
   /** v2 P6b — in-app voice call (needs customer care chat on too). */
   voiceCallOn: boolean;
   support: { welcomeHi: string; welcomeEn: string; hours: string };
+  /** v2 P8a — returns policy text (A42), admin-editable */
+  complaintPolicy: { hi: string; en: string };
   planSlots: { morning: string; evening: string };
   /** v2 P2.2 — owner's flag for the seller / worker / rider application form. */
   partnerApplyOn: boolean;
@@ -90,6 +92,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   supportChatOn: false,
   voiceCallOn: false,
   support: { welcomeHi: '', welcomeEn: '', hours: '' },
+  complaintPolicy: { hi: '', en: '' },
   planSlots: { morning: 'सुबह 7–10 बजे', evening: 'शाम 5–8 बजे' },
   partnerApplyOn: false,
   shopStripOn: true,
@@ -136,6 +139,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     supportChatOn: isFeatureOn(raw, 'support_chat'),
     voiceCallOn: isFeatureOn(raw, 'support_chat') && isFeatureOn(raw, 'voice_call'),
     support: { welcomeHi: s('support_welcome_hi', ''), welcomeEn: s('support_welcome_en', ''), hours: s('support_hours_label', '') },
+    complaintPolicy: { hi: s('complaint_policy_hi', ''), en: s('complaint_policy_en', '') },
     planSlots: { morning: s('plan_morning_label', DEFAULT_SETTINGS.planSlots.morning) || DEFAULT_SETTINGS.planSlots.morning, evening: s('plan_evening_label', DEFAULT_SETTINGS.planSlots.evening) || DEFAULT_SETTINGS.planSlots.evening },
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
     shopStripOn: s('shop_strip_enabled', '1') !== '0',

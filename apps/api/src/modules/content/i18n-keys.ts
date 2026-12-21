@@ -785,6 +785,118 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "पेज",
     "en": "Page"
   },
+  "complaint.title": {
+    "hi": "सामान में दिक्कत?",
+    "en": "Problem with the goods?"
+  },
+  "complaint.closed": {
+    "hi": "शिकायत का समय निकल गया — कस्टमर केयर से चैट करें",
+    "en": "The complaint window has closed — chat with customer care"
+  },
+  "complaint.which": {
+    "hi": "कौन-सा सामान?",
+    "en": "Which item?"
+  },
+  "complaint.qty": {
+    "hi": "मात्रा",
+    "en": "Quantity"
+  },
+  "complaint.reason": {
+    "hi": "क्या दिक्कत है?",
+    "en": "What's wrong?"
+  },
+  "complaint.reasons.DAMAGED": {
+    "hi": "टूटा / खराब",
+    "en": "Broken / spoiled"
+  },
+  "complaint.reasons.WRONG_ITEM": {
+    "hi": "गलत सामान",
+    "en": "Wrong item"
+  },
+  "complaint.reasons.MISSING": {
+    "hi": "सामान नहीं मिला",
+    "en": "Item missing"
+  },
+  "complaint.reasons.QUALITY": {
+    "hi": "क्वालिटी ठीक नहीं",
+    "en": "Poor quality"
+  },
+  "complaint.reasons.OTHER": {
+    "hi": "दूसरी बात",
+    "en": "Something else"
+  },
+  "complaint.note": {
+    "hi": "थोड़ा लिखें (ज़रूरी नहीं)",
+    "en": "Write a little (optional)"
+  },
+  "complaint.photo": {
+    "hi": "फ़ोटो लें / चुनें *",
+    "en": "Take / choose a photo *"
+  },
+  "complaint.photoNeed": {
+    "hi": "सामान की फ़ोटो ज़रूरी है",
+    "en": "A photo of the goods is required"
+  },
+  "complaint.pickItem": {
+    "hi": "कम से कम एक सामान चुनें",
+    "en": "Choose at least one item"
+  },
+  "complaint.send": {
+    "hi": "शिकायत भेजें",
+    "en": "Send complaint"
+  },
+  "complaint.sent": {
+    "hi": "शिकायत दर्ज हो गई — कस्टमर केयर जल्दी देखेगा",
+    "en": "Complaint registered — customer care will look soon"
+  },
+  "complaint.status.OPEN": {
+    "hi": "जाँच हो रही है",
+    "en": "Being checked"
+  },
+  "complaint.status.REFUNDED": {
+    "hi": "पैसा वापस",
+    "en": "Money back"
+  },
+  "complaint.status.REJECTED": {
+    "hi": "शिकायत नहीं मानी",
+    "en": "Not accepted"
+  },
+  "complaint.yourComplaint": {
+    "hi": "आपकी शिकायत",
+    "en": "Your complaint"
+  },
+  "complaint.viewPhoto": {
+    "hi": "फ़ोटो",
+    "en": "Photo"
+  },
+  "complaint.doorTitle": {
+    "hi": "ग्राहक ने कुछ सामान वापस किया?",
+    "en": "Customer handed something back?"
+  },
+  "complaint.doorHelp": {
+    "hi": "OTP से पहले — जो सामान ग्राहक नहीं ले रहा, यहाँ चुनें। बिल अपने-आप कम होगा।",
+    "en": "Before the OTP — pick what the customer is not taking. The bill goes down by itself."
+  },
+  "complaint.doorReasons.DAMAGED": {
+    "hi": "टूटा / खराब",
+    "en": "Broken / spoiled"
+  },
+  "complaint.doorReasons.WRONG_ITEM": {
+    "hi": "गलत सामान",
+    "en": "Wrong item"
+  },
+  "complaint.doorReasons.NOT_WANTED": {
+    "hi": "ग्राहक ने नहीं लिया",
+    "en": "Customer did not take it"
+  },
+  "complaint.doorReasons.QUALITY": {
+    "hi": "क्वालिटी ठीक नहीं",
+    "en": "Poor quality"
+  },
+  "complaint.doorSend": {
+    "hi": "वापस लें",
+    "en": "Take back"
+  },
   "contact.title": {
     "hi": "संपर्क फ़ॉर्म",
     "en": "Contact form"

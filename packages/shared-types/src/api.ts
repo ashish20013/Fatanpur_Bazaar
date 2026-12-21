@@ -537,7 +537,8 @@ export interface AssignmentView {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   customer: { name: string; phone: string; line1: string; landmark: string | null; village: string | null; lat: number | null; lng: number | null; mapsUrl: string | null } & AddressExtras;
-  items: { name: string; quantity: string; unit: string }[];
+  /** itemId (v2 P8a): to hand an item back at the door */
+  items: { itemId?: number; name: string; quantity: string; unit: string }[];
   offeredAt: string;
 }
 
@@ -876,4 +877,33 @@ export interface KycDocument {
   createdAt: string;
   /** a 10-minute link for the viewer it was made for */
   fileUrl: string;
+}
+
+// ───────────── v2 P8a — returns / damage (A42, C149) ─────────────
+export type ReturnReason = 'DAMAGED' | 'WRONG_ITEM' | 'NOT_WANTED' | 'QUALITY';
+export type ComplaintReason = 'DAMAGED' | 'WRONG_ITEM' | 'MISSING' | 'QUALITY' | 'OTHER';
+export interface ComplaintView {
+  id: number;
+  orderNumber: string;
+  reason: ComplaintReason;
+  note: string | null;
+  status: 'OPEN' | 'REFUNDED' | 'REJECTED';
+  claimedAmount: string;
+  refundAmount: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  items: { orderItemId: number; name: string; quantity: number; amount: string }[];
+  /** 10-minute link for the viewer it was made for */
+  photoUrl: string;
+  /** staff only */
+  customerName?: string | null;
+  flagged?: boolean;
+  monthCount?: number;
+}
+/** What the order page needs to offer "शिकायत करें". */
+export interface ComplaintWindow {
+  open: boolean;
+  closesAt: string | null;
+  complaint: ComplaintView | null;
 }

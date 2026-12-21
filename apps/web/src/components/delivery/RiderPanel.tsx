@@ -11,6 +11,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { Icon } from '../icons';
+import { DoorReturn } from './DoorReturn';
 import { RiderMaps } from './RiderMaps';
 import { OpenOrderChat } from '../chat/OpenOrderChat';
 
@@ -328,6 +329,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
                   </button>
                 ) : null}
 
+                {a.status === 'PICKED_UP' && isDelivery ? <DoorReturn lang={lang} assignmentId={a.id} items={a.items} /> : null}
                 {a.status === 'PICKED_UP' ? (
                   <>
                     {/* "रास्ते में निकला" — optional, customer ko dikhane ke liye; abhi PICKED_UP par hi hota hai */}

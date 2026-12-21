@@ -17,6 +17,23 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 07:30 IST — P8a returns / damage — API, website, app
+Kya maanga gaya: "next" → P8: returns/damage + 3 min window (refer & earn agla hissa P8b).
+Kya kiya (C149): rider darwaze par item-wise saaman wapas (bill apne-aap kam); delivery ke baad 3 min me photo ke saath shikayat;
+Admin → Complaints (web + app): photo, items, refund wallet me ya reject. Dukaan ke ledger me hissa ghatta hai.
+Fix: dukaan ki SALE line ab `final_line_total` se (pehle wapas kiya maal bhi gina jaata).
+Files: api migration 043 + modules/complaints/* + orders/adjustment.service (door mode) + delivery service/controller (return-items,
+items me itemId) + payouts recordSales fix + app.module · shared-types (ComplaintView, ComplaintWindow, ReturnReason), registry ·
+web ComplaintBox, delivery/DoorReturn, admin/ComplaintsAdmin + page + nav, ns/complaint, order page · mobile ComplaintBox, DoorReturn,
+AdminComplaints + StaffStack + Menu, i18n/complaint, store/settings (complaintPolicy), OrderTracking, delivery/OrderDetail · harness
+flow-returns.cjs (rider + customer), run-flows rider phone.
+DB: 043 additive (2 nayi table + 4 setting).
+Test: API lint 0 error · unit 160/160 · int 212/212 (returns 3/3 naya) · harness returns rider 5/5, customer 6/6 · web: rider darwaza
+wapsi, customer shikayat (photo), admin queue + photo + refund — console 0, h-scroll 0 · home JS 159.7 KB.
+Kahan hai: pushed v2-p2. Staging: owner vps-build + vps-deploy.
+Owner ko karna hai: deploy; staging par ek COD order → rider darwaze par 1 saaman wapas → OTP → 3 min me shikayat → Admin → Complaints.
+Baaki / agla kadam: P8b refer & earn funnel (₹10, /r/{code}, dashboard). Replacement order (shikayat par naya order) baad me.
+
 ## 2026-12-22 06:00 IST — P7c-2 KYC dastavez upload — API, website, app
 Kya maanga gaya: "next" → P7c-2: KYC documents ki photo upload.
 Kya kiya (C148): aavedak/dukaan photo ya PDF bhej sake (website), photo (app); private + re-encode + 10 min ka viewer-bound link +

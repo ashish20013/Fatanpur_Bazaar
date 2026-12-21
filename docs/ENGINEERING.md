@@ -373,3 +373,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `components/KycDocs.tsx` (apply + seller panel), `admin/AdminKycDocs.tsx` (partners + sellers) | file link BFF se (`/api/bff/files/kyc/…`), cookie, token JS me nahi |
 | App | `components/KycDocs.tsx`, `services/filePart.ts` (+ `.web.ts` harness ke liye) | system photo picker |
 | Test | `test/integration/kyc-documents.spec.ts` · harness `flow-seller-apply.cjs` | |
+
+## P8a — returns / damage (C149)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Darwaze par wapsi | `delivery.service.ts returnItems` → `adjustment.service.ts adjust(…, door)` | A16 ke paisa niyam ek jagah; door mode: sirf PICKED_UP/OUT_FOR_DELIVERY, restock sirf NOT_WANTED, sab wapas = mana |
+| Shikayat | `modules/complaints/complaints.service.ts` (+ controller, module) | window server ki ghadi se; photo private + signed link; refund wallet; dukaan ADJUST |
+| Web | `components/ComplaintBox.tsx` (order page), `delivery/DoorReturn.tsx` (RiderPanel), `admin/ComplaintsAdmin.tsx` + `/admin/complaints` | |
+| App | `components/ComplaintBox.tsx` (OrderTracking), `components/DoorReturn.tsx` (rider OrderDetail), `screens/staff/AdminComplaints.tsx` | admin photo `Image` + Authorization header |
+| Test | `test/integration/returns.spec.ts` RET-01..03 · harness `flow-returns.cjs` | |

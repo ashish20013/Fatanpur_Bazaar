@@ -1,5 +1,6 @@
 import { istClock } from '../../common/utils/time';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import type { ReturnReason } from '@fb/shared-types';
 import type { Knex } from 'knex';
 import { CLAIMABLE_STATUSES, isClaimableStatus, type AvailableOrder } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
@@ -21,6 +22,7 @@ import { CronService } from '../jobs/cron.service';
 import { SellerService } from '../seller/seller.service';
 import { TrackingService } from '../tracking/tracking.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
+import { AdjustmentService } from '../orders/adjustment.service';
 import { AlertsService } from '../alerts/alerts.service';
 
 const ACTIVE = ['OFFERED', 'ACCEPTED', 'PICKED_UP'];
@@ -48,6 +50,7 @@ export class DeliveryService implements OnModuleInit {
     private readonly tracking: TrackingService,
     private readonly gateway: TrackingGateway,
     private readonly alerts: AlertsService,
+    private readonly adjust: AdjustmentService,
   ) {}
 
   onModuleInit(): void {
@@ -417,6 +420,26 @@ export class DeliveryService implements OnModuleInit {
     const o = await this.db('orders').where({ id: a.order_id }).first('order_number', 'order_type');
     return this.state.changeStatus(o.order_number, o.order_type === 'SERVICE' ? 'COMPLETED' : 'DELIVERED', actorOf(rider), { otp });
   }
+  /**
+   * v2 P8a (A42) — the customer opened the parcel at the door and handed some items back. Same money rules as
+   * A16 (totals only go down; paid → difference to the wallet; COD → rider collects the new total). Goods come
+   * back to stock only when they are fine (NOT_WANTED); damaged / wrong / poor goods do not.
+   */
+  async returnItems(a: { id: number; order_id: number }, items: { itemId: number; quantity: number }[], reason: ReturnReason, rider: AuthUser, ip: string): Promise<unknown> {
+    const o = await this.db('orders').where({ id: a.order_id }).first('order_number');
+    const lines = (await this.db('order_items').where({ order_id: a.order_id }).whereIn('id', items.map((i) => i.itemId)).select('id', 'quantity', 'final_quantity', 'is_removed')) as { id: number; quantity: number; final_quantity: number | null; is_removed: number }[];
+    const changes = items.map((i) => {
+      const l = lines.find((x) => Number(x.id) === i.itemId);
+      if (!l || Number(l.is_removed) === 1) throw new AppError('VALIDATION_FAILED', {}, { field: 'items' });
+      const have = l.final_quantity ?? l.quantity;
+      if (i.quantity < 1 || i.quantity > have) throw new AppError('BUSINESS_RULE', { reason: 'जितना भेजा था उससे ज़्यादा वापस नहीं हो सकता' });
+      const left = have - i.quantity;
+      return left === 0 ? { itemId: i.itemId, remove: true } : { itemId: i.itemId, finalQuantity: left };
+    });
+    const text: Record<ReturnReason, string> = { DAMAGED: 'खराब / टूटा', WRONG_ITEM: 'गलत सामान', NOT_WANTED: 'ग्राहक ने नहीं लिया', QUALITY: 'क्वालिटी ठीक नहीं' };
+    return this.adjust.adjust(o.order_number, changes, rider, ip, { reasonText: text[reason], restock: reason === 'NOT_WANTED' });
+  }
+
   async fail(a: { id: number; order_id: number }, reason: string, rider: AuthUser): Promise<unknown> {
     const o = await this.db('orders').where({ id: a.order_id }).first('order_number');
     const r = await this.state.changeStatus(o.order_number, 'DELIVERY_FAILED', actorOf(rider), { note: reason });
@@ -440,7 +463,7 @@ export class DeliveryService implements OnModuleInit {
       .select(EXTRA_COLUMNS.map((c) => `x.${c}`))
       .select('da.id', 'da.status', 'da.job_type', 'da.earning', 'da.offered_at', 'o.id as order_id', 'o.order_number', 'o.status as order_status', 'o.payment_method', 'o.payment_status', 'o.grand_total', 'o.final_grand_total', 'o.ship_name', 'o.ship_phone', 'o.ship_line1', 'o.ship_landmark', 'o.ship_village', 'o.ship_lat', 'o.ship_lng')) as Record<string, unknown>[];
     const ids = rows.map((r) => Number(r.order_id));
-    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'seller_name')) as Record<string, unknown>[]) : [];
+    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('id', 'order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'seller_name')) as Record<string, unknown>[]) : [];
     return rows.map((r) => ({
       id: r.id, orderNumber: r.order_number, status: r.status, jobType: r.job_type, orderStatus: r.order_status, earning: r.earning,
       // ⚠️ rider collects final_grand_total ?? grand_total — never the stale pre-adjustment total (A16)
@@ -453,7 +476,7 @@ export class DeliveryService implements OnModuleInit {
         // The rider gets navigation, not a pin — see navUrl.
         navUrl: navUrl(r.ship_lat as string | null, r.ship_lng as string | null), ...extrasView(r),
       },
-      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: `${Number(i.unit_value)} ${i.unit}`, shop: (i.seller_name as string | null) ?? null })),
+      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ itemId: Number(i.id), name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: `${Number(i.unit_value)} ${i.unit}`, shop: (i.seller_name as string | null) ?? null })),
       offeredAt: new Date(r.offered_at as string).toISOString(),
     }));
   }

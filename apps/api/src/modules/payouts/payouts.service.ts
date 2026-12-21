@@ -59,7 +59,7 @@ export class PayoutsService implements OnModuleInit {
       .whereNotNull('s.user_id')
       .groupBy('s.id', 's.commission_pct')
       .select('s.id', 's.commission_pct')
-      .sum({ gross: 'i.line_total' })) as { id: number; commission_pct: string; gross: string }[];
+      .sum({ gross: this.db.raw('COALESCE(i.final_line_total, i.line_total)') })) as { id: number; commission_pct: string; gross: string }[];
     let n = 0;
     for (const p of parts) {
       const gross = toPaise(p.gross ?? 0);

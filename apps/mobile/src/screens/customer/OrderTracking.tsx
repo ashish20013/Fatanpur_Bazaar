@@ -15,7 +15,8 @@ import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useName, useT } from '../../store/lang';
+import { useLang, useName, useT } from '../../store/lang';
+import { ComplaintBox } from '../../components/ComplaintBox';
 
 const STALE_MS = 90_000;
 
@@ -30,7 +31,8 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
   const [now, setNow] = useState(Date.now());
   const [cancelling, setCancelling] = useState(false);
   // v2 P6a-2 — the rider chat of this order (only while his delivery is on); the customer can start it too (C135)
-  const { supportChatOn } = useSettings();
+  const { supportChatOn, complaintPolicy } = useSettings();
+  const { lang } = useLang();
   const [chats, setChats] = useState<ChatListItem[]>([]);
   useEffect(() => {
     if (!supportChatOn) return;
@@ -285,6 +287,10 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
         </View>
       </View>
 
+      {/* v2 P8a — complaint after delivery (A42): the box asks the server whether the window is open */}
+      {(order.status === 'DELIVERED') && order.orderType !== 'SERVICE' ? (
+        <ComplaintBox lang={lang === 'en' ? 'en' : 'hi'} orderNumber={order.orderNumber} items={order.items} policy={lang === 'en' ? complaintPolicy.en : complaintPolicy.hi} />
+      ) : null}
       {order.canCancel ? <Button label={hi.orders.cancel} onPress={cancel} variant="danger" loading={cancelling} /> : null}
       <View style={{ height: space[2] }} />
       <Button label={hi.orders.reorder} onPress={() => void reorder()} variant="secondary" loading={reordering} />

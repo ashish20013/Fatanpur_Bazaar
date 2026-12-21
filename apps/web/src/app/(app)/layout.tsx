@@ -45,6 +45,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
     { href: `${b}/orders`, label: 'Orders', icon: 'package', group: 'Sales', perm: 'orders.view_all' },
     { href: `${b}/delivery`, label: 'Delivery board', icon: 'truck-delivery', group: 'Sales', perm: 'delivery.assign' },
     { href: '/admin/payments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
+    // v2 P8a — complaints after delivery (A42)
+    { href: '/admin/complaints', label: 'Complaints', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
     // v2 P7b — shops and riders to pay (A41)
     { href: '/admin/payouts', label: 'Partner payouts', icon: 'wallet', group: 'Sales', perm: 'payouts.manage' },
     // v2 P2.5a (A31) — times when cash on delivery is off

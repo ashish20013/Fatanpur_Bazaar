@@ -5,6 +5,7 @@ import { isFeatureOn, type ChatListItem, type OrderDetail, type TrackingSnapshot
 import { DeliveryTimer } from '@/components/DeliveryTimer';
 import { Icon } from '@/components/icons';
 import { OrderActions } from '@/components/OrderActions';
+import { ComplaintBox } from '@/components/ComplaintBox';
 import { OpenOrderChat } from '@/components/chat/OpenOrderChat';
 import { OrderTracking } from '@/components/OrderTracking';
 import { ProductVisual } from '@/components/ProductVisual';
@@ -234,6 +235,10 @@ export default async function OrderDetailPage({
         </div>
       </div>
 
+      {/* v2 P8a — complaint after delivery (A42): the box asks the server whether the window is open */}
+      {done && order.orderType !== 'SERVICE' ? (
+        <ComplaintBox lang={lang} orderNumber={order.orderNumber} items={order.items} policy={(lang === 'hi' ? settings.raw.complaint_policy_hi : settings.raw.complaint_policy_en) ?? null} />
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`/mera/order/${encodeURIComponent(order.orderNumber)}/bill`} className={buttonClass('secondary', 'sm')}>
           <Icon name="receipt" size={16} /> {t.order.bill}

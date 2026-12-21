@@ -42,6 +42,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminPayments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
   { route: 'AdminCodWindows', label: 'COD off times', icon: 'clock', group: 'Sales', perm: 'settings.manage' },
   { route: 'AdminSupport', label: 'Customer care', icon: 'headset', group: 'Sales', perm: 'support.manage' },
+  { route: 'AdminComplaints', label: 'Complaints', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
   { route: 'AdminPayouts', label: 'Partner payouts', icon: 'wallet', group: 'Sales', perm: 'payouts.manage' },
   { route: 'AdminCustomers', label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
 

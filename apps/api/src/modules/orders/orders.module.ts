@@ -14,6 +14,6 @@ import { OrdersTasks } from './orders.tasks';
 @Module({
   controllers: [OrdersController, AdminOrdersController, SlotsAdminController],
   providers: [SlotsService, QuoteService, OrderPlacementService, OrderStateService, OrdersQueryService, AdjustmentService, OrderEvents, OrdersTasks],
-  exports: [OrderStateService, OrdersQueryService, OrderEvents, QuoteService],
+  exports: [OrderStateService, OrdersQueryService, OrderEvents, QuoteService, AdjustmentService],
 })
 export class OrdersModule {}

@@ -585,3 +585,14 @@ Socket `seller.order` {orderNumber} to the shop. Push data `kind: seller_order`.
 | GET | `/admin/partners/:id/documents` · `/admin/sellers/:id/documents` | `partners.review` |
 | POST | `/admin/kyc-documents/:id/review` | `{status: ACCEPTED|REJECTED, note}` (note required to reject) |
 | GET | `/files/kyc/:token` | logged-in viewer the link was made for; owner or reviewer; attachment, nosniff, no-store; audited |
+
+### Returns / damage (v2 P8a)
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/delivery/assignments/:id/return-items` (own assignment) | `{items: [{itemId, quantity}], reason: DAMAGED|WRONG_ITEM|NOT_WANTED|QUALITY}` — before the OTP only; not everything (→ fail delivery); returns the adjusted order (`finalGrandTotal`) |
+| GET | `/orders/:no/complaint` (order's customer) | `ComplaintWindow` {open, closesAt, complaint} |
+| POST | `/orders/:no/complaint` | multipart: `photo` (JPG/PNG/WEBP ≤ 8 MB, required) + `data` JSON `{reason, note?, items: [{orderItemId, quantity}]}` → 201 `ComplaintView`. 422 window closed, 409 already one |
+| GET | `/admin/complaints?status=OPEN|REFUNDED|REJECTED|ALL&page=` | `support.manage`; rows carry customerName, flagged, monthCount |
+| POST | `/admin/complaints/:id/resolve` | `{action: REFUND|REJECT, amount?, note?}` — refund ≤ claimed and ≤ paid − already refunded, to the wallet; reject needs a note |
+| GET | `/files/complaints/:token` | owner or `support.manage`; attachment, nosniff; staff views audited |
+Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, `complaint_policy_hi/en`.
