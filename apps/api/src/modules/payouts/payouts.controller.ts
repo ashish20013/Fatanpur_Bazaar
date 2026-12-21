@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import type { PayoutInput } from '@fb/shared-types';
 import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
@@ -35,6 +35,12 @@ export class AdminPayoutsController {
   @Get()
   history(@Query('party') party?: string, @Query('partyId') partyId?: string): Promise<unknown> {
     return this.payouts.history({ party: party === 'SELLER' || party === 'RIDER' || party === 'WORKER' ? party : undefined, partyId: partyId && /^\d{1,12}$/.test(partyId) ? Number(partyId) : undefined, limit: 100 });
+  }
+
+  @Get('bank/:sellerId')
+  @RateLimit({ bucket: 'bank_view', by: 'user', limit: 60, windowSec: 3600 })
+  bank(@Param('sellerId', ParseIntPipe) id: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.payouts.bank(id, u, clientIp(req));
   }
 
   @Post()

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { call } from '@/lib/client';
 import { rupees } from '@/lib/format';
@@ -24,6 +25,8 @@ export interface SellerRow {
   codEnabled: boolean;
   approvedOffers?: number;
   pendingOffers?: number;
+  owner?: { userId: number; name: string | null; phone: string | null } | null;
+  bank?: { ifsc: string; last4: string } | null;
 }
 
 export interface OfferRow {
@@ -48,6 +51,8 @@ const field = 'h-12 w-full rounded border border-line px-3 text-body';
 export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: SellerRow[]; queue: OfferRow[] }): React.ReactNode {
   const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const a = useAdminAction();
+  const router = useRouter();
+  const [phones, setPhones] = useState<Record<number, string>>({});
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ name: '', nameHi: '', address: '', commissionPct: '', codEnabled: true });
   const nm = (s: { name: string; nameHi: string | null }): string => (lang === 'hi' ? (s.nameHi ?? s.name) : s.name);
@@ -153,7 +158,7 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
         ) : null}
         <TableWrap>
           <thead>
-            <tr><Th>{t.staff.sellerName}</Th><Th>{t.staff.status}</Th><Th>{t.staff.commissionPct}</Th><Th>COD</Th><Th>{t.staff.products}</Th><Th> </Th></tr>
+            <tr><Th>{t.staff.sellerName}</Th><Th>{t.staff.status}</Th><Th>{t.staff.shopLogin}</Th><Th>{t.staff.commissionPct}</Th><Th>COD</Th><Th>{t.staff.products}</Th><Th> </Th></tr>
           </thead>
           <tbody>
             {sellers.map((s) => (
@@ -163,6 +168,50 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
                   {s.address ? <span className="block text-sm text-ink-3">{s.address}</span> : null}
                 </Td>
                 <Td><Badge tone={s.status === 'ACTIVE' ? 'ok' : 'warn'}>{t.staff.sellerStatus[s.status]}</Badge></Td>
+                <Td>
+                  {s.isDefault ? (
+                    '—'
+                  ) : s.owner ? (
+                    <span className="flex flex-col gap-1">
+                      <span>
+                        {s.owner.name ?? ''} <span className="tabular-nums text-ink-2">{s.owner.phone}</span>
+                      </span>
+                      {s.bank ? <span className="text-sm text-ink-3">{s.bank.ifsc} · ••{s.bank.last4}</span> : null}
+                      <button
+                        type="button"
+                        disabled={a.busy !== null}
+                        onClick={() => {
+                          if (window.confirm(t.staff.confirmRemoveLogin)) void a.run(`u${s.id}`, () => call(`/admin/sellers/${s.id}/owner`, { method: 'DELETE' }), t.staff.loginRemoved).then(() => router.refresh());
+                        }}
+                        className={buttonClass('secondary', 'sm')}
+                      >
+                        {t.staff.removeLogin}
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="flex flex-col gap-1">
+                      <span className="text-sm text-ink-3">{t.staff.noLogin}</span>
+                      <input
+                        aria-label={t.staff.loginPhone}
+                        title={t.staff.loginPhone}
+                        inputMode="numeric"
+                        maxLength={13}
+                        placeholder="98XXXXXXXX"
+                        className="h-11 w-40 rounded border border-line-2 bg-card px-2 text-base"
+                        value={phones[s.id] ?? ''}
+                        onChange={(e) => setPhones((p) => ({ ...p, [s.id]: e.target.value.replace(/[^\d+]/g, '') }))}
+                      />
+                      <button
+                        type="button"
+                        disabled={a.busy !== null || (phones[s.id] ?? '').length < 10}
+                        onClick={() => void a.run(`l${s.id}`, () => call(`/admin/sellers/${s.id}/owner`, { method: 'PUT', body: { phone: phones[s.id] } }), t.staff.loginLinked).then(() => router.refresh())}
+                        className={buttonClass('primary', 'sm')}
+                      >
+                        {t.staff.linkLogin}
+                      </button>
+                    </span>
+                  )}
+                </Td>
                 <Td>{s.commissionPct}%</Td>
                 <Td>{s.codEnabled ? t.staff.on : t.staff.off}</Td>
                 <Td>{s.isDefault ? '—' : t.staff.offersN(s.approvedOffers ?? 0, s.pendingOffers ?? 0)}</Td>

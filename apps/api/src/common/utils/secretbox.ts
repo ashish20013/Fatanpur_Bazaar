@@ -112,3 +112,25 @@ export function isSet(stored: string | null | undefined): boolean {
  * that is safe to print, and a screenshot of the settings page travels further than anyone expects.
  */
 export const MASK = '••••••••';
+
+/**
+ * v2 P7c (A41, MASTER §12 "bank details encrypted, alag key") — a shop's bank account. Its own key, never the
+ * settings key itself: BANK_ENC_KEY when the server has one ('bank:k1:'), else a key derived for this purpose
+ * only from SETTINGS_ENC_KEY / APP_SECRET ('bank:s1:'). Opening is only for the person who pays (audited).
+ */
+const BANK_K = 'bank:k1:';
+const BANK_S = 'bank:s1:';
+type BankEnv = { BANK_ENC_KEY?: string; SETTINGS_ENC_KEY?: string; APP_SECRET?: string };
+function bankKey(material: string): Buffer {
+  return createHash('sha256').update(`fb:bank-details-v1:${material}`).digest();
+}
+export function sealBank(plain: string, env: BankEnv = process.env): string {
+  if (env.BANK_ENC_KEY) return sealWith(plain, bankKey(env.BANK_ENC_KEY), BANK_K);
+  return sealWith(plain, bankKey(env.SETTINGS_ENC_KEY || env.APP_SECRET || ''), BANK_S);
+}
+export function openBank(stored: string | null | undefined, env: BankEnv = process.env): string | null {
+  if (!stored) return null;
+  if (stored.startsWith(BANK_K)) return env.BANK_ENC_KEY ? openWith(stored, bankKey(env.BANK_ENC_KEY), BANK_K) : null;
+  if (stored.startsWith(BANK_S)) return openWith(stored, bankKey(env.SETTINGS_ENC_KEY || env.APP_SECRET || ''), BANK_S);
+  return null;
+}

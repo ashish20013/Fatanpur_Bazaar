@@ -4,7 +4,9 @@ import type { PartnerRole } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { conflict, notFound } from '../../common/errors';
-import { localPhone } from '../../common/utils/phone';
+import { localPhone, normalizePhone } from '../../common/utils/phone';
+import { sealBank } from '../../common/utils/secretbox';
+import { LocationService } from '../location/location.service';
 import type { AuthUser } from '../../common/types';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
@@ -12,7 +14,7 @@ import { IdentityService } from '../identity/identity.service';
 import { NotificationService } from '../notifications/notification.service';
 import { TokenService } from '../auth/token.service';
 import { StaffService } from '../staff/staff.service';
-import type { ApplyDto } from './partners.schemas';
+import type { ApplyDto, ShopKyc } from './partners.schemas';
 
 const PAGE = 50;
 const ROLE_HI: Record<PartnerRole, string> = { SELLER: 'सेलर (दुकान)', WORKER: 'वर्कर (मज़दूर/कारीगर)', DELIVERY_BOY: 'डिलीवरी पार्टनर' };
@@ -44,6 +46,7 @@ export class PartnersService {
     private readonly notify: NotificationService,
     private readonly tokens: TokenService,
     private readonly staff: StaffService,
+    private readonly location: LocationService,
   ) {}
 
   /** While the owner keeps the feature OFF the public endpoints do not exist (404, not 403). */
@@ -54,6 +57,7 @@ export class PartnersService {
   async apply(user: AuthUser, dto: ApplyDto, ip: string): Promise<{ id: number; status: 'PENDING' }> {
     await this.assertOpen();
     if (user.role !== 'CUSTOMER') throw conflict('आपका खाता पहले से एक भूमिका में है — आवेदन की ज़रूरत नहीं', undefined, 'Your account already has a role — no application needed');
+    const kyc = dto.requestedRole === 'SELLER' && dto.shop ? await this.kycColumns(user.id, dto.shop) : {};
     const id = await this.db.transaction(async (trx) => {
       // Lock the applicant so two taps of "submit" cannot create two PENDING rows.
       await trx('users').where({ id: user.id }).forUpdate().first('id');
@@ -67,6 +71,7 @@ export class PartnersService {
         village_text: dto.villageText,
         about: dto.about ?? null,
         ip_address: ip.slice(0, 45),
+        ...kyc,
       });
       await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'partner.apply', entityType: 'partner_application', entityId: newId, after: { requestedRole: dto.requestedRole }, ip }, trx);
       return newId as number;
@@ -75,6 +80,24 @@ export class PartnersService {
       .sendToPermission('partners.review', { type: 'partner.applied', title: 'नया आवेदन', body: `${dto.fullName} — ${ROLE_HI[dto.requestedRole as PartnerRole]}`, linkUrl: '/admin/partners', channels: ['IN_APP', 'PUSH'], dedupeKey: `partner:${id}` })
       .catch(() => undefined); // a notification failure must never undo an accepted application
     return { id, status: 'PENDING' };
+  }
+
+  /** KYC → columns. The pin is decided by the server (GPS_CONFIRMED only if unmoved); the bank goes in sealed. */
+  private async kycColumns(userId: number, k: ShopKyc): Promise<Record<string, unknown>> {
+    const pin = await this.location.decidePin(userId, k.pin, 'shop.pin');
+    return {
+      shop_address: k.address,
+      gstin: k.gstin ?? null,
+      fssai: k.fssai ?? null,
+      aadhaar_last4: k.aadhaarLast4 ?? null,
+      pin_lat: pin.lat,
+      pin_lng: pin.lng,
+      pin_source: pin.source,
+      pin_accuracy_m: pin.accuracyM,
+      bank_enc: sealBank(JSON.stringify(k.bank)),
+      bank_last4: k.bank.account.slice(-4),
+      bank_ifsc: k.bank.ifsc,
+    };
   }
 
   async mine(user: AuthUser): Promise<unknown[]> {
@@ -113,7 +136,8 @@ export class PartnersService {
       .orderBy([{ column: 'a.status', order: 'desc' }, { column: 'a.id', order: 'desc' }])
       .limit(PAGE)
       .offset((page - 1) * PAGE)
-      .select('a.id', 'a.user_id', 'u.phone', 'u.role as current_role', 'a.requested_role', 'a.status', 'a.full_name', 'a.business_name', 'a.village_text', 'a.about', 'a.review_note', 'a.created_at', 'a.reviewed_at', 'r.name as reviewer_name');
+      .select('a.id', 'a.user_id', 'u.phone', 'u.role as current_role', 'a.requested_role', 'a.status', 'a.full_name', 'a.business_name', 'a.village_text', 'a.about', 'a.review_note', 'a.created_at', 'a.reviewed_at', 'r.name as reviewer_name')
+      .select('a.shop_address', 'a.gstin', 'a.fssai', 'a.aadhaar_last4', 'a.pin_lat', 'a.pin_lng', 'a.pin_source', 'a.pin_accuracy_m', 'a.bank_last4', 'a.bank_ifsc', 'a.seller_id');
     return {
       items: rows.map((r) => ({
         id: r.id,
@@ -130,13 +154,17 @@ export class PartnersService {
         createdAt: r.created_at,
         reviewedAt: r.reviewed_at,
         reviewerName: r.reviewer_name,
+        // v2 P7c — KYC as the reviewer needs it; the bank only as IFSC + last 4 (the full number is for the payer, audited)
+        shop: r.shop_address
+          ? { address: r.shop_address, gstin: r.gstin, fssai: r.fssai, aadhaarLast4: r.aadhaar_last4, pin: r.pin_lat !== null ? { lat: String(r.pin_lat), lng: String(r.pin_lng), source: r.pin_source, accuracyM: r.pin_accuracy_m } : null, bank: r.bank_last4 ? { ifsc: r.bank_ifsc, last4: r.bank_last4 } : null, sellerId: r.seller_id }
+          : null,
       })),
       meta: { page, perPage: PAGE, total: Number(total) },
     };
   }
 
   /** The one place a CUSTOMER becomes a SELLER / WORKER / DELIVERY_BOY. */
-  async approve(id: number, actor: AuthUser, note: string | undefined, ip: string): Promise<void> {
+  async approve(id: number, actor: AuthUser, note: string | undefined, ip: string, linkSellerId?: number): Promise<void> {
     const userId = await this.db.transaction(async (trx) => {
       const app = await this.lockPending(trx, id);
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
@@ -154,15 +182,111 @@ export class PartnersService {
       if (app.requested_role === 'DELIVERY_BOY' && !(await trx('staff_profiles').where({ user_id: u.id }).first('user_id'))) {
         await trx('staff_profiles').insert({ user_id: u.id, employee_code: await this.staff.nextEmployeeCode(trx) });
       }
-      await trx('partner_applications').where({ id }).update({ status: 'APPROVED', reviewed_by: actor.id, reviewed_at: trx.fn.now(), review_note: note ?? null });
+      // v2 P7c — a shop gets its shop: a new one from the application, or an existing one without a login.
+      const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, linkSellerId) : null;
+      await trx('partner_applications').where({ id }).update({ status: 'APPROVED', reviewed_by: actor.id, reviewed_at: trx.fn.now(), review_note: note ?? null, seller_id: sellerId });
       await this.tokens.revokeAll(u.id, 'role_change', trx);
-      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'partner.approve', entityType: 'user', entityId: u.id, before: { role: 'CUSTOMER' }, after: { role: app.requested_role, applicationId: id }, reason: note, ip }, trx);
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'partner.approve', entityType: 'user', entityId: u.id, before: { role: 'CUSTOMER' }, after: { role: app.requested_role, applicationId: id, sellerId }, reason: note, ip }, trx);
       return u.id as number;
     });
     this.identity.invalidate(userId);
     await this.notify
       .send({ userId, type: 'partner.approved', title: 'आवेदन मंज़ूर ✓', body: 'दोबारा लॉगिन करें — आपका नया पैनल खुल जाएगा', channels: ['IN_APP', 'PUSH'], dedupeKey: `partner:ok:${id}` })
       .catch(() => undefined);
+  }
+
+  /** Make (or link) the applicant's shop; copies KYC, pin and the sealed bank. Never the default shop, never one with a login. */
+  private async shopFor(trx: Knex.Transaction, appId: number, userId: number, actor: AuthUser, linkSellerId?: number): Promise<number> {
+    const a = await trx('partner_applications').where({ id: appId }).first();
+    if (await trx('sellers').where({ user_id: userId }).whereNot('status', 'ARCHIVED').first('id')) throw conflict('इस नंबर की दुकान पहले से है', undefined, 'This number already has a shop');
+    const kyc = {
+      address: a.shop_address ?? null,
+      lat: a.pin_lat ?? null,
+      lng: a.pin_lng ?? null,
+      pin_source: a.pin_source ?? null,
+      pin_accuracy_m: a.pin_accuracy_m ?? null,
+      pin_confirmed_at: a.pin_lat !== null ? a.created_at : null,
+      pin_confirmed_by: a.pin_lat !== null ? userId : null,
+      gstin: a.gstin ?? null,
+      fssai: a.fssai ?? null,
+      aadhaar_last4: a.aadhaar_last4 ?? null,
+      bank_enc: a.bank_enc ?? null,
+      bank_last4: a.bank_last4 ?? null,
+      bank_ifsc: a.bank_ifsc ?? null,
+    };
+    if (linkSellerId) {
+      const s = await trx('sellers').where({ id: linkSellerId }).forUpdate().first('id', 'user_id', 'is_default', 'status');
+      if (!s || Number(s.is_default) === 1 || s.status === 'ARCHIVED') throw notFound();
+      if (s.user_id) throw conflict('इस दुकान से पहले से कोई लॉगिन जुड़ा है', undefined, 'This shop already has a login');
+      // The application's KYC fills what the shop does not have yet; nothing the admin already set is overwritten.
+      const cur = await trx('sellers').where({ id: s.id }).first();
+      const fill = Object.fromEntries(Object.entries(kyc).filter(([k, v]) => v !== null && (cur[k] === null || cur[k] === undefined)));
+      await trx('sellers').where({ id: s.id }).update({ ...fill, user_id: userId });
+      return Number(s.id);
+    }
+    const name = (a.business_name || a.full_name) as string;
+    const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'shop';
+    const [sid] = await trx('sellers').insert({
+      user_id: userId,
+      name,
+      slug: `${base}-${appId}`,
+      is_default: 0,
+      status: 'ACTIVE',
+      commission_pct: String(await this.settings.num('seller_commission_pct', 10)),
+      cod_enabled: 1,
+      rating_avg: 0,
+      created_by: actor.id,
+      ...kyc,
+    });
+    return Number(sid);
+  }
+
+  /**
+   * v2 P7c — link a login to a shop the admin made by hand (a shop that sells but never applied). The phone must
+   * already have an account (OTP login once). A customer becomes SELLER; sessions are revoked so the new panel opens.
+   */
+  async linkOwner(sellerId: number, phoneInput: string, actor: AuthUser, ip: string): Promise<{ userId: number }> {
+    const phone = normalizePhone(phoneInput);
+    if (!phone) throw conflict('मोबाइल नंबर सही नहीं है', undefined, 'Mobile number is not valid');
+    const userId = await this.db.transaction(async (trx) => {
+      const s = await trx('sellers').where({ id: sellerId }).forUpdate().first('id', 'user_id', 'is_default', 'status', 'name');
+      if (!s || s.status === 'ARCHIVED') throw notFound();
+      if (Number(s.is_default) === 1) throw conflict('डिफ़ॉल्ट दुकान का कोई लॉगिन नहीं होता', undefined, 'The default shop never has a login');
+      if (s.user_id) throw conflict('इस दुकान से पहले से कोई लॉगिन जुड़ा है — पहले हटाएँ', undefined, 'This shop already has a login — remove it first');
+      const u = await trx('users').where({ phone }).forUpdate().first('id', 'role', 'status', 'phone');
+      if (!u) throw conflict('इस नंबर से अभी कोई खाता नहीं — दुकानदार एक बार OTP से लॉगिन करे', undefined, 'No account with this number yet — the shopkeeper should log in once with OTP');
+      if (u.status !== 'ACTIVE') throw conflict('यह खाता बंद है', undefined, 'This account is disabled');
+      if (u.role !== 'CUSTOMER' && u.role !== 'SELLER') throw conflict('यह नंबर स्टाफ़/दूसरी भूमिका में है', undefined, 'This number has another role (staff / rider / worker)');
+      if (this.env.PLAY_REVIEW_PHONE && localPhone(u.phone) === this.env.PLAY_REVIEW_PHONE) throw conflict('यह नंबर Google Play समीक्षा के लिए रखा गया है', undefined, 'This number is reserved for Google Play review access');
+      if (await trx('sellers').where({ user_id: u.id }).whereNot('status', 'ARCHIVED').first('id')) throw conflict('इस नंबर की दुकान पहले से है', undefined, 'This number already has a shop');
+      await trx('sellers').where({ id: s.id }).update({ user_id: u.id });
+      if (u.role !== 'SELLER') {
+        await trx('users').where({ id: u.id }).update({ role: 'SELLER' });
+        await this.tokens.revokeAll(u.id, 'role_change', trx);
+      }
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'seller.owner_link', entityType: 'seller', entityId: s.id, before: { role: u.role }, after: { userId: u.id, role: 'SELLER' }, ip }, trx);
+      return Number(u.id);
+    });
+    this.identity.invalidate(userId);
+    await this.notify.send({ userId, type: 'seller.linked', title: 'आपकी दुकान जुड़ गई ✓', body: 'दोबारा लॉगिन करें — "दुकान पैनल" खुलेगा', channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
+    return { userId };
+  }
+
+  /** Remove the login from a shop. The person goes back to CUSTOMER (open tasks stay with customer care). */
+  async unlinkOwner(sellerId: number, actor: AuthUser, ip: string): Promise<void> {
+    const userId = await this.db.transaction(async (trx) => {
+      const s = await trx('sellers').where({ id: sellerId }).forUpdate().first('id', 'user_id');
+      if (!s || !s.user_id) throw notFound();
+      await trx('sellers').where({ id: s.id }).update({ user_id: null });
+      const u = await trx('users').where({ id: s.user_id }).forUpdate().first('id', 'role');
+      if (u?.role === 'SELLER') {
+        await trx('users').where({ id: u.id }).update({ role: 'CUSTOMER' });
+        await this.tokens.revokeAll(u.id, 'role_change', trx);
+      }
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'seller.owner_unlink', entityType: 'seller', entityId: s.id, before: { userId: s.user_id }, after: { userId: null }, ip }, trx);
+      return Number(s.user_id);
+    });
+    this.identity.invalidate(userId);
   }
 
   async reject(id: number, actor: AuthUser, note: string, ip: string): Promise<void> {

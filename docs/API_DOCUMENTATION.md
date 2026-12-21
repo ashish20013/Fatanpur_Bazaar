@@ -564,3 +564,15 @@ Socket `seller.order` {orderNumber} to the shop. Push data `kind: seller_order`.
 | POST | `/admin/payouts` | `{party, partyId, amount, method: BANK|UPI|CASH, reference (UTR; required unless CASH), paidOn: YYYY-MM-DD (not future), note?}` → 201 `PayoutRecord`. Shop: amount must equal the whole due (422 otherwise, 409 nothing due). Rider: up to the wallet balance |
 | GET | `/seller/money` (SELLER) | `SellerMoney`: due, paidTotal, commissionPct, rows (SALE / ADJUST / PAYOUT) |
 `/seller/home` now also carries `due`.
+
+### Shop KYC, pin, login (v2 P7c)
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/partners/applications` | SELLER now requires `shop: {address, pin: {lat, lng, deviceFixId?}, bank: {holder, account (9–18 digits), ifsc}, gstin?, fssai? (14 digits), aadhaarLast4? (4 digits)}`. Bank stored sealed; pin outside India → 400 |
+| GET | `/admin/partners` | rows carry `shop` {address, gstin, fssai, aadhaarLast4, pin, bank: {ifsc, last4}, sellerId} — never the full account |
+| POST | `/admin/partners/:id/approve` | body may carry `sellerId` (SELLER: link to an existing shop without a login) |
+| PUT | `/admin/sellers/:id/owner` | `{phone}` (`partners.review`) — the account must exist and be CUSTOMER (or SELLER without a shop) → SELLER, sessions revoked. Default shop / shop with a login / staff number → 409 |
+| DELETE | `/admin/sellers/:id/owner` | login removed; the person goes back to CUSTOMER |
+| PUT | `/seller/pin` (SELLER) | `{lat, lng, deviceFixId?}` → the shop's pickup pin (audited) |
+| GET | `/admin/payouts/bank/:sellerId` | `PayoutBank` {holder, account, ifsc} (`payouts.manage`); audited `bank.view` |
+`/admin/payouts/due` shop rows carry `bank: {ifsc, last4}`; `/admin/sellers` rows carry `owner`, `bank`, `gstin`, `fssai`, `pinSource`; `/seller/home` carries `pin`.

@@ -21,6 +21,8 @@ interface Seller {
   codEnabled: boolean;
   approvedOffers?: number;
   pendingOffers?: number;
+  owner?: { userId: number; name: string | null; phone: string | null } | null;
+  bank?: { ifsc: string; last4: string } | null;
 }
 interface Offer {
   id: number;
@@ -75,6 +77,9 @@ export default function AdminSellersScreen(): React.JSX.Element {
   // A35 — every "no" carries a reason the seller sees; asked inline (Android has no text prompt).
   const [ask, setAsk] = useState<{ key: string; label: string; go: (r: string) => Promise<unknown> } | null>(null);
   const [reason, setReason] = useState('');
+  // v2 P7c — which login runs a shop
+  const [phones, setPhones] = useState<Record<number, string>>({});
+  const [unlinkAsk, setUnlinkAsk] = useState<number | null>(null);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<ProductHit[]>([]);
   const [po, setPo] = useState<ProductOffers | null>(null);
@@ -218,6 +223,36 @@ export default function AdminSellersScreen(): React.JSX.Element {
           <Text style={styles.meta}>
             {s.commissionPct}% · {s.codEnabled ? 'COD' : 'no COD'}{s.isDefault ? '' : ` · ${s.approvedOffers ?? 0} live · ${s.pendingOffers ?? 0} pending`}
           </Text>
+          {s.isDefault ? null : s.owner ? (
+            <View style={{ gap: space[1] }}>
+              <Text style={styles.meta}>
+                Login: {s.owner.name ?? ''} {s.owner.phone ?? ''}
+                {s.bank ? ` · Bank ${s.bank.ifsc} ··${s.bank.last4}` : ''}
+              </Text>
+              <Btn
+                label={unlinkAsk === s.id ? 'Tap again — the shopkeeper becomes a customer' : 'Remove login'}
+                tone="secondary"
+                busy={busy === `u${s.id}`}
+                onPress={() => {
+                  if (unlinkAsk !== s.id) return setUnlinkAsk(s.id);
+                  setUnlinkAsk(null);
+                  void run(`u${s.id}`, () => api.delete(`/admin/sellers/${s.id}/owner`), 'Login removed', () => void load());
+                }}
+              />
+            </View>
+          ) : (
+            <View style={{ gap: space[1] }}>
+              <Field label="Shop login — shopkeeper's mobile (logged in once with OTP)">
+                <TextField value={phones[s.id] ?? ''} keyboardType="number-pad" onChangeText={(v) => setPhones((p) => ({ ...p, [s.id]: v.replace(/[^\d+]/g, '') }))} placeholder="98XXXXXXXX" />
+              </Field>
+              <Btn
+                label="Link login"
+                disabled={(phones[s.id] ?? '').length < 10}
+                busy={busy === `l${s.id}`}
+                onPress={() => void run(`l${s.id}`, () => api.put(`/admin/sellers/${s.id}/owner`, { phone: phones[s.id] }), 'Login linked — the shopkeeper should log in again', () => void load())}
+              />
+            </View>
+          )}
           {s.isDefault ? null : s.status === 'ACTIVE' ? (
             <View style={styles.row}>
               <Btn label="Pause" tone="secondary" onPress={() => setStatus(s, 'PAUSED')} />

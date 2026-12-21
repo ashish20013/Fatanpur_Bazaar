@@ -10,7 +10,9 @@ import { createCustomer, createStaff, grantPermission, issueToken, setSetting } 
  */
 describe('partners', () => {
   let t: TestApp;
-  const body = { requestedRole: 'SELLER', fullName: 'Ram Kirana', businessName: 'Ram General Store', villageText: 'Fatanpur' };
+  // v2 P7c — a shop applies with its KYC (pin + bank); the other roles ignore `shop`.
+  const shop = { address: 'Main road, Fatanpur Bazaar', pin: { lat: 25.742, lng: 81.954 }, bank: { holder: 'Ram Kumar', account: '123456789012', ifsc: 'SBIN0001234' } };
+  const body = { requestedRole: 'SELLER', fullName: 'Ram Kirana', businessName: 'Ram General Store', villageText: 'Fatanpur', shop };
   const turnOn = async (on = true): Promise<void> => setSetting(t.db, () => t.cache.delPrefix(''), 'feature_partner_apply_enabled', on ? '1' : '0');
 
   before(async () => {

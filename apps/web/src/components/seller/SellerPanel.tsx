@@ -8,6 +8,8 @@ import { pickNs } from '@/lib/i18n/pick';
 import { shopPanel } from '@/lib/i18n/ns/shopPanel';
 import { useLive } from '@/lib/use-live';
 import { buttonClass } from '../ui';
+import { ShopPinField, type ShopPin } from '../ShopPinField';
+import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 
 /** A short two-tone bell from the browser itself (no sound file to download). */
 function bell(ctx: AudioContext): void {
@@ -33,6 +35,21 @@ export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; in
   const t = pickNs(lang, { shopPanel }).shopPanel;
   const [tab, setTab] = useState<'open' | 'done' | 'money'>('open');
   const [money, setMoney] = useState<SellerMoney | null>(null);
+  const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
+  const [pin, setPin] = useState<ShopPin | null>(null);
+  const [pinMsg, setPinMsg] = useState<string | null>(null);
+  const savePin = async (): Promise<void> => {
+    if (!pin) return;
+    setErr(null);
+    try {
+      await call('/seller/pin', { method: 'PUT', body: { lat: pin.lat, lng: pin.lng, deviceFixId: pin.deviceFixId } });
+      setPin(null);
+      setPinMsg(k.pinSaved);
+      setHome(await call<SellerHome>('/seller/home'));
+    } catch (e) {
+      setErr(errText(e, lang));
+    }
+  };
   const [home, setHome] = useState(initialHome);
   const [rows, setRows] = useState(initialOpen);
   const [busy, setBusy] = useState<string | null>(null);
@@ -128,6 +145,18 @@ export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; in
       {tab === 'money' ? (
         money ? (
           <div className="space-y-3">
+            <div className="fb-card space-y-2 p-4">
+              <p className="text-base font-semibold">
+                {k.shopPlace}: <span className="font-normal text-ink-2">{home.pin ? `${home.pin.lat}, ${home.pin.lng}` : k.notSet}</span>
+              </p>
+              <ShopPinField lang={lang} value={pin} onChange={setPin} start={home.pin ? { lat: Number(home.pin.lat), lng: Number(home.pin.lng) } : null} />
+              {pin ? (
+                <button type="button" onClick={() => void savePin()} className={buttonClass('primary', 'md')}>
+                  {k.pinSave}
+                </button>
+              ) : null}
+              {pinMsg ? <p role="status" className="text-base text-em-700">{pinMsg}</p> : null}
+            </div>
             <div className="fb-card space-y-1 p-4">
               <p className="text-lg font-bold tabular-nums">{t.due(money.due)}</p>
               <p className="text-sm text-ink-2">

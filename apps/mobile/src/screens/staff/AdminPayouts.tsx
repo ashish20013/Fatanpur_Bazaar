@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { PayoutDue, PayoutMethod, PayoutRecord } from '@fb/shared-types';
+import type { PayoutBank, PayoutDue, PayoutMethod, PayoutRecord } from '@fb/shared-types';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Field, Pill, TextField } from '../../components/admin/AdminKit';
@@ -15,6 +15,8 @@ export default function AdminPayoutsScreen(): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null);
   const [form, setForm] = useState({ amount: '', method: 'BANK' as PayoutMethod, reference: '', paidOn: istToday(), note: '' });
   const { busy, err, ok, setErr, run } = useAdminAction();
+  // v2 P7c — full account only on request (the server records who looked)
+  const [banks, setBanks] = useState<Record<number, PayoutBank>>({});
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +50,26 @@ export default function AdminPayoutsScreen(): React.JSX.Element {
             <Text style={styles.help}>
               {d.entries} {d.party === 'SELLER' ? 'orders' : 'deliveries'}
             </Text>
+            {d.party === 'SELLER' ? (
+              banks[d.partyId] ? (
+                <Text selectable style={styles.label}>
+                  {banks[d.partyId]!.holder} · A/c {banks[d.partyId]!.account} · IFSC {banks[d.partyId]!.ifsc}
+                </Text>
+              ) : d.bank ? (
+                <Btn
+                  label={`Bank ${d.bank.ifsc} ··${d.bank.last4} — show full account`}
+                  tone="secondary"
+                  onPress={() =>
+                    void api
+                      .get<PayoutBank>(`/admin/payouts/bank/${d.partyId}`)
+                      .then((b) => setBanks((x) => ({ ...x, [d.partyId]: b })))
+                      .catch((e: unknown) => setErr(errText(e)))
+                  }
+                />
+              ) : (
+                <Text style={[styles.help, { color: colors.danger }]}>No bank account on file — ask the shop.</Text>
+              )
+            ) : null}
             {open === k ? (
               <View style={{ gap: space[2] }}>
                 <Field label="Amount (₹)">

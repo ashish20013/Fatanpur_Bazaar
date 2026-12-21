@@ -11,6 +11,8 @@ import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang } from '../../store/lang';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { shopDict } from '../../i18n/shop';
+import { shopKycDict } from '../../i18n/shopKyc';
+import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
 
 /**
  * v2 P7a — the shop's panel: new orders (the phone rings through the push alert, and here it vibrates
@@ -31,6 +33,20 @@ export default function SellerOrdersScreen(): React.JSX.Element {
   const [busy, setBusy] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const seen = useRef<Set<string> | null>(null);
+  const k = shopKycDict[lang];
+  const [pin, setPin] = useState<ShopPin | null>(null);
+  const [pinMsg, setPinMsg] = useState<string | null>(null);
+  const savePin = async (): Promise<void> => {
+    if (!pin) return;
+    try {
+      await api.put('/seller/pin', { lat: pin.lat, lng: pin.lng, deviceFixId: pin.deviceFixId });
+      setPin(null);
+      setPinMsg(k.pinSaved);
+      setHome(await api.get<SellerHome>('/seller/home'));
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -112,6 +128,14 @@ export default function SellerOrdersScreen(): React.JSX.Element {
       {error ? <Text style={styles.err}>{error}</Text> : null}
       {tab === 'money' && money ? (
         <View style={{ gap: space[2] }}>
+          <View style={styles.card}>
+            <Text style={styles.item}>
+              {k.shopPlace}: {home?.pin ? `${home.pin.lat}, ${home.pin.lng}` : k.notSet}
+            </Text>
+            <ShopPinField lang={lang} value={pin} onChange={setPin} start={home?.pin ? { lat: Number(home.pin.lat), lng: Number(home.pin.lng) } : null} />
+            {pin ? <Button label={k.pinSave} onPress={() => void savePin()} /> : null}
+            {pinMsg ? <Text style={styles.left}>{pinMsg}</Text> : null}
+          </View>
           <View style={styles.card}>
             <Text style={styles.no}>{d.due(money.due)}</Text>
             <Text style={styles.meta}>{d.paidTotal(money.paidTotal)} · {d.commission(money.commissionPct)}</Text>

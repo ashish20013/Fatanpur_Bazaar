@@ -7,13 +7,40 @@ import { PARTNER_ROLES } from '@fb/shared-types';
  * approval changes a role (PartnersService.approve). There is no `role` and no `userId` field:
  * the applicant is always the signed-in user, taken from the token.
  */
-export const ApplySchema = z.object({
-  requestedRole: z.enum(PARTNER_ROLES as unknown as [string, ...string[]]),
-  fullName: z.string().trim().min(2).max(100),
-  businessName: z.string().trim().max(120).optional(),
-  villageText: z.string().trim().min(2).max(120),
-  about: z.string().trim().max(1000).optional(),
-});
+const coord = z.number().finite();
+/**
+ * v2 P7c (A41) — a shop's KYC. Only what a payout and a pickup need, and Aadhaar's last 4 digits only (never the
+ * number). The bank account is encrypted the moment it arrives; the pin is decided by the server (§11.3/§11.4).
+ */
+export const ShopKycSchema = z
+  .object({
+    address: z.string().trim().min(5).max(300),
+    gstin: z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/).optional(),
+    fssai: z.string().trim().regex(/^\d{14}$/).optional(),
+    aadhaarLast4: z.string().trim().regex(/^\d{4}$/).optional(),
+    pin: z.object({ lat: coord, lng: coord, deviceFixId: z.number().int().positive().nullable().optional() }).strict(),
+    bank: z
+      .object({
+        holder: z.string().trim().min(2).max(100),
+        account: z.string().trim().regex(/^\d{9,18}$/),
+        ifsc: z.string().trim().toUpperCase().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/),
+      })
+      .strict(),
+  })
+  .strict();
+export type ShopKyc = z.infer<typeof ShopKycSchema>;
+
+export const ApplySchema = z
+  .object({
+    requestedRole: z.enum(PARTNER_ROLES as unknown as [string, ...string[]]),
+    fullName: z.string().trim().min(2).max(100),
+    businessName: z.string().trim().max(120).optional(),
+    villageText: z.string().trim().min(2).max(120),
+    about: z.string().trim().max(1000).optional(),
+    shop: ShopKycSchema.optional(),
+  })
+  // A shop cannot be paid or picked up from without these — asked once, at the door.
+  .refine((d) => d.requestedRole !== 'SELLER' || Boolean(d.shop), { path: ['shop'] });
 export type ApplyDto = z.infer<typeof ApplySchema>;
 
 export const ListQuerySchema = z.object({
@@ -21,5 +48,10 @@ export const ListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 
-export const DecisionSchema = z.object({ note: z.string().trim().max(255).optional() });
+export const DecisionSchema = z.object({
+  note: z.string().trim().max(255).optional(),
+  /** SELLER only: link the applicant to this existing shop (one without a login) instead of making a new one. */
+  sellerId: z.number().int().positive().optional(),
+});
+export const OwnerSchema = z.object({ phone: z.string().trim().min(10).max(15) }).strict();
 export const RejectSchema = z.object({ note: z.string().trim().min(3).max(255) });

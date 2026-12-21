@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { localPhone } from '../../common/utils/phone';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, notFound } from '../../common/errors';
 import { slugify } from '../../common/utils/translit';
@@ -60,7 +61,8 @@ export class SellersAdminService {
       .orderBy('s.name')
       .limit(q.perPage)
       .offset((q.page - 1) * q.perPage)
-      .select('s.id', 's.name', 's.name_hi', 's.slug', 's.is_default', 's.status', 's.address', 's.commission_pct', 's.cod_enabled', 's.rating_avg', 's.rating_count', 's.created_at')
+      .select('s.id', 's.name', 's.name_hi', 's.slug', 's.is_default', 's.status', 's.address', 's.commission_pct', 's.cod_enabled', 's.rating_avg', 's.rating_count', 's.created_at', 's.user_id', 's.lat', 's.lng', 's.pin_source', 's.bank_last4', 's.bank_ifsc', 's.gstin', 's.fssai')
+      .select(this.db.raw('(SELECT u.phone FROM users u WHERE u.id = s.user_id) AS owner_phone'), this.db.raw('(SELECT u.name FROM users u WHERE u.id = s.user_id) AS owner_name'))
       .select(this.db.raw("(SELECT COUNT(*) FROM seller_offers o WHERE o.seller_id = s.id AND o.status = 'APPROVED') AS approved_offers"))
       .select(this.db.raw("(SELECT COUNT(*) FROM seller_offers o WHERE o.seller_id = s.id AND o.status = 'PENDING') AS pending_offers"))) as Record<string, unknown>[];
     return { items: rows.map(viewSeller), total: Number(total) };
@@ -299,6 +301,12 @@ function viewSeller(s: Record<string, unknown>): Record<string, unknown> {
     note: s.note ?? null,
     approvedOffers: s.approved_offers === undefined ? undefined : Number(s.approved_offers),
     pendingOffers: s.pending_offers === undefined ? undefined : Number(s.pending_offers),
+    // v2 P7c — who logs in for this shop, and its KYC as the admin needs it (bank: IFSC + last 4 only)
+    owner: s.user_id ? { userId: Number(s.user_id), name: (s.owner_name as string | null) ?? null, phone: s.owner_phone ? localPhone(String(s.owner_phone)) : null } : null,
+    pinSource: s.pin_source ?? null,
+    bank: s.bank_last4 ? { ifsc: s.bank_ifsc ?? '', last4: s.bank_last4 } : null,
+    gstin: s.gstin ?? null,
+    fssai: s.fssai ?? null,
   };
 }
 

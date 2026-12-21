@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { PayoutDue, PayoutMethod, PayoutRecord } from '@fb/shared-types';
+import type { PayoutBank, PayoutDue, PayoutMethod, PayoutRecord } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { buttonClass } from '../ui';
 
@@ -20,6 +20,15 @@ export function PayoutsBoard({ initialDue, initialHistory }: { initialDue: Payou
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [banks, setBanks] = useState<Record<number, PayoutBank>>({});
+  const showBank = async (id: number): Promise<void> => {
+    try {
+      const b = await call<PayoutBank>(`/admin/payouts/bank/${id}`);
+      setBanks((x) => ({ ...x, [id]: b }));
+    } catch (e) {
+      setErr(errText(e, 'en'));
+    }
+  };
 
   const reload = async (): Promise<void> => {
     const [d, h] = await Promise.all([call<PayoutDue[]>('/admin/payouts/due'), call<PayoutRecord[]>('/admin/payouts')]);
@@ -82,6 +91,22 @@ export function PayoutsBoard({ initialDue, initialHistory }: { initialDue: Payou
                       <span className="text-lg font-bold tabular-nums">₹{d.due}</span>
                     </div>
                   </div>
+                  {d.party === 'SELLER' ? (
+                    banks[d.partyId] ? (
+                      <p className="rounded bg-paper px-3 py-2 text-base">
+                        <span className="font-semibold">{banks[d.partyId]!.holder}</span> · A/c <span className="tabular-nums">{banks[d.partyId]!.account}</span> · IFSC {banks[d.partyId]!.ifsc}
+                      </p>
+                    ) : d.bank ? (
+                      <p className="text-sm text-ink-2">
+                        Bank {d.bank.ifsc} · ••{d.bank.last4}{' '}
+                        <button type="button" onClick={() => void showBank(d.partyId)} className="font-semibold text-em-700 underline">
+                          Show full account (recorded)
+                        </button>
+                      </p>
+                    ) : (
+                      <p className="text-sm text-danger">No bank account on file — ask the shop.</p>
+                    )
+                  ) : null}
                   {open === k ? (
                     <form
                       className="grid gap-3 sm:grid-cols-2"

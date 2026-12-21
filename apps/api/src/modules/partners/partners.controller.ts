@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import type { z } from 'zod';
 import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { PartnersService } from './partners.service';
-import { ApplySchema, DecisionSchema, ListQuerySchema, RejectSchema, type ApplyDto } from './partners.schemas';
+import { ApplySchema, DecisionSchema, ListQuerySchema, OwnerSchema, RejectSchema, type ApplyDto } from './partners.schemas';
 
 /**
  * Customer side — apply, see, withdraw. CUSTOMER only: a seller/worker/rider/staff has nothing to
@@ -48,7 +48,7 @@ export class PartnerAdminController {
   @Post(':id/approve')
   @RequirePermission('partners.review')
   async approve(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(DecisionSchema)) b: z.infer<typeof DecisionSchema>, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
-    await this.partners.approve(id, actor, b.note, clientIp(req));
+    await this.partners.approve(id, actor, b.note, clientIp(req), b.sellerId);
     return { ok: true };
   }
 
@@ -56,6 +56,26 @@ export class PartnerAdminController {
   @RequirePermission('partners.review')
   async reject(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(RejectSchema)) b: z.infer<typeof RejectSchema>, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
     await this.partners.reject(id, actor, b.note, clientIp(req));
+    return { ok: true };
+  }
+}
+
+/** v2 P7c — which login runs a shop. A role change, so the same permission as approving an application. */
+@Controller('admin/sellers')
+@Roles('ADMIN')
+@RequirePermission('partners.review')
+export class SellerOwnerController {
+  constructor(private readonly partners: PartnersService) {}
+
+  @Put(':id/owner')
+  @HttpCode(200)
+  link(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(OwnerSchema)) b: z.infer<typeof OwnerSchema>, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.partners.linkOwner(id, b.phone, actor, clientIp(req));
+  }
+
+  @Delete(':id/owner')
+  async unlink(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.partners.unlinkOwner(id, actor, clientIp(req));
     return { ok: true };
   }
 }

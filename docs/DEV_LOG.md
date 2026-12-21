@@ -17,6 +17,23 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 04:30 IST — P7c dukaan ka KYC + jagah + bank, login jodna — API, website, app
+Kya maanga gaya: "Next, Work Faster" → P7c: seller registration/KYC + map pin + admin se login jodna.
+Kya kiya (C147): seller aavedan me dukaan ka pata + naksha pin + bank (encrypted) + GST/FSSAI/Aadhaar-last-4; approve par dukaan
+apne-aap banti (ya bina-login dukaan se judti); Admin → Sellers me "Link login" / "Remove login"; payouts me bank IFSC + ••last4,
+"Show full account" (audit); dukaan panel ke हिसाब tab me "दुकान की जगह" badalna.
+Files: api migration 041 + secretbox (sealBank/openBank) + partners schemas/service/controller (SellerOwnerController) + seller
+setPin + payouts bank + sellers-admin list · shared-types api.ts · web ShopPinField, PartnerApply, PartnersAdmin, SellersAdmin,
+PayoutsBoard, SellerPanel, ns/shopKyc, ns/staff, gps.ts · mobile ShopPinField, i18n/shopKyc, PartnerApply, AdminPartners,
+AdminSellers, AdminPayouts, seller/Orders, services/pin · harness flow-seller-apply.cjs.
+DB: 041 additive — partner_applications + sellers me naye NULL-able column. Koi setting/purana column nahi badla.
+Test: API lint 0 error · unit 160/160 · int 207/207 (seller-kyc 3/3 naya, partners body me KYC) · harness seller-apply 6/6, seller 14/14,
+payouts 7/7 · web admin partners/sellers 360 (console 0, KYC masked, pura khata kabhi nahi) · home JS 159.7 KB (hard 160).
+Kahan hai: pushed v2-p2. Staging: owner vps-build + vps-deploy.
+Owner ko karna hai: deploy; staging par ek test seller aavedan → approve → us number se login → "दुकान पैनल". Chahein to VPS `.env`
+me `BANK_ENC_KEY` (lambi random) daal sakte hain — tab se naye bank khate usi chaabi se band honge (purane bhi khulte rahenge).
+Baaki / agla kadam: KYC documents (photo) upload (private, signed URL) P7c-2; rider/worker registration ki jaanch; P8 returns + refer.
+
 ## 2026-12-20 17:30 IST — P7b saathiyon ka hisaab + "भेज दिया" — API, website, app
 Kya maanga gaya: "Next, Work Faster" → P7b: commission + payout ledger + 24/48 h alert + "भेज दिया".
 Kya kiya (C146): order deliver hote hi dukaan ki bikri (commission kaat kar) hisaab me; rider ki kamai wallet se. Admin → "Partner

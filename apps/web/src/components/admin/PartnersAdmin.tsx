@@ -23,6 +23,16 @@ export interface PartnerAppRow {
   createdAt: string;
   reviewedAt: string | null;
   reviewerName: string | null;
+  /** v2 P7c — a shop's KYC (bank only IFSC + last 4) */
+  shop?: {
+    address: string;
+    gstin: string | null;
+    fssai: string | null;
+    aadhaarLast4: string | null;
+    pin: { lat: string; lng: string; source: string | null; accuracyM: number | null } | null;
+    bank: { ifsc: string; last4: string } | null;
+    sellerId: number | null;
+  } | null;
 }
 
 const ROLE: Record<PartnerAppRow['requestedRole'], string> = { SELLER: 'Seller', WORKER: 'Worker', DELIVERY_BOY: 'Delivery partner' };
@@ -36,10 +46,11 @@ const FILTERS = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', ''] as const;
  * CUSTOMER, account active, application still pending) and logs the actor; this screen just asks.
  * Reject needs a reason — the customer sees it.
  */
-export function PartnersAdmin({ rows, status, total }: { rows: PartnerAppRow[]; status: string; total: number }): React.ReactNode {
+export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: PartnerAppRow[]; status: string; total: number; freeShops?: { id: number; name: string }[] }): React.ReactNode {
   const a = useAdminAction();
   const [notes, setNotes] = useState<Record<number, string>>({});
   const note = (id: number): string => notes[id] ?? '';
+  const [link, setLink] = useState<Record<number, string>>({});
 
   return (
     <div className="space-y-3">
@@ -77,6 +88,26 @@ export function PartnersAdmin({ rows, status, total }: { rows: PartnerAppRow[]; 
                 <div><dt className="inline text-ink-3">Applied: </dt><dd className="inline">{formatDate(r.createdAt, 'en')}</dd></div>
                 {r.reviewedAt ? <div><dt className="inline text-ink-3">Decided: </dt><dd className="inline">{formatDate(r.reviewedAt, 'en')}{r.reviewerName ? ` by ${r.reviewerName}` : ''}</dd></div> : null}
               </dl>
+              {r.shop ? (
+                <dl className="grid gap-x-4 gap-y-1 rounded bg-paper px-3 py-2 text-base sm:grid-cols-2">
+                  <div className="sm:col-span-2"><dt className="inline text-ink-3">Shop address: </dt><dd className="inline">{r.shop.address}</dd></div>
+                  <div>
+                    <dt className="inline text-ink-3">Pin: </dt>
+                    <dd className="inline">
+                      {r.shop.pin ? (
+                        <a href={`https://www.openstreetmap.org/?mlat=${r.shop.pin.lat}&mlon=${r.shop.pin.lng}#map=18/${r.shop.pin.lat}/${r.shop.pin.lng}`} target="_blank" rel="noopener noreferrer">
+                          {r.shop.pin.lat}, {r.shop.pin.lng}
+                        </a>
+                      ) : '—'}
+                      {r.shop.pin?.source ? ` · ${r.shop.pin.source}${r.shop.pin.accuracyM ? ` ±${r.shop.pin.accuracyM} m` : ''}` : ''}
+                    </dd>
+                  </div>
+                  <div><dt className="inline text-ink-3">Bank: </dt><dd className="inline">{r.shop.bank ? `${r.shop.bank.ifsc} · ••${r.shop.bank.last4}` : '—'}</dd></div>
+                  <div><dt className="inline text-ink-3">GST: </dt><dd className="inline">{r.shop.gstin ?? '—'}</dd></div>
+                  <div><dt className="inline text-ink-3">FSSAI: </dt><dd className="inline">{r.shop.fssai ?? '—'}</dd></div>
+                  <div><dt className="inline text-ink-3">Aadhaar: </dt><dd className="inline">{r.shop.aadhaarLast4 ? `XXXX XXXX ${r.shop.aadhaarLast4}` : '—'}</dd></div>
+                </dl>
+              ) : null}
               {r.about ? <p className="whitespace-pre-line rounded bg-paper px-3 py-2 text-base text-ink-2">{r.about}</p> : null}
               {r.reviewNote ? <p className="text-base text-ink-2">Note: {r.reviewNote}</p> : null}
               {r.status === 'PENDING' ? (
@@ -85,11 +116,24 @@ export function PartnersAdmin({ rows, status, total }: { rows: PartnerAppRow[]; 
                     <span className="text-sm font-semibold text-ink-2">Note (required to reject — the applicant sees it)</span>
                     <input className={inputCls} maxLength={255} value={note(r.id)} onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))} />
                   </label>
+                  {r.requestedRole === 'SELLER' && freeShops.length ? (
+                    <label className="flex flex-col gap-1">
+                      <span className="text-sm font-semibold text-ink-2">Shop (a new one is made from this application, or link a shop you added without a login)</span>
+                      <select className={inputCls} value={link[r.id] ?? ''} onChange={(e) => setLink((l) => ({ ...l, [r.id]: e.target.value }))}>
+                        <option value="">New shop: {r.businessName || r.fullName}</option>
+                        {freeShops.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Link to: {s.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={a.busy !== null || r.currentRole !== 'CUSTOMER'}
-                      onClick={() => void a.run(`ok${r.id}`, () => call(`/admin/partners/${r.id}/approve`, { method: 'POST', body: { note: note(r.id).trim() || undefined } }), `${r.fullName} is now a ${ROLE[r.requestedRole]}. They must log in again.`)}
+                      onClick={() => void a.run(`ok${r.id}`, () => call(`/admin/partners/${r.id}/approve`, { method: 'POST', body: { note: note(r.id).trim() || undefined, sellerId: link[r.id] ? Number(link[r.id]) : undefined } }), `${r.fullName} is now a ${ROLE[r.requestedRole]}. They must log in again.`)}
                       className={buttonClass('primary', 'sm')}
                     >
                       Approve

@@ -11,6 +11,8 @@ import { OrderEvents } from '../orders/order-events';
 import { OrderStateService } from '../orders/order-state.service';
 import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
+import { LocationService } from '../location/location.service';
+import { AuditService } from '../audit/audit.service';
 
 /** Tasks that still hold the order out of the rider pool. */
 const PENDING: SellerTaskStatus[] = ['NEW', 'ACCEPTED'];
@@ -43,6 +45,8 @@ export class SellerService implements OnModuleInit {
     private readonly events: OrderEvents,
     private readonly state: OrderStateService,
     private readonly cron: CronService,
+    private readonly location: LocationService,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -115,6 +119,21 @@ export class SellerService implements OnModuleInit {
     return { id: Number(s.id), name: s.name, status: s.status };
   }
 
+  /**
+   * v2 P7c (§11.3, §11.6) — the shop confirms its own pickup pin ("यही सही जगह है"). The server decides the source
+   * (GPS_CONFIRMED only if unmoved from a fresh fix of this user). Past orders keep their own snapshot; nothing else moves.
+   */
+  async setPin(u: AuthUser, pin: { lat: number; lng: number; deviceFixId?: number | null }, ip: string): Promise<{ lat: string; lng: string; source: string }> {
+    const shop = await this.myShop(u);
+    const d = await this.location.decidePin(u.id, pin, 'pin');
+    await this.db.transaction(async (trx) => {
+      const before = await trx('sellers').where({ id: shop.id }).forUpdate().first('lat', 'lng', 'pin_source');
+      await trx('sellers').where({ id: shop.id }).update({ lat: d.lat, lng: d.lng, pin_source: d.source, pin_accuracy_m: d.accuracyM, pin_confirmed_at: trx.fn.now(), pin_confirmed_by: u.id });
+      await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'seller.pin', entityType: 'seller', entityId: shop.id, before, after: { lat: d.lat, lng: d.lng, source: d.source }, ip }, trx);
+    });
+    return { lat: String(d.lat), lng: String(d.lng), source: d.source };
+  }
+
   async home(u: AuthUser): Promise<SellerHome> {
     const shop = await this.myShop(u);
     const acceptMinutes = await this.settings.int('seller_accept_minutes', 20);
@@ -133,6 +152,7 @@ export class SellerService implements OnModuleInit {
       counts: { new: Number(counts.n_new ?? 0), packing: Number(counts.n_packing ?? 0), readyToday: Number(counts.n_ready ?? 0) },
       grossToday: Number(counts.gross_today ?? 0).toFixed(2),
       acceptMinutes,
+      pin: await this.db('sellers').where({ id: shop.id }).first('lat', 'lng', 'pin_source as source', 'pin_confirmed_at as confirmedAt').then((p: { lat: string | null; lng: string | null; source: string | null; confirmedAt: Date | null } | undefined) => (p && p.lat !== null ? { lat: String(p.lat), lng: String(p.lng), source: p.source, confirmedAt: p.confirmedAt ? new Date(p.confirmedAt).toISOString() : null } : null)),
       due: Number(((await this.db('seller_ledger').where({ seller_id: shop.id }).whereNull('payout_id').sum({ v: 'net' }).first()) as { v: string | null } | undefined)?.v ?? 0).toFixed(2),
     };
   }

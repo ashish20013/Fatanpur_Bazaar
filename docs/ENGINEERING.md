@@ -350,3 +350,16 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Dukaan ka hisaab | `GET /seller/money` | Sirf apni dukaan (login se) |
 | Web / app | `/admin/payouts` + `components/admin/PayoutsBoard.tsx` · app `AdminPayouts` · seller panel "हिसाब" tab dono me | |
 | Test | `test/integration/payouts.spec.ts` PAY-01..03 · harness `flow-payouts.cjs`, `flow-seller.cjs` | |
+
+## P7c — dukaan ka KYC, jagah, bank aur login (C147)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| KYC schema | `modules/partners/partners.schemas.ts` `ShopKycSchema` | SELLER aavedan me `shop` zaroori (refine); Aadhaar sirf 4 ank |
+| Pin | `partners.service.ts kycColumns` + `seller.service.ts setPin` → `LocationService.decidePin` | §11.3/11.4: source server tay kare; coordinates exact (DECIMAL 10,7) |
+| Bank | `common/utils/secretbox.ts sealBank/openBank` | alag chaabi (BANK_ENC_KEY ya derived); dikhana sirf `payouts.service bank()` + audit |
+| Approve → dukaan | `partners.service.ts shopFor` | nayi ya bina-login dukaan se jodna; default/login wali mana |
+| Login jodna | `SellerOwnerController` `PUT/DELETE /admin/sellers/:id/owner` → `linkOwner/unlinkOwner` | role badlav = session band + audit |
+| Web | `components/ShopPinField.tsx` (apply + seller panel), PartnersAdmin, SellersAdmin, PayoutsBoard | |
+| App | `components/ShopPinField.tsx`, PartnerApply, AdminPartners, AdminSellers, AdminPayouts, seller/Orders | |
+| Test | `test/integration/seller-kyc.spec.ts` KYC-01..03 · harness `flow-seller-apply.cjs` | |

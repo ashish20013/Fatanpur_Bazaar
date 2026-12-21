@@ -6,6 +6,8 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { partner as nsPartner } from '@/lib/i18n/ns/partner';
+import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
+import { ShopPinField, type ShopPin } from './ShopPinField';
 import { formatDate } from '@/lib/format';
 import { Badge, buttonClass } from './ui';
 
@@ -33,6 +35,10 @@ const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: '
  */
 export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: MyApplication[]; defaultName: string }): React.ReactNode {
   const t = pickNs(lang, { partner: nsPartner }).partner;
+  const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
+  // v2 P7c — a shop's KYC
+  const [kyc, setKyc] = useState({ address: '', gstin: '', fssai: '', aadhaarLast4: '', holder: '', account: '', ifsc: '' });
+  const [pin, setPin] = useState<ShopPin | null>(null);
   const router = useRouter();
   const [role, setRole] = useState<PartnerRoleKey>('SELLER');
   const [fullName, setFullName] = useState(defaultName);
@@ -65,7 +71,22 @@ export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: My
 
   function submit(e: React.FormEvent): void {
     e.preventDefault();
-    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined };
+    if (role === 'SELLER' && !pin) {
+      setErr(k.pinNeed);
+      return;
+    }
+    const shop =
+      role === 'SELLER' && pin
+        ? {
+            address: kyc.address.trim(),
+            gstin: kyc.gstin.trim() || undefined,
+            fssai: kyc.fssai.trim() || undefined,
+            aadhaarLast4: kyc.aadhaarLast4.trim() || undefined,
+            pin: { lat: pin.lat, lng: pin.lng, deviceFixId: pin.deviceFixId },
+            bank: { holder: kyc.holder.trim(), account: kyc.account.replace(/\s/g, ''), ifsc: kyc.ifsc.trim().toUpperCase() },
+          }
+        : undefined;
+    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop };
     void act(() => call('/partners/applications', { method: 'POST', body }), t.sent);
   }
 
@@ -118,6 +139,43 @@ export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: My
             <label htmlFor="pa-village" className="mb-1 block text-base font-semibold">{t.village} *</label>
             <input id="pa-village" required minLength={2} maxLength={120} value={village} onChange={(e) => setVillage(e.target.value)} className={field} />
           </div>
+          {role === 'SELLER' ? (
+            <fieldset className="space-y-3 rounded border border-line p-3">
+              <legend className="px-1 text-base font-semibold">{k.kycTitle}</legend>
+              <div>
+                <label htmlFor="pa-addr" className="mb-1 block text-base font-semibold">{k.address}</label>
+                <input id="pa-addr" required minLength={5} maxLength={300} value={kyc.address} onChange={(e) => setKyc({ ...kyc, address: e.target.value })} className={field} />
+              </div>
+              <ShopPinField lang={lang} value={pin} onChange={setPin} />
+              <p className="pt-2 text-base font-semibold">{k.bankTitle}</p>
+              <div>
+                <label htmlFor="pa-holder" className="mb-1 block text-base">{k.holder}</label>
+                <input id="pa-holder" required minLength={2} maxLength={100} value={kyc.holder} onChange={(e) => setKyc({ ...kyc, holder: e.target.value })} className={field} autoComplete="off" />
+              </div>
+              <div>
+                <label htmlFor="pa-acct" className="mb-1 block text-base">{k.account}</label>
+                <input id="pa-acct" required inputMode="numeric" pattern="[0-9 ]{9,22}" maxLength={22} value={kyc.account} onChange={(e) => setKyc({ ...kyc, account: e.target.value })} className={field} autoComplete="off" />
+              </div>
+              <div>
+                <label htmlFor="pa-ifsc" className="mb-1 block text-base">{k.ifsc}</label>
+                <input id="pa-ifsc" required pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" maxLength={11} value={kyc.ifsc} onChange={(e) => setKyc({ ...kyc, ifsc: e.target.value.toUpperCase() })} className={`${field} uppercase`} autoComplete="off" />
+              </div>
+              <p className="text-sm text-ink-3">{k.bankSafe}</p>
+              <div>
+                <label htmlFor="pa-gst" className="mb-1 block text-base">{k.gstin}</label>
+                <input id="pa-gst" maxLength={15} value={kyc.gstin} onChange={(e) => setKyc({ ...kyc, gstin: e.target.value.toUpperCase() })} className={`${field} uppercase`} />
+              </div>
+              <div>
+                <label htmlFor="pa-fssai" className="mb-1 block text-base">{k.fssai}</label>
+                <input id="pa-fssai" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} value={kyc.fssai} onChange={(e) => setKyc({ ...kyc, fssai: e.target.value })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="pa-aad" className="mb-1 block text-base">{k.aadhaar}</label>
+                <input id="pa-aad" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={kyc.aadhaarLast4} onChange={(e) => setKyc({ ...kyc, aadhaarLast4: e.target.value.replace(/\D/g, '').slice(0, 4) })} className={field} />
+                <p className="mt-1 text-sm text-ink-3">{k.aadhaarHelp}</p>
+              </div>
+            </fieldset>
+          ) : null}
           <div>
             <label htmlFor="pa-about" className="mb-1 block text-base font-semibold">{t.about}</label>
             <textarea id="pa-about" maxLength={1000} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} className="w-full rounded border border-line px-3 py-2 text-body outline-none focus:border-g-600" />

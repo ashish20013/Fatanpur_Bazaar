@@ -1,10 +1,11 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { PayoutDue, PayoutInput, PayoutRecord, SellerMoney, SellerStatementRow } from '@fb/shared-types';
+import type { PayoutBank, PayoutDue, PayoutInput, PayoutRecord, SellerMoney, SellerStatementRow } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { fromPaise, toPaise } from '../../common/utils/money';
+import { openBank } from '../../common/utils/secretbox';
 import { AuditService } from '../audit/audit.service';
 import { CronService } from '../jobs/cron.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -81,11 +82,11 @@ export class PayoutsService implements OnModuleInit {
     const shops = (await this.db('seller_ledger as l')
       .join('sellers as s', 's.id', 'l.seller_id')
       .whereNull('l.payout_id')
-      .groupBy('s.id', 's.name')
-      .select('s.id', 's.name')
+      .groupBy('s.id', 's.name', 's.bank_ifsc', 's.bank_last4')
+      .select('s.id', 's.name', 's.bank_ifsc', 's.bank_last4')
       .sum({ due: 'l.net' })
       .count({ n: '*' })
-      .min({ oldest: 'l.earned_at' })) as { id: number; name: string; due: string; n: number | string; oldest: Date }[];
+      .min({ oldest: 'l.earned_at' })) as { id: number; name: string; due: string; n: number | string; oldest: Date; bank_ifsc: string | null; bank_last4: string | null }[];
     const riders = (await this.db('wallets as w')
       .join('users as u', 'u.id', 'w.user_id')
       .where('u.role', 'DELIVERY_BOY')
@@ -98,11 +99,11 @@ export class PayoutsService implements OnModuleInit {
           AND t.created_at > COALESCE((SELECT MAX(p.created_at) FROM wallet_transactions p WHERE p.wallet_id = w.id AND p.source = 'PAYOUT'), '1970-01-01')) AS n`),
       )) as { id: number; name: string; due: string; oldest: Date | null; n: number | string }[];
     const now = Date.now();
-    const row = (party: PayoutDue['party'], id: number, name: string, due: string, n: number | string, oldest: Date | null): PayoutDue => {
+    const row = (party: PayoutDue['party'], id: number, name: string, due: string, n: number | string, oldest: Date | null, bank?: PayoutDue['bank']): PayoutDue => {
       const hours = oldest ? Math.floor((now - new Date(oldest).getTime()) / 3_600_000) : 0;
-      return { party, partyId: Number(id), name, due: fromPaise(toPaise(due)), entries: Number(n), oldestAt: oldest ? iso(oldest) : null, hours, level: !oldest ? 'OK' : hours >= alert ? 'ALERT' : hours >= remind ? 'REMIND' : 'OK' };
+      return { party, partyId: Number(id), name, bank: bank ?? null, due: fromPaise(toPaise(due)), entries: Number(n), oldestAt: oldest ? iso(oldest) : null, hours, level: !oldest ? 'OK' : hours >= alert ? 'ALERT' : hours >= remind ? 'REMIND' : 'OK' };
     };
-    return [...shops.filter((s) => toPaise(s.due) > 0).map((s) => row('SELLER', s.id, s.name, s.due, s.n, s.oldest)), ...riders.map((r) => row('RIDER', r.id, r.name || `#${r.id}`, r.due, r.n, r.oldest))].sort((a, b) => b.hours - a.hours);
+    return [...shops.filter((s) => toPaise(s.due) > 0).map((s) => row('SELLER', s.id, s.name, s.due, s.n, s.oldest, s.bank_last4 ? { ifsc: s.bank_ifsc ?? '', last4: s.bank_last4 } : null)), ...riders.map((r) => row('RIDER', r.id, r.name || `#${r.id}`, r.due, r.n, r.oldest))].sort((a, b) => b.hours - a.hours);
   }
 
   /** "भेज दिया" — record a bank (or UPI / cash) payment the admin has made. */
@@ -194,6 +195,16 @@ export class PayoutsService implements OnModuleInit {
       ...pays.map((p) => ({ kind: 'PAYOUT' as const, orderNumber: null, gross: '0.00', commissionPct: '0.00', commission: '0.00', net: String(p.amount), at: iso(p.created_at), paid: true, reference: (p.reference as string | null) ?? null })),
     ].sort((a, b) => (a.at < b.at ? 1 : -1));
     return { due: fromPaise(toPaise(due?.v ?? 0)), paidTotal: fromPaise(toPaise(paid?.v ?? 0)), commissionPct: String(s?.commission_pct ?? '0.00'), rows };
+  }
+
+  /** v2 P7c — the shop's bank, in full, for the payer only. Audited every time (who saw whose account). */
+  async bank(sellerId: number, actor: AuthUser, ip: string): Promise<PayoutBank> {
+    const s = await this.db('sellers').where({ id: sellerId }).first('id', 'bank_enc');
+    if (!s) throw notFound();
+    const plain = openBank(s.bank_enc);
+    if (!plain) throw new AppError('BUSINESS_RULE', { reason: 'इस दुकान का बैंक खाता दर्ज नहीं है (या पढ़ा नहीं जा सका) — दुकान से दोबारा लें' });
+    await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'bank.view', entityType: 'seller', entityId: s.id, ip });
+    return JSON.parse(plain) as PayoutBank;
   }
 
   /** The logged-in shop's statement; no linked shop → 404. */

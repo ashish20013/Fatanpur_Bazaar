@@ -2137,6 +2137,94 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "यह सेवा कैसे चलती है",
     "en": "How this service works"
   },
+  "shopKyc.kycTitle": {
+    "hi": "दुकान की जानकारी (भुगतान और पिकअप के लिए)",
+    "en": "Shop details (for payments and pickup)"
+  },
+  "shopKyc.address": {
+    "hi": "दुकान का पता *",
+    "en": "Shop address *"
+  },
+  "shopKyc.gstin": {
+    "hi": "GST नंबर (है तो)",
+    "en": "GST number (if any)"
+  },
+  "shopKyc.fssai": {
+    "hi": "FSSAI लाइसेंस (खाने का सामान हो तो)",
+    "en": "FSSAI licence (if you sell food)"
+  },
+  "shopKyc.aadhaar": {
+    "hi": "आधार के आखिरी 4 अंक",
+    "en": "Last 4 digits of Aadhaar"
+  },
+  "shopKyc.aadhaarHelp": {
+    "hi": "पूरा आधार नंबर नहीं — सिर्फ आखिरी 4 अंक।",
+    "en": "Not the full Aadhaar — only the last 4 digits."
+  },
+  "shopKyc.bankTitle": {
+    "hi": "बैंक खाता (आपका पैसा यहीं आएगा) *",
+    "en": "Bank account (your money comes here) *"
+  },
+  "shopKyc.holder": {
+    "hi": "खाताधारक का नाम",
+    "en": "Account holder name"
+  },
+  "shopKyc.account": {
+    "hi": "खाता नंबर",
+    "en": "Account number"
+  },
+  "shopKyc.ifsc": {
+    "hi": "IFSC कोड",
+    "en": "IFSC code"
+  },
+  "shopKyc.bankSafe": {
+    "hi": "खाता नंबर सुरक्षित (एन्क्रिप्ट) रखा जाता है — सिर्फ भुगतान करने वाले को दिखता है।",
+    "en": "The account number is kept encrypted — only the person who pays you sees it."
+  },
+  "shopKyc.pinTitle": {
+    "hi": "दुकान की जगह *",
+    "en": "Shop location *"
+  },
+  "shopKyc.pinHelp": {
+    "hi": "दुकान पर खड़े होकर बटन दबाएँ, फिर नक्शे पर पिन को दुकान के दरवाज़े पर लाएँ।",
+    "en": "Stand at the shop and press the button, then bring the pin to the shop door on the map."
+  },
+  "shopKyc.pinGet": {
+    "hi": "दुकान की जगह चुनें",
+    "en": "Choose shop location"
+  },
+  "shopKyc.pinChange": {
+    "hi": "जगह बदलें",
+    "en": "Change location"
+  },
+  "shopKyc.pinDoneGps": {
+    "hi": "जगह चुनी गई ✓ (फ़ोन की GPS से)",
+    "en": "Location chosen ✓ (phone GPS)"
+  },
+  "shopKyc.pinDoneMap": {
+    "hi": "जगह चुनी गई ✓ (नक्शे से)",
+    "en": "Location chosen ✓ (map)"
+  },
+  "shopKyc.pinNeed": {
+    "hi": "दुकान की जगह चुनें — राइडर यहीं सामान लेने आएगा",
+    "en": "Choose the shop location — the rider comes here for pickup"
+  },
+  "shopKyc.pinSaved": {
+    "hi": "दुकान की जगह सहेज दी गई",
+    "en": "Shop location saved"
+  },
+  "shopKyc.pinSave": {
+    "hi": "यह जगह सहेजें",
+    "en": "Save this location"
+  },
+  "shopKyc.shopPlace": {
+    "hi": "दुकान की जगह",
+    "en": "Shop location"
+  },
+  "shopKyc.notSet": {
+    "hi": "अभी नहीं चुनी",
+    "en": "Not chosen yet"
+  },
   "shopPanel.title": {
     "hi": "मेरी दुकान — ऑर्डर",
     "en": "My shop — orders"
@@ -2496,6 +2584,38 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "staff.defaultSeller": {
     "hi": "डिफ़ॉल्ट",
     "en": "Default"
+  },
+  "staff.shopLogin": {
+    "hi": "दुकान का लॉगिन",
+    "en": "Shop login"
+  },
+  "staff.noLogin": {
+    "hi": "कोई लॉगिन नहीं",
+    "en": "No login"
+  },
+  "staff.linkLogin": {
+    "hi": "लॉगिन जोड़ें",
+    "en": "Link login"
+  },
+  "staff.removeLogin": {
+    "hi": "लॉगिन हटाएँ",
+    "en": "Remove login"
+  },
+  "staff.loginPhone": {
+    "hi": "दुकानदार का मोबाइल (पहले एक बार OTP से लॉगिन किया हो)",
+    "en": "Shopkeeper's mobile (must have logged in once with OTP)"
+  },
+  "staff.loginLinked": {
+    "hi": "लॉगिन जुड़ गया — दुकानदार दोबारा लॉगिन करे",
+    "en": "Login linked — the shopkeeper should log in again"
+  },
+  "staff.loginRemoved": {
+    "hi": "लॉगिन हटाया गया",
+    "en": "Login removed"
+  },
+  "staff.confirmRemoveLogin": {
+    "hi": "इस दुकान से लॉगिन हटाएँ? दुकानदार ग्राहक बन जाएगा।",
+    "en": "Remove the login from this shop? The shopkeeper becomes a customer again."
   },
   "staff.pause": {
     "hi": "रोकें",

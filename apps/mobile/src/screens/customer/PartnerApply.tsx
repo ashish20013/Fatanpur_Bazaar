@@ -5,6 +5,8 @@ import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError, errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
+import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
+import { shopKycDict } from '../../i18n/shopKyc';
 import { useAuth } from '../../store/auth';
 import { useLang, useSite } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
@@ -47,6 +49,9 @@ export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Ele
   const [business, setBusiness] = useState('');
   const [village, setVillage] = useState('');
   const [about, setAbout] = useState('');
+  // v2 P7c — a shop's KYC
+  const [kyc, setKyc] = useState({ address: '', gstin: '', fssai: '', aadhaarLast4: '', holder: '', account: '', ifsc: '' });
+  const [pin, setPin] = useState<ShopPin | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -85,7 +90,30 @@ export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Ele
       setErr(`${p.fullName} / ${p.village}`);
       return;
     }
+    const k = shopKycDict[lang === 'en' ? 'en' : 'hi'];
+    if (role === 'SELLER') {
+      if (kyc.address.trim().length < 5 || kyc.holder.trim().length < 2 || !/^\d{9,18}$/.test(kyc.account.replace(/\s/g, '')) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(kyc.ifsc.trim().toUpperCase())) {
+        setErr(k.kycNeed);
+        return;
+      }
+      if (!pin) {
+        setErr(k.pinNeed);
+        return;
+      }
+    }
+    const shop =
+      role === 'SELLER' && pin
+        ? {
+            address: kyc.address.trim(),
+            gstin: kyc.gstin.trim().toUpperCase() || undefined,
+            fssai: kyc.fssai.trim() || undefined,
+            aadhaarLast4: kyc.aadhaarLast4.trim() || undefined,
+            pin: { lat: pin.lat, lng: pin.lng, deviceFixId: pin.deviceFixId },
+            bank: { holder: kyc.holder.trim(), account: kyc.account.replace(/\s/g, ''), ifsc: kyc.ifsc.trim().toUpperCase() },
+          }
+        : undefined;
     const body = {
+      shop,
       requestedRole: role,
       fullName: fullName.trim(),
       businessName: business.trim() || undefined,
@@ -159,6 +187,22 @@ export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Ele
           <Input label={p.fullName} required value={fullName} onChangeText={setFullName} maxLength={100} />
           <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} />
           <Input label={p.village} required value={village} onChangeText={setVillage} maxLength={120} />
+          {role === 'SELLER' ? (
+            <View style={[styles.card, { gap: space[2] }]}>
+              <Text style={styles.label}>{shopKycDict[lang === 'en' ? 'en' : 'hi'].kycTitle}</Text>
+              <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].address} required value={kyc.address} onChangeText={(v) => setKyc({ ...kyc, address: v })} maxLength={300} />
+              <ShopPinField lang={lang === 'en' ? 'en' : 'hi'} value={pin} onChange={setPin} />
+              <Text style={styles.label}>{shopKycDict[lang === 'en' ? 'en' : 'hi'].bankTitle} *</Text>
+              <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].holder} required value={kyc.holder} onChangeText={(v) => setKyc({ ...kyc, holder: v })} maxLength={100} />
+              <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].account} required keyboardType="number-pad" value={kyc.account} onChangeText={(v) => setKyc({ ...kyc, account: v.replace(/[^\d ]/g, '') })} maxLength={22} />
+              <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].ifsc} required value={kyc.ifsc} onChangeText={(v) => setKyc({ ...kyc, ifsc: v.toUpperCase() })} maxLength={11} />
+              <Text style={styles.muted}>{shopKycDict[lang === 'en' ? 'en' : 'hi'].bankSafe}</Text>
+              <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].gstin} value={kyc.gstin} onChangeText={(v) => setKyc({ ...kyc, gstin: v.toUpperCase() })} maxLength={15} />
+              <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].fssai} keyboardType="number-pad" value={kyc.fssai} onChangeText={(v) => setKyc({ ...kyc, fssai: v.replace(/\D/g, '') })} maxLength={14} />
+              <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].aadhaar} keyboardType="number-pad" value={kyc.aadhaarLast4} onChangeText={(v) => setKyc({ ...kyc, aadhaarLast4: v.replace(/\D/g, '').slice(0, 4) })} maxLength={4} />
+              <Text style={styles.muted}>{shopKycDict[lang === 'en' ? 'en' : 'hi'].aadhaarHelp}</Text>
+            </View>
+          ) : null}
           <Input label={p.about} value={about} onChangeText={setAbout} maxLength={1000} multiline />
           <Button label={p.submit} loading={busy} onPress={submit} />
         </View>

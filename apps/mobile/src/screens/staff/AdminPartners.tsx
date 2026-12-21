@@ -21,6 +21,15 @@ interface AppRow {
   createdAt: string;
   reviewedAt: string | null;
   reviewerName: string | null;
+  /** v2 P7c — a shop's KYC (bank: IFSC + last 4 only) */
+  shop?: {
+    address: string;
+    gstin: string | null;
+    fssai: string | null;
+    aadhaarLast4: string | null;
+    pin: { lat: string; lng: string; source: string | null; accuracyM: number | null } | null;
+    bank: { ifsc: string; last4: string } | null;
+  } | null;
 }
 
 const ROLE = { SELLER: 'Seller', WORKER: 'Worker', DELIVERY_BOY: 'Delivery partner' } as const;
@@ -42,6 +51,9 @@ export default function AdminPartnersScreen(): React.JSX.Element {
   const [filter, setFilter] = useState<Status | 'ALL'>('PENDING');
   const [rows, setRows] = useState<AppRow[] | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
+  // v2 P7c — shops without a login an applicant can be linked to (instead of a new shop)
+  const [free, setFree] = useState<{ id: number; name: string }[]>([]);
+  const [link, setLink] = useState<Record<number, number | null>>({});
   const { busy, err, ok, setErr, run } = useAdminAction();
 
   const load = useCallback(async () => {
@@ -51,6 +63,8 @@ export default function AdminPartnersScreen(): React.JSX.Element {
         `/admin/partners${filter === 'ALL' ? '' : `?status=${filter}`}`,
       );
       setRows(r.items);
+      const shops = await api.get<{ id: number; name: string; isDefault: boolean; owner?: unknown }[]>('/admin/sellers?perPage=100').catch(() => []);
+      setFree(shops.filter((x) => !x.isDefault && !x.owner).map((x) => ({ id: x.id, name: x.name })));
     } catch (e) {
       setErr(errText(e, true));
       setRows([]);
@@ -90,6 +104,16 @@ export default function AdminPartnersScreen(): React.JSX.Element {
               value={`${ist(r.reviewedAt)}${r.reviewerName ? ` by ${r.reviewerName}` : ''}`}
             />
           ) : null}
+          {r.shop ? (
+            <View style={{ gap: space[1] }}>
+              <Row label="Shop address" value={r.shop.address} />
+              <Row label="Pin" value={r.shop.pin ? `${r.shop.pin.lat}, ${r.shop.pin.lng}${r.shop.pin.source ? ` · ${r.shop.pin.source}` : ''}${r.shop.pin.accuracyM ? ` ±${r.shop.pin.accuracyM} m` : ''}` : '—'} />
+              <Row label="Bank" value={r.shop.bank ? `${r.shop.bank.ifsc} · ••${r.shop.bank.last4}` : '—'} />
+              {r.shop.gstin ? <Row label="GST" value={r.shop.gstin} /> : null}
+              {r.shop.fssai ? <Row label="FSSAI" value={r.shop.fssai} /> : null}
+              {r.shop.aadhaarLast4 ? <Row label="Aadhaar" value={`XXXX XXXX ${r.shop.aadhaarLast4}`} /> : null}
+            </View>
+          ) : null}
           {r.about ? <Text style={styles.about}>{r.about}</Text> : null}
           {r.reviewNote ? <Row label="Note" value={r.reviewNote} /> : null}
           {r.status === 'PENDING' ? (
@@ -97,6 +121,16 @@ export default function AdminPartnersScreen(): React.JSX.Element {
               <Field label="Note (required to reject — the applicant sees it)">
                 <TextField value={note(r.id)} onChangeText={(v) => setNotes((n) => ({ ...n, [r.id]: v }))} />
               </Field>
+              {r.requestedRole === 'SELLER' && free.length ? (
+                <Field label="Shop: new from this application, or link a shop without a login">
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+                    <Btn label={`New: ${r.businessName || r.fullName}`} tone={!link[r.id] ? 'primary' : 'secondary'} onPress={() => setLink((l) => ({ ...l, [r.id]: null }))} />
+                    {free.map((x) => (
+                      <Btn key={x.id} label={`Link: ${x.name}`} tone={link[r.id] === x.id ? 'primary' : 'secondary'} onPress={() => setLink((l) => ({ ...l, [r.id]: x.id }))} />
+                    ))}
+                  </View>
+                </Field>
+              ) : null}
               <Btn
                 label="Approve"
                 icon="user-check"
@@ -106,7 +140,7 @@ export default function AdminPartnersScreen(): React.JSX.Element {
                   void run(
                     `ok${r.id}`,
                     () =>
-                      api.post(`/admin/partners/${r.id}/approve`, { note: note(r.id).trim() || undefined }),
+                      api.post(`/admin/partners/${r.id}/approve`, { note: note(r.id).trim() || undefined, sellerId: link[r.id] ?? undefined }),
                     `${r.fullName} is now a ${ROLE[r.requestedRole]}. They must log in again.`,
                     () => void load(),
                   )

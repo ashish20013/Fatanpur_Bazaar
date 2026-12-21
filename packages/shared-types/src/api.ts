@@ -700,6 +700,14 @@ export interface SellerHome {
   acceptMinutes: number;
   /** v2 P7b — earned (after commission) and not yet paid to the shop's bank. */
   due: string;
+  /** v2 P7c — the shop's confirmed pickup pin (exact DB value, §11.7); null = not set yet. */
+  pin: { lat: string; lng: string; source: string | null; confirmedAt: string | null } | null;
+}
+/** v2 P7c — bank details for the person who pays (payouts.manage); every view is audited. */
+export interface PayoutBank {
+  holder: string;
+  account: string;
+  ifsc: string;
 }
 // ───────────── v2 P7b — partner money (A41, C146) ─────────────
 export type PayoutParty = 'SELLER' | 'RIDER' | 'WORKER';
@@ -714,6 +722,8 @@ export interface PayoutDue {
   oldestAt: string | null;
   hours: number;
   level: 'OK' | 'REMIND' | 'ALERT';
+  /** v2 P7c — shops: IFSC + last 4 of the account on file (full number via GET /admin/payouts/bank/:sellerId, audited). */
+  bank: { ifsc: string; last4: string } | null;
 }
 export interface PayoutRecord {
   id: number;
