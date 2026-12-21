@@ -596,3 +596,13 @@ Socket `seller.order` {orderNumber} to the shop. Push data `kind: seller_order`.
 | POST | `/admin/complaints/:id/resolve` | `{action: REFUND|REJECT, amount?, note?}` — refund ≤ claimed and ≤ paid − already refunded, to the wallet; reject needs a note |
 | GET | `/files/complaints/:token` | owner or `support.manage`; attachment, nosniff; staff views audited |
 Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, `complaint_policy_hi/en`.
+
+### Refer & earn funnel (v2 P8b)
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/referrals/open` (public, 30/h per IP) | `{code, source: WEB|APP}` → `{valid}`; one LINK_OPEN per address per code per day; never names the referrer |
+| GET | `/referrals/me` | `MyReferrals` {code, link, reward, minOrder, counts, earned, friends (first name, stage)} |
+| GET | `/admin/referrals/funnel?days=30` | `customers.manage` — steps LINK_OPEN → SIGNUP → FIRST_ORDER → DELIVERED → REWARDED (+ FLAGGED), paid, top |
+| GET | `/admin/referrals?status=PENDING|FLAGGED|REWARDED&page=` | `ReferralRow[]` |
+| POST | `/admin/referrals/:id/approve` · `/admin/referrals/:id/reject` `{note}` | reject: never paid afterwards; audited |
+`POST /auth/otp/verify` also takes `referralSource: LINK|CODE`. Web: `/r/CODE` sets cookie `fb_ref` (30 days) and goes home.

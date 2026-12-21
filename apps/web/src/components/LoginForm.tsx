@@ -52,6 +52,15 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [referral, setReferral] = useState('');
+  // v2 P8b — a code that came with an invite link (/r/CODE → cookie fb_ref) is filled in and marked LINK
+  const [refFromLink, setRefFromLink] = useState(false);
+  useEffect(() => {
+    const m = /(?:^|;\s*)fb_ref=([A-Z2-9]{6,12})/.exec(document.cookie);
+    if (m) {
+      setReferral(m[1]!);
+      setRefFromLink(true);
+    }
+  }, []);
   const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -111,6 +120,7 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
         otp,
         name: name.trim() || undefined,
         referralCode: referral.trim() || undefined,
+        referralSource: referral.trim() ? (refFromLink ? 'LINK' : 'CODE') : undefined,
       });
       // ⚠️ Redirect backend ke role se aata hai — client apna role tay nahi karta.
       // ⚠️ `next` is sanitised: only same-site paths (no //host, no scheme) — no open redirect.
@@ -245,7 +255,7 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
             placeholder="• • • • • •"
             className={`${field} h-14 text-center text-2xl tabular-nums tracking-[0.5em]`}
           />
-          <details className="group rounded border border-line bg-paper/60 px-3 py-2">
+          <details open={refFromLink ? true : undefined} className="group rounded border border-line bg-paper/60 px-3 py-2">
             <summary className="cursor-pointer list-none text-base font-semibold text-em-800">
               <Icon name="user-plus" size={16} className="mr-1 inline" /> {t.auth.firstTime}
             </summary>
@@ -260,7 +270,10 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
               />
               <input
                 value={referral}
-                onChange={(e) => setReferral(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setReferral(e.target.value.toUpperCase());
+                  setRefFromLink(false);
+                }}
                 placeholder={t.auth.referral}
                 aria-label={t.auth.referral}
                 className={field}

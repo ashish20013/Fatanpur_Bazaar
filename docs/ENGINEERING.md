@@ -383,3 +383,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `components/ComplaintBox.tsx` (order page), `delivery/DoorReturn.tsx` (RiderPanel), `admin/ComplaintsAdmin.tsx` + `/admin/complaints` | |
 | App | `components/ComplaintBox.tsx` (OrderTracking), `components/DoorReturn.tsx` (rider OrderDetail), `screens/staff/AdminComplaints.tsx` | admin photo `Image` + Authorization header |
 | Test | `test/integration/returns.spec.ts` RET-01..03 · harness `flow-returns.cjs` | |
+
+## P8b — Refer & earn funnel (C150)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Kadam | `modules/referrals/referrals.service.ts` (`event`, `open`, `firstOrder`, state hook) + `auth.service.ts createCustomer` (SIGNUP) | ek table `referral_events`, A22 guard pehle jaise |
+| Invite link | web `app/r/[code]/route.ts` → API `POST /referrals/open` (server se, asli pata edge header se) → cookie `fb_ref` | LoginForm cookie padhkar code + source LINK |
+| Customer page | `GET /referrals/me` · web `/mera/refer` (ReferPanel) · app `Refer` screen | dost sirf pehla naam |
+| Admin | `GET /admin/referrals/funnel`, `GET /admin/referrals`, approve/reject · web `/admin/referrals` · app `AdminReferrals` | |
+| Test | `test/integration/referral-funnel.spec.ts` · harness `flow-refer.cjs` | |

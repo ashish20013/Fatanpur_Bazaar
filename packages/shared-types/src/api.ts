@@ -907,3 +907,36 @@ export interface ComplaintWindow {
   closesAt: string | null;
   complaint: ComplaintView | null;
 }
+
+// ───────────── v2 P8b — Refer & earn funnel (A43, C150) ─────────────
+export type ReferralStage = 'SIGNED_UP' | 'ORDERED' | 'DELIVERED' | 'REWARDED' | 'FLAGGED' | 'REJECTED';
+/** The customer's own invite page. Friends are shown by first name only. */
+export interface MyReferrals {
+  code: string | null;
+  link: string | null;
+  reward: string;
+  minOrder: string;
+  counts: { opens: number; signups: number; ordered: number; rewarded: number };
+  earned: string;
+  friends: { name: string; joinedAt: string; stage: ReferralStage }[];
+}
+export interface ReferralFunnel {
+  days: number;
+  steps: { event: 'LINK_OPEN' | 'SIGNUP' | 'FIRST_ORDER' | 'DELIVERED' | 'REWARDED' | 'FLAGGED'; count: number }[];
+  paid: string;
+  top: { userId: number; name: string | null; signups: number; rewarded: number }[];
+}
+export interface ReferralRow {
+  id: number;
+  referrer: { id: number; name: string | null; phone: string | null; code: string | null };
+  referred: { id: number; name: string | null; phone: string | null };
+  source: string | null;
+  createdAt: string;
+  firstOrder: string | null;
+  deliveredAt: string | null;
+  reward: string | null;
+  rewardedAt: string | null;
+  stage: ReferralStage;
+  flagReason: string | null;
+  linkOpens: number;
+}

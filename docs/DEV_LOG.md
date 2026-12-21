@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 09:00 IST — P8b Refer & earn funnel — API, website, app
+Kya maanga gaya: "Nest" (next) → P8b refer & earn (₹10, traceable).
+Kya kiya (C150): `/r/CODE` invite link (open gina jaata, code cookie me, login form me apne-aap); signup → pehla order → delivered →
+inaam/flag/reject har kadam darj; customer ka "दोस्तों को बुलाएँ" page (web + app, WhatsApp/share); Admin → Refer & earn funnel +
+list + flagged approve/reject (web + app).
+Files: api migration 044 + referrals service/module (open, mine, funnel, list, reject, events) + auth (source, SIGNUP event) ·
+shared-types (MyReferrals, ReferralFunnel, ReferralRow) · web app/r/[code]/route.ts, LoginForm, ReferPanel + /mera/refer, mera card
+link, admin/ReferralsAdmin + page + nav, ns/refer, robots (/r/ disallow) · mobile Refer screen + CustomerTabs + Profile card,
+AdminReferrals + StaffStack + Menu, i18n/refer · harness flow-refer.cjs.
+DB: 044 additive (nayi table `referral_events` + referrals me NULL-able column). `referral_reward` value nahi chheda.
+Test: API lint 0 error · unit 160/160 · int 214/214 (referral-funnel 2/2 naya) · harness refer 6/6 · web: invite link → cookie →
+login me code, refer page, admin funnel — 10/10 · web E2E mobile 12/12 · home JS 159.7 KB.
+Kahan hai: pushed v2-p2. Staging: owner vps-build + vps-deploy.
+Owner ko karna hai: deploy; Settings me `referral_reward` ₹10 karna (abhi ₹50) agar ₹10 chahiye; staging par apna link kholkar dekhna.
+Baaki / agla kadam: app install referrer + `/r/` deep link (APK ke saath); P9 verticals.
+
 ## 2026-12-22 07:30 IST — P8a returns / damage — API, website, app
 Kya maanga gaya: "next" → P8: returns/damage + 3 min window (refer & earn agla hissa P8b).
 Kya kiya (C149): rider darwaze par item-wise saaman wapas (bill apne-aap kam); delivery ke baad 3 min me photo ke saath shikayat;

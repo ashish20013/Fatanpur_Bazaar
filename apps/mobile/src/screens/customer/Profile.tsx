@@ -370,12 +370,12 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           {balance === null ? <Text style={styles.statValue}>—</Text> : <Money value={balance} size={t.lg} />}
         </Pressable>
         {settings.referralOn ? (
-          <View style={styles.stat}>
+          <Pressable style={styles.stat} onPress={() => navigation.navigate('Refer')} accessibilityRole="button">
             <Text style={styles.statLabel}>{site.account.referralCode}</Text>
             <Text selectable style={styles.statCode}>
               {user.referralCode ?? '—'}
             </Text>
-          </View>
+          </Pressable>
         ) : null}
       </View>
 

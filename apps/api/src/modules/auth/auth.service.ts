@@ -9,6 +9,7 @@ import { AppError, isDuplicateKey } from '../../common/errors';
 import { Log } from '../../common/logger';
 import { localPhone, maskPhone } from '../../common/utils/phone';
 import { loginOtp, referralCode as newReferralCode } from '../../common/utils/ids';
+import { hmacSha256 } from '../../common/utils/hash';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { RateLimitService } from '../identity/rate-limit.service';
@@ -294,7 +295,7 @@ export class AuthService {
 
     const { user, isNewUser } = await this.db.transaction(async (trx) => {
       const existing = (await trx('users').where({ phone }).forUpdate().first('id', 'phone', 'name', 'role', 'status', 'phone_verified', 'referral_code')) as UserRow | undefined;
-      if (!existing) return { user: await this.createCustomer(trx, phone, dto.name, dto.referralCode, device.ip ?? null), isNewUser: true };
+      if (!existing) return { user: await this.createCustomer(trx, phone, dto.name, dto.referralCode, device.ip ?? null, dto.referralSource), isNewUser: true };
       if (existing.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
       if (row.purpose === 'STAFF_LOGIN' && existing.role === 'CUSTOMER') throw new AppError('STAFF_NOT_FOUND');
       await trx('users')
@@ -323,7 +324,7 @@ export class AuthService {
    * kar deta hai — isliye yahan us pattern ko comment me likhna bhi mana hai, warna check
    * apne hi comment par atak jaata hai.
    */
-  private async createCustomer(trx: Knex.Transaction, phone: string, name: string | undefined, referral: string | undefined, ip: string | null): Promise<UserRow> {
+  private async createCustomer(trx: Knex.Transaction, phone: string, name: string | undefined, referral: string | undefined, ip: string | null, referralSource?: 'LINK' | 'CODE'): Promise<UserRow> {
     let userId = 0;
     let code = '';
     for (let attempt = 0; attempt < 5 && !userId; attempt++) {
@@ -348,7 +349,11 @@ export class AuthService {
     if (referral && (await this.settings.feature('referral'))) {
       const referrer = await trx('users').where({ referral_code: referral, status: 'ACTIVE' }).first('id');
       // Reward is NOT paid here — only after the first genuine delivered order (A22).
-      if (referrer && referrer.id !== userId) await trx('referrals').insert({ referrer_id: referrer.id, referred_id: userId, signup_ip: ip });
+      if (referrer && referrer.id !== userId) {
+        await trx('referrals').insert({ referrer_id: referrer.id, referred_id: userId, signup_ip: ip, source: referralSource ?? 'CODE' });
+        // v2 P8b (A43) — the funnel's SIGNUP step; the address only as a keyed hash
+        await trx('referral_events').insert({ code: referral, referrer_id: referrer.id, referred_id: userId, event: 'SIGNUP', source: referralSource ?? 'CODE', ip_hash: ip ? hmacSha256(ip, this.env.APP_SECRET) : null });
+      }
     }
     return { id: userId, phone, name: name ?? null, role: 'CUSTOMER', status: 'ACTIVE', phone_verified: 1, referral_code: code };
   }

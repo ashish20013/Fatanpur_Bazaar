@@ -23,6 +23,8 @@ export const OtpVerifySchema = z.object({
   otp: z.string().trim().regex(/^\d{6,8}$/, 'OTP 6 अंकों का होता है'),
   name: z.string().trim().min(1).max(100).optional(),
   referralCode: z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6,12}$/).optional(),
+  /** v2 P8b — how the code arrived: an invite link (`/r/CODE`) or typed by hand */
+  referralSource: z.enum(['LINK', 'CODE']).optional(),
   deviceId: z.string().max(64).optional(),
   platform: z.enum(['WEB', 'ANDROID', 'IOS']).default('WEB'),
 });

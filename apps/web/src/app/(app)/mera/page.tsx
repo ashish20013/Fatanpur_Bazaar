@@ -41,10 +41,10 @@ export default async function MeraPage(): Promise<ReactNode> {
           <p className="fb-price text-lg">{rupees(wallet.balance)}</p>
         </Link>
         {showReferral ? (
-          <div className="fb-card p-3">
+          <Link href="/mera/refer" className="fb-card p-3 no-underline">
             <p className="text-sm text-ink-3">{t.account.referralCode}</p>
             <p className="text-lg font-bold tracking-wider">{user.referralCode ?? '—'}</p>
-          </div>
+          </Link>
         ) : null}
       </div>
 

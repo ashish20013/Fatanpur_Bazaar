@@ -2073,6 +2073,82 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सब",
     "en": "All"
   },
+  "refer.title": {
+    "hi": "दोस्तों को बुलाएँ, ₹ कमाएँ",
+    "en": "Invite friends, earn ₹"
+  },
+  "refer.yourCode": {
+    "hi": "आपका कोड",
+    "en": "Your code"
+  },
+  "refer.yourLink": {
+    "hi": "आपका लिंक",
+    "en": "Your link"
+  },
+  "refer.copy": {
+    "hi": "कॉपी करें",
+    "en": "Copy"
+  },
+  "refer.copied": {
+    "hi": "कॉपी हो गया ✓",
+    "en": "Copied ✓"
+  },
+  "refer.whatsapp": {
+    "hi": "WhatsApp पर भेजें",
+    "en": "Send on WhatsApp"
+  },
+  "refer.share": {
+    "hi": "भेजें",
+    "en": "Share"
+  },
+  "refer.opens": {
+    "hi": "लिंक खुले",
+    "en": "Link opens"
+  },
+  "refer.signups": {
+    "hi": "जुड़े",
+    "en": "Joined"
+  },
+  "refer.ordered": {
+    "hi": "ऑर्डर किया",
+    "en": "Ordered"
+  },
+  "refer.rewarded": {
+    "hi": "इनाम मिला",
+    "en": "Rewarded"
+  },
+  "refer.friends": {
+    "hi": "आपके दोस्त",
+    "en": "Your friends"
+  },
+  "refer.none": {
+    "hi": "अभी कोई नहीं — लिंक भेजें!",
+    "en": "None yet — send your link!"
+  },
+  "refer.stage.SIGNED_UP": {
+    "hi": "जुड़ गए",
+    "en": "Joined"
+  },
+  "refer.stage.ORDERED": {
+    "hi": "ऑर्डर किया",
+    "en": "Ordered"
+  },
+  "refer.stage.DELIVERED": {
+    "hi": "ऑर्डर पहुँचा",
+    "en": "Order delivered"
+  },
+  "refer.stage.REWARDED": {
+    "hi": "इनाम मिला ✓",
+    "en": "Rewarded ✓"
+  },
+  "refer.stage.FLAGGED": {
+    "hi": "जाँच हो रही है",
+    "en": "Being checked"
+  },
+  "refer.stage.REJECTED": {
+    "hi": "इनाम नहीं",
+    "en": "No reward"
+  },
   "reviews.title": {
     "hi": "ग्राहकों की राय",
     "en": "What customers say"
