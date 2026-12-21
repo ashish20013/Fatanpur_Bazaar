@@ -363,3 +363,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `components/ShopPinField.tsx` (apply + seller panel), PartnersAdmin, SellersAdmin, PayoutsBoard | |
 | App | `components/ShopPinField.tsx`, PartnerApply, AdminPartners, AdminSellers, AdminPayouts, seller/Orders | |
 | Test | `test/integration/seller-kyc.spec.ts` KYC-01..03 · harness `flow-seller-apply.cjs` | |
+
+## P7c-2 — KYC dastavez (C148)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Upload / list / review / serve | `modules/partners/kyc-documents.service.ts` + `kyc-documents.controller.ts` | prescriptions (A21) jaisa: sniff, re-encode, private, signed + viewer-bound + DB re-check, audit |
+| Approve par dukaan se judna | `partners.service.ts shopFor` | `kyc_documents.seller_id` |
+| Web | `components/KycDocs.tsx` (apply + seller panel), `admin/AdminKycDocs.tsx` (partners + sellers) | file link BFF se (`/api/bff/files/kyc/…`), cookie, token JS me nahi |
+| App | `components/KycDocs.tsx`, `services/filePart.ts` (+ `.web.ts` harness ke liye) | system photo picker |
+| Test | `test/integration/kyc-documents.spec.ts` · harness `flow-seller-apply.cjs` | |

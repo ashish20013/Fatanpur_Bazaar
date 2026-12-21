@@ -13,6 +13,7 @@ import { useAppMode } from '../../navigation/RoleNavigator';
 import { shopDict } from '../../i18n/shop';
 import { shopKycDict } from '../../i18n/shopKyc';
 import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
+import { KycDocs } from '../../components/KycDocs';
 
 /**
  * v2 P7a — the shop's panel: new orders (the phone rings through the push alert, and here it vibrates
@@ -136,6 +137,7 @@ export default function SellerOrdersScreen(): React.JSX.Element {
             {pin ? <Button label={k.pinSave} onPress={() => void savePin()} /> : null}
             {pinMsg ? <Text style={styles.left}>{pinMsg}</Text> : null}
           </View>
+          <KycDocs lang={lang} />
           <View style={styles.card}>
             <Text style={styles.no}>{d.due(money.due)}</Text>
             <Text style={styles.meta}>{d.paidTotal(money.paidTotal)} · {d.commission(money.commissionPct)}</Text>

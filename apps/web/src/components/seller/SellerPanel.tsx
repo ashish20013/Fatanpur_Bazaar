@@ -9,6 +9,7 @@ import { shopPanel } from '@/lib/i18n/ns/shopPanel';
 import { useLive } from '@/lib/use-live';
 import { buttonClass } from '../ui';
 import { ShopPinField, type ShopPin } from '../ShopPinField';
+import { KycDocs } from '../KycDocs';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 
 /** A short two-tone bell from the browser itself (no sound file to download). */
@@ -157,6 +158,7 @@ export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; in
               ) : null}
               {pinMsg ? <p role="status" className="text-base text-em-700">{pinMsg}</p> : null}
             </div>
+            <KycDocs lang={lang} />
             <div className="fb-card space-y-1 p-4">
               <p className="text-lg font-bold tabular-nums">{t.due(money.due)}</p>
               <p className="text-sm text-ink-2">

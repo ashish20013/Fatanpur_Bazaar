@@ -861,3 +861,19 @@ export interface SupportThreadRow {
   unreadStaff: number;
   online?: boolean;
 }
+
+// ───────────── v2 P7c-2 — KYC documents (C148) ─────────────
+/** No Aadhaar card image, ever (MASTER §12 — Aadhaar is last 4 digits only). */
+export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER';
+export interface KycDocument {
+  id: number;
+  applicationId: number | null;
+  kind: KycDocKind;
+  mime: string;
+  size: number;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  reviewNote: string | null;
+  createdAt: string;
+  /** a 10-minute link for the viewer it was made for */
+  fileUrl: string;
+}

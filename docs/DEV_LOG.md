@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 06:00 IST — P7c-2 KYC dastavez upload — API, website, app
+Kya maanga gaya: "next" → P7c-2: KYC documents ki photo upload.
+Kya kiya (C148): aavedak/dukaan photo ya PDF bhej sake (website), photo (app); private + re-encode + 10 min ka viewer-bound link +
+audit; admin aavedan/dukaan par "Documents" → dekho, Accept / Reject (karan). Aadhaar card ki photo nahi li jaati.
+Files: api migration 042 + partners/kyc-documents.service.ts + kyc-documents.controller.ts + partners.module/service · shared-types
+KycDocument · web KycDocs, admin/AdminKycDocs, PartnerApply, PartnersAdmin, SellersAdmin, SellerPanel, BFF binary headers, ns/shopKyc ·
+mobile components/KycDocs, services/filePart(.web), i18n/shopKyc, PartnerApply, seller/Orders · harness mocks/image-picker, vite alias,
+flow-seller-apply.
+DB: 042 additive (nayi table `kyc_documents`).
+Test: API lint 0 error · unit 160/160 · int 209/209 (kyc-documents 2/2 naya) · harness seller-apply 8/8, seller 14/14 · web E2E mobile
+12/12 · web docs check 10/10 (dusre ke link par 401, attachment + nosniff, admin accept, audit) · home JS 159.7 KB.
+Kahan hai: pushed v2-p2. Staging: owner vps-build + vps-deploy.
+Owner ko karna hai: deploy. App me photo picker (react-native-image-picker, pehle se package me) — agla APK build zaroori, phone par
+ek baar photo bhej kar dekhna.
+Baaki / agla kadam: P8 returns/damage (3 min window) + refer & earn.
+
 ## 2026-12-22 04:30 IST — P7c dukaan ka KYC + jagah + bank, login jodna — API, website, app
 Kya maanga gaya: "Next, Work Faster" → P7c: seller registration/KYC + map pin + admin se login jodna.
 Kya kiya (C147): seller aavedan me dukaan ka pata + naksha pin + bank (encrypted) + GST/FSSAI/Aadhaar-last-4; approve par dukaan

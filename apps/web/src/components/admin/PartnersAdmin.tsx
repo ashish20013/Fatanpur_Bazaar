@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AdminKycDocs } from './AdminKycDocs';
 import { useState } from 'react';
 import { call } from '@/lib/client';
 import { formatDate } from '@/lib/format';
@@ -108,6 +109,7 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                   <div><dt className="inline text-ink-3">Aadhaar: </dt><dd className="inline">{r.shop.aadhaarLast4 ? `XXXX XXXX ${r.shop.aadhaarLast4}` : '—'}</dd></div>
                 </dl>
               ) : null}
+              {r.requestedRole === 'SELLER' ? <AdminKycDocs path={`/admin/partners/${r.id}/documents`} /> : null}
               {r.about ? <p className="whitespace-pre-line rounded bg-paper px-3 py-2 text-base text-ink-2">{r.about}</p> : null}
               {r.reviewNote ? <p className="text-base text-ink-2">Note: {r.reviewNote}</p> : null}
               {r.status === 'PENDING' ? (

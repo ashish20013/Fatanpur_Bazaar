@@ -21,6 +21,7 @@ export default defineConfig({
       { find: '@react-native-firebase/app', replacement: m('messaging.ts') },
       { find: '@react-native-community/geolocation', replacement: m('geolocation.ts') },
       { find: 'react-native-webrtc', replacement: m('webrtc.ts') },
+      { find: 'react-native-image-picker', replacement: m('image-picker.ts') },
       { find: '@fb/shared-types/dist/call/peer', replacement: resolve(__dirname, '../../packages/shared-types/src/call/peer.ts') },
       { find: '@fb/shared-types', replacement: resolve(__dirname, '../../packages/shared-types/src/index.ts') },
       { find: /^react$/, replacement: resolve(appModules, 'react') },

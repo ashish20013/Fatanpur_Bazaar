@@ -70,6 +70,16 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
     await shot(page, dir, 'seller-apply-2-sent');
     const row = sql(`SELECT CONCAT_WS('|', requested_role, pin_lat IS NOT NULL, LEFT(bank_enc,5), bank_last4, bank_ifsc, aadhaar_last4, INSTR(bank_enc,'001122334455')) FROM partner_applications WHERE user_id=${uid} AND status='PENDING' ORDER BY id DESC LIMIT 1`);
     check(row.startsWith('SELLER|1|bank:|4455|SBIN0001234|4321|0'), 'DB: pin, bank sealed (no digits), IFSC upper, Aadhaar 4 → ' + row);
+    // P7c-2 — KYC photo from the "phone" (mocked picker → a real JPEG)
+    await page.waitForTimeout(1500);
+    await page.getByText('GST प्रमाण-पत्र', { exact: true }).first().click();
+    await page.getByText('फ़ोटो चुनें और भेजें', { exact: true }).first().click();
+    await page.waitForTimeout(3000);
+    body = await texts();
+    await shot(page, dir, 'seller-apply-3-docs');
+    check(body.includes('दस्तावेज़ भेज दिया') && body.includes('जाँच बाकी'), 'KYC photo sent, status shown');
+    const doc = sql(`SELECT CONCAT_WS('|', kind, file_mime, LEFT(file_path, 12)) FROM kyc_documents WHERE user_id=${uid} ORDER BY id DESC LIMIT 1`);
+    check(doc === 'GST|image/jpeg|private/kyc/', 'DB: private, re-encoded JPEG → ' + doc);
     const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(w <= 0, 'no horizontal scroll');
     check(errors.length === 0, 'console errors 0 ' + errors.slice(0, 2).join(' | '));

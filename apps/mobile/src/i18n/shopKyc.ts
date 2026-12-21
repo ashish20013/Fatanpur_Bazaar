@@ -23,6 +23,13 @@ const hi = {
   pinSave: 'यह जगह सहेजें',
   shopPlace: 'दुकान की जगह',
   notSet: 'अभी नहीं चुनी',
+  docsTitle: 'दस्तावेज़ (फ़ोटो)',
+  docsHelp: 'दुकान की फ़ोटो, GST/FSSAI प्रमाण-पत्र, बैंक पासबुक/चेक की फ़ोटो। आधार कार्ड की फ़ोटो न डालें।',
+  docUpload: 'फ़ोटो चुनें और भेजें',
+  docSent: 'दस्तावेज़ भेज दिया',
+  noDocs: 'अभी कोई दस्तावेज़ नहीं',
+  kinds: { SHOP_PHOTO: 'दुकान की फ़ोटो', GST: 'GST प्रमाण-पत्र', FSSAI: 'FSSAI लाइसेंस', BANK_PROOF: 'बैंक पासबुक / रद्द चेक', PAN: 'PAN कार्ड', LICENCE: 'दूसरा लाइसेंस', OTHER: 'दूसरा' } as Record<string, string>,
+  docStatus: { PENDING: 'जाँच बाकी', ACCEPTED: 'मंज़ूर', REJECTED: 'दोबारा डालें' } as Record<string, string>,
 };
 const en: typeof hi = {
   kycTitle: 'Shop details (for payments and pickup)',
@@ -48,5 +55,12 @@ const en: typeof hi = {
   pinSave: 'Save this location',
   shopPlace: 'Shop location',
   notSet: 'Not chosen yet',
+  docsTitle: 'Documents (photos)',
+  docsHelp: 'Shop photo, GST/FSSAI certificate, bank passbook / cancelled cheque. Do not upload an Aadhaar card.',
+  docUpload: 'Choose a photo and send',
+  docSent: 'Document sent',
+  noDocs: 'No documents yet',
+  kinds: { SHOP_PHOTO: 'Shop photo', GST: 'GST certificate', FSSAI: 'FSSAI licence', BANK_PROOF: 'Bank passbook / cancelled cheque', PAN: 'PAN card', LICENCE: 'Other licence', OTHER: 'Other' },
+  docStatus: { PENDING: 'Being checked', ACCEPTED: 'Accepted', REJECTED: 'Upload again' },
 };
 export const shopKycDict = { hi, en };

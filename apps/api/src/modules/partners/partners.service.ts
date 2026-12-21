@@ -222,6 +222,7 @@ export class PartnersService {
       const cur = await trx('sellers').where({ id: s.id }).first();
       const fill = Object.fromEntries(Object.entries(kyc).filter(([k, v]) => v !== null && (cur[k] === null || cur[k] === undefined)));
       await trx('sellers').where({ id: s.id }).update({ ...fill, user_id: userId });
+      await trx('kyc_documents').where({ application_id: appId }).update({ seller_id: s.id }); // P7c-2: papers go with the shop
       return Number(s.id);
     }
     const name = (a.business_name || a.full_name) as string;
@@ -238,6 +239,7 @@ export class PartnersService {
       created_by: actor.id,
       ...kyc,
     });
+    await trx('kyc_documents').where({ application_id: appId }).update({ seller_id: sid }); // P7c-2: papers go with the shop
     return Number(sid);
   }
 

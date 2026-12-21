@@ -576,3 +576,12 @@ Socket `seller.order` {orderNumber} to the shop. Push data `kind: seller_order`.
 | PUT | `/seller/pin` (SELLER) | `{lat, lng, deviceFixId?}` → the shop's pickup pin (audited) |
 | GET | `/admin/payouts/bank/:sellerId` | `PayoutBank` {holder, account, ifsc} (`payouts.manage`); audited `bank.view` |
 `/admin/payouts/due` shop rows carry `bank: {ifsc, last4}`; `/admin/sellers` rows carry `owner`, `bank`, `gstin`, `fssai`, `pinSource`; `/seller/home` carries `pin`.
+
+### KYC documents (v2 P7c-2)
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/partners/documents` (CUSTOMER with a pending application, or SELLER) | multipart `file` (JPG/PNG/WEBP/PDF, ≤ 5 MB) + `kind` (SHOP_PHOTO, GST, FSSAI, BANK_PROOF, PAN, LICENCE, OTHER — no Aadhaar) → 201 `KycDocument`. 409 without application/shop or over 12 docs |
+| GET | `/partners/documents` | own documents, each with a 10-minute `fileUrl` |
+| GET | `/admin/partners/:id/documents` · `/admin/sellers/:id/documents` | `partners.review` |
+| POST | `/admin/kyc-documents/:id/review` | `{status: ACCEPTED|REJECTED, note}` (note required to reject) |
+| GET | `/files/kyc/:token` | logged-in viewer the link was made for; owner or reviewer; attachment, nosniff, no-store; audited |

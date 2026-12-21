@@ -10,6 +10,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
+import { AdminKycDocs } from './AdminKycDocs';
 import { nul, useAdminAction } from './admin-client';
 import { TableWrap, Td, Th } from './table';
 
@@ -177,6 +178,7 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
                         {s.owner.name ?? ''} <span className="tabular-nums text-ink-2">{s.owner.phone}</span>
                       </span>
                       {s.bank ? <span className="text-sm text-ink-3">{s.bank.ifsc} · ••{s.bank.last4}</span> : null}
+                      <AdminKycDocs path={`/admin/sellers/${s.id}/documents`} />
                       <button
                         type="button"
                         disabled={a.busy !== null}

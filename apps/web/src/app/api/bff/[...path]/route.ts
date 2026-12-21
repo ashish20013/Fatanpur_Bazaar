@@ -125,9 +125,11 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
    * broken-image icon: the PNG was mangled in transit, not missing. Only text is read as text.
    */
   if (!/^(application\/json|text\/|application\/xml)/i.test(type)) {
+    // P7c-2 — a private file (KYC paper, prescription) keeps the API's "download, never render" headers
+    const dispo = res.headers.get('content-disposition');
     return new NextResponse(await res.arrayBuffer(), {
       status: res.status,
-      headers: { 'content-type': type, 'cache-control': 'private, no-store' },
+      headers: { 'content-type': type, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...(dispo && /^attachment;/.test(dispo) ? { 'content-disposition': dispo.slice(0, 200) } : {}) },
     });
   }
   // P4b — a CSV export keeps its "download as fatanpur-….csv" header (and its BOM: bytes, not text)

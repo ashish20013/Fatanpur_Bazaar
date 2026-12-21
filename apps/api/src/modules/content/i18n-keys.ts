@@ -2225,6 +2225,82 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "अभी नहीं चुनी",
     "en": "Not chosen yet"
   },
+  "shopKyc.docsTitle": {
+    "hi": "दस्तावेज़ (फ़ोटो या PDF)",
+    "en": "Documents (photo or PDF)"
+  },
+  "shopKyc.docsHelp": {
+    "hi": "दुकान की फ़ोटो, GST/FSSAI प्रमाण-पत्र, बैंक पासबुक/चेक की फ़ोटो। आधार कार्ड की फ़ोटो न डालें।",
+    "en": "Shop photo, GST/FSSAI certificate, bank passbook / cancelled cheque. Do not upload an Aadhaar card."
+  },
+  "shopKyc.docKind": {
+    "hi": "किस चीज़ का दस्तावेज़",
+    "en": "Which document"
+  },
+  "shopKyc.docUpload": {
+    "hi": "फ़ोटो / PDF चुनें",
+    "en": "Choose photo / PDF"
+  },
+  "shopKyc.docSent": {
+    "hi": "दस्तावेज़ भेज दिया",
+    "en": "Document sent"
+  },
+  "shopKyc.docView": {
+    "hi": "देखें",
+    "en": "View"
+  },
+  "shopKyc.docTypes": {
+    "hi": "JPG, PNG, WEBP या PDF ही भेजें",
+    "en": "Only JPG, PNG, WEBP or PDF"
+  },
+  "shopKyc.docTooBig": {
+    "hi": "फ़ाइल 5 MB से छोटी होनी चाहिए",
+    "en": "The file must be under 5 MB"
+  },
+  "shopKyc.noDocs": {
+    "hi": "अभी कोई दस्तावेज़ नहीं",
+    "en": "No documents yet"
+  },
+  "shopKyc.kinds.SHOP_PHOTO": {
+    "hi": "दुकान की फ़ोटो",
+    "en": "Shop photo"
+  },
+  "shopKyc.kinds.GST": {
+    "hi": "GST प्रमाण-पत्र",
+    "en": "GST certificate"
+  },
+  "shopKyc.kinds.FSSAI": {
+    "hi": "FSSAI लाइसेंस",
+    "en": "FSSAI licence"
+  },
+  "shopKyc.kinds.BANK_PROOF": {
+    "hi": "बैंक पासबुक / रद्द चेक",
+    "en": "Bank passbook / cancelled cheque"
+  },
+  "shopKyc.kinds.PAN": {
+    "hi": "PAN कार्ड",
+    "en": "PAN card"
+  },
+  "shopKyc.kinds.LICENCE": {
+    "hi": "दूसरा लाइसेंस",
+    "en": "Other licence"
+  },
+  "shopKyc.kinds.OTHER": {
+    "hi": "दूसरा",
+    "en": "Other"
+  },
+  "shopKyc.docStatus.PENDING": {
+    "hi": "जाँच बाकी",
+    "en": "Being checked"
+  },
+  "shopKyc.docStatus.ACCEPTED": {
+    "hi": "मंज़ूर",
+    "en": "Accepted"
+  },
+  "shopKyc.docStatus.REJECTED": {
+    "hi": "दोबारा डालें",
+    "en": "Upload again"
+  },
   "shopPanel.title": {
     "hi": "मेरी दुकान — ऑर्डर",
     "en": "My shop — orders"

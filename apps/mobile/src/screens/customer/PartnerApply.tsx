@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
 import { shopKycDict } from '../../i18n/shopKyc';
+import { KycDocs } from '../../components/KycDocs';
 import { useAuth } from '../../store/auth';
 import { useLang, useSite } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
@@ -165,6 +166,7 @@ export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Ele
               void act(() => api.patch(`/partners/applications/${pending.id}/withdraw`), p.withdrawn)
             }
           />
+          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : null}
         </View>
       ) : (
         <View style={styles.card}>

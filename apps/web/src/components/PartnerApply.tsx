@@ -8,6 +8,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { partner as nsPartner } from '@/lib/i18n/ns/partner';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 import { ShopPinField, type ShopPin } from './ShopPinField';
+import { KycDocs } from './KycDocs';
 import { formatDate } from '@/lib/format';
 import { Badge, buttonClass } from './ui';
 
@@ -110,6 +111,7 @@ export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: My
           <button type="button" disabled={busy} onClick={() => void act(() => call(`/partners/applications/${pending.id}/withdraw`, { method: 'PATCH' }), t.withdrawn)} className={buttonClass('secondary', 'md', true)}>
             {t.withdraw}
           </button>
+          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : null}
         </div>
       ) : (
         <form onSubmit={submit} className="fb-card space-y-4 p-4">
