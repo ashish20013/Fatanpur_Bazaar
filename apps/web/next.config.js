@@ -105,6 +105,8 @@ const nextConfig = {
     const api = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3000';
     return [
       { source: '/socket/:path*', destination: `${api}/socket/:path*` },
+      // v2 P8c — Android App Links: fatanpurbazaar.com/r/CODE opens the app when it is installed
+      { source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' },
     ];
   },
 };

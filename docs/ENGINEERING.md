@@ -393,3 +393,15 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Customer page | `GET /referrals/me` · web `/mera/refer` (ReferPanel) · app `Refer` screen | dost sirf pehla naam |
 | Admin | `GET /admin/referrals/funnel`, `GET /admin/referrals`, approve/reject · web `/admin/referrals` · app `AdminReferrals` | |
 | Test | `test/integration/referral-funnel.spec.ts` · harness `flow-refer.cjs` | |
+
+## P8c — Refer & earn: app link, install referrer, ₹10, wallet default (C151)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Inaam ₹10 | migration `045_referral_app.sql` (sirf 50.00 → 10.00) | owner 22 Dec; panel se badalta hai |
+| Wallet default ON | web `components/Checkout.tsx` · app `screens/customer/Checkout.tsx` (`walletTouched` — customer ne chhua to wahi) | inaam seedha shopping me |
+| Android par `/r/CODE` | web `app/r/[code]/route.ts` (Android UA + Play link → `/invite/CODE`) · `app/(public)/invite/[code]/page.tsx` (noindex) | Play `referrer=…ref=CODE` |
+| App Links | web `app/api/assetlinks/route.ts` (rewrite `/.well-known/assetlinks.json`, force-dynamic) + setting `android_cert_sha256` · `AndroidManifest.xml` (sirf dukaan ke path) | staff page browser me hi |
+| Install referrer | `android/.../InstallReferrerModule.kt` + `InstallReferrerPackage.kt` (library `com.android.installreferrer:installreferrer:2.2`) | free, Google ka; koi network hamara nahi |
+| Code device par | app `services/invite.ts` (`captureInviteUrl`, `captureInstallReferrer`, `pendingInvite`, `clearInvite`; AsyncStorage 30 din) · `App.tsx` (Linking) · `screens/auth/Otp.tsx` (referral field) · `auth.ts` source LINK/CODE/INSTALL | |
+| Test | `referral-funnel.spec.ts` REF-00 (₹10) + INSTALL source · harness `flow-invite.cjs`, `flow-gateway.cjs` (wallet default) | |

@@ -26,6 +26,13 @@ const phone = process.env.FB_PHONE;
     await page.waitForTimeout(2500);
     await page.locator(':text-matches("सामान · आगे बढ़ें"):visible').last().click();
     await page.waitForTimeout(4000);
+    // v2 P8c — wallet money (referral reward etc.) is used by default; switch it off to see the payment choices
+    const sw = page.locator('[role="switch"][aria-label*="वॉलेट"]:visible');
+    if (await sw.count()) {
+      check(await sw.first().isChecked(), 'wallet used by default (balance > 0)');
+      await sw.first().click();
+      await page.waitForTimeout(1500);
+    }
     const body = await texts();
     check(/ऑनलाइन \(UPI \/ कार्ड \/ नेटबैंकिंग\)/.test(body), 'checkout offers online payment (Cashfree)');
     const m = await fetch(`${process.env.FB_API_LOCAL}/v1/payments/methods`).then((r) => r.json());

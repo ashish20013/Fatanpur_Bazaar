@@ -6,7 +6,7 @@ import { SITE_URL } from '@/lib/env';
  * someone asks where to buy online near Raniganj. Private areas (dashboards, bag, checkout,
  * login, API) are closed for everyone and also carry noindex.
  */
-const PRIVATE = ['/mera', '/admin', '/supervisor', '/delivery', '/api', '/cart', '/checkout', '/login', '/puchtach', '/pay', '/r/'];
+const PRIVATE = ['/mera', '/admin', '/supervisor', '/delivery', '/api', '/cart', '/checkout', '/login', '/puchtach', '/pay', '/r/', '/invite/'];
 
 export default function robots(): MetadataRoute.Robots {
   return {

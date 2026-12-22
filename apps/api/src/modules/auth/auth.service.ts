@@ -324,7 +324,7 @@ export class AuthService {
    * kar deta hai — isliye yahan us pattern ko comment me likhna bhi mana hai, warna check
    * apne hi comment par atak jaata hai.
    */
-  private async createCustomer(trx: Knex.Transaction, phone: string, name: string | undefined, referral: string | undefined, ip: string | null, referralSource?: 'LINK' | 'CODE'): Promise<UserRow> {
+  private async createCustomer(trx: Knex.Transaction, phone: string, name: string | undefined, referral: string | undefined, ip: string | null, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<UserRow> {
     let userId = 0;
     let code = '';
     for (let attempt = 0; attempt < 5 && !userId; attempt++) {

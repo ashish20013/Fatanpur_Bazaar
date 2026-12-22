@@ -112,6 +112,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
     helpEn: 'Shown only when "Show the shop phone number" is on',
   }),
   playstore_url: S('brand', 'string', 'Play Store लिंक', 'Play Store link', { pattern: URL_HTTPS }),
+  android_cert_sha256: S('integrations', 'string', 'ऐप की signing SHA-256 (Play Console → App integrity)', 'Android app signing SHA-256 (Play Console → App integrity)', { max: 400, helpHi: 'इससे fatanpurbazaar.com/r/… वाला लिंक सीधे ऐप में खुलता है। कई हों तो कॉमा से अलग करें।', helpEn: 'Lets fatanpurbazaar.com/r/… links open the app (App Links). Several: comma-separated.' }),
   app_badge_enabled: S('brand', 'bool', 'ऐप डाउनलोड बैज दिखाएं', 'Show the app download badge'),
   home_banner_enabled: S('brand', 'bool', 'होम पर बैनर पट्टी', 'Home page banner strip'),
   home_banner_seconds: S('brand', 'int', 'हर बैनर कितने सेकंड', 'Seconds per banner', { min: 2, max: 30 }),

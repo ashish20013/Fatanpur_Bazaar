@@ -17,6 +17,26 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 17:45 IST — P8c Refer & earn app tak + ₹10 + wallet seedha shopping me — API, website, app
+Kya maanga gaya: app me Play install referrer + `/r/` link se seedha app; ₹10 referrer ke account me automatic; usse shopping; web + app dono sahi.
+Kya kiya (C151): `referral_reward` ₹50 → ₹10 (migration 045, sirf purana default ho to); inaam pehle jaisa DELIVERED par wallet me apne-aap;
+checkout par wallet balance > 0 ho to "वॉलेट से भुगतान" pehle se ON (web + app). Android par `/r/CODE` → `/invite/CODE` (Play link me ref);
+app: native `InstallReferrer` module (Google free library) + App Links (`assetlinks.json` panel setting `android_cert_sha256`, sirf dukaan ke path)
++ `services/invite.ts` → OTP screen me dost ka code apne-aap (source LINK/INSTALL/CODE). Wallet switch par accessibility label.
+Files: api migration 045, auth schema/service (INSTALL), referral-funnel.spec · shared-types registry (`android_cert_sha256`) · web next.config
+rewrite, api/assetlinks route, r/[code] route, invite/[code] page, ns/invite, robots, Checkout · mobile InstallReferrerModule.kt +
+Package.kt, MainApplication, build.gradle, AndroidManifest (path list), App.tsx, services/invite.ts, services/auth.ts, store/auth.tsx,
+Otp.tsx, Checkout.tsx, i18n · harness lib.cjs (path), flow-invite.cjs (naya), flow-gateway.cjs (wallet default).
+DB: 045 — ek setting INSERT IGNORE + `referral_reward` value 50.00 → 10.00 (owner ka kaha hua). Koi schema badlav nahi.
+Test: API lint 0 error · unit 160/160 · int 215/215 · web lint+tsc OK, jsGzip 159.7 KB · `/.well-known/assetlinks.json` khaali → `[]`, bhara → statement ·
+Android UA `/r/CODE` → 302 `/invite/CODE`, desktop → home + cookie · invite page noindex + Play referrer · harness invite 7/7, refer 6/6, returns 6/6 ·
+gateway: wallet default ✓, online option ✗ (sandbox me Cashfree test keys khaali — purani shart, is badlav se nahi) · Kotlin compile + **release APK build
+OK** (120.2 MB, InstallReferrer classes andar). Phone/emulator par install referrer aur App Link **test nahi hua** (Play install + asli domain chahiye).
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: git pull; staging deploy; Play Console se app signing SHA-256 → panel `android_cert_sha256`; production deploy (approval) ke baad
+App Link chalega; APK phone par test.
+Baaki / agla kadam: P9 verticals — pehle design note.
+
 ## 2026-12-22 09:00 IST — P8b Refer & earn funnel — API, website, app
 Kya maanga gaya: "Nest" (next) → P8b refer & earn (₹10, traceable).
 Kya kiya (C150): `/r/CODE` invite link (open gina jaata, code cookie me, login form me apne-aap); signup → pehla order → delivered →

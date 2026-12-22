@@ -5,7 +5,7 @@ const API = 'https://staging-api.fatanpurbazaar.com';
 // FB_API_LOCAL=http://127.0.0.1:PORT sends the app's API calls to a local API (sandbox test DB)
 // instead of staging — for testing a screen whose endpoint is not deployed yet.
 const LOCAL = process.env.FB_API_LOCAL || '';
-async function openApp({ width = 360, height = 740, gps, media = false } = {}) {
+async function openApp({ width = 360, height = 740, gps, media = false, path = '/' } = {}) {
   // media: fake microphone (call flows) — the browser stands in for react-native-webrtc
   const browser = await chromium.launch(media ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } : {});
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'hi-IN', ...(media ? { permissions: ['microphone'] } : {}) });
@@ -37,7 +37,7 @@ async function openApp({ width = 360, height = 740, gps, media = false } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
-  await page.goto('http://127.0.0.1:5174/', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:5174' + path, { waitUntil: 'networkidle' });
   return { browser, page, errors };
 }
 const shot = async (page, dir, name) => { await page.screenshot({ path: `${dir}/${name}.png` }); const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); console.log('shot', name, 'h-overflow', o); };

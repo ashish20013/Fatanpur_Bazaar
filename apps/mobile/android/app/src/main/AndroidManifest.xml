@@ -59,7 +59,19 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <!-- v2 P8c (C151): only the shop's own paths open in the app once Android verifies the
+                     site (/.well-known/assetlinks.json, fingerprint from the panel). Staff pages
+                     (/admin, /seller, /delivery …) stay in the browser. -->
                 <data android:scheme="https" android:host="fatanpurbazaar.com" />
+                <data android:path="/" />
+                <data android:pathPrefix="/r/" />
+                <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/product/" />
+                <data android:pathPrefix="/service/" />
+                <data android:pathPrefix="/mera" />
+                <data android:pathPrefix="/cart" />
+                <data android:pathPrefix="/checkout" />
+                <data android:pathPrefix="/khoj" />
             </intent-filter>
         </activity>
 

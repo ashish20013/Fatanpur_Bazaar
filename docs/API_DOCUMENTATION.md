@@ -602,6 +602,8 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 |---|---|---|
 | POST | `/referrals/open` (public, 30/h per IP) | `{code, source: WEB|APP}` → `{valid}`; one LINK_OPEN per address per code per day; never names the referrer |
 | GET | `/referrals/me` | `MyReferrals` {code, link, reward, minOrder, counts, earned, friends (first name, stage)} |
+| — | `POST /auth/otp/verify` | `referralSource` ab `LINK | CODE | INSTALL` (P8c, C151) — sirf naye account par |
+| GET | web `/.well-known/assetlinks.json` | Android App Links — `android_cert_sha256` setting se; khaali ho to `[]` |
 | GET | `/admin/referrals/funnel?days=30` | `customers.manage` — steps LINK_OPEN → SIGNUP → FIRST_ORDER → DELIVERED → REWARDED (+ FLAGGED), paid, top |
 | GET | `/admin/referrals?status=PENDING|FLAGGED|REWARDED&page=` | `ReferralRow[]` |
 | POST | `/admin/referrals/:id/approve` · `/admin/referrals/:id/reject` `{note}` | reject: never paid afterwards; audited |

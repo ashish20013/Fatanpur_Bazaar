@@ -9,6 +9,8 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { colors, space, type as t } from '../../theme/tokens';
 import { useT } from '../../store/lang';
+import { useSettings } from '../../store/settings';
+import { clearInvite, pendingInvite, type InviteSource } from '../../services/invite';
 
 /** A3: OTP verify (+ implicit registration for a brand-new phone). Single input, paste-friendly. */
 export default function OtpScreen({ route, navigation }: NativeStackScreenProps<AuthStackParamList, 'Otp'>): React.JSX.Element {
@@ -17,6 +19,18 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
   const { verifyOtp, sendOtp } = useAuth();
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
+  // v2 P8c — refer & earn: the friend's code (from an invite link / install, or typed); only used for a new account
+  const { referralOn } = useSettings();
+  const [referral, setReferral] = useState('');
+  const [refSource, setRefSource] = useState<InviteSource | 'CODE'>('CODE');
+  useEffect(() => {
+    void pendingInvite().then((p) => {
+      if (p) {
+        setReferral(p.code);
+        setRefSource(p.source);
+      }
+    });
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resendLeft, setResendLeft] = useState(resendAfter);
@@ -34,7 +48,9 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     setError(null);
     setLoading(true);
     try {
-      const { isNewUser } = await verifyOtp(phone, otp, name.trim() || undefined);
+      const code = referralOn && /^[A-Z2-9]{6,12}$/.test(referral.trim()) ? referral.trim() : undefined;
+      const { isNewUser } = await verifyOtp(phone, otp, name.trim() || undefined, code, code ? refSource : undefined);
+      void clearInvite();
       /*
        * Say where to go, rather than hoping a re-render lands somewhere sensible.
        *
@@ -86,6 +102,17 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
 
         <View style={{ height: space[4] }} />
         <Input label={hi.auth.nameLabel} value={name} onChangeText={setName} placeholder={hi.auth.namePlaceholder} maxLength={100} />
+        {referralOn ? (
+          <Input
+            label={hi.auth.referralLabel}
+            value={referral}
+            onChangeText={(v) => {
+              setReferral(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12));
+              setRefSource('CODE');
+            }}
+            maxLength={12}
+          />
+        ) : null}
 
         <Button label={hi.auth.verify} onPress={() => void submit()} loading={loading} disabled={otp.length < 6} />
 

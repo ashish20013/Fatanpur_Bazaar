@@ -78,7 +78,8 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
       })
       .catch(() => undefined);
   }, [codEnabled]);
-  const [useWallet, setUseWallet] = useState(false);
+  // v2 P8b — money in the wallet (refer & earn, refunds) is used by default; one tap turns it off
+  const [useWallet, setUseWallet] = useState(Number(walletBalance) > 0);
   const [coupon, setCoupon] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [note, setNote] = useState('');

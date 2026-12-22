@@ -1,5 +1,6 @@
-import React from 'react';
-import { StatusBar } from 'react-native';
+import React, { useEffect } from 'react';
+import { Linking, StatusBar } from 'react-native';
+import { captureInstallReferrer, captureInviteUrl } from './services/invite';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LanguageProvider } from './store/lang';
 import { AlertProvider } from './store/alerts';
@@ -23,6 +24,13 @@ applyGlobalFont();
  * NavigationContainer is inside RootNavigator (not here) to avoid double-wrapping.
  */
 export default function App(): React.JSX.Element {
+  // v2 P8c — a friend's invite: from the link the app was opened with, or from Play's install referrer
+  useEffect(() => {
+    void captureInstallReferrer();
+    void Linking.getInitialURL().then((u) => captureInviteUrl(u ?? null)).catch(() => undefined);
+    const sub = Linking.addEventListener('url', (e) => void captureInviteUrl(e.url));
+    return () => sub.remove();
+  }, []);
   return (
     <ErrorBoundary>
       <SafeAreaProvider>

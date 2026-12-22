@@ -14,6 +14,10 @@ describe('referral funnel (P8b)', () => {
   after(async () => {
     await t.close();
   });
+  test('REF-00 the reward is ₹10 out of the box (owner 22 Dec)', async () => {
+    assert.equal((await t.db('settings').where({ key: 'referral_reward' }).first('value')).value, '10.00');
+  });
+
   beforeEach(async () => {
     await resetDb(t.db, t.cache, process.env.DB_NAME as string);
     await setSetting(t.db, () => t.cache.delPrefix(''), 'referral_reward', '10.00');
@@ -97,7 +101,8 @@ describe('referral funnel (P8b)', () => {
   test('REF-02 flagged (daily cap reached) → admin rejects with a reason → never paid, approve refused afterwards', async () => {
     const referrer = await createCustomer(t.db, { name: 'Ram' });
     const code = (await t.db('users').where({ id: referrer.id }).first('referral_code')).referral_code as string;
-    const friend = await signup(code);
+    const friend = await signup(code, 'INSTALL');
+    assert.equal((await t.db('referrals').where({ referred_id: friend.id }).first('source')).source, 'INSTALL', 'came through a Play install');
     const [rid] = await t.db('referrals').where({ referred_id: friend.id }).update({ is_flagged: 1, flag_reason: 'daily cap' }).then(async () => [(await t.db('referrals').where({ referred_id: friend.id }).first('id')).id]);
     const admin = await createStaff(t.db, 'ADMIN', { globalAdmin: true });
     const at = (await issueToken(t.app, admin)).accessToken;

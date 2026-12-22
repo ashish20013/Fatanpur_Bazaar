@@ -211,6 +211,13 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
     }
   };
 
+  // v2 P8b — money in the wallet (refer & earn, refunds) is used by default, like the website; one tap turns it off
+  const walletTouched = useRef(false);
+  const walletPositive = Number(walletInfo?.balance ?? '0') > 0;
+  useEffect(() => {
+    if (walletPositive && !walletTouched.current) setUseWallet(true);
+  }, [walletPositive]);
+
   if (placed?.upi) {
     return <UpiPayment orderNumber={placed.orderNumber} upi={placed.upi} onClaimed={() => navigation.replace('OrderTracking', { orderNumber: placed.orderNumber })} />;
   }
@@ -338,8 +345,12 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           </View>
           <Switch
             value={useWallet}
-            onValueChange={setUseWallet}
+            onValueChange={(v) => {
+              walletTouched.current = true;
+              setUseWallet(v);
+            }}
             trackColor={{ true: colors.g500, false: colors.line }}
+            accessibilityLabel={hi.checkout.walletLabel}
           />
         </View>
       ) : null}

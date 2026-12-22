@@ -1125,6 +1125,26 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कैश ऑन डिलीवरी",
     "en": "Cash on delivery"
   },
+  "invite.title": {
+    "hi": "आपके दोस्त ने आपको फतनपुर बाज़ार पर बुलाया है 🙏",
+    "en": "A friend invited you to Fatanpur Bazaar 🙏"
+  },
+  "invite.body": {
+    "hi": "सब्ज़ी, फल, किराना — घर पर 30–60 मिनट में। ऐप में खरीदना सबसे आसान।",
+    "en": "Vegetables, fruit, groceries — home in 30–60 minutes. Easiest in the app."
+  },
+  "invite.app": {
+    "hi": "ऐप डाउनलोड करें (Play Store)",
+    "en": "Get the app (Play Store)"
+  },
+  "invite.appHelp": {
+    "hi": "ऐप खुलते ही दोस्त का कोड अपने-आप लग जाएगा।",
+    "en": "Your friend's code is applied by itself when the app opens."
+  },
+  "invite.web": {
+    "hi": "वेबसाइट पर ही खरीदें",
+    "en": "Shop on the website"
+  },
   "lang.hi": {
     "hi": "हिंदी",
     "en": "हिंदी"

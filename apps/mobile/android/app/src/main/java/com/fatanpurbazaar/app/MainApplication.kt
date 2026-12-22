@@ -28,6 +28,7 @@ class MainApplication : Application(), ReactApplication {
                     add(FGLocationServicePackage())
                     add(DeviceBatteryPackage())
                     add(OrderAlertPackage())
+                    add(InstallReferrerPackage())
                 },
         )
     }

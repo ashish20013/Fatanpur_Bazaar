@@ -37,6 +37,7 @@ export const hi = {
     resend: 'OTP दोबारा भेजें',
     changeNumber: 'नंबर बदलें',
     nameLabel: 'आपका नाम (वैकल्पिक)',
+    referralLabel: 'दोस्त का रेफरल कोड (अगर हो)',
     namePlaceholder: '',
     welcome: 'स्वागत है',
     otpSentToLog: 'DEV मोड — OTP सर्वर लॉग में लिखा गया है',
