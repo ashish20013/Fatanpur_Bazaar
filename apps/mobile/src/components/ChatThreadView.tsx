@@ -46,9 +46,9 @@ function Ticks({ m, w }: { m: SupportMessage; w: ChatWords }): React.JSX.Element
  * v2 P6a-2 — one conversation (customer care, shop ↔ customer, rider ↔ customer). `source` = the API path of the
  * ChatView. Online dot, read ticks, blocked reasons; live over the socket + 15 s polling. No phone numbers.
  */
-export function ChatThreadView({ w, source, welcome, hours }: { w: ChatWords; source: string; welcome?: string; hours?: string }): React.JSX.Element {
+export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: { w: ChatWords; source: string; welcome?: string; hours?: string; initialText?: string }): React.JSX.Element {
   const [v, setV] = useState<ChatView | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);

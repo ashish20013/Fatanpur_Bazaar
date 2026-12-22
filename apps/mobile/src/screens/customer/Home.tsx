@@ -23,6 +23,7 @@ import { useSettings } from '../../store/settings';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useName, useSite } from '../../store/lang';
 import { ratesDict } from '../../i18n/rates';
+import { schoolsDict } from '../../i18n/schools';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Home'>, NativeStackScreenProps<CustomerStackParamList>>;
 
@@ -210,9 +211,9 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </View>
       ) : null}
 
-      {rates.length ? (
+      {rates.length || settings.schoolsOn ? (
         <View style={styles.rates}>
-          <Text style={styles.ratesHead}>{ratesDict[lang === 'en' ? 'en' : 'hi'].rates}</Text>
+          {rates.length ? <Text style={styles.ratesHead}>{ratesDict[lang === 'en' ? 'en' : 'hi'].rates}</Text> : null}
           <View style={styles.ratesRow}>
             {rates.map((r) => (
               <Pressable key={r.slug} accessibilityRole="link" onPress={() => navigation.navigate('RateBoard', { slug: r.slug })} style={styles.chip}>
@@ -220,6 +221,12 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
                 <Text style={styles.chipText}>{pick(r.nameEn, r.nameHi)}</Text>
               </Pressable>
             ))}
+            {settings.schoolsOn ? (
+              <Pressable accessibilityRole="link" onPress={() => navigation.navigate('Schools')} style={styles.chip}>
+                <Icon name="article" size={13} color={colors.g700} />
+                <Text style={styles.chipText}>{schoolsDict[lang === 'en' ? 'en' : 'hi'].title}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       ) : null}

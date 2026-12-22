@@ -427,3 +427,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | App | `components/seller/SellerItems.tsx` (+ Orders tab) · `Categories.tsx` footer button · `PartnerApply.tsx` category · `AdminSellers.tsx` requests · `AdminPartners.tsx` · `Input` ab `accessibilityLabel` deta hai | |
 | Test | `test/integration/seller-listing.spec.ts` · harness `flow-seller-items.cjs` | |
 
+## P9b-2 — School / coaching listings (C154)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `048_listings.sql` (`listings`, flag `schools` OFF) | additive |
+| API | `modules/listings/listings.service.ts` + `listings.module.ts` (public `/listings`, admin `/admin/listings`) | A61 |
+| Web | `app/(public)/school/page.tsx`, `school/[slug]/page.tsx` · `app/(app)/school/add` + `components/SchoolForm.tsx` · `components/admin/ListingsAdmin.tsx` + `/admin/listings` · help `?msg=` (ChatThread `initialText`) · footer + sitemap + robots | |
+| App | `screens/customer/Schools.tsx`, `School.tsx`, `SchoolAdd.tsx` (+ Home chip, linking) · `Help` `{prefill}` (ChatThreadView `initialText`) · `screens/staff/AdminListings.tsx` (+ Menu) · settings `schoolsOn` · `i18n/schools.ts` | |
+| Test | `test/integration/listings.spec.ts` · harness `flow-schools.cjs` (customer + admin) | |
+

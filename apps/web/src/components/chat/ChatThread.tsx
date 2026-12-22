@@ -31,11 +31,11 @@ export function Ticks({ m, label }: { m: SupportMessage; label: { sent: string; 
  * returns the ChatView (`/chats/support` or `/chats/<id>`). Online dot, read ticks, blocked reasons; live over the
  * socket, polling as the fallback. Nobody's phone number is anywhere in it.
  */
-export function ChatThread({ lang, source, welcome, hours }: { lang: Lang; source: string; welcome?: string; hours?: string }): React.ReactNode {
+export function ChatThread({ lang, source, welcome, hours, initialText = '' }: { lang: Lang; source: string; welcome?: string; hours?: string; initialText?: string }): React.ReactNode {
   const t = pickNs(lang, { support: nsSupport }).support;
   const tc = pickNs(lang, { call: nsCall }).call;
   const [v, setV] = useState<ChatView | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);

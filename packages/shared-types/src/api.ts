@@ -980,3 +980,25 @@ export interface RateBoardSummary {
   nameEn: string;
   updatedOn: string | null;
 }
+
+/** v2 P9b-2 (C154) — a school / coaching listing (approved ones are public). No phone number, ever. */
+export type ListingKind = 'SCHOOL' | 'COACHING';
+export interface ListingView {
+  id: number;
+  kind: ListingKind;
+  slug: string;
+  name: string;
+  villageId: number | null;
+  villageText: string;
+  villageHi: string | null;
+  address: string;
+  classes: string;
+  medium: string | null;
+  feesText: string | null;
+  timings: string | null;
+  about: string | null;
+  /** owner / admin views only */
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
+  reason?: string | null;
+  createdAt?: string;
+}

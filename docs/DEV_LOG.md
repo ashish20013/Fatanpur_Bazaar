@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 23:15 IST — P9b-2 School / coaching listing — API, website, app
+Kya maanga gaya: P9b ka baaki hissa (MASTER §6 "School/Coaching (listing)").
+Kya kiya (C154): flag `schools` (OFF); login wala koi bhi school/coaching bheje → admin jaanch (approve/refuse/take down + wajah +
+notification + audit) → public list + page (JSON-LD, telephone nahi), footer link, sitemap; phone number jaisa text server mana karta hai;
+"पूछताछ करें" = customer care chat me sawaal pehle se likha. App: Home chip, list/detail/add, staff screen.
+Files: api migration 048, modules/listings, app.module, test listings.spec · shared-types features + api types · web school pages, SchoolForm,
+ListingsAdmin + page, nav, help page + ChatThread, SiteBand + layout, sitemap, robots, ns schools/shops · mobile Schools/School/SchoolAdd,
+AdminListings, Help, ChatThreadView, Home, CustomerTabs, linking, StaffStack, Menu, settings store, i18n schools · harness flow-schools.cjs · docs.
+DB: 048 additive (1 table, 1 flag OFF).
+Test: API lint 0 error · unit 160/160 · int 222/222 (listings 2/2 naya) · shared-types 58/58 · web lint OK, home JS 159.7 KB, HTML 27.3 KB ·
+web E2E mobile 12/12 · web scratch (360 + 1280): phone mana, bhejna, admin approve, public list/page, no phone, JSON-LD, pooछताछ chat me
+sawaal, sitemap — PASS · harness schools customer 6/6, admin 3/3 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: deploy ke baad Features me "स्कूल और कोचिंग" chalu karna (jab chahein).
+Baaki / agla kadam: P9c worker booking + escalation record/chart (C152).
+
 ## 2026-12-22 21:30 IST — P9b-1 Dukaan khud saaman list kare + har category par "दुकान जोड़ें" — API, website, app
 Kya maanga gaya: "next" → P9b (building material + school/coaching). Is slice me building material wala hissa; school/coaching P9b-2.
 Kya kiya (C153): category page (web + app, saaman wali) par "इस श्रेणी में दुकान जोड़ें" → aavedan me shreni; seller panel "मेरा सामान":

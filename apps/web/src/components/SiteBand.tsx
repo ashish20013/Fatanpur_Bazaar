@@ -18,6 +18,7 @@ export function SiteBand({
   social,
   stripOn,
   rates = [],
+  schools = false,
 }: {
   lang: Lang;
   shops: ShopCard[];
@@ -26,11 +27,13 @@ export function SiteBand({
   stripOn: boolean;
   /** v2 P9a — rate boards that are switched on (farm, mandi, gold/silver) */
   rates?: RateBoardSummary[];
+  /** v2 P9b-2 — school / coaching listings switched on */
+  schools?: boolean;
 }): ReactNode {
   const t = pickNs(lang, { shops: nsShops }).shops;
   const name = (s: ShopCard): string => (lang === 'hi' ? (s.nameHi ?? s.name) : s.name);
   const showStrip = stripOn && shops.length > 0;
-  if (!showStrip && !testimonials.length && !social.length && !rates.length) return null;
+  if (!showStrip && !testimonials.length && !social.length && !rates.length && !schools) return null;
   // Short lists stand still (a 2-item marquee only looks broken); long ones loop seamlessly.
   const moving = shops.length >= 4;
   const chip = (s: ShopCard, hidden: boolean): ReactNode => (
@@ -85,6 +88,11 @@ export function SiteBand({
               ))}
             </ul>
           </div>
+        ) : null}
+        {schools ? (
+          <Link href="/school" className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">
+            {t.schools}
+          </Link>
         ) : null}
         {rates.length ? (
           <div className="flex flex-wrap items-center gap-3">

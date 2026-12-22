@@ -1572,6 +1572,18 @@ Offer approve/reject/remove aur request done/reject → dukaan ke user ko notifi
 Apply: categorySlug (sirf SELLER; anjaan slug chup-chaap chhoda) → partner_applications.category_id → admin list me categoryHi
 ```
 
+### A61 — School / coaching listings (P9b-2, C154)
+
+```
+flag schools OFF → GET /listings, /listings/:slug, /listings/mine, POST /listings = 404 (admin endpoints khule)
+POST /listings (login) {kind SCHOOL|COACHING, name 3–150, villageId? (active), villageText, address, classes, medium?, feesText?, timings?, about?}
+  → koi field phone jaisa (/(\+?91)?[6-9]\d{9}/ spaces/dash ke saath) → 422; user ke 3 PENDING → 422; rate 10/din
+  → slug = slugify(name + gaon) (khaali ho to -2, -3 …) → PENDING → content.manage walon ko alert
+Admin: approve (PENDING|REJECTED|ARCHIVED) · reject (PENDING, wajah!) · archive (wajah!) → audit + bhejne wale ko notification
+Public list: APPROVED, ?kind, ?villageId, naam se, 24/page · detail: review fields nahi
+Pooछताछ: /mera/help?msg=<sawaal> (web) / Help {prefill} (app) — sirf box me likha, bhejna user ka kaam
+```
+
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
 
 ```

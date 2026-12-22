@@ -15,6 +15,7 @@ const hi = {
   testimonials: 'ग्राहकों की बातें',
   follow: 'हमसे जुड़ें',
   rates: 'आज के भाव',
+  schools: 'स्कूल और कोचिंग',
   none: 'अभी कोई दुकान नहीं।',
 };
 
@@ -32,6 +33,7 @@ const en: Widen<typeof hi> = {
   testimonials: 'What customers say',
   follow: 'Follow us',
   rates: "Today's rates",
+  schools: 'Schools & coaching',
   none: 'No shops yet.',
 };
 

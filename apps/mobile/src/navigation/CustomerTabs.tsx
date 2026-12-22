@@ -27,6 +27,9 @@ import NotificationsScreen from '../screens/customer/Notifications';
 import PartnerApplyScreen from '../screens/customer/PartnerApply';
 import ReferScreen from '../screens/customer/Refer';
 import RateBoardScreen from '../screens/customer/RateBoard';
+import SchoolsScreen from '../screens/customer/Schools';
+import SchoolScreen from '../screens/customer/School';
+import SchoolAddScreen from '../screens/customer/SchoolAdd';
 import EnquiryScreen from '../screens/customer/Enquiry';
 import ReviewsScreen from '../screens/customer/Reviews';
 import ShopScreen from '../screens/customer/Shop';
@@ -71,7 +74,10 @@ export type CustomerStackParamList = {
   Plans: undefined;
   MyPlans: undefined;
   PlanDetail: { subNumber: string };
-  Help: undefined;
+  Help: { prefill?: string } | undefined;
+  Schools: undefined;
+  School: { slug: string };
+  SchoolAdd: undefined;
   Chats: undefined;
   Chat: { id: number };
 };
@@ -183,6 +189,9 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="PartnerApply" component={PartnerApplyScreen} options={{ title: '' }} />
         <Stack.Screen name="Refer" component={ReferScreen} options={{ title: '' }} />
         <Stack.Screen name="RateBoard" component={RateBoardScreen} options={{ title: '' }} />
+        <Stack.Screen name="Schools" component={SchoolsScreen} options={{ title: '' }} />
+        <Stack.Screen name="School" component={SchoolScreen} options={{ title: '' }} />
+        <Stack.Screen name="SchoolAdd" component={SchoolAddScreen} options={{ title: '' }} />
         <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
         <Stack.Screen name="Shop" component={ShopScreen} options={{ title: '' }} />

@@ -77,6 +77,13 @@ export const FEATURES = [
     labelEn: 'Gold & silver rates',
     hintEn: 'Public page /bhav/sona-chandi — today\'s gold/silver rate typed by admin/supervisor.',
   },
+  {
+    key: 'schools',
+    defaultOn: false,
+    labelHi: 'स्कूल और कोचिंग',
+    labelEn: 'Schools & coaching',
+    hintEn: 'Public list /school (approved listings only), "अपना स्कूल जोड़ें" for signed-in users, admin approval. Listing only — enquiries go to customer care; no phone numbers.',
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];

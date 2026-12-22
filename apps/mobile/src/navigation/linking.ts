@@ -43,6 +43,10 @@ export const linking: LinkingOptions<CustomerStackParamList> = {
       Notifications: 'mera/notifications',
       // v2 P9a — rate boards
       RateBoard: 'bhav/:slug',
+      // v2 P9b-2 — schools / coaching
+      Schools: 'school',
+      SchoolAdd: 'school/add',
+      School: 'school/:slug',
     },
   },
 };

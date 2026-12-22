@@ -632,3 +632,15 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | POST | `/admin/product-requests/:id/done` · `/reject` | products.manage; `{productId?}` / `{reason}` |
 | — | `POST /partners/applications` | new optional `categorySlug` (SELLER) |
 
+### School / coaching listings (v2 P9b-2, C154) — feature `schools`
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/listings?kind=&villageId=&page=` (public) | approved only, `ListingView[]` paged (24) |
+| GET | `/listings/:slug` (public) | approved only |
+| GET | `/listings/mine` | the caller's own, with status/reason |
+| POST | `/listings` | `{kind, name, villageId?, villageText, address, classes, medium?, feesText?, timings?, about?}` → PENDING; phone-like text → 422 |
+| GET | `/admin/listings?status=` | content.manage |
+| PATCH | `/admin/listings/:id` | edit any field (audited) |
+| POST | `/admin/listings/:id/approve` · `/reject` · `/archive` | reason required for reject/archive |
+

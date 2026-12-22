@@ -59,6 +59,8 @@ export interface PublicSettings {
   planSlots: { morning: string; evening: string };
   /** v2 P2.2 — owner's flag for the seller / worker / rider application form. */
   partnerApplyOn: boolean;
+  /** v2 P9b-2 — school / coaching listings */
+  schoolsOn: boolean;
   /** v2 P3d — dukan patti switch and the social links (https only). */
   shopStripOn: boolean;
   social: { label: string; url: string }[];
@@ -95,6 +97,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   complaintPolicy: { hi: '', en: '' },
   planSlots: { morning: 'सुबह 7–10 बजे', evening: 'शाम 5–8 बजे' },
   partnerApplyOn: false,
+  schoolsOn: false,
   shopStripOn: true,
   social: [],
 };
@@ -142,6 +145,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     complaintPolicy: { hi: s('complaint_policy_hi', ''), en: s('complaint_policy_en', '') },
     planSlots: { morning: s('plan_morning_label', DEFAULT_SETTINGS.planSlots.morning) || DEFAULT_SETTINGS.planSlots.morning, evening: s('plan_evening_label', DEFAULT_SETTINGS.planSlots.evening) || DEFAULT_SETTINGS.planSlots.evening },
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
+    schoolsOn: isFeatureOn(raw, 'schools'),
     shopStripOn: s('shop_strip_enabled', '1') !== '0',
     social: [
       { label: 'Facebook', url: s('social_facebook_url') },

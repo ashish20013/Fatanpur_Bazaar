@@ -2233,6 +2233,146 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "दबाने पर YouTube से चलेगा (इंटरनेट डेटा लगेगा)",
     "en": "Plays from YouTube when tapped (uses mobile data)"
   },
+  "schools.title": {
+    "hi": "स्कूल और कोचिंग",
+    "en": "Schools & coaching"
+  },
+  "schools.lead": {
+    "hi": "फतनपुर बाज़ार के आस-पास के गाँवों के स्कूल और कोचिंग — कक्षाएँ, माध्यम, फ़ीस और समय। जानकारी स्कूल वालों ने दी है और हमारी टीम ने जाँची है।",
+    "en": "Schools and coaching centres in the villages around Fatanpur Bazaar — classes, medium, fees and timings. Details come from the schools and are checked by our team."
+  },
+  "schools.all": {
+    "hi": "सभी",
+    "en": "All"
+  },
+  "schools.SCHOOL": {
+    "hi": "स्कूल",
+    "en": "School"
+  },
+  "schools.COACHING": {
+    "hi": "कोचिंग",
+    "en": "Coaching"
+  },
+  "schools.empty": {
+    "hi": "अभी यहाँ कोई स्कूल या कोचिंग नहीं जुड़ा है।",
+    "en": "No school or coaching centre has been added here yet."
+  },
+  "schools.add": {
+    "hi": "अपना स्कूल / कोचिंग जोड़ें",
+    "en": "Add your school / coaching"
+  },
+  "schools.classes": {
+    "hi": "कक्षाएँ",
+    "en": "Classes"
+  },
+  "schools.medium": {
+    "hi": "माध्यम",
+    "en": "Medium"
+  },
+  "schools.fees": {
+    "hi": "फ़ीस",
+    "en": "Fees"
+  },
+  "schools.timings": {
+    "hi": "समय",
+    "en": "Timings"
+  },
+  "schools.address": {
+    "hi": "पता",
+    "en": "Address"
+  },
+  "schools.village": {
+    "hi": "गाँव",
+    "en": "Village"
+  },
+  "schools.about": {
+    "hi": "जानकारी",
+    "en": "About"
+  },
+  "schools.enquire": {
+    "hi": "पूछताछ करें",
+    "en": "Ask about it"
+  },
+  "schools.enquireHint": {
+    "hi": "कस्टमर केयर से चैट खुलेगी — हम स्कूल से बात करके आपको बताएँगे।",
+    "en": "Opens a chat with customer care — we check with the school and tell you."
+  },
+  "schools.note": {
+    "hi": "फ़ीस और समय बदल सकते हैं — दाख़िले से पहले स्कूल से पक्का कर लें।",
+    "en": "Fees and timings can change — confirm with the school before admission."
+  },
+  "schools.addTitle": {
+    "hi": "अपना स्कूल / कोचिंग जोड़ें",
+    "en": "Add your school / coaching"
+  },
+  "schools.addLead": {
+    "hi": "जानकारी भरें — हमारी टीम जाँच कर जोड़ देगी। फ़ोन नंबर न लिखें; लोग ऐप से पूछताछ करेंगे।",
+    "en": "Fill in the details — our team checks and adds it. No phone numbers; people ask through the app."
+  },
+  "schools.kind": {
+    "hi": "क्या है?",
+    "en": "What is it?"
+  },
+  "schools.name": {
+    "hi": "नाम",
+    "en": "Name"
+  },
+  "schools.villagePick": {
+    "hi": "गाँव चुनें",
+    "en": "Choose village"
+  },
+  "schools.villageOther": {
+    "hi": "दूसरा गाँव",
+    "en": "Another village"
+  },
+  "schools.villageText": {
+    "hi": "गाँव / जगह का नाम",
+    "en": "Village / place name"
+  },
+  "schools.classesPh": {
+    "hi": "जैसे नर्सरी से 8, या 10वीं-12वीं गणित",
+    "en": "e.g. Nursery to 8, or Class 10–12 maths"
+  },
+  "schools.mediumPh": {
+    "hi": "जैसे हिंदी, अंग्रेज़ी",
+    "en": "e.g. Hindi, English"
+  },
+  "schools.feesPh": {
+    "hi": "जैसे ₹300–₹600 महीना",
+    "en": "e.g. ₹300–₹600 a month"
+  },
+  "schools.timingsPh": {
+    "hi": "जैसे सुबह 8 से दोपहर 2",
+    "en": "e.g. 8 am to 2 pm"
+  },
+  "schools.send": {
+    "hi": "जाँच के लिए भेजें",
+    "en": "Send for review"
+  },
+  "schools.sent": {
+    "hi": "भेज दिया — जाँच के बाद दिखने लगेगा।",
+    "en": "Sent — it shows after review."
+  },
+  "schools.mine": {
+    "hi": "मेरे भेजे हुए",
+    "en": "What I sent"
+  },
+  "schools.status.PENDING": {
+    "hi": "जाँच हो रही है",
+    "en": "Under review"
+  },
+  "schools.status.APPROVED": {
+    "hi": "दिख रहा है",
+    "en": "Live"
+  },
+  "schools.status.REJECTED": {
+    "hi": "नहीं जुड़ा",
+    "en": "Not added"
+  },
+  "schools.status.ARCHIVED": {
+    "hi": "हटाया गया",
+    "en": "Removed"
+  },
   "search.title": {
     "hi": "खोजें",
     "en": "Search"
@@ -2812,6 +2952,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shops.rates": {
     "hi": "आज के भाव",
     "en": "Today's rates"
+  },
+  "shops.schools": {
+    "hi": "स्कूल और कोचिंग",
+    "en": "Schools & coaching"
   },
   "shops.none": {
     "hi": "अभी कोई दुकान नहीं।",

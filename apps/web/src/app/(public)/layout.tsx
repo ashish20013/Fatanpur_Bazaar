@@ -57,7 +57,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       >
         {children}
       </main>
-      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} rates={rates} />
+      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} rates={rates} schools={isFeatureOn(raw, 'schools')} />
       <Footer lang={s.lang} credit={s.settings.credit} />
       <BagBar lang={s.lang} initial={s.cart} />
       {/* <CallStrip lang={s.lang} supportPhone={s.settings.supportPhone} playStoreUrl={s.settings.playStoreUrl} /> */}
