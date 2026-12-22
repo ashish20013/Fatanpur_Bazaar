@@ -38,6 +38,8 @@ export const ApplySchema = z
     villageText: z.string().trim().min(2).max(120),
     about: z.string().trim().max(1000).optional(),
     shop: ShopKycSchema.optional(),
+    /** v2 P9b — the category page the shop applied from ("इस श्रेणी में दुकान जोड़ें"); the reviewer sees it. */
+    categorySlug: z.string().trim().regex(/^[a-z0-9-]{2,80}$/).optional(),
   })
   // A shop cannot be paid or picked up from without these — asked once, at the door.
   .refine((d) => d.requestedRole !== 'SELLER' || Boolean(d.shop), { path: ['shop'] });

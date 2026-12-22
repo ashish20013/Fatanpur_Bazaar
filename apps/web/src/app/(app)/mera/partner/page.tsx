@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { PartnerApply, type MyApplication } from '@/components/PartnerApply';
-import { ApiError } from '@/lib/api';
+import { ApiError, safeApi } from '@/lib/api';
 import { authed, getMe } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
@@ -15,9 +15,11 @@ export const dynamic = 'force-dynamic';
  * `feature_partner_apply_enabled` OFF, `/partners/applications/mine` answers 404 and so does this page.
  * Only customers apply — anybody who already has a role goes back to their account.
  */
-export default async function Page(): Promise<ReactNode> {
-  const [lang, me] = await Promise.all([currentLang(), getMe()]);
-  if (!me) redirect('/login');
+export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string }> }): Promise<ReactNode> {
+  const [lang, me, sp] = await Promise.all([currentLang(), getMe(), searchParams]);
+  // v2 P9b — came from a category page's "इस श्रेणी में दुकान जोड़ें"
+  const slug = sp.category && /^[a-z0-9-]{2,80}$/.test(sp.category) ? sp.category : null;
+  if (!me) redirect(slug ? `/login?next=${encodeURIComponent(`/mera/partner?category=${slug}`)}` : '/login');
   if (me.role !== 'CUSTOMER') redirect('/mera');
   let apps: MyApplication[];
   try {
@@ -27,11 +29,13 @@ export default async function Page(): Promise<ReactNode> {
     throw e;
   }
   const t = dict(lang).partner;
+  const cat = slug ? await safeApi<{ slug: string; name: string; nameHi: string | null } | null>(`/catalog/categories/${slug}`, null, 300) : null;
+  const category = cat ? { slug: cat.slug, name: lang === 'hi' ? (cat.nameHi ?? cat.name) : cat.name } : null;
   return (
     <div className="mx-auto max-w-xl space-y-3">
       <h1 className="text-xl font-bold">{t.applyTitle}</h1>
       <p className="text-base text-ink-2">{t.applyLead}</p>
-      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} />
+      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} category={category} />
     </div>
   );
 }

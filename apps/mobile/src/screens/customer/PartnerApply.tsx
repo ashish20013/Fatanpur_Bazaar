@@ -38,7 +38,9 @@ const TONE: Record<Status, { bg: string; fg: string }> = {
  * only when an admin approves. While the owner keeps the feature OFF the API answers 404 and this
  * screen says so instead of showing a form that cannot be sent.
  */
-export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Element {
+export default function PartnerApplyScreen({ navigation, route }: Props): React.JSX.Element {
+  // v2 P9b — from a category's "इस श्रेणी में दुकान जोड़ें"
+  const category = route.params?.category ?? null;
   const site = useSite();
   const p = site.partner;
   const { lang } = useLang();
@@ -120,6 +122,7 @@ export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Ele
       businessName: business.trim() || undefined,
       villageText: village.trim(),
       about: about.trim() || undefined,
+      categorySlug: role === 'SELLER' && category ? category.slug : undefined,
     };
     void act(() => api.post('/partners/applications', body), p.sent);
   };
@@ -186,6 +189,7 @@ export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Ele
               </View>
             </Pressable>
           ))}
+          {role === 'SELLER' && category ? <Text style={styles.forCat}>{p.forCategory(category.name)}</Text> : null}
           <Input label={p.fullName} required value={fullName} onChangeText={setFullName} maxLength={100} />
           <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} />
           <Input label={p.village} required value={village} onChangeText={setVillage} maxLength={120} />
@@ -243,6 +247,7 @@ export default function PartnerApplyScreen({ navigation }: Props): React.JSX.Ele
 }
 
 const styles = StyleSheet.create({
+  forCat: { alignSelf: 'flex-start', paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: 16, backgroundColor: colors.g50, color: colors.g700, fontSize: t.md },
   screen: { flex: 1, backgroundColor: colors.paper },
   pad: { padding: space[4], paddingBottom: space[10], gap: space[3] },
   h1: { fontFamily: font.display, fontSize: t.xl, color: colors.ink },

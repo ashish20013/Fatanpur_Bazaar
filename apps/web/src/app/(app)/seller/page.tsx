@@ -12,8 +12,9 @@ import { currentLang } from '@/lib/session';
 export const dynamic = 'force-dynamic';
 
 /** v2 P7a — the shop's panel: orders to pack (A41/A55). */
-export default async function SellerHomePage(): Promise<ReactNode> {
-  const lang = await currentLang();
+export default async function SellerHomePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }): Promise<ReactNode> {
+  const [lang, sp] = await Promise.all([currentLang(), searchParams]);
+  const tab = sp.tab === 'items' || sp.tab === 'money' || sp.tab === 'done' ? sp.tab : 'open';
   const t = dict(lang);
   const data = await Promise.all([authed<SellerHome>('/seller/home'), authed<SellerTask[]>('/seller/orders?scope=open')]).catch((e: unknown) => {
     if (e instanceof ApiError && (e.status === 404 || e.status === 403)) return null;
@@ -30,5 +31,5 @@ export default async function SellerHomePage(): Promise<ReactNode> {
       </div>
     );
   }
-  return <SellerPanel lang={lang} initialHome={data[0]} initialOpen={data[1]} />;
+  return <SellerPanel lang={lang} initialHome={data[0]} initialOpen={data[1]} initialTab={tab} />;
 }

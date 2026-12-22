@@ -19,6 +19,8 @@ export interface PartnerAppRow {
   fullName: string;
   businessName: string | null;
   villageText: string;
+  /** v2 P9b — the category page the shop applied from */
+  categoryHi?: string | null;
   about: string | null;
   reviewNote: string | null;
   createdAt: string;
@@ -85,6 +87,7 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                 <div><dt className="inline text-ink-3">Phone: </dt><dd className="inline tabular-nums">{r.phone}</dd></div>
                 <div><dt className="inline text-ink-3">Village: </dt><dd className="inline">{r.villageText}</dd></div>
                 {r.businessName ? <div><dt className="inline text-ink-3">Shop / skill / vehicle: </dt><dd className="inline">{r.businessName}</dd></div> : null}
+                {r.categoryHi ? <div><dt className="inline text-ink-3">Category: </dt><dd className="inline">{r.categoryHi}</dd></div> : null}
                 <div><dt className="inline text-ink-3">Account now: </dt><dd className="inline">{r.currentRole}</dd></div>
                 <div><dt className="inline text-ink-3">Applied: </dt><dd className="inline">{formatDate(r.createdAt, 'en')}</dd></div>
                 {r.reviewedAt ? <div><dt className="inline text-ink-3">Decided: </dt><dd className="inline">{formatDate(r.reviewedAt, 'en')}{r.reviewerName ? ` by ${r.reviewerName}` : ''}</dd></div> : null}

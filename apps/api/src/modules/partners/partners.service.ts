@@ -58,6 +58,8 @@ export class PartnersService {
     await this.assertOpen();
     if (user.role !== 'CUSTOMER') throw conflict('आपका खाता पहले से एक भूमिका में है — आवेदन की ज़रूरत नहीं', undefined, 'Your account already has a role — no application needed');
     const kyc = dto.requestedRole === 'SELLER' && dto.shop ? await this.kycColumns(user.id, dto.shop) : {};
+    // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)
+    const cat = dto.requestedRole === 'SELLER' && dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id')) as { id: number } | undefined) : undefined;
     const id = await this.db.transaction(async (trx) => {
       // Lock the applicant so two taps of "submit" cannot create two PENDING rows.
       await trx('users').where({ id: user.id }).forUpdate().first('id');
@@ -70,6 +72,7 @@ export class PartnersService {
         business_name: dto.businessName ?? null,
         village_text: dto.villageText,
         about: dto.about ?? null,
+        category_id: cat?.id ?? null,
         ip_address: ip.slice(0, 45),
         ...kyc,
       });
@@ -133,11 +136,12 @@ export class PartnersService {
     const rows = await base
       .clone()
       .leftJoin('users as r', 'r.id', 'a.reviewed_by')
+      .leftJoin('categories as c', 'c.id', 'a.category_id')
       .orderBy([{ column: 'a.status', order: 'desc' }, { column: 'a.id', order: 'desc' }])
       .limit(PAGE)
       .offset((page - 1) * PAGE)
       .select('a.id', 'a.user_id', 'u.phone', 'u.role as current_role', 'a.requested_role', 'a.status', 'a.full_name', 'a.business_name', 'a.village_text', 'a.about', 'a.review_note', 'a.created_at', 'a.reviewed_at', 'r.name as reviewer_name')
-      .select('a.shop_address', 'a.gstin', 'a.fssai', 'a.aadhaar_last4', 'a.pin_lat', 'a.pin_lng', 'a.pin_source', 'a.pin_accuracy_m', 'a.bank_last4', 'a.bank_ifsc', 'a.seller_id');
+      .select('a.shop_address', 'a.gstin', 'a.fssai', 'a.aadhaar_last4', 'a.pin_lat', 'a.pin_lng', 'a.pin_source', 'a.pin_accuracy_m', 'a.bank_last4', 'a.bank_ifsc', 'a.seller_id', 'c.name_hi as category_hi');
     return {
       items: rows.map((r) => ({
         id: r.id,
@@ -154,6 +158,7 @@ export class PartnersService {
         createdAt: r.created_at,
         reviewedAt: r.reviewed_at,
         reviewerName: r.reviewer_name,
+        categoryHi: r.category_hi ?? null,
         // v2 P7c — KYC as the reviewer needs it; the bank only as IFSC + last 4 (the full number is for the payer, audited)
         shop: r.shop_address
           ? { address: r.shop_address, gstin: r.gstin, fssai: r.fssai, aadhaarLast4: r.aadhaar_last4, pin: r.pin_lat !== null ? { lat: String(r.pin_lat), lng: String(r.pin_lng), source: r.pin_source, accuracyM: r.pin_accuracy_m } : null, bank: r.bank_last4 ? { ifsc: r.bank_ifsc, last4: r.bank_last4 } : null, sellerId: r.seller_id }

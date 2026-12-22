@@ -15,6 +15,7 @@ interface AppRow {
   status: Status;
   fullName: string;
   businessName: string | null;
+  categoryHi?: string | null;
   villageText: string;
   about: string | null;
   reviewNote: string | null;
@@ -96,6 +97,7 @@ export default function AdminPartnersScreen(): React.JSX.Element {
           <Row label="Phone" value={r.phone} />
           <Row label="Village" value={r.villageText} />
           {r.businessName ? <Row label="Shop / skill / vehicle" value={r.businessName} /> : null}
+          {r.categoryHi ? <Row label="Category" value={r.categoryHi} /> : null}
           <Row label="Account now" value={r.currentRole} />
           <Row label="Applied" value={ist(r.createdAt)} />
           {r.reviewedAt ? (

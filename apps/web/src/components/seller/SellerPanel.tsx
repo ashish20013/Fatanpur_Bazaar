@@ -11,6 +11,7 @@ import { buttonClass } from '../ui';
 import { ShopPinField, type ShopPin } from '../ShopPinField';
 import { KycDocs } from '../KycDocs';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
+import { SellerItems } from './SellerItems';
 
 /** A short two-tone bell from the browser itself (no sound file to download). */
 function bell(ctx: AudioContext): void {
@@ -32,9 +33,9 @@ function bell(ctx: AudioContext): void {
  * v2 P7a — the shop's panel: new orders ring (sound + browser notification once allowed), "पैक करना शुरू करें",
  * "पिकअप के लिए तैयार". The shop sees items and order numbers only — never the customer's number or address.
  */
-export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; initialHome: SellerHome; initialOpen: SellerTask[] }): React.ReactNode {
+export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open' }: { lang: Lang; initialHome: SellerHome; initialOpen: SellerTask[]; initialTab?: 'open' | 'done' | 'money' | 'items' }): React.ReactNode {
   const t = pickNs(lang, { shopPanel }).shopPanel;
-  const [tab, setTab] = useState<'open' | 'done' | 'money'>('open');
+  const [tab, setTab] = useState<'open' | 'done' | 'money' | 'items'>(initialTab);
   const [money, setMoney] = useState<SellerMoney | null>(null);
   const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
   const [pin, setPin] = useState<ShopPin | null>(null);
@@ -62,6 +63,7 @@ export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; in
   const load = useCallback(
     async (which = tab): Promise<void> => {
       try {
+        if (which === 'items') return; // v2 P9b — the items tab loads its own lists
         if (which === 'money') {
           const [h, m] = await Promise.all([call<SellerHome>('/seller/home'), call<SellerMoney>('/seller/money')]);
           setHome(h);
@@ -135,15 +137,17 @@ export function SellerPanel({ lang, initialHome, initialOpen }: { lang: Lang; in
           {t.due(home.due)}
         </button>
       </div>
-      <div role="tablist" className="flex gap-2">
-        {(['open', 'done', 'money'] as const).map((k) => (
+      <div role="tablist" className="flex flex-wrap gap-2">
+        {(['open', 'done', 'money', 'items'] as const).map((k) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={buttonClass(tab === k ? 'primary' : 'ghost', 'sm')}>
-            {k === 'open' ? t.open : k === 'done' ? t.done : t.money}
+            {k === 'open' ? t.open : k === 'done' ? t.done : k === 'money' ? t.money : t.myItems}
           </button>
         ))}
       </div>
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
-      {tab === 'money' ? (
+      {tab === 'items' ? (
+        <SellerItems lang={lang} />
+      ) : tab === 'money' ? (
         money ? (
           <div className="space-y-3">
             <div className="fb-card space-y-2 p-4">

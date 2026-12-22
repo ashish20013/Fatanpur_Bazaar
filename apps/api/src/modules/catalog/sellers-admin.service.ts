@@ -7,6 +7,7 @@ import { slugify } from '../../common/utils/translit';
 import { AuditService } from '../audit/audit.service';
 import { SettingsService } from '../settings/settings.service';
 import { OffersService } from './offers.service';
+import { NotificationService } from '../notifications/notification.service';
 import type { AuthUser } from '../../common/types';
 
 export interface SellerInput {
@@ -47,6 +48,7 @@ export class SellersAdminService {
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
     private readonly offers: OffersService,
+    private readonly notify: NotificationService,
   ) {}
 
   async list(q: { search?: string; status?: string; page: number; perPage: number }): Promise<{ items: unknown[]; total: number }> {
@@ -235,6 +237,23 @@ export class SellersAdminService {
       approved_at: action === 'approve' ? this.db.fn.now() : before.approved_at,
     });
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: `offer.${action}`, entityType: 'seller_offer', entityId: id, before: { status: before.status }, after: { status }, reason: reason ?? null, ip });
+    // v2 P9b — the shop that listed it hears the decision (a shop without a login has nobody to tell)
+    const owner = (await this.db('sellers').where({ id: before.seller_id }).first('user_id')) as { user_id: number | null } | undefined;
+    if (owner?.user_id) {
+      const p = (await this.db('products').where({ id: before.product_id }).first('name', 'name_hi')) as { name: string; name_hi: string | null } | undefined;
+      const item = p?.name_hi ?? p?.name ?? '';
+      await this.notify
+        .send({
+          userId: owner.user_id,
+          type: `offer.${action}`,
+          title: action === 'approve' ? 'सामान लिस्ट हो गया' : action === 'reject' ? 'सामान लिस्ट नहीं हुआ' : 'सामान हटाया गया',
+          body: action === 'approve' ? `${item} अब ग्राहकों को दिख रहा है।` : `${item}: ${reason?.trim() ?? ''}`,
+          linkUrl: '/seller?tab=items',
+          channels: ['IN_APP', 'PUSH'],
+          dedupeKey: `offer:${id}:${action}:${Date.now()}`,
+        })
+        .catch(() => undefined);
+    }
     return this.offer(id);
   }
 

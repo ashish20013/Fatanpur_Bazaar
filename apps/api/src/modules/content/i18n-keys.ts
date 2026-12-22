@@ -1649,6 +1649,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "फतनपुर बाज़ार के साथ जुड़ें",
     "en": "Join Fatanpur Bazaar"
   },
+  "partner.shopApply": {
+    "hi": "इस श्रेणी में दुकान जोड़ें",
+    "en": "Add your shop in this category"
+  },
   "partner.applyLead": {
     "hi": "आवेदन भेजें — हमारी टीम जाँच करके आपको सूचना देगी। ज़रूरी दस्तावेज़ बाद में माँगे जाएँगे।",
     "en": "Send an application — our team will check it and notify you. Documents will be asked for later."
@@ -2293,6 +2297,142 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सेवा बुक करें",
     "en": "Book a service"
   },
+  "sellerItems.listTitle": {
+    "hi": "सामान लिस्ट करें",
+    "en": "List an item"
+  },
+  "sellerItems.listLead": {
+    "hi": "जो सामान फतनपुर बाज़ार पर पहले से है, उस पर अपना दाम और स्टॉक डालें। एडमिन की मंज़ूरी के बाद ग्राहकों को दिखेगा।",
+    "en": "Put your price and stock on an item that is already on Fatanpur Bazaar. Customers see it after the admin approves."
+  },
+  "sellerItems.search": {
+    "hi": "सामान खोजें (कम से कम 2 अक्षर)",
+    "en": "Search items (2 letters or more)"
+  },
+  "sellerItems.noHits": {
+    "hi": "यह सामान नहीं मिला — नीचे \"नया सामान जोड़ने का अनुरोध\" भेजें।",
+    "en": "Not found — send a \"new item request\" below."
+  },
+  "sellerItems.pick": {
+    "hi": "चुनें",
+    "en": "Choose"
+  },
+  "sellerItems.listed": {
+    "hi": "लिस्ट है",
+    "en": "Listed"
+  },
+  "sellerItems.pack": {
+    "hi": "पैक",
+    "en": "Pack"
+  },
+  "sellerItems.basePack": {
+    "hi": "साधारण पैक",
+    "en": "Regular pack"
+  },
+  "sellerItems.price": {
+    "hi": "आपका दाम (₹)",
+    "en": "Your price (₹)"
+  },
+  "sellerItems.stock": {
+    "hi": "स्टॉक (कितने)",
+    "en": "Stock (how many)"
+  },
+  "sellerItems.cod": {
+    "hi": "नकद (COD) चलेगा",
+    "en": "Cash on delivery OK"
+  },
+  "sellerItems.submit": {
+    "hi": "मंज़ूरी के लिए भेजें",
+    "en": "Send for approval"
+  },
+  "sellerItems.sent": {
+    "hi": "भेज दिया — मंज़ूरी के बाद ग्राहकों को दिखेगा।",
+    "en": "Sent — customers see it after approval."
+  },
+  "sellerItems.mine": {
+    "hi": "मेरा लिस्ट किया सामान",
+    "en": "My listed items"
+  },
+  "sellerItems.none": {
+    "hi": "अभी कोई सामान लिस्ट नहीं है।",
+    "en": "Nothing listed yet."
+  },
+  "sellerItems.status.PENDING": {
+    "hi": "मंज़ूरी बाक़ी",
+    "en": "Waiting for approval"
+  },
+  "sellerItems.status.APPROVED": {
+    "hi": "ग्राहकों को दिख रहा है",
+    "en": "Live for customers"
+  },
+  "sellerItems.status.REJECTED": {
+    "hi": "नहीं माना गया",
+    "en": "Not accepted"
+  },
+  "sellerItems.status.REMOVED": {
+    "hi": "हटाया गया",
+    "en": "Removed"
+  },
+  "sellerItems.save": {
+    "hi": "सेव करें",
+    "en": "Save"
+  },
+  "sellerItems.priceNote": {
+    "hi": "दाम बदलने पर सामान फिर से मंज़ूरी के लिए जाएगा।",
+    "en": "A price change sends the item for approval again."
+  },
+  "sellerItems.saved": {
+    "hi": "सेव हो गया।",
+    "en": "Saved."
+  },
+  "sellerItems.reqTitle": {
+    "hi": "नया सामान जोड़ने का अनुरोध",
+    "en": "Request a new item"
+  },
+  "sellerItems.reqLead": {
+    "hi": "जो सामान कैटलॉग में नहीं है — नाम, पैक और दाम लिखें। एडमिन उसे जोड़ देगा, फिर आप ऊपर से लिस्ट करें।",
+    "en": "Not in the catalog? Write the name, pack and price. The admin adds it; then list it above."
+  },
+  "sellerItems.reqName": {
+    "hi": "सामान का नाम (जैसे सीमेंट 43 ग्रेड)",
+    "en": "Item name (e.g. Cement 43 grade)"
+  },
+  "sellerItems.reqPack": {
+    "hi": "पैक / इकाई (जैसे 50 किलो बोरी)",
+    "en": "Pack / unit (e.g. 50 kg bag)"
+  },
+  "sellerItems.reqNote": {
+    "hi": "कुछ और बताना हो (वैकल्पिक)",
+    "en": "Anything else (optional)"
+  },
+  "sellerItems.reqSend": {
+    "hi": "अनुरोध भेजें",
+    "en": "Send request"
+  },
+  "sellerItems.reqSent": {
+    "hi": "अनुरोध भेज दिया।",
+    "en": "Request sent."
+  },
+  "sellerItems.reqs": {
+    "hi": "मेरे अनुरोध",
+    "en": "My requests"
+  },
+  "sellerItems.reqStatus.NEW": {
+    "hi": "देखा जा रहा है",
+    "en": "Being reviewed"
+  },
+  "sellerItems.reqStatus.DONE": {
+    "hi": "जुड़ गया — ऊपर खोजकर लिस्ट करें",
+    "en": "Added — search above and list it"
+  },
+  "sellerItems.reqStatus.REJECTED": {
+    "hi": "नहीं माना गया",
+    "en": "Not accepted"
+  },
+  "sellerItems.bad": {
+    "hi": "दाम और स्टॉक सही भरें।",
+    "en": "Fill the price and stock correctly."
+  },
   "sellers.sellersTitle": {
     "hi": "कौन-कौन बेच रहा है",
     "en": "Who sells this"
@@ -2608,6 +2748,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shopPanel.money": {
     "hi": "हिसाब",
     "en": "Account"
+  },
+  "shopPanel.myItems": {
+    "hi": "मेरा सामान",
+    "en": "My items"
   },
   "shopPanel.dueHelp": {
     "hi": "डिलीवर हुए ऑर्डर का पैसा (कमीशन काट कर) 24–48 घंटे में आपके बैंक में भेजा जाता है।",

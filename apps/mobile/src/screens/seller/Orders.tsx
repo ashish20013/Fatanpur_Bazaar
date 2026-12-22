@@ -14,6 +14,7 @@ import { shopDict } from '../../i18n/shop';
 import { shopKycDict } from '../../i18n/shopKyc';
 import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
 import { KycDocs } from '../../components/KycDocs';
+import { SellerItems } from '../../components/seller/SellerItems';
 
 /**
  * v2 P7a — the shop's panel: new orders (the phone rings through the push alert, and here it vibrates
@@ -25,7 +26,7 @@ export default function SellerOrdersScreen(): React.JSX.Element {
   const lang = staffLang ?? 'hi';
   const d = shopDict[lang];
   const { switchTo } = useAppMode();
-  const [tab, setTab] = useState<'open' | 'done' | 'money'>('open');
+  const [tab, setTab] = useState<'open' | 'done' | 'money' | 'items'>('open');
   const [money, setMoney] = useState<SellerMoney | null>(null);
   const [home, setHome] = useState<SellerHome | null>(null);
   const [rows, setRows] = useState<SellerTask[] | null>(null);
@@ -51,6 +52,10 @@ export default function SellerOrdersScreen(): React.JSX.Element {
 
   const load = useCallback(async (): Promise<void> => {
     try {
+      if (tab === 'items') {
+        setHome(await api.get<SellerHome>('/seller/home'));
+        return;
+      }
       if (tab === 'money') {
         const [h, m] = await Promise.all([api.get<SellerHome>('/seller/home'), api.get<SellerMoney>('/seller/money')]);
         setHome(h);
@@ -120,13 +125,14 @@ export default function SellerOrdersScreen(): React.JSX.Element {
         </View>
       ) : null}
       <View style={styles.row}>
-        {(['open', 'done', 'money'] as const).map((k) => (
+        {(['open', 'done', 'money', 'items'] as const).map((k) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabOn]}>
-            <Text style={[styles.tabText, tab === k && styles.tabTextOn]}>{k === 'open' ? d.open : k === 'done' ? d.done : d.money}</Text>
+            <Text style={[styles.tabText, tab === k && styles.tabTextOn]}>{k === 'open' ? d.open : k === 'done' ? d.done : k === 'money' ? d.money : d.myItems}</Text>
           </Pressable>
         ))}
       </View>
       {error ? <Text style={styles.err}>{error}</Text> : null}
+      {tab === 'items' ? <SellerItems lang={lang === 'en' ? 'en' : 'hi'} /> : null}
       {tab === 'money' && money ? (
         <View style={{ gap: space[2] }}>
           <View style={styles.card}>
@@ -173,11 +179,11 @@ export default function SellerOrdersScreen(): React.JSX.Element {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
-        data={rows ?? []}
+        data={tab === 'items' ? [] : (rows ?? [])}
         keyExtractor={(r) => r.orderNumber}
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
-        ListEmptyComponent={tab === 'money' ? undefined : rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
+        ListEmptyComponent={tab === 'money' || tab === 'items' ? undefined : rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
         ListFooterComponent={<Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />}
         contentContainerStyle={styles.list}
         renderItem={({ item: r }) => (

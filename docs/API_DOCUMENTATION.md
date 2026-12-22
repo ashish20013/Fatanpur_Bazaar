@@ -620,3 +620,15 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | PATCH | `/admin/rates/items/:id` | any of the above; `isActive:false` = hide (never delete) |
 | PUT | `/admin/rates/:boardId/rates` | `{rates:[{itemId, rate:"2450.50"}]}` (1–200) → `{changed, date}`; only changed rows written + history + one audit |
 
+### Shop self-listing (v2 P9b-1, C153) — role SELLER
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/seller/catalog?q=&categoryId=` | goods only, max 24: `{id, name, nameHi, pack, categoryHi, packs[], mine[]}` |
+| GET/POST | `/seller/offers` | POST `{productId, variantId?, price, stockQty, codEnabled?, buyEnabled?}` → PENDING offer of the caller's shop |
+| PATCH | `/seller/offers/:id` | `{price?, stockQty?, codEnabled?, buyEnabled?}`; another shop's → 404; price change → PENDING |
+| GET/POST | `/seller/product-requests` | POST `{name, pack, price, stockQty, categoryId?, note?}` |
+| GET | `/admin/product-requests?status=NEW|DONE|REJECTED` | products.view, paged |
+| POST | `/admin/product-requests/:id/done` · `/reject` | products.manage; `{productId?}` / `{reason}` |
+| — | `POST /partners/applications` | new optional `categorySlug` (SELLER) |
+

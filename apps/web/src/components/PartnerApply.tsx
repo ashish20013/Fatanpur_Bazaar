@@ -34,7 +34,7 @@ const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: '
  * ⚠️ The form only ASKS. It sends `requestedRole`, never `role`, and the API stores it as a request;
  * the account's role changes only when an admin approves it. So nothing here is a security gate.
  */
-export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: MyApplication[]; defaultName: string }): React.ReactNode {
+export function PartnerApply({ lang, apps, defaultName, category = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string } | null }): React.ReactNode {
   const t = pickNs(lang, { partner: nsPartner }).partner;
   const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
   // v2 P7c — a shop's KYC
@@ -87,7 +87,7 @@ export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: My
             bank: { holder: kyc.holder.trim(), account: kyc.account.replace(/\s/g, ''), ifsc: kyc.ifsc.trim().toUpperCase() },
           }
         : undefined;
-    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop };
+    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: role === 'SELLER' && category ? category.slug : undefined };
     void act(() => call('/partners/applications', { method: 'POST', body }), t.sent);
   }
 
@@ -141,6 +141,7 @@ export function PartnerApply({ lang, apps, defaultName }: { lang: Lang; apps: My
             <label htmlFor="pa-village" className="mb-1 block text-base font-semibold">{t.village} *</label>
             <input id="pa-village" required minLength={2} maxLength={120} value={village} onChange={(e) => setVillage(e.target.value)} className={field} />
           </div>
+          {role === 'SELLER' && category ? <p className="rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{t.forCategory(category.name)}</p> : null}
           {role === 'SELLER' ? (
             <fieldset className="space-y-3 rounded border border-line p-3">
               <legend className="px-1 text-base font-semibold">{k.kycTitle}</legend>

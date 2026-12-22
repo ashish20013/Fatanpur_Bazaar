@@ -13,6 +13,8 @@ import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useName, useSite, useT } from '../../store/lang';
 import { useGridColumns } from '../../navigation/useGrid';
+import { useSettings } from '../../store/settings';
+import { Button } from '../../components/Button';
 
 /**
  * Doubles as the category tree browser AND the product grid for a chosen leaf category —
@@ -45,6 +47,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
   const [leaf, setLeaf] = useState<CategoryNode | null>(null);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   const site = useSite();
+  const { partnerApplyOn } = useSettings();
   const [products, setProducts] = useState<ProductCardType[] | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -185,6 +188,15 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
             columnWrapperStyle={{ gap: space[3] }}
             onEndReachedThreshold={0.4}
             onEndReached={() => void loadMore()}
+            ListFooterComponent={
+              // v2 P9b — "इस श्रेणी में दुकान जोड़ें" (goods categories, partner_apply on)
+              partnerApplyOn && leaf.itemType !== 'SERVICE' && leaf.vertical !== 'SERVICE' ? (
+                <View style={styles.shopApply}>
+                  <Text style={styles.shopApplyText}>{site.partner.shopApplyLead(pick(leaf.name, leaf.nameHi))}</Text>
+                  <Button label={site.partner.shopApply} variant="secondary" onPress={() => navigation.navigate('PartnerApply', { category: { slug: leaf.slug, name: pick(leaf.name, leaf.nameHi) } })} />
+                </View>
+              ) : undefined
+            }
             renderItem={({ item }) => (
               <View style={{ flex: 1, marginBottom: space[3] }}>
                 <ProductTile
@@ -228,6 +240,8 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
 }
 
 const styles = StyleSheet.create({
+  shopApply: { gap: space[2], padding: space[3], marginTop: space[2], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  shopApplyText: { fontSize: t.md, color: colors.ink2 },
   filters: { flexGrow: 0, marginBottom: space[2] },
   filtersIn: { gap: space[2], paddingHorizontal: space[3] },
   fchip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 999, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },

@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import type { ProductCard } from '@fb/shared-types';
+import { isFeatureOn, type ProductCard } from '@fb/shared-types';
 import { CategoryView, PRICE_STEPS, SORT_KEYS, type CategoryPayload, type SortKey } from '@/components/catalog/CategoryView';
 import { ApiError, apiPaged, publicApi } from '@/lib/api';
 import { getShell } from '@/lib/shell';
@@ -50,5 +50,5 @@ export default async function CategoryPage({ params, searchParams }: Params): Pr
   const extra = `${maxPrice ? `&maxPrice=${maxPrice}` : ''}${minRating ? `&minRating=${minRating}` : ''}`;
   const list = await apiPaged<ProductCard>(`/catalog/products?category=${c.slug}&sort=${apiSort}&page=${page}&perPage=48${extra}`, { revalidate: 60 });
   const cartMap = new Map((s.cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
-  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} filter={{ maxPrice, minRating }} />;
+  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} filter={{ maxPrice, minRating }} shopApply={isFeatureOn(s.settings.raw, 'partner_apply')} />;
 }

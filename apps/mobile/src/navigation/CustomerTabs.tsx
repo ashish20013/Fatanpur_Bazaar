@@ -59,7 +59,7 @@ export type CustomerStackParamList = {
   // FIX H2: Notifications route
   Notifications: undefined;
   /** v2 P2.1 — become a seller / worker / rider (same API as the website's /mera/partner). */
-  PartnerApply: undefined;
+  PartnerApply: { category?: { slug: string; name: string } } | undefined;
   Refer: undefined;
   RateBoard: { slug: string };
   /** P3b (MASTER §6) — "पूछताछ करें" for a product whose buying is switched off. */

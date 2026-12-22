@@ -15,6 +15,6 @@ import { ShopsService } from './shops.service';
 @Module({
   controllers: [CatalogController, AdminCatalogController, AdminSellersController],
   providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService, OffersService, SellersAdminService, VariantsAdminService, ShopsService],
-  exports: [CatalogService, ComplianceService, InventoryService, ImagesService, OffersService],
+  exports: [CatalogService, ComplianceService, InventoryService, ImagesService, OffersService, SellersAdminService],
 })
 export class CatalogModule {}

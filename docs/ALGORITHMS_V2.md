@@ -1559,6 +1559,19 @@ Public: GET /rates (sirf chalu board + aakhri tareekh) · GET /rates/:slug (flag
 Hatana = is_active 0 (public se gayab, admin me "Hidden"); kabhi delete nahi
 ```
 
+### A60 — Shop self-listing (P9b-1, C153; A35 ke upar)
+
+```
+GET  /seller/catalog?q=&categoryId= → item_type PRODUCT only, name/name_hi/search_text LIKE (escaped), max 24, + packs + this shop's offers
+POST /seller/offers {productId, variantId?, price>0, stockQty, codEnabled?, buyEnabled?} → seller = login ka shop (ARCHIVED nahi)
+  → SellersAdminService.addOffer (PENDING; default seller / service / duplicate refuse) → products.manage walon ko alert
+PATCH /seller/offers/:id → apna offer na ho → 404; stock/COD/buy turant; price badla aur APPROVED tha → PENDING (re-approval)
+POST /seller/product-requests {name, pack, price, stockQty, categoryId?, note?} → NEW (ek dukaan ke max 50 NEW)
+Admin: GET /admin/product-requests (products.view) · POST …/:id/done {productId?} | reject {reason!} (products.manage) → ek hi baar
+Offer approve/reject/remove aur request done/reject → dukaan ke user ko notification (link /seller?tab=items)
+Apply: categorySlug (sirf SELLER; anjaan slug chup-chaap chhoda) → partner_applications.category_id → admin list me categoryHi
+```
+
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
 
 ```

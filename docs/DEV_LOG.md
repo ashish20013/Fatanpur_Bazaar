@@ -17,6 +17,24 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 21:30 IST — P9b-1 Dukaan khud saaman list kare + har category par "दुकान जोड़ें" — API, website, app
+Kya maanga gaya: "next" → P9b (building material + school/coaching). Is slice me building material wala hissa; school/coaching P9b-2.
+Kya kiya (C153): category page (web + app, saaman wali) par "इस श्रेणी में दुकान जोड़ें" → aavedan me shreni; seller panel "मेरा सामान":
+catalog khoj → apna dam/stock/COD → admin manzoori (A35), dam badla to dobara manzoori; "नया सामान जोड़ने का अनुरोध" → admin Sellers page par
+Added/Refuse; har faisle par dukaan ko notification. Building material ke liye naya flag nahi (live category). App `Input` ab screen-reader label deta hai.
+Files: api migration 047, seller-catalog.service, seller.controller, product-requests.controller, seller.module, sellers-admin.service (notify),
+catalog.module (export), partners schemas/service, test seller-listing.spec · web SellerItems, SellerPanel, seller page, ProductRequestsAdmin,
+admin sellers page, CategoryView, [slug] page, PartnerApply, mera/partner page, PartnersAdmin, ns sellerItems/partner/shopPanel · mobile
+SellerItems, seller Orders, Categories, PartnerApply, AdminSellers, AdminPartners, Input, i18n sellerItems/shop/site/siteEn, CustomerTabs ·
+harness flow-seller-items.cjs · docs.
+DB: 047 additive (1 column, 1 table). Live data nahi chheda.
+Test: API lint 0 error · unit 160/160 · int 220/220 (seller-listing 3/3 naya) · shared-types 58/58 · web lint OK, home JS 159.7 KB, HTML 27.3 KB ·
+web scratch: category button → aavedan par shreni, seller "मेरा सामान" offer (PENDING, COD off) + anurodh, admin "Added" + dukaan ko notification — PASS ·
+harness seller-items 9/9, seller 14/14, seller-apply 8/8, invite 7/7, refer 6/6, payouts 7/7 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: deploy ke baad building material category ka COD panel se band karna (agar chahiye).
+Baaki / agla kadam: P9b-2 school/coaching listing.
+
 ## 2026-12-22 19:30 IST — P9a Rate boards (खेती, मंडी, सोना-चाँदी) — API, website, app
 Kya maanga gaya: P9 ke 4 sawaalon ke jawab + "Next" → P9a.
 Kya kiya (C152): owner ke jawab register + design note me (rates admin+supervisor; accept na ho to admin escalation + chart — P9c;

@@ -9,6 +9,10 @@ const hi = {
   applyCta: 'सेलर / वर्कर / राइडर बनें',
   applyCtaBody: 'अपनी दुकान, हुनर या बाइक से हमारे साथ कमाएँ',
   applyTitle: 'फतनपुर बाज़ार के साथ जुड़ें',
+  // v2 P9b — category page + apply form
+  shopApply: 'इस श्रेणी में दुकान जोड़ें',
+  shopApplyLead: (c: string) => `आपकी ${c} की दुकान है? फतनपुर बाज़ार पर अपना सामान बेचें।`,
+  forCategory: (c: string) => `श्रेणी: ${c}`,
   applyLead: 'आवेदन भेजें — हमारी टीम जाँच करके आपको सूचना देगी। ज़रूरी दस्तावेज़ बाद में माँगे जाएँगे।',
   chooseRole: 'आप क्या बनना चाहते हैं?',
   roleSeller: 'सेलर (दुकानदार)',
@@ -43,6 +47,9 @@ const en: Widen<typeof hi> = {
   applyCta: 'Become a seller / worker / rider',
   applyCtaBody: 'Earn with us — with your shop, your skill or your bike',
   applyTitle: 'Join Fatanpur Bazaar',
+  shopApply: 'Add your shop in this category',
+  shopApplyLead: (c) => `Do you run a ${c} shop? Sell your goods on Fatanpur Bazaar.`,
+  forCategory: (c) => `Category: ${c}`,
   applyLead:
     'Send an application — our team will check it and notify you. Documents will be asked for later.',
   chooseRole: 'What would you like to be?',

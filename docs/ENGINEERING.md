@@ -417,3 +417,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | App | `screens/customer/RateBoard.tsx` (+ Home chips, linking `bhav/:slug`) · `screens/staff/AdminRates.tsx` (+ Menu) · `i18n/rates.ts` | |
 | Test | `test/integration/rates.spec.ts` · harness `flow-rates.cjs` (admin + customer) | |
 
+## P9b-1 — Shop self-listing + category "दुकान जोड़ें" (C153)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `047_seller_listing.sql` (`partner_applications.category_id`, `product_requests`) | additive |
+| API | `modules/seller/seller-catalog.service.ts` + `seller.controller.ts` (`/seller/catalog`, `/seller/offers`, `/seller/product-requests`) · `product-requests.controller.ts` (admin) · `catalog/sellers-admin.service.ts` (review → shop notified; exported) · partners apply `categorySlug` | A60 |
+| Web | `components/seller/SellerItems.tsx` (+ SellerPanel tab "मेरा सामान", `/seller?tab=items`) · `components/admin/ProductRequestsAdmin.tsx` (Sellers page) · `CategoryView` button · `PartnerApply` category chip · `PartnersAdmin` category | |
+| App | `components/seller/SellerItems.tsx` (+ Orders tab) · `Categories.tsx` footer button · `PartnerApply.tsx` category · `AdminSellers.tsx` requests · `AdminPartners.tsx` · `Input` ab `accessibilityLabel` deta hai | |
+| Test | `test/integration/seller-listing.spec.ts` · harness `flow-seller-items.cjs` | |
+

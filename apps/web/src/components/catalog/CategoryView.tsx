@@ -53,6 +53,7 @@ export function CategoryView({
   cartMap,
   rootSlug,
   filter = { maxPrice: null, minRating: null },
+  shopApply = false,
 }: {
   lang: Lang;
   c: CategoryPayload;
@@ -62,6 +63,8 @@ export function CategoryView({
   cartMap: Map<number, { itemId: number; quantity: number }>;
   rootSlug: string;
   filter?: ListFilter;
+  /** v2 P9b — "इस श्रेणी में दुकान जोड़ें" (partner_apply on, goods categories only) */
+  shopApply?: boolean;
 }): ReactNode {
   const t = dict(lang);
   const nm = (x: { name: string; nameHi: string | null }): string => (lang === 'hi' ? (x.nameHi ?? x.name) : x.name);
@@ -156,6 +159,15 @@ export function CategoryView({
           }
         />
       )}
+
+      {shopApply && c.vertical !== 'SERVICE' ? (
+        <section className="fb-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-base text-ink-2">{t.partner.shopApplyLead(nm(c))}</p>
+          <Link href={`/mera/partner?category=${encodeURIComponent(c.slug)}`} className={buttonClass('secondary', 'md')}>
+            {t.partner.shopApply}
+          </Link>
+        </section>
+      ) : null}
 
       {c.introHtml ? <section className="fb-card fb-prose mt-8 p-5 text-body text-ink-2" dangerouslySetInnerHTML={{ __html: c.introHtml }} /> : null}
       <JsonLd data={[breadcrumbLd(crumbs), itemListLd(items.map((p) => ({ name: p.nameHi ?? p.name, path: `/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}` })))]} />

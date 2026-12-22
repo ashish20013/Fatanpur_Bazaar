@@ -69,6 +69,8 @@ interface ProductHit {
 
 const ACTIONS = { approve: 'Approve', reject: 'Reject', remove: 'Remove', PAUSED: 'Pause', ARCHIVED: 'Archive' } as const;
 
+type ProductRequest = { id: number; sellerName: string; categoryHi: string | null; name: string; pack: string; price: string; stockQty: number; note: string | null };
+
 export default function AdminSellersScreen(): React.JSX.Element {
   const [sellers, setSellers] = useState<Seller[] | null>(null);
   const [queue, setQueue] = useState<Offer[]>([]);
@@ -89,12 +91,17 @@ export default function AdminSellersScreen(): React.JSX.Element {
   const [rules, setRules] = useState<{ cod: '' | '1' | '0'; buy: boolean; eta: string } | null>(null);
   const [np, setNp] = useState({ unitValue: '', unit: '', price: '', stockQty: '' });
   const { busy, err, ok, setErr, run } = useAdminAction();
+  // v2 P9b — shops' "add this item to the catalog" requests
+  const [reqs, setReqs] = useState<ProductRequest[]>([]);
+  const [reqPid, setReqPid] = useState<Record<number, string>>({});
+  const [reqWhy, setReqWhy] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     try {
-      const [s, qu] = await Promise.all([api.get<Seller[]>('/admin/sellers?perPage=100'), api.get<Offer[]>('/admin/offers?perPage=100')]);
+      const [s, qu, rq] = await Promise.all([api.get<Seller[]>('/admin/sellers?perPage=100'), api.get<Offer[]>('/admin/offers?perPage=100'), api.get<ProductRequest[]>('/admin/product-requests?perPage=100')]);
       setSellers(s);
       setQueue(qu);
+      setReqs(rq);
     } catch (e) {
       setErr(errText(e, true));
     }
@@ -386,6 +393,25 @@ export default function AdminSellersScreen(): React.JSX.Element {
           />
         </Card>
       ) : null}
+
+      <Text style={{ fontSize: 18, fontWeight: '700', marginTop: 8 }}>New item requests from shops · {reqs.length}</Text>
+      {reqs.length === 0 ? <Empty text="No requests waiting." /> : null}
+      {reqs.map((r) => (
+        <Card key={`rq${r.id}`}>
+          <Text style={{ fontWeight: '700' }}>
+            {r.name} · {r.pack} · ₹{r.price} · stock {r.stockQty}
+          </Text>
+          <Text>
+            {r.sellerName}
+            {r.categoryHi ? ` · ${r.categoryHi}` : ''}
+            {r.note ? ` · “${r.note}”` : ''}
+          </Text>
+          <TextField label="Product id (after adding it)" keyboardType="number-pad" value={reqPid[r.id] ?? ''} onChangeText={(v) => setReqPid({ ...reqPid, [r.id]: v.replace(/\D/g, '') })} />
+          <Btn label="Added" busy={busy === `rd${r.id}`} onPress={() => void run(`rd${r.id}`, () => api.post(`/admin/product-requests/${r.id}/done`, reqPid[r.id] ? { productId: Number(reqPid[r.id]) } : {}), 'Marked added — the shop was told.', () => void load())} />
+          <TextField label="Reason (shop sees it)" value={reqWhy[r.id] ?? ''} onChangeText={(v) => setReqWhy({ ...reqWhy, [r.id]: v })} />
+          <Btn label="Refuse" tone="secondary" disabled={!(reqWhy[r.id] ?? '').trim()} busy={busy === `rr${r.id}`} onPress={() => void run(`rr${r.id}`, () => api.post(`/admin/product-requests/${r.id}/reject`, { reason: reqWhy[r.id] }), 'Refused — the shop was told.', () => void load())} />
+        </Card>
+      ))}
     </AdminScreen>
   );
 }
