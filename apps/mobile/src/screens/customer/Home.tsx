@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
+import type { HomeResponse, ProductCard, RateBoardSummary, RootCategory, ServiceabilityResult, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { getLastVillage, setLastVillage } from '../../services/storage';
@@ -21,7 +21,8 @@ import { Icon } from '../../components/Icon';
 import { ShopBand } from '../../components/ShopBand';
 import { useSettings } from '../../store/settings';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
-import { useName, useSite } from '../../store/lang';
+import { useLang, useName, useSite } from '../../store/lang';
+import { ratesDict } from '../../i18n/rates';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Home'>, NativeStackScreenProps<CustomerStackParamList>>;
 
@@ -49,6 +50,7 @@ const EAGER_SECTIONS = 5;
 export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const pick = useName();
   const site = useSite();
+  const { lang } = useLang();
   const { cart, itemCount, refresh: refreshCart } = useCart();
   const { buy, setQuantity } = useBuy(() => navigation.navigate('Phone'));
   const [data, setData] = useState<HomeResponse | null>(null);
@@ -61,6 +63,8 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   // v2 P3d — dukan patti, customers' words, social links
   const [shops, setShops] = useState<ShopCard[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  // v2 P9a — rate boards that are switched on (farm, mandi, gold/silver)
+  const [rates, setRates] = useState<RateBoardSummary[]>([]);
   const settings = useSettings();
 
   const load = useCallback(async () => {
@@ -81,6 +85,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
       setData(home);
       void api.get<ShopCard[]>('/catalog/shops').then(setShops).catch(() => setShops([]));
       void api.get<Testimonial[]>('/content/testimonials').then(setTestimonials).catch(() => setTestimonials([]));
+      void api.get<RateBoardSummary[]>('/rates').then(setRates).catch(() => setRates([]));
       setVillages(vlist.villages ?? []);
       setVillage(lastVillage);
       if (lastVillage) {
@@ -200,6 +205,20 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
                 <Icon name="map-pin" size={13} color={colors.au600} />
                 <Text style={styles.chipText}>{pick(v.name, v.nameHi)}</Text>
               </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {rates.length ? (
+        <View style={styles.rates}>
+          <Text style={styles.ratesHead}>{ratesDict[lang === 'en' ? 'en' : 'hi'].rates}</Text>
+          <View style={styles.ratesRow}>
+            {rates.map((r) => (
+              <Pressable key={r.slug} accessibilityRole="link" onPress={() => navigation.navigate('RateBoard', { slug: r.slug })} style={styles.chip}>
+                <Icon name="chart-bar" size={13} color={colors.g700} />
+                <Text style={styles.chipText}>{pick(r.nameEn, r.nameHi)}</Text>
+              </Pressable>
             ))}
           </View>
         </View>
@@ -328,4 +347,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   chipText: { fontSize: t.body, color: colors.ink2 },
+  rates: { paddingHorizontal: space[4], paddingTop: space[4], gap: space[2] },
+  ratesHead: { fontSize: t.lg, fontFamily: font.bodySemi, color: colors.ink },
+  ratesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

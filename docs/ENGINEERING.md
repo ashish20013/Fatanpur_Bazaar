@@ -405,3 +405,15 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Install referrer | `android/.../InstallReferrerModule.kt` + `InstallReferrerPackage.kt` (library `com.android.installreferrer:installreferrer:2.2`) | free, Google ka; koi network hamara nahi |
 | Code device par | app `services/invite.ts` (`captureInviteUrl`, `captureInstallReferrer`, `pendingInvite`, `clearInvite`; AsyncStorage 30 din) · `App.tsx` (Linking) · `screens/auth/Otp.tsx` (referral field) · `auth.ts` source LINK/CODE/INSTALL | |
 | Test | `referral-funnel.spec.ts` REF-00 (₹10) + INSTALL source · harness `flow-invite.cjs`, `flow-gateway.cjs` (wallet default) | |
+
+## P9a — Rate boards (C152)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `046_rate_boards.sql` (3 table, 3 flag, permission `rates.manage` ADMIN+SUPERVISOR) | additive |
+| API | `modules/rates/rates.service.ts` + `rates.module.ts` (public `/rates`, `/rates/:slug`; staff `/admin/rates…`) | A59 |
+| Web public | `app/(public)/bhav/[slug]/page.tsx` (ISR 5 min, 0 JS) · footer `SiteBand` "आज के भाव" · `sitemap.ts` | gaon ke log, SEO |
+| Web staff | `components/admin/RatesAdmin.tsx` · `app/(app)/admin/rates`, `app/(app)/supervisor/rates` · nav "Today's rates" | |
+| App | `screens/customer/RateBoard.tsx` (+ Home chips, linking `bhav/:slug`) · `screens/staff/AdminRates.tsx` (+ Menu) · `i18n/rates.ts` | |
+| Test | `test/integration/rates.spec.ts` · harness `flow-rates.cjs` (admin + customer) | |
+

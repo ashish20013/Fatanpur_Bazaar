@@ -72,6 +72,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
     { href: '/admin/area-requests', label: 'Area requests', icon: 'flag', group: 'Service area', adminOnly: true },
     { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },
     { href: '/admin/banners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },
+    // v2 P9a — farm / mandi / gold-silver rates, typed daily by admin or supervisor
+    { href: `${b}/rates`, label: "Today's rates", icon: 'chart-bar', group: 'Content', perm: 'rates.manage' },
     { href: '/admin/content', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
     { href: '/admin/testimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
     { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },

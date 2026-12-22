@@ -31,7 +31,7 @@ export async function ensureMigrated(_db: Knex): Promise<void> {
  * truncating them would force every spec to re-seed 34 permissions / 57 settings / the default
  * 6 km zone by hand. Fixtures live in everything else and are wiped before every test.
  */
-const KEEP_TABLES = new Set(['schema_migrations', 'settings', 'permissions', 'role_permissions', 'service_zones', 'cron_state']);
+const KEEP_TABLES = new Set(['schema_migrations', 'settings', 'permissions', 'role_permissions', 'service_zones', 'cron_state', 'rate_boards']);
 
 async function tableNames(db: Knex, dbName: string): Promise<string[]> {
   const rows = (await db('information_schema.tables').where({ table_schema: dbName }).pluck('table_name')) as string[];

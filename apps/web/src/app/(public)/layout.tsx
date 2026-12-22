@@ -9,13 +9,14 @@ import { JsonLd } from '@/components/JsonLd';
 import { DevApiWarning } from '@/components/DevApiWarning';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { AutoLocate } from '@/components/AutoLocate';
-import { isFeatureOn } from '@fb/shared-types';
+import { isFeatureOn, type RateBoardSummary } from '@fb/shared-types';
+import { safeApi } from '@/lib/api';
 import { getShell, staffHome } from '@/lib/shell';
 import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
 
 /** Public shell: header (+ category rail) · page · bag bar · thin black footer. All SSR (SEO). */
 export default async function PublicLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
-  const [s, shops, testimonials] = await Promise.all([getShell(), getShops(), getTestimonials()]);
+  const [s, shops, testimonials, rates] = await Promise.all([getShell(), getShops(), getTestimonials(), safeApi<RateBoardSummary[]>('/rates', [], 300)]);
   const raw = s.settings.raw;
   const social = [
     { label: 'Facebook', url: raw.social_facebook_url ?? '' },
@@ -56,7 +57,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       >
         {children}
       </main>
-      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} />
+      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} rates={rates} />
       <Footer lang={s.lang} credit={s.settings.credit} />
       <BagBar lang={s.lang} initial={s.cart} />
       {/* <CallStrip lang={s.lang} supportPhone={s.settings.supportPhone} playStoreUrl={s.settings.playStoreUrl} /> */}

@@ -608,3 +608,15 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET | `/admin/referrals?status=PENDING|FLAGGED|REWARDED&page=` | `ReferralRow[]` |
 | POST | `/admin/referrals/:id/approve` · `/admin/referrals/:id/reject` `{note}` | reject: never paid afterwards; audited |
 `POST /auth/otp/verify` also takes `referralSource: LINK|CODE`. Web: `/r/CODE` sets cookie `fb_ref` (30 days) and goes home.
+
+### Rate boards (v2 P9a, C152)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/rates` (public) | `RateBoardSummary[]` — only boards whose feature is on |
+| GET | `/rates/:slug` (public) | `RateBoardView` — 404 when the board's feature is off |
+| GET | `/admin/rates` (rates.manage) | every board (on/off) with every item incl. hidden, `enabled` |
+| POST | `/admin/rates/:boardId/items` | `{nameHi, nameEn, unitHi, unitEn, noteHi?, sortOrder?, isActive?}` → `{id}` (audited) |
+| PATCH | `/admin/rates/items/:id` | any of the above; `isActive:false` = hide (never delete) |
+| PUT | `/admin/rates/:boardId/rates` | `{rates:[{itemId, rate:"2450.50"}]}` (1–200) → `{changed, date}`; only changed rows written + history + one audit |
+

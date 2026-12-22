@@ -26,6 +26,7 @@ import ProfileScreen from '../screens/customer/Profile';
 import NotificationsScreen from '../screens/customer/Notifications';
 import PartnerApplyScreen from '../screens/customer/PartnerApply';
 import ReferScreen from '../screens/customer/Refer';
+import RateBoardScreen from '../screens/customer/RateBoard';
 import EnquiryScreen from '../screens/customer/Enquiry';
 import ReviewsScreen from '../screens/customer/Reviews';
 import ShopScreen from '../screens/customer/Shop';
@@ -60,6 +61,7 @@ export type CustomerStackParamList = {
   /** v2 P2.1 — become a seller / worker / rider (same API as the website's /mera/partner). */
   PartnerApply: undefined;
   Refer: undefined;
+  RateBoard: { slug: string };
   /** P3b (MASTER §6) — "पूछताछ करें" for a product whose buying is switched off. */
   Enquiry: { slug?: string; productId?: number; name?: string } | undefined;
   /** P3b-2 — every review of one product. */
@@ -180,6 +182,7 @@ export function CustomerNavigator(): React.JSX.Element {
         />
         <Stack.Screen name="PartnerApply" component={PartnerApplyScreen} options={{ title: '' }} />
         <Stack.Screen name="Refer" component={ReferScreen} options={{ title: '' }} />
+        <Stack.Screen name="RateBoard" component={RateBoardScreen} options={{ title: '' }} />
         <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
         <Stack.Screen name="Shop" component={ShopScreen} options={{ title: '' }} />

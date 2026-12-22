@@ -2,12 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const t = require('../dist');
 
-test('38 unique permission codes (34 + staff.manage_riders 003 + partners.review 019 + support.manage 034 + payouts.manage 040)', () => {
-  assert.equal(t.ALL_PERMISSIONS.length, 38);
-  assert.equal(new Set(t.ALL_PERMISSIONS).size, 38);
+test('39 unique permission codes (34 + staff.manage_riders 003 + partners.review 019 + support.manage 034 + payouts.manage 040 + rates.manage 046)', () => {
+  assert.equal(t.ALL_PERMISSIONS.length, 39);
+  assert.equal(new Set(t.ALL_PERMISSIONS).size, 39);
 });
-test('SUPERVISOR 18 defaults (17 + staff.manage_riders), DELIVERY_BOY 1', () => {
-  assert.equal(t.ROLE_DEFAULT_PERMISSIONS.SUPERVISOR.length, 18);
+test('SUPERVISOR 19 defaults (17 + staff.manage_riders + rates.manage), DELIVERY_BOY 1', () => {
+  assert.equal(t.ROLE_DEFAULT_PERMISSIONS.SUPERVISOR.length, 19);
   assert.deepEqual([...t.ROLE_DEFAULT_PERMISSIONS.DELIVERY_BOY], ['orders.view']);
 });
 test('SUPERVISOR never gets staff.create / payments.verify / admin-only by default (SEC-02)', () => {

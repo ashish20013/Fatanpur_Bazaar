@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { ShopCard, Testimonial } from '@fb/shared-types';
+import type { RateBoardSummary, ShopCard, Testimonial } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shops as nsShops } from '@/lib/i18n/ns/shops';
@@ -17,17 +17,20 @@ export function SiteBand({
   testimonials,
   social,
   stripOn,
+  rates = [],
 }: {
   lang: Lang;
   shops: ShopCard[];
   testimonials: Testimonial[];
   social: { label: string; url: string }[];
   stripOn: boolean;
+  /** v2 P9a — rate boards that are switched on (farm, mandi, gold/silver) */
+  rates?: RateBoardSummary[];
 }): ReactNode {
   const t = pickNs(lang, { shops: nsShops }).shops;
   const name = (s: ShopCard): string => (lang === 'hi' ? (s.nameHi ?? s.name) : s.name);
   const showStrip = stripOn && shops.length > 0;
-  if (!showStrip && !testimonials.length && !social.length) return null;
+  if (!showStrip && !testimonials.length && !social.length && !rates.length) return null;
   // Short lists stand still (a 2-item marquee only looks broken); long ones loop seamlessly.
   const moving = shops.length >= 4;
   const chip = (s: ShopCard, hidden: boolean): ReactNode => (
@@ -81,6 +84,16 @@ export function SiteBand({
                 </li>
               ))}
             </ul>
+          </div>
+        ) : null}
+        {rates.length ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-base font-semibold text-ink-2">{t.rates}:</span>
+            {rates.map((r) => (
+              <Link key={r.slug} href={`/bhav/${r.slug}`} className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">
+                {lang === 'hi' ? r.nameHi : r.nameEn}
+              </Link>
+            ))}
           </div>
         ) : null}
         {social.length ? (

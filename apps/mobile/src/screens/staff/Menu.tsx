@@ -62,6 +62,8 @@ const LINKS: StaffLink[] = [
   { route: 'AdminCoupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },
   { route: 'AdminBanners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },
 
+  // v2 P9a — admin + supervisor (rates.manage)
+  { route: 'AdminRates', label: "Today's rates", icon: 'chart-bar', group: 'Content', perm: 'rates.manage' },
   { route: 'AdminContent', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
   { route: 'AdminTestimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
   { route: 'AdminSlots', label: 'Delivery slots', icon: 'clock', group: 'Service area', adminOnly: true },

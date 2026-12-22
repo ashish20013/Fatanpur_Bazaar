@@ -2093,6 +2093,42 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सब",
     "en": "All"
   },
+  "rates.home": {
+    "hi": "होम",
+    "en": "Home"
+  },
+  "rates.rates": {
+    "hi": "आज के भाव",
+    "en": "Today's rates"
+  },
+  "rates.item": {
+    "hi": "चीज़",
+    "en": "Item"
+  },
+  "rates.rate": {
+    "hi": "भाव",
+    "en": "Rate"
+  },
+  "rates.changed": {
+    "hi": "कब बदला",
+    "en": "Changed on"
+  },
+  "rates.empty": {
+    "hi": "अभी कोई भाव नहीं डाला गया है। थोड़ी देर बाद देखें।",
+    "en": "No rates have been entered yet. Please check again later."
+  },
+  "rates.noRate": {
+    "hi": "अभी नहीं",
+    "en": "Not yet"
+  },
+  "rates.last7": {
+    "hi": "पिछले 7 दिन",
+    "en": "Last 7 days"
+  },
+  "rates.note": {
+    "hi": "भाव दुकान/मंडी पर बदल सकते हैं — सौदा करने से पहले पक्का कर लें।",
+    "en": "Rates can change at the shop or mandi — confirm before you deal."
+  },
   "refer.title": {
     "hi": "दोस्तों को बुलाएँ, ₹ कमाएँ",
     "en": "Invite friends, earn ₹"
@@ -2628,6 +2664,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shops.follow": {
     "hi": "हमसे जुड़ें",
     "en": "Follow us"
+  },
+  "shops.rates": {
+    "hi": "आज के भाव",
+    "en": "Today's rates"
   },
   "shops.none": {
     "hi": "अभी कोई दुकान नहीं।",

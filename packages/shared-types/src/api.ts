@@ -940,3 +940,43 @@ export interface ReferralRow {
   flagReason: string | null;
   linkOpens: number;
 }
+
+/** v2 P9a (C152) — rate boards: farm inputs, mandi crop rates, gold/silver. Rates are decimal strings ("2450.00"). */
+export interface RateTrendPoint {
+  date: string;
+  rate: string;
+}
+export interface RateItemView {
+  id: number;
+  nameHi: string;
+  nameEn: string;
+  unitHi: string;
+  unitEn: string;
+  rate: string | null;
+  rateDate: string | null;
+  noteHi: string | null;
+  /** last 7 days that had a rate, oldest first */
+  trend: RateTrendPoint[];
+  isActive: boolean;
+  sortOrder: number;
+}
+export interface RateBoardView {
+  id: number;
+  slug: string;
+  featureKey: string;
+  nameHi: string;
+  nameEn: string;
+  introHi: string | null;
+  introEn: string | null;
+  /** newest rate date on the board */
+  updatedOn: string | null;
+  items: RateItemView[];
+  /** admin view only: is the board's feature switched on */
+  enabled?: boolean;
+}
+export interface RateBoardSummary {
+  slug: string;
+  nameHi: string;
+  nameEn: string;
+  updatedOn: string | null;
+}

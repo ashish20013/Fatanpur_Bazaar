@@ -17,6 +17,24 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-22 19:30 IST — P9a Rate boards (खेती, मंडी, सोना-चाँदी) — API, website, app
+Kya maanga gaya: P9 ke 4 sawaalon ke jawab + "Next" → P9a.
+Kya kiya (C152): owner ke jawab register + design note me (rates admin+supervisor; accept na ho to admin escalation + chart — P9c;
+doctor fee registration par, baad me edit + admin edit; commission admin tay kare, khaali 0%). P9a: teen rate board, har ek flag (OFF),
+staff ek screen par bhav bharein (sirf badle hue save, history + audit), item hide/show, public `/bhav/<slug>` (0 JS), footer link,
+sitemap; app me Home chip + board screen, staff Menu "Today's rates".
+Files: api migration 046, modules/rates (service + module), app.module, test rates.spec + helpers/db (rate_boards seed rakho),
+permission tests (39, supervisor 19) · shared-types permissions, features, api types · web bhav/[slug], RatesAdmin, admin + supervisor
+rates pages, nav, SiteBand + public layout, sitemap, ns/rates, ns/shops · mobile RateBoard, AdminRates, Home, CustomerTabs, linking,
+StaffStack, Menu, i18n/rates · harness flow-rates.cjs · docs.
+DB: 046 additive (3 nayi table, 3 flag OFF, 1 permission). Live data nahi chheda.
+Test: API lint 0 error · unit 160/160 · int 217/217 (rates 2/2 naya) · shared-types 58/58 · web lint OK, home JS 159.7 KB, HTML 27.3 KB ·
+web scratch (360 + 1280): admin add/save/validation, audit, public board, band board 404, canonical, footer link, sitemap — PASS ·
+harness rates admin 6/6, customer 5/5 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: deploy ke baad Admin → Today's rates me item + bhav bharna, phir Features me board chalu karna.
+Baaki / agla kadam: P9b building material + school/coaching listing.
+
 ## 2026-12-22 17:45 IST — P8c Refer & earn app tak + ₹10 + wallet seedha shopping me — API, website, app
 Kya maanga gaya: app me Play install referrer + `/r/` link se seedha app; ₹10 referrer ke account me automatic; usse shopping; web + app dono sahi.
 Kya kiya (C151): `referral_reward` ₹50 → ₹10 (migration 045, sirf purana default ho to); inaam pehle jaisa DELIVERED par wallet me apne-aap;

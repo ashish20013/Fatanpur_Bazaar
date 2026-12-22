@@ -1545,6 +1545,20 @@ Call: WebRTC + TURN short-lived creds; max duration settings (support 300 s, doc
 Rate limit + abuse report + plain-text sanitize; attachments A21 niyam
 ```
 
+### A59 — Rate boards (P9a, C152)
+
+```
+rate_boards {slug, feature_key} — kheti/kheti_rates · mandi/mandi_rates · sona-chandi/jewellery_rates (flag default OFF)
+rate_items {board, name hi/en, unit hi/en, rate DECIMAL(12,2), rate_date, note, sort, is_active}
+rate_history {item, rate, rate_date, changed_by} — append-only
+Save (rates.manage = ADMIN + SUPERVISOR): PUT /admin/rates/:board/rates [{itemId, rate}] → transaction, FOR UPDATE;
+  item board ka na ho → 404 (poora save ruk jaata); rate same aur aaj ka hi → skip; warna item update + history insert;
+  ek audit 'rates.update' {before, after} sirf jab kuch badla
+Public: GET /rates (sirf chalu board + aakhri tareekh) · GET /rates/:slug (flag off → 404; active item, trend = pichhle
+  14 din me har din ka aakhri bhav, max 7 point)
+Hatana = is_active 0 (public se gayab, admin me "Hidden"); kabhi delete nahi
+```
+
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
 
 ```

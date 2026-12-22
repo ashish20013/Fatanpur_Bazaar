@@ -14,6 +14,7 @@ const hi = {
   rating: (avg: string, n: number): string => `★ ${avg} (${n})`,
   testimonials: 'ग्राहकों की बातें',
   follow: 'हमसे जुड़ें',
+  rates: 'आज के भाव',
   none: 'अभी कोई दुकान नहीं।',
 };
 
@@ -30,6 +31,7 @@ const en: Widen<typeof hi> = {
   rating: (avg: string, n: number): string => `★ ${avg} (${n})`,
   testimonials: 'What customers say',
   follow: 'Follow us',
+  rates: "Today's rates",
   none: 'No shops yet.',
 };
 

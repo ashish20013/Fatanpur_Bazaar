@@ -32,6 +32,7 @@ import { PlansModule } from './modules/plans/plans.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
+import { RatesModule } from './modules/rates/rates.module';
 import { ContentModule } from './modules/content/content.module';
 import { LocationModule } from './modules/location/location.module';
 import { AdminModule } from './modules/admin/admin.module';
@@ -82,6 +83,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     ChatModule,
     EnquiriesModule,
     ReferralsModule,
+    RatesModule,
     ContentModule,
     LocationModule,
     AdminModule,
