@@ -50,7 +50,7 @@ export type PeerState = 'new' | 'connecting' | 'connected' | 'failed' | 'closed'
 export interface CallPeerOptions {
   rtc: RtcImpl;
   ice: IceServerLike[];
-  /** Fatanpur Bazaar: audio only. Other projects may pass video: true. */
+  /** Fatanpur Bazaar: audio, except a doctor consultation (v2 P9d-3), which passes video: true. */
   video?: boolean;
   onSignal: (s: PeerSignal) => void;
   onRemoteStream: (s: RtcStream) => void;
@@ -108,6 +108,16 @@ export class CallPeer {
       await c.setLocalDescription(d);
       this.o.onSignal({ type: 'answer', data: { type: d.type, sdp: d.sdp ?? '' } });
     }
+  }
+
+  /** The own camera/microphone stream (to show yourself small in a video call). */
+  localStream(): RtcStream | null {
+    return this.local;
+  }
+
+  /** Turn the camera off / on (video calls). */
+  setCameraOff(off: boolean): void {
+    for (const t of this.local?.getTracks() ?? []) if (t.kind === 'video') t.enabled = !off;
   }
 
   /** Mute / unmute the microphone (the camera stays as it is). */

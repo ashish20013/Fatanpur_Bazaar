@@ -5,6 +5,7 @@ import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { notFound } from '../../common/errors';
 import { PaymentsModule } from '../payments/payments.module';
+import { ChatModule } from '../chat/chat.module';
 import { ConsultationsService } from './consultations.service';
 import { DoctorsService } from './doctors.service';
 
@@ -45,6 +46,18 @@ const BookSchema = z
     problem: z.string().trim().min(5).max(1000),
     consent: z.literal(true),
     payMethod: z.enum(['WALLET', 'ONLINE']),
+  })
+  .strict();
+const RxSchema = z
+  .object({
+    diagnosis: z.string().trim().min(2).max(500),
+    medicines: z
+      .array(z.object({ name: z.string().trim().min(2).max(80), dose: z.string().trim().max(40), when: z.string().trim().max(60), days: z.number().int().min(0).max(90), note: z.string().trim().max(120).optional() }).strict())
+      .max(15),
+    investigations: z.string().trim().max(500).optional(),
+    advice: z.string().trim().max(1000).optional(),
+    followUpDays: z.number().int().min(1).max(90).optional(),
+    noRestrictedDrugs: z.literal(true),
   })
   .strict();
 const ReasonSchema = z.object({ reason: z.string().trim().min(3).max(255) }).strict();
@@ -114,6 +127,24 @@ export class ConsultationsController {
   cancel(@Param('no') no: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.consults.cancelByPatient(u, consultNo(no), clientIp(req));
   }
+
+  // v2 P9d-3 — the video room and the prescription (patient or doctor of this consultation; others 404)
+  @Get('consultations/:no/room')
+  room(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.consults.room(u, consultNo(no));
+  }
+
+  @Post('consultations/:no/call')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'call_start', by: 'user', limit: 10, windowSec: 600 })
+  call(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.consults.call(u, consultNo(no));
+  }
+
+  @Get('consultations/:no/prescription')
+  rx(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.consults.readRx(u, consultNo(no));
+  }
 }
 
 /** The doctor's own profile: fee (audited, history), about, languages, "available today". */
@@ -172,6 +203,12 @@ export class DoctorConsultsController {
   cancel(@Param('no') no: string, @Body(new ZodPipe(ReasonSchema)) b: z.infer<typeof ReasonSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.consults.cancelByDoctor(u, consultNo(no), b.reason, clientIp(req));
   }
+
+  @Put('consultations/:no/prescription')
+  @RateLimit({ bucket: 'rx_write', by: 'user', limit: 30, windowSec: 600 })
+  writeRx(@Param('no') no: string, @Body(new ZodPipe(RxSchema)) b: z.infer<typeof RxSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.consults.writeRx(u, consultNo(no), b, clientIp(req));
+  }
 }
 
 /** v2 P9d-2 — admin: every consultation (no problem text), cancel with full refund. */
@@ -215,5 +252,5 @@ export class AdminDoctorsController {
   }
 }
 
-@Module({ imports: [PaymentsModule], controllers: [DoctorsPublicController, ConsultationsController, DoctorController, DoctorConsultsController, AdminDoctorsController, AdminConsultsController], providers: [DoctorsService, ConsultationsService], exports: [DoctorsService, ConsultationsService] })
+@Module({ imports: [PaymentsModule, ChatModule], controllers: [DoctorsPublicController, ConsultationsController, DoctorController, DoctorConsultsController, AdminDoctorsController, AdminConsultsController], providers: [DoctorsService, ConsultationsService], exports: [DoctorsService, ConsultationsService] })
 export class DoctorsModule {}

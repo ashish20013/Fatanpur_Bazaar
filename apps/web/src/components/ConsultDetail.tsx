@@ -6,6 +6,8 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { consult as nsConsult } from '@/lib/i18n/ns/consult';
+import Link from 'next/link';
+import { startCall } from '@/lib/call-bus';
 import { Badge, buttonClass } from './ui';
 
 export type ConsultView = {
@@ -26,6 +28,7 @@ export type ConsultView = {
   canPay: boolean;
   canCancel: boolean;
   cancelHours: number;
+  hasRx?: boolean;
 };
 const TONE: Record<string, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING_PAYMENT: 'warn', CONFIRMED: 'ok', COMPLETED: 'ok', CANCELLED: 'danger', EXPIRED: 'muted' };
 
@@ -48,6 +51,15 @@ export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: C
       setBusy(false);
     }
   };
+  // v2 P9d-3 — is the video room open (checked every 30 s while the page is open)
+  const [room, setRoom] = useState<{ open: boolean; opensAt: string } | null>(null);
+  useEffect(() => {
+    if (c.status !== 'CONFIRMED') return;
+    const load = (): void => void call<{ open: boolean; opensAt: string }>(`/consultations/${c.number}/room`).then(setRoom, () => undefined);
+    load();
+    const i = setInterval(load, 30_000);
+    return () => clearInterval(i);
+  }, [c.number, c.status]);
   useEffect(() => {
     if (check && initial.status === 'PENDING_PAYMENT') void run(() => call<ConsultView>(`/consultations/${initial.number}/check`, { method: 'POST', body: {} }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,7 +86,19 @@ export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: C
         </p>
         <p>{c.problem}</p>
       </div>
-      {c.status === 'CONFIRMED' ? <p className="fb-card bg-em-50 p-3 text-base text-em-700">{t.videoSoon}</p> : null}
+      {c.status === 'CONFIRMED' ? (
+        <div className="fb-card space-y-2 bg-em-50 p-3">
+          <p className="text-base text-em-700">{room?.open ? t.videoNow : t.videoHelp(room ? new Date(room.opensAt).toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : c.start)}</p>
+          <button type="button" disabled={!room?.open} className={buttonClass('primary', 'md', true)} onClick={() => startCall({ consultNumber: c.number })}>
+            {t.video}
+          </button>
+        </div>
+      ) : null}
+      {c.hasRx ? (
+        <Link href={`/mera/consultations/${c.number}/parchi`} prefetch={false} className={buttonClass('secondary', 'md', true)}>
+          {t.rx}
+        </Link>
+      ) : null}
       {Number(c.refunded) > 0 ? <p className="fb-card p-3 text-base text-ok">{t.refunded(c.refunded)}</p> : null}
       {c.cancelReason ? <p className="text-sm text-ink-3">{c.cancelReason}</p> : null}
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}

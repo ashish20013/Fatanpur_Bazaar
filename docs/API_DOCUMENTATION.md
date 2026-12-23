@@ -690,6 +690,16 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET | `/admin/consultations?status=&page=` | doctors.verify; no problem text; `overdue` flag |
 | POST | `/admin/consultations/:no/cancel` | doctors.verify; `{reason}` → whole fee to the patient's wallet |
 
+### Consultation video + prescription (v2 P9d-3, C159)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/consultations/:no/room` | patient or that doctor · `{open, opensAt, closesAt, status}` |
+| POST | `/consultations/:no/call` | patient or that doctor · inside the window, the other online (409 otherwise) → `CallSession` with `video: true`, `maxSec` = `doctor_call_max_seconds` · then the usual `/calls/:id/answer · signal · end` · rate limit with calls |
+| GET | `/consultations/:no/prescription` | patient or that doctor only (admin 404) · `null` until written |
+| PUT | `/doctor/consultations/:no/prescription` | that doctor · `{diagnosis, medicines[≤15]{name, dose, when, days, note?}, investigations?, advice?, followUpDays?, noRestrictedDrugs: true}` · after the time; locked `rx_edit_hours` after completion |
+
+
 
 
 

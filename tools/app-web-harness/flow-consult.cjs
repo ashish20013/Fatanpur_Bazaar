@@ -62,11 +62,12 @@ const ymd = (n) => new Date(Date.now() + 5.5 * 3600e3 + n * 864e5).toISOString()
     check(sql(`SELECT balance FROM wallets WHERE user_id=${uid}`) === '850.00', 'wallet 1000 → 850');
     await shot(page, dir, 'consult-2-done');
     // (B) the same number as a doctor, with a consultation from another patient whose time has come
-    sql(`UPDATE users SET role='DOCTOR' WHERE id=${uid}`);
+    sql(`UPDATE users SET role='DOCTOR' WHERE id=${uid}; UPDATE consultations SET status='CANCELLED' WHERE doctor_id=${uid} AND status IN ('CONFIRMED','COMPLETED')`);
     sql(`INSERT INTO doctor_profiles (user_id,display_name,qualification,speciality,reg_no,council,fee,is_listed,is_available,verified_at) VALUES (${uid},'Dr Test','MBBS','सामान्य','UPMC-888','UP Medical Council',100,1,1,NOW())`);
     sql(`INSERT INTO doctor_slots (doctor_id,slot_date,start_time,end_time,status) VALUES (${uid},'${ymd(0)}','00:00:00','00:15:00','BOOKED')`);
     const sid = sql('SELECT MAX(id) FROM doctor_slots');
-    sql(`INSERT INTO consultations (consult_number,patient_id,doctor_id,slot_id,slot_date,start_time,end_time,patient_name,patient_age,patient_gender,problem_text,consent_at,consent_version,fee,doctor_share,pay_method,amount_paid,status,paid_at) VALUES ('DC-19990101-9001',${other},${uid},${sid},'${ymd(0)}','00:00:00','00:15:00','Shanti',60,'F','घुटनों में दर्द',NOW(),'TPG2020-v1',100,100,'WALLET',100,'CONFIRMED',NOW())`);
+    const no2 = `DC-19990101-${String(Math.floor(Math.random() * 8000) + 1000)}`;
+    sql(`INSERT INTO consultations (consult_number,patient_id,doctor_id,slot_id,slot_date,start_time,end_time,patient_name,patient_age,patient_gender,problem_text,consent_at,consent_version,fee,doctor_share,pay_method,amount_paid,status,paid_at) VALUES ('${no2}',${other},${uid},${sid},'${ymd(0)}','00:00:00','00:15:00','Shanti',60,'F','घुटनों में दर्द',NOW(),'TPG2020-v1',100,100,'WALLET',100,'CONFIRMED',NOW())`);
     sql('DELETE FROM otp_requests; DELETE FROM rate_limits');
     await page.goto('http://127.0.0.1:5174/', { waitUntil: 'networkidle' });
     await page.waitForTimeout(31000); // role cache
@@ -76,7 +77,9 @@ const ymd = (n) => new Date(Date.now() + 5.5 * 3600e3 + n * 864e5).toISOString()
     check((await texts()).includes('घुटनों में दर्द'), 'doctor sees the consultation');
     await page.getByText('परामर्श पूरा हुआ', { exact: true }).first().click();
     await page.waitForTimeout(2500);
-    check(sql("SELECT status FROM consultations WHERE consult_number='DC-19990101-9001'") === 'COMPLETED', 'finished in DB');
+    let st = '';
+    for (let i = 0; i < 8 && st !== 'COMPLETED'; i++) { st = sql(`SELECT status FROM consultations WHERE consult_number='${no2}'`); if (st !== 'COMPLETED') await page.waitForTimeout(1000); }
+    check(st === 'COMPLETED', 'finished in DB');
     await shot(page, dir, 'consult-3-doctor');
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(ov <= 0, 'no h-scroll');

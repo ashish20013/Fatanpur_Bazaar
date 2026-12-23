@@ -1657,6 +1657,25 @@ cron consults:sweep (har minute): PENDING_PAYMENT purana > consult_pay_minutes �
 payout dues: DELIVERY_BOY ∪ WORKER ∪ DOCTOR wallet balance > 0
 ```
 
+### A66 — Parāmarsh video call + parchi (P9d-3, C159)
+
+```
+room(no) [mareez ∨ us parāmarsh ka DOCTOR, warna 404]: open = status CONFIRMED ∧ abhi ∈ [shuru − join_before, ant + join_after]
+call(no): feature doctor; party; open warna 422 (pehle: "HH:MM बजे से", baad: samay nikal gaya)
+  doosra online (socket/presence) warna 409 OFFLINE
+  conversation INSERT IGNORE (kind CONSULT, ukey C:<id>, user=mareez, partner=doctor, consultation_id)
+  CallService.startConsult → ring {video:true, maxSec = clamp(doctor_call_max_seconds, 60..1800)} → answer → server MAX par kaate
+  /chats/:id/call CONSULT ke liye 404 (us raaste ke niyam alag)
+clients: offer/ICE jo peer banne se pehle aaye → queue; caller ka offer camera chalu hone ke baad (offerLater)
+writeRx(no) [sirf us parāmarsh ka DOCTOR]: status ∈ {CONFIRMED, COMPLETED} ∧ shuru ≤ abhi warna 422
+  COMPLETED ∧ completed_at + rx_edit_hours < abhi → 422 (band)
+  noRestrictedDrugs = true (zaroori, 400) · kisi field me phone jaisa → 422 · ≤ 15 dawa
+  upsert consult_prescriptions (doctor ka naam/degree/reg/council us din ka snapshot), version++ ; audit (sirf ginti)
+  pehli baar → mareez ko notification (dawa/bimari nahi)
+readRx(no): sirf mareez ∨ wahi doctor (admin bhi 404) · admin list me sirf hasRx
+```
+
+
 
 
 

@@ -25,6 +25,9 @@ type Live = {
   answeredAt: number | null;
   endsAt: number | null;
   timer: ReturnType<typeof setTimeout>;
+  /** v2 P9d-3 — a doctor consultation: video, its own length limit */
+  video: boolean;
+  maxSec: number;
 };
 
 export type Signal = { type: 'offer' | 'answer' | 'ice'; data: Record<string, unknown> };
@@ -97,34 +100,52 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
   async start(conversationId: number, u: AuthUser): Promise<CallSession> {
     await this.gate();
     const { c, seat } = await this.chat.access(conversationId, u);
+    if (c.kind === 'CONSULT') throw notFound(); // consultations ring through /consultations/:no/call (their own rules)
     const st = await this.chat.state(c, seat);
     if (!st.active) throw rule('यह ऑर्डर पूरा हो गया — अब बात कस्टमर केयर से करें', { reason: 'ORDER_OVER' }, 'This order is over — talk to customer care');
     if (!st.canCall) throw conflict('सामने वाला अभी ऑनलाइन नहीं है', { reason: 'OFFLINE' }, 'The other side is not online');
     const calleeId = c.kind === 'SUPPORT' ? (seat === 'USER' ? null : c.user_id) : seat === 'USER' ? Number(c.partner_id) : c.user_id;
+    const callerName = seat === 'STAFF' ? 'कस्टमर केयर' : await this.chat.peerName(c, seat === 'USER' ? 'PARTNER' : 'USER');
+    const { maxSec } = await this.limits();
+    return this.begin(c, u, calleeId, callerName, await this.chat.peerName(c, seat), maxSec, false);
+  }
+
+  /**
+   * v2 P9d-3 (C159) — a doctor consultation's video call. The caller (patient or doctor) was already checked by
+   * ConsultationsService: his own consultation, confirmed, inside its time window, the other side online.
+   */
+  async startConsult(c: ConvRow, u: AuthUser, callerName: string, peerName: string): Promise<CallSession> {
+    const calleeId = u.id === c.user_id ? Number(c.partner_id) : c.user_id;
+    const maxSec = Math.min(Math.max(await this.settings.int('doctor_call_max_seconds', 600), 60), 1800);
+    return this.begin(c, u, calleeId, callerName, peerName, maxSec, true);
+  }
+
+  private async begin(c: ConvRow, u: AuthUser, calleeId: number | null, callerName: string, peerName: string, maxSec: number, video: boolean): Promise<CallSession> {
     if (calleeId === u.id) throw notFound();
     if (this.busy.has(u.id) || (calleeId !== null && this.busy.has(calleeId))) throw conflict('अभी दूसरी कॉल चल रही है', { reason: 'BUSY' }, 'A call is already going on');
-    const { maxSec, ringSec } = await this.limits();
+    const { ringSec } = await this.limits();
     const uuid = randomUUID();
     const [id] = await this.db('calls').insert({ call_uuid: uuid, conversation_id: c.id, caller_id: u.id, callee_id: calleeId, status: 'RINGING' });
-    const callerName = seat === 'STAFF' ? 'कस्टमर केयर' : await this.chat.peerName(c, seat === 'USER' ? 'PARTNER' : 'USER');
     const l: Live = {
       id: Number(id),
       uuid,
       conv: c,
       callerId: u.id,
-      callerSeat: seat,
+      callerSeat: (u.id === c.user_id ? 'USER' : c.kind === 'SUPPORT' ? 'STAFF' : 'PARTNER') as Seat,
       calleeId,
       callerName,
       status: 'RINGING',
       answeredAt: null,
       endsAt: null,
       timer: setTimeout(() => void this.finish(uuid, 'NO_ANSWER', null), ringSec * 1000),
+      video,
+      maxSec,
     };
     this.live.set(uuid, l);
     this.busy.set(u.id, uuid);
     if (calleeId !== null) this.busy.set(calleeId, uuid);
-    this.gateway.emitChat(calleeId, 'call.ring', { callId: uuid, conversationId: c.id, fromName: callerName, ringSec, maxSec });
-    return { callId: uuid, conversationId: c.id, peerName: await this.chat.peerName(c, seat), ice: await this.iceFor(u.id, maxSec + ringSec + 60), maxSec, ringSec, endsAt: null };
+    this.gateway.emitChat(calleeId, 'call.ring', { callId: uuid, conversationId: c.id, fromName: callerName, ringSec, maxSec, video });
+    return { callId: uuid, conversationId: c.id, peerName, ice: await this.iceFor(u.id, maxSec + ringSec + 60), maxSec, ringSec, endsAt: null, video };
   }
 
   /** Customer care calls anyone — even someone who never wrote (their customer-care conversation is made on the spot). */
@@ -136,12 +157,13 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
   }
 
   async answer(uuid: string, u: AuthUser): Promise<CallSession> {
-    await this.gate();
     const l = this.find(uuid, u);
+    if (!l.video) await this.gate(); // a consultation call is governed by the doctor switch (checked when it rang)
     if (l.callerId === u.id) throw notFound();
     if (l.status !== 'RINGING') throw conflict('यह कॉल अब नहीं है', { reason: 'GONE' }, 'This call is no longer ringing');
     if (this.busy.has(u.id) && this.busy.get(u.id) !== uuid) throw conflict('अभी दूसरी कॉल चल रही है', { reason: 'BUSY' }, 'A call is already going on');
-    const { maxSec, ringSec } = await this.limits();
+    const { ringSec } = await this.limits();
+    const maxSec = l.maxSec;
     const takenFromRoom = l.calleeId === null;
     l.calleeId = u.id;
     this.busy.set(u.id, uuid);
@@ -164,6 +186,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
       maxSec,
       ringSec,
       endsAt,
+      video: l.video,
     };
   }
 

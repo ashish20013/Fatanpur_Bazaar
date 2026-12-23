@@ -8,7 +8,7 @@ const LOCAL = process.env.FB_API_LOCAL || '';
 async function openApp({ width = 360, height = 740, gps, media = false, path = '/' } = {}) {
   // media: fake microphone (call flows) — the browser stands in for react-native-webrtc
   const browser = await chromium.launch(media ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } : {});
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'hi-IN', ...(media ? { permissions: ['microphone'] } : {}) });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'hi-IN', ...(media ? { permissions: ['microphone', 'camera'] } : {}) });
   if (media) await ctx.addInitScript(() => { const O = window.RTCPeerConnection; window.__pcs = []; window.RTCPeerConnection = function (...a) { const p = new O(...a); window.__pcs.push(p); return p; }; window.RTCPeerConnection.prototype = O.prototype; });
   if (gps !== undefined) await ctx.addInitScript((g) => { globalThis.__FB_GPS__ = g; }, gps);
   // The app's socket (websocket only, like on the phone) goes to the same local API as the forwarded HTTP calls.

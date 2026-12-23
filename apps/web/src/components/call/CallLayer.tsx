@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CallRing, CallSession } from '@fb/shared-types';
 import { CallPeer, type PeerSignal, type RtcImpl } from '@fb/shared-types/dist/call/peer';
 import { call as api, errText } from '@/lib/client';
-import { CALL_EVENT, type CallTarget } from '@/lib/call-bus';
+import { CALL_EVENT, takePendingCall, type CallTarget } from '@/lib/call-bus';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { call as nsCall } from '@/lib/i18n/ns/call';
@@ -37,16 +38,32 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
   const [muted, setMuted] = useState(false);
   const peer = useRef<CallPeer | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  // v2 P9d-3 — a doctor consultation is a video call: the other person big, yourself small
+  const remoteVideo = useRef<HTMLVideoElement | null>(null);
+  const localVideo = useRef<HTMLVideoElement | null>(null);
+  const remoteStream = useRef<MediaStream | null>(null);
+  const [camOff, setCamOff] = useState(false);
   const callId = useRef<string | null>(null);
   const answering = useRef<string | null>(null); // the call I picked up (a TAKEN for it is not for me)
+  // the caller's offer can arrive while the camera is still starting here — keep it until the peer is ready;
+  // likewise the caller's own offer waits for its camera (`offerLater`). `opening`: a peer still starting up.
+  const offerLater = useRef(false);
+  const opening = useRef<CallPeer | null>(null);
+  const early = useRef<Sig[]>([]);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
   const cleanup = useCallback((): void => {
     peer.current?.close();
+    opening.current?.close();
+    opening.current = null;
+    offerLater.current = false;
     peer.current = null;
     callId.current = null;
+    remoteStream.current = null;
+    early.current = [];
     setMuted(false);
+    setCamOff(false);
   }, []);
 
   const over = useCallback(
@@ -74,15 +91,23 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
 
   /** Microphone + peer connection (shared call kit); the remote voice goes to a hidden <audio>. Audio only here. */
   const prepare = useCallback(
-    async (sess: { ice: CallSession['ice'] }): Promise<CallPeer> => {
+    async (sess: { ice: CallSession['ice']; video?: boolean }): Promise<CallPeer> => {
       if (typeof RTCPeerConnection === 'undefined' || !navigator.mediaDevices?.getUserMedia) throw new Error('nosupport');
       const rtc = { RTCPeerConnection, getUserMedia: (c: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(c) } as unknown as RtcImpl;
       const p = new CallPeer({
         rtc,
         ice: sess.ice,
-        video: false,
+        video: sess.video === true,
         onSignal: (x: PeerSignal) => send(x.type, x.data),
         onRemoteStream: (st) => {
+          if (sess.video) {
+            remoteStream.current = st as unknown as MediaStream;
+            if (remoteVideo.current) {
+              remoteVideo.current.srcObject = remoteStream.current;
+              void remoteVideo.current.play().catch(() => undefined);
+            }
+            return;
+          }
           if (audio.current) {
             audio.current.srcObject = st as unknown as MediaStream;
             void audio.current.play().catch(() => undefined);
@@ -92,21 +117,29 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
           if (st === 'failed') hangUp('FAILED');
         },
       });
-      peer.current = p;
+      opening.current = p;
       await p.open();
+      if (opening.current !== p) throw new Error('closed'); // hung up while the camera was starting
+      opening.current = null;
+      peer.current = p;
+      if (sess.video && localVideo.current) localVideo.current.srcObject = p.localStream() as unknown as MediaStream;
+      for (const x of early.current.splice(0)) if (x.callId === callId.current) await p.handle({ type: x.type, data: x.data });
+      if (offerLater.current) {
+        offerLater.current = false;
+        await p.offer();
+      }
       return p;
     },
     [send, hangUp],
   );
 
-  const failText = (e: unknown): string => (e instanceof Error && e.message === 'nosupport' ? t.noSupport : e instanceof DOMException ? t.mic : errText(e, lang));
+  const failText = (e: unknown, video = false): string => (e instanceof Error && e.message === 'nosupport' ? t.noSupport : e instanceof DOMException ? (video ? t.camera : t.mic) : errText(e, lang));
 
   // ── outgoing ──
   useEffect(() => {
-    const onStart = (ev: Event): void => {
+    const begin = (target: CallTarget): void => {
       if (phaseRef.current.k !== 'idle' && phaseRef.current.k !== 'over') return;
-      const target = (ev as CustomEvent<CallTarget>).detail;
-      const path = 'conversationId' in target ? `/chats/${target.conversationId}/call` : `/admin/support/users/${target.userId}/call`;
+      const path = 'consultNumber' in target ? `/consultations/${target.consultNumber}/call` : 'conversationId' in target ? `/chats/${target.conversationId}/call` : `/admin/support/users/${target.userId}/call`;
       void (async () => {
         try {
           const s = await api<CallSession>(path, { method: 'POST', body: {} });
@@ -114,12 +147,19 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
           setPhase({ k: 'out', s });
           await prepare(s);
         } catch (e) {
+          if (e instanceof Error && e.message === 'closed') return; // hung up while starting — already handled
           if (callId.current) hangUp('FAILED');
           cleanup();
-          setPhase({ k: 'over', text: failText(e) });
+          setPhase({ k: 'over', text: failText(e, 'consultNumber' in target) });
         }
       })();
     };
+    const onStart = (ev: Event): void => {
+      if (takePendingCall()) begin((ev as CustomEvent<CallTarget>).detail);
+    };
+    // a tap that came before this lazy layer mounted
+    const queued = takePendingCall();
+    if (queued) begin(queued);
     window.addEventListener(CALL_EVENT, onStart);
     return () => window.removeEventListener(CALL_EVENT, onStart);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,11 +178,16 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
         const cur = phaseRef.current;
         if (cur.k !== 'out' || e.callId !== callId.current) return;
         setPhase({ k: 'live', s: cur.s, endsAt: Date.parse(e.endsAt) });
-        void peer.current?.offer().catch(() => hangUp('FAILED'));
+        if (peer.current) void peer.current.offer().catch(() => hangUp('FAILED'));
+        else offerLater.current = true; // the camera is still starting — prepare() sends the offer
       },
       'call.signal': (p) => {
         const x = p as Sig;
-        if (x.callId !== callId.current || !peer.current) return;
+        if (x.callId !== callId.current) return;
+        if (!peer.current) {
+          early.current.push(x);
+          return;
+        }
         void peer.current.handle({ type: x.type, data: x.data }).catch(() => hangUp('FAILED'));
       },
       'call.end': (p) => {
@@ -174,11 +219,12 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
     void (async () => {
       try {
         const s = await api<CallSession>(`/calls/${cur.r.callId}/answer`, { method: 'POST', body: {} });
-        await prepare(s);
         setPhase({ k: 'live', s, endsAt: s.endsAt ? Date.parse(s.endsAt) : null });
+        await prepare(s);
       } catch (e) {
+        if (e instanceof Error && e.message === 'closed') return;
         hangUp('FAILED');
-        setPhase({ k: 'over', text: failText(e) });
+        setPhase({ k: 'over', text: failText(e, cur.r.video === true) });
       }
     })();
   };
@@ -190,9 +236,46 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
   };
 
   useEffect(() => () => cleanup(), [cleanup]);
+  // the <video> elements mount with the phase; give them their streams when they appear
+  const isVideo = (phase.k === 'live' || phase.k === 'out') && phase.s.video === true;
+  useEffect(() => {
+    if (!isVideo) return;
+    if (localVideo.current && peer.current) localVideo.current.srcObject = peer.current.localStream() as unknown as MediaStream;
+    if (remoteVideo.current && remoteStream.current) remoteVideo.current.srcObject = remoteStream.current;
+  }, [isVideo, phase.k]);
+  const toggleCam = (): void => {
+    const off = !camOff;
+    peer.current?.setCameraOff(off);
+    setCamOff(off);
+  };
 
   if (phase.k === 'idle') return <audio ref={audio} autoPlay hidden />;
   const name = phase.k === 'in' ? phase.r.fromName : phase.k === 'over' ? '' : phase.s.peerName;
+  if (isVideo && (phase.k === 'live' || phase.k === 'out')) {
+    // into <body>: the layer is mounted inside the header, whose stacking order would put the cart bar above the call
+    return createPortal(
+      <div role="dialog" aria-label={name} className="fixed inset-0 z-[1000] flex flex-col bg-black text-white">
+        <video ref={remoteVideo} autoPlay playsInline className="min-h-0 flex-1 bg-black object-contain" />
+        <video ref={localVideo} autoPlay playsInline muted aria-label={t.you} className="absolute right-3 top-[max(12px,env(safe-area-inset-top))] h-36 w-28 rounded-xl border border-white/40 bg-ink object-cover" />
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-black/80 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold">{phase.k === 'out' ? t.calling(name) : name}</p>
+            <p className="text-sm tabular-nums text-white/80">{phase.k === 'live' ? (phase.endsAt ? t.left(mmss(phase.endsAt - now)) : t.connecting) : t.limit(phase.s.maxSec)}</p>
+          </div>
+          <div className="flex gap-2">
+            {phase.k === 'live' ? (
+              <>
+                <button type="button" aria-pressed={muted} className={buttonClass('secondary', 'md')} onClick={toggleMute}>{muted ? t.unmute : t.mute}</button>
+                <button type="button" aria-pressed={camOff} className={buttonClass('secondary', 'md')} onClick={toggleCam}>{camOff ? t.camOn : t.camOff}</button>
+              </>
+            ) : null}
+            <button type="button" className={`${buttonClass('primary', 'md')} !bg-danger`} onClick={() => hangUp('HANGUP')}>{t.hangUp}</button>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
   return (
     <>
       <audio ref={audio} autoPlay hidden />
@@ -203,7 +286,7 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
               <p className="text-base font-semibold">{phase.text}</p>
             ) : (
               <>
-                <p className="truncate text-lg font-bold">{phase.k === 'in' ? t.incoming(name) : phase.k === 'out' ? t.calling(name) : name}</p>
+                <p className="truncate text-lg font-bold">{phase.k === 'in' ? (phase.r.video ? t.videoIncoming(name) : t.incoming(name)) : phase.k === 'out' ? t.calling(name) : name}</p>
                 <p className="text-sm tabular-nums text-ink-2">
                   {phase.k === 'live' ? (phase.endsAt ? t.left(mmss(phase.endsAt - now)) : t.connecting) : t.limit(phase.k === 'in' ? phase.r.maxSec : phase.s.maxSec)}
                 </p>

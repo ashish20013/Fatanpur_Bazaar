@@ -117,7 +117,6 @@ export function DoctorPanel({ lang, initial }: { lang: Lang; initial: DoctorMe }
           ))}
         </ul>
       </section>
-      <p className="text-sm text-ink-3">{t.soon}</p>
     </div>
   );
 }

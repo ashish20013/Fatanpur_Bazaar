@@ -22,6 +22,11 @@ const hi = {
     FAILED: 'कॉल जुड़ नहीं पाई — नेटवर्क देखें और दोबारा कोशिश करें',
   } as Record<string, string>,
   mic: 'माइक की इजाज़त चाहिए — Settings में फ़तनपुर बाज़ार को माइक दें',
+  // v2 P9d-3 — doctor video call
+  camera: 'कैमरा और माइक की इजाज़त चाहिए — Settings में फ़तनपुर बाज़ार को दें',
+  videoIncoming: (n: string): string => `${n} की वीडियो कॉल`,
+  camOff: 'कैमरा बंद',
+  camOn: 'कैमरा चालू',
 };
 const en: typeof hi = {
   call: 'Call',
@@ -46,6 +51,10 @@ const en: typeof hi = {
     FAILED: 'The call could not connect — check the network and try again',
   },
   mic: 'Microphone permission needed — allow it for Fatanpur Bazaar in Settings',
+  camera: 'Camera and microphone permission needed — allow them for Fatanpur Bazaar in Settings',
+  videoIncoming: (n) => `Video call from ${n}`,
+  camOff: 'Camera off',
+  camOn: 'Camera on',
 };
 export const callWords = { hi, en };
 export type CallWords = typeof hi;

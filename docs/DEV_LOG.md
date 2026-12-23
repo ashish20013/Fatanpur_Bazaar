@@ -17,6 +17,27 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 01:15 IST — P9d-3 Parāmarsh video call + parchi — API, website, app
+Kya maanga gaya: "next" → P9d-3.
+Kya kiya (C159, A66): mareez aur doctor ke beech in-app **video call** (samay se 10 min pehle se slot ke 30 min baad tak, dono online, 10 min server kaatta,
+recording nahi) — website aur app dono, ek-doosre ko (app ↔ website bhi); doctor ki **parchi** (bimari, dawa, jaanch, salah, follow-up; Schedule X/NDPS
+pushti; 24 ghante tak sudhaar, har badlav version + audit) — sirf mareez + wahi doctor dekhein, website par print/PDF.
+Saath me: website Permissions-Policy camera=(self) (warna camera block); Android CAMERA permission (zaroori nahi install ke liye); call layer ki do purani
+race theek (offer camera se pehle / offer peer se pehle — audio call par bhi); call layer ab tap ko yaad rakhta hai jab tak lazy load ho; video screen portal
+me (cart bar ke neeche na dabe).
+Files: api migration 053, chat/call.service, doctors/consultations.service + doctors.module, tests consult-video.spec · shared-types api + call/peer +
+settings-registry · web CallLayer, call-bus, ns call/consult/doctorPanel, ConsultDetail, DoctorWork, DoctorPanel, parchi page, layout, next.config ·
+mobile CallOverlay, callBus, i18n call/consult/doctor, Consultation, doctor/DoctorWork, AndroidManifest · harness lib (camera), mocks/webrtc RTCView,
+flow-consult-video.cjs, flow-consult.cjs (number + clean-up) · docs.
+DB: 053 additive (ENUM ke ant me CONSULT, 1 column, 1 table, 4 setting).
+Test: API lint 0 error · unit 161/161 · int 232/232 · shared-types 58/58 · web lint OK, home JS 159.8 KB (hard 160 — bahut kareeb) · web E2E mobile 12/12 ·
+web scratch video (360, asli WebRTC, fake camera; dono taraf picture, countdown, kaatna, parchi, admin 404) 11/11 do baar · harness consult-video
+(app ↔ website video) 7/7, consult 7/7, call (purani audio) 11/11, doctor 10/10 · mobile tsc + eslint OK. **Asli phone par video (APK) abhi nahi chali.**
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: (1) Play Console Data safety me camera (call ke dauran, record nahi). (2) staging par TURN chal raha ho to do phone (alag network) se
+video parāmarsh test. (3) `/doctor-panel` naam par haan/na.
+Baaki / agla kadam: APK par video + ghanti test · P9e dusra bazaar (flag + redirect) · home JS budget (159.8/160) par dhyaan.
+
 ## 2026-12-24 02:00 IST — P9d-2 Doctor ke slot + mareez ki booking (paisa pehle) — API, website, app
 Kya maanga gaya: "Next" → P9d-2 (P9d-1 ke baad).
 Kya kiya (C158, A65): doctor ke slot (14 din, panel se lambai); mareez: doctor → khaali samay → naam/umar/takleef → sahmati (TPG 2020) →

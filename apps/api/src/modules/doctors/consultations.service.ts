@@ -13,10 +13,15 @@ import { NotificationService } from '../notifications/notification.service';
 import { PaymentsService } from '../payments/payments.service';
 import { SettingsService } from '../settings/settings.service';
 import { WalletService } from '../wallet/wallet.service';
+import { CallService } from '../chat/call.service';
+import { PresenceService } from '../chat/presence.service';
+import type { ConvRow } from '../chat/chat.service';
 
 type Row = Record<string, unknown>;
 export const CONSULT_PREFIX = 'DC-';
 export const CONSENT_VERSION = 'TPG2020-v1';
+export type RxMedicine = { name: string; dose: string; when: string; days: number; note?: string };
+export type RxInput = { diagnosis: string; medicines: RxMedicine[]; investigations?: string; advice?: string; followUpDays?: number; noRestrictedDrugs: true };
 export type BookInput = { doctorId: number; slotId: number; patientName: string; patientAge: number; patientGender: 'F' | 'M' | 'O'; problem: string; consent: true; payMethod: 'WALLET' | 'ONLINE' };
 
 const hhmm = (v: unknown): string => String(v).slice(0, 5);
@@ -44,6 +49,8 @@ export class ConsultationsService implements OnModuleInit {
     private readonly payments: PaymentsService,
     private readonly wallet: WalletService,
     private readonly cron: CronService,
+    private readonly calls: CallService,
+    private readonly presence: PresenceService,
   ) {}
 
   onModuleInit(): void {
@@ -241,7 +248,8 @@ export class ConsultationsService implements OnModuleInit {
       .whereIn('status', ['CONFIRMED', 'COMPLETED', 'CANCELLED'])
       .where('slot_date', '>=', addDays(istDate(), -30))
       .orderByRaw("FIELD(status,'CONFIRMED','COMPLETED','CANCELLED'), slot_date, start_time")
-      .limit(100)) as Row[];
+      .limit(100)
+      .select('consultations.*', this.db.raw('EXISTS (SELECT 1 FROM consult_prescriptions p WHERE p.consultation_id = consultations.id) AS has_rx'))) as Row[];
     // the doctor sees what he needs to consult — name, age, gender, the problem — never the patient's phone (C120)
     return rows.map((r) => ({
       number: String(r.consult_number),
@@ -256,6 +264,7 @@ export class ConsultationsService implements OnModuleInit {
       fee: String(r.fee),
       share: String(r.doctor_share),
       canFinish: r.status === 'CONFIRMED' && at(r.slot_date, r.start_time) <= Date.now(),
+      hasRx: Number(r.has_rx) === 1,
     }));
   }
 
@@ -287,13 +296,13 @@ export class ConsultationsService implements OnModuleInit {
 
   // ── admin ──
   async adminList(q: { status?: string; page: number }): Promise<{ items: unknown[]; total: number }> {
-    const b = this.base();
+    const b = this.base().select(this.db.raw('EXISTS (SELECT 1 FROM consult_prescriptions p WHERE p.consultation_id = c.id) AS has_rx'));
     if (q.status) b.where('c.status', q.status);
     const [{ n }] = (await b.clone().clearSelect().count({ n: 'c.id' })) as { n: number }[];
     const rows = (await b.orderBy('c.id', 'desc').limit(50).offset((q.page - 1) * 50)) as Row[];
     // the problem text is health information: the admin list carries times, money and status only
     return {
-      items: rows.map((r) => ({ number: String(r.consult_number), status: String(r.status), date: dateOnly(r.slot_date), start: hhmm(r.start_time), doctorName: String(r.doctor_name), patientName: String(r.patient_name), fee: String(r.fee), share: String(r.doctor_share), payMethod: String(r.pay_method), amountPaid: String(r.amount_paid), refunded: String(r.refunded_amount), cancelReason: (r.cancel_reason as string | null) ?? null, overdue: Boolean(r.overdue_alert_at) && r.status === 'CONFIRMED' })),
+      items: rows.map((r) => ({ number: String(r.consult_number), status: String(r.status), date: dateOnly(r.slot_date), start: hhmm(r.start_time), doctorName: String(r.doctor_name), patientName: String(r.patient_name), fee: String(r.fee), share: String(r.doctor_share), payMethod: String(r.pay_method), amountPaid: String(r.amount_paid), refunded: String(r.refunded_amount), cancelReason: (r.cancel_reason as string | null) ?? null, overdue: Boolean(r.overdue_alert_at) && r.status === 'CONFIRMED', hasRx: Number(r.has_rx) === 1 })),
       total: Number(n),
     };
   }
@@ -311,6 +320,113 @@ export class ConsultationsService implements OnModuleInit {
       await this.cancelPaid(trx, c, actor.role, reason, actor.id, ip, false);
     });
     await this.afterProviderCancel(no, reason);
+  }
+
+  // ── v2 P9d-3: video call + prescription ──
+  /** Is the video room open for this consultation now? From `consult_join_before_min` before to `consult_join_after_min` after. */
+  private async window(c: Row): Promise<{ open: boolean; opensAt: number; closesAt: number }> {
+    const [before, afterMin] = await Promise.all([this.settings.int('consult_join_before_min', 10), this.settings.int('consult_join_after_min', 30)]);
+    const opensAt = at(c.slot_date, c.start_time) - before * 60_000;
+    const closesAt = at(c.slot_date, c.end_time) + afterMin * 60_000;
+    const now = Date.now();
+    return { open: c.status === 'CONFIRMED' && now >= opensAt && now <= closesAt, opensAt, closesAt };
+  }
+
+  /** The patient or the doctor of this consultation (anyone else: 404). */
+  private async party(u: AuthUser, no: string): Promise<{ c: Row; side: 'PATIENT' | 'DOCTOR' }> {
+    const c = await this.row(no);
+    if (Number(c.patient_id) === u.id) return { c, side: 'PATIENT' };
+    if (Number(c.doctor_id) === u.id && u.role === 'DOCTOR') return { c, side: 'DOCTOR' };
+    throw notFound();
+  }
+
+  /** Start the video call: only the two of them, only inside the window, only when the other one is online. */
+  async call(u: AuthUser, no: string): Promise<unknown> {
+    await this.gate();
+    const { c, side } = await this.party(u, no);
+    const w = await this.window(c);
+    if (!w.open) {
+      if (c.status !== 'CONFIRMED') throw rule('यह परामर्श अब खुला नहीं है', 'This consultation is no longer open');
+      const when = new Date(w.opensAt + 5.5 * 3_600_000).toISOString().slice(11, 16);
+      throw rule(Date.now() < w.opensAt ? `वीडियो कॉल ${when} बजे से शुरू हो सकती है` : 'परामर्श का समय निकल गया — कस्टमर केयर से बात करें', Date.now() < w.opensAt ? `The video call can start from ${when}` : 'The consultation time is over — talk to customer care');
+    }
+    const otherId = side === 'PATIENT' ? Number(c.doctor_id) : Number(c.patient_id);
+    if (!(await this.presence.isOnline(otherId))) throw conflict(side === 'PATIENT' ? 'डॉक्टर अभी ऐप पर नहीं हैं — थोड़ी देर में फिर कोशिश करें' : 'मरीज़ अभी ऐप पर नहीं हैं — थोड़ी देर में फिर कोशिश करें', { reason: 'OFFLINE' }, 'The other side is not online yet — try again in a minute');
+    await this.db.raw("INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, consultation_id) VALUES ('CONSULT', ?, ?, ?, ?)", [`C:${String(c.id)}`, Number(c.patient_id), Number(c.doctor_id), Number(c.id)]);
+    const conv = (await this.db('conversations').where({ ukey: `C:${String(c.id)}` }).first()) as ConvRow;
+    const conv2: ConvRow = { ...conv, partner_id: Number(conv.partner_id) };
+    const doctorName = String(c.doctor_name);
+    const patientName = String(c.patient_name);
+    return this.calls.startConsult(conv2, u, side === 'PATIENT' ? patientName : doctorName, side === 'PATIENT' ? doctorName : patientName);
+  }
+
+  /** Room state for the screen: can the call button be pressed, and from when. */
+  async room(u: AuthUser, no: string): Promise<unknown> {
+    const { c } = await this.party(u, no);
+    const w = await this.window(c);
+    return { open: w.open, opensAt: new Date(w.opensAt).toISOString(), closesAt: new Date(w.closesAt).toISOString(), status: String(c.status) };
+  }
+
+  /**
+   * The doctor writes (or corrects, for `rx_edit_hours` after the consultation) the prescription. Only after the time has
+   * come; the doctor confirms no restricted drug (Schedule X / NDPS — not allowed on teleconsultation, TPG 2020).
+   */
+  async writeRx(u: AuthUser, no: string, b: RxInput, ip: string): Promise<unknown> {
+    const { c, side } = await this.party(u, no);
+    if (side !== 'DOCTOR') throw notFound();
+    if (!['CONFIRMED', 'COMPLETED'].includes(String(c.status)) || at(c.slot_date, c.start_time) > Date.now()) throw rule('पर्ची परामर्श के समय के बाद ही लिखी जा सकती है', 'A prescription can be written only after the consultation time');
+    const hours = await this.settings.int('rx_edit_hours', 24);
+    if (c.status === 'COMPLETED' && c.completed_at && Date.now() - new Date(String(c.completed_at)).getTime() > hours * 3_600_000) throw rule(`पर्ची ${hours} घंटे बाद नहीं बदल सकती`, `A prescription cannot be changed after ${hours} hours`);
+    const phone = /(?:\+?91[\s-]*)?[6-9](?:[\s-]*\d){9}/;
+    if ([b.diagnosis, b.advice ?? '', b.investigations ?? '', ...b.medicines.map((m) => `${m.name} ${m.note ?? ''}`)].some((x) => phone.test(x))) throw rule('पर्ची में मोबाइल नंबर न लिखें', 'No phone numbers in a prescription');
+    const d = (await this.db('doctor_profiles').where({ user_id: u.id }).first('display_name', 'qualification', 'reg_no', 'council')) as Row;
+    const row = {
+      diagnosis: b.diagnosis,
+      medicines_json: JSON.stringify(b.medicines),
+      investigations: b.investigations || null,
+      advice: b.advice || null,
+      follow_up_days: b.followUpDays ?? null,
+      doctor_name: d.display_name,
+      doctor_qualification: d.qualification,
+      doctor_reg_no: d.reg_no,
+      doctor_council: d.council,
+      restricted_checked: 1,
+    };
+    let first = false;
+    await this.db.transaction(async (trx) => {
+      const had = (await trx('consult_prescriptions').where({ consultation_id: c.id }).forUpdate().first('id', 'version')) as Row | undefined;
+      if (had) await trx('consult_prescriptions').where({ id: had.id }).update({ ...row, version: Number(had.version) + 1 });
+      else {
+        first = true;
+        await trx('consult_prescriptions').insert({ ...row, consultation_id: c.id, doctor_id: u.id, patient_id: c.patient_id });
+      }
+      // the audit keeps who and when — not the medicines (health data stays in one place)
+      await this.audit.log({ actorId: u.id, actorRole: u.role, action: first ? 'rx.write' : 'rx.change', entityType: 'consultation', entityId: Number(c.id), after: { medicines: b.medicines.length }, ip }, trx);
+    });
+    if (first) await this.notify.send({ userId: Number(c.patient_id), type: 'consult.rx', title: 'डॉक्टर की पर्ची तैयार', body: `${no} — पर्ची देखने के लिए खोलें`, linkUrl: `/mera/consultations/${no}`, channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
+    return this.readRx(u, no);
+  }
+
+  /** The prescription — to its patient and its doctor only (admin: no). */
+  async readRx(u: AuthUser, no: string): Promise<unknown> {
+    const { c } = await this.party(u, no);
+    const r = (await this.db('consult_prescriptions').where({ consultation_id: c.id }).first()) as Row | undefined;
+    if (!r) return null;
+    return {
+      consultNumber: no,
+      date: dateOnly(c.slot_date),
+      patientName: String(c.patient_name),
+      patientAge: Number(c.patient_age),
+      patientGender: String(c.patient_gender),
+      diagnosis: String(r.diagnosis),
+      medicines: JSON.parse(String(r.medicines_json)) as RxMedicine[],
+      investigations: (r.investigations as string | null) ?? null,
+      advice: (r.advice as string | null) ?? null,
+      followUpDays: r.follow_up_days === null ? null : Number(r.follow_up_days),
+      doctor: { name: String(r.doctor_name), qualification: String(r.doctor_qualification), regNo: String(r.doctor_reg_no), council: String(r.doctor_council) },
+      version: Number(r.version),
+      updatedAt: r.updated_at,
+    };
   }
 
   // ── shared ──
@@ -404,6 +520,7 @@ export class ConsultationsService implements OnModuleInit {
       canPay: r.status === 'PENDING_PAYMENT',
       canCancel: r.status === 'PENDING_PAYMENT' || (r.status === 'CONFIRMED' && startAt - Date.now() >= hours * 3_600_000),
       cancelHours: hours,
+      hasRx: Boolean(await this.db('consult_prescriptions').where({ consultation_id: r.id }).first('id')),
     };
   }
 }

@@ -22,6 +22,12 @@ const hi = {
     FAILED: 'कॉल जुड़ नहीं पाई — नेटवर्क देखें और दोबारा कोशिश करें',
   } as Record<string, string>,
   mic: 'माइक की इजाज़त चाहिए — ब्राउज़र में माइक चालू करें',
+  // v2 P9d-3 — doctor video call
+  camera: 'कैमरा और माइक की इजाज़त चाहिए — ब्राउज़र में चालू करें',
+  videoIncoming: (n: string) => `${n} की वीडियो कॉल`,
+  camOff: 'कैमरा बंद',
+  camOn: 'कैमरा चालू',
+  you: 'आप',
   noSupport: 'यह ब्राउज़र कॉल नहीं कर सकता — Chrome में खोलें',
 };
 const en: typeof hi = {
@@ -47,6 +53,11 @@ const en: typeof hi = {
     FAILED: 'The call could not connect — check the network and try again',
   },
   mic: 'Microphone permission needed — allow it in the browser',
+  camera: 'Camera and microphone permission needed — allow them in the browser',
+  videoIncoming: (n) => `Video call from ${n}`,
+  camOff: 'Camera off',
+  camOn: 'Camera on',
+  you: 'You',
   noSupport: 'This browser cannot make calls — open it in Chrome',
 };
 export const call = { hi, en };

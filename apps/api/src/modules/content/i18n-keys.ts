@@ -513,6 +513,22 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "माइक की इजाज़त चाहिए — ब्राउज़र में माइक चालू करें",
     "en": "Microphone permission needed — allow it in the browser"
   },
+  "call.camera": {
+    "hi": "कैमरा और माइक की इजाज़त चाहिए — ब्राउज़र में चालू करें",
+    "en": "Camera and microphone permission needed — allow them in the browser"
+  },
+  "call.camOff": {
+    "hi": "कैमरा बंद",
+    "en": "Camera off"
+  },
+  "call.camOn": {
+    "hi": "कैमरा चालू",
+    "en": "Camera on"
+  },
+  "call.you": {
+    "hi": "आप",
+    "en": "You"
+  },
   "call.noSupport": {
     "hi": "यह ब्राउज़र कॉल नहीं कर सकता — Chrome में खोलें",
     "en": "This browser cannot make calls — open it in Chrome"
@@ -1017,6 +1033,50 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "परामर्श पक्का ✓",
     "en": "Consultation confirmed ✓"
   },
+  "consult.video": {
+    "hi": "वीडियो कॉल शुरू करें",
+    "en": "Start video call"
+  },
+  "consult.videoNow": {
+    "hi": "डॉक्टर ऑनलाइन होते ही कॉल करें, या उनकी कॉल का इंतज़ार करें (यह पेज खुला रखें)।",
+    "en": "Call as soon as the doctor is online, or wait for the doctor's call (keep this page open)."
+  },
+  "consult.rx": {
+    "hi": "डॉक्टर की पर्ची देखें",
+    "en": "See the doctor's prescription"
+  },
+  "consult.rxTitle": {
+    "hi": "पर्ची (Prescription)",
+    "en": "Prescription"
+  },
+  "consult.rxDiag": {
+    "hi": "जाँच / बीमारी",
+    "en": "Diagnosis"
+  },
+  "consult.rxMeds": {
+    "hi": "दवाइयाँ",
+    "en": "Medicines"
+  },
+  "consult.rxTests": {
+    "hi": "जाँचें (टेस्ट)",
+    "en": "Tests"
+  },
+  "consult.rxAdvice": {
+    "hi": "सलाह",
+    "en": "Advice"
+  },
+  "consult.rxPrint": {
+    "hi": "प्रिंट / PDF सेव करें",
+    "en": "Print / save PDF"
+  },
+  "consult.rxNote": {
+    "hi": "टेलीमेडिसिन परामर्श (Telemedicine Practice Guidelines 2020)। हालत बिगड़े तो तुरंत नज़दीकी अस्पताल जाएँ।",
+    "en": "Telemedicine consultation (Telemedicine Practice Guidelines 2020). If it gets worse, go to the nearest hospital at once."
+  },
+  "consult.rxNone": {
+    "hi": "डॉक्टर ने अभी पर्ची नहीं लिखी।",
+    "en": "The doctor has not written a prescription yet."
+  },
   "contact.title": {
     "hi": "संपर्क फ़ॉर्म",
     "en": "Contact form"
@@ -1110,8 +1170,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "At registration"
   },
   "doctorPanel.soon": {
-    "hi": "वीडियो कॉल जल्द यहीं से होगी — तब तक समय पर मरीज़ से कस्टमर केयर के ज़रिए जुड़ें।",
-    "en": "Video calls start from here soon — until then reach the patient at the time through customer care."
+    "hi": "परामर्श के समय से 10 मिनट पहले \"वीडियो कॉल\" दबाएँ — मरीज़ की तरफ़ घंटी बजेगी। यह पेज खुला रखें ताकि मरीज़ की कॉल भी आ सके।",
+    "en": "From 10 minutes before the time, press \"Video call\" — the patient's phone rings. Keep this page open so the patient's call reaches you too."
   },
   "doctorPanel.slotsTitle": {
     "hi": "मेरा समय (स्लॉट)",
@@ -1188,6 +1248,70 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "doctorPanel.cancel": {
     "hi": "रद्द करें",
     "en": "Cancel"
+  },
+  "doctorPanel.video": {
+    "hi": "वीडियो कॉल",
+    "en": "Video call"
+  },
+  "doctorPanel.rxWrite": {
+    "hi": "पर्ची लिखें",
+    "en": "Write prescription"
+  },
+  "doctorPanel.rxEdit": {
+    "hi": "पर्ची बदलें",
+    "en": "Edit prescription"
+  },
+  "doctorPanel.rxSee": {
+    "hi": "पर्ची देखें / प्रिंट",
+    "en": "See / print prescription"
+  },
+  "doctorPanel.rxDiag": {
+    "hi": "जाँच / बीमारी *",
+    "en": "Diagnosis *"
+  },
+  "doctorPanel.rxMed": {
+    "hi": "दवा",
+    "en": "Medicine"
+  },
+  "doctorPanel.rxDose": {
+    "hi": "मात्रा (जैसे 1 गोली)",
+    "en": "Dose (e.g. 1 tab)"
+  },
+  "doctorPanel.rxWhen": {
+    "hi": "कब (जैसे सुबह-शाम खाने के बाद)",
+    "en": "When (e.g. morning-evening after food)"
+  },
+  "doctorPanel.rxDays": {
+    "hi": "कितने दिन",
+    "en": "Days"
+  },
+  "doctorPanel.rxAdd": {
+    "hi": "+ दवा जोड़ें",
+    "en": "+ Add medicine"
+  },
+  "doctorPanel.rxTests": {
+    "hi": "जाँचें (टेस्ट)",
+    "en": "Tests"
+  },
+  "doctorPanel.rxAdvice": {
+    "hi": "सलाह",
+    "en": "Advice"
+  },
+  "doctorPanel.rxFollow": {
+    "hi": "कितने दिन बाद फिर दिखाएँ",
+    "en": "Follow up after (days)"
+  },
+  "doctorPanel.rxCheck": {
+    "hi": "मैंने कोई Schedule X / NDPS दवा नहीं लिखी (टेलीमेडिसिन में मना है)।",
+    "en": "I have not prescribed any Schedule X / NDPS drug (not allowed on telemedicine)."
+  },
+  "doctorPanel.rxSave": {
+    "hi": "पर्ची सेव करें",
+    "en": "Save prescription"
+  },
+  "doctorPanel.rxSaved": {
+    "hi": "पर्ची सेव — मरीज़ को सूचना गई।",
+    "en": "Prescription saved — the patient is told."
   },
   "errorPage.title": {
     "hi": "कुछ गड़बड़ हो गई",

@@ -176,7 +176,8 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         cartCount={s.cart?.itemCount ?? 0}
         showRail={false}
         showBlog={isFeatureOn(s.settings.raw, 'blog')}
-        callsOn={isFeatureOn(s.settings.raw, 'support_chat') && isFeatureOn(s.settings.raw, 'voice_call')}
+        // v2 P9d-3 — the call layer also carries the doctor consultation's video call
+        callsOn={(isFeatureOn(s.settings.raw, 'support_chat') && isFeatureOn(s.settings.raw, 'voice_call')) || isFeatureOn(s.settings.raw, 'doctor')}
       />
       <div className="fb-container pb-28 pt-4">
         <nav aria-label={dict(s.lang).nav.myAccount} className="fb-scroll-x -mx-[14px] mb-5 px-[14px]">

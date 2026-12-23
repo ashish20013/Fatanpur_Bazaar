@@ -477,3 +477,14 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `/doctors`, `/doctors/[id]` (`components/ConsultBook.tsx`) · `/mera/consultations`, `/mera/consultations/[no]` (`ConsultDetail.tsx`) · `components/DoctorWork.tsx` in `/doctor-panel` · `admin/ConsultsAdmin.tsx` + `/admin/consultations` · category link, mera card, nav, sitemap, `/pay/s` + `/pay/done` DC- link · `ns/consult.ts` | |
 | App | `screens/customer/Doctors.tsx`, `DoctorBook.tsx`, `Consultation.tsx`, `MyConsultations.tsx` (+ CustomerTabs, Profile, Categories) · `components/doctor/DoctorWork.tsx` in doctor Profile · `staff/AdminConsultations.tsx` (+ StaffStack, Menu) · `services/gateway.ts` openConsultPayment · settings `doctorSlotMinutes` · `i18n/consult.ts`, `doctor.ts` | |
 | Test | `test/integration/consultations.spec.ts` CON-01/02 · harness `flow-consult.cjs` | |
+
+## P9d-3 — Consultation video + prescription (C159)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `053_consult_video_rx.sql` (conversations kind CONSULT + consultation_id, `consult_prescriptions`, settings) | additive |
+| Shared | `api.ts` ChatKind CONSULT, CallSession/CallRing `video` · `call/peer.ts` localStream / setCameraOff · settings-registry | |
+| API | `chat/call.service.ts` (`begin` + `startConsult`, per-call video + limit; CONSULT blocked on the chat door) · `doctors/consultations.service.ts` (room, call, writeRx, readRx, hasRx) + routes in `doctors.module.ts` (imports ChatModule) | A66 |
+| Web | `call/CallLayer.tsx` (video overlay in a portal, camera toggle, early-signal queue, offer after camera) · `lib/call-bus.ts` (consult target, queued tap) · `ConsultDetail` (room + call button + parchi link) · `DoctorWork` (call + prescription form) · `/mera/consultations/[no]/parchi` · `next.config.js` Permissions-Policy camera=(self) · layout callsOn with doctor | |
+| App | `components/CallOverlay.tsx` (RTCView video, camera permission, queue) · `services/callBus.ts` · `Consultation.tsx` (room, call, prescription) · `doctor/DoctorWork.tsx` (call + prescription form) · AndroidManifest CAMERA (not required) · harness `mocks/webrtc.ts` RTCView | |
+| Test | `test/integration/consult-video.spec.ts` CON-03/04 · harness `flow-consult-video.cjs` (app ↔ website, real WebRTC, fake cameras) | |
