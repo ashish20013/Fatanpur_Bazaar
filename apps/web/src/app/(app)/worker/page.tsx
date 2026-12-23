@@ -1,20 +1,18 @@
-import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { dict } from '@/lib/i18n';
+import { WorkerPanel } from '@/components/WorkerPanel';
+import { authed, getMe } from '@/lib/data';
 import { currentLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-/** Landing page after an approved WORKER application. The worker panel itself arrives in P9. */
+type Home = { available: boolean; skills: { id: number; name: string; nameHi: string | null }[]; skillChoices: { id: number; name: string; nameHi: string | null }[]; walletBalance: string };
+
+/** v2 P9c-2 (C156) — the worker panel (approved WORKER accounts). */
 export default async function WorkerHome(): Promise<ReactNode> {
-  const t = dict(await currentLang());
-  return (
-    <div className="fb-card space-y-3 p-5">
-      <h1 className="text-xl font-bold">{t.partner.workerTitle}</h1>
-      <p className="text-body text-ink-2">{t.partner.soonBody}</p>
-      <Link href="/" className="inline-flex h-12 items-center rounded-full bg-em-700 px-5 font-semibold text-white no-underline">
-        {t.partner.goShop}
-      </Link>
-    </div>
-  );
+  const [lang, me] = await Promise.all([currentLang(), getMe()]);
+  if (!me) redirect(`/login?next=${encodeURIComponent('/worker')}`);
+  if (me.role !== 'WORKER') redirect('/mera');
+  const home = await authed<Home>('/worker/home');
+  return <WorkerPanel lang={lang} initial={home} />;
 }

@@ -311,9 +311,11 @@ export class AdminCatalogService {
     this.catalog.invalidate();
     return { deleted: hard, deactivated: !hard };
   }
-  async saveCategory(id: number | null, b: { name: string; nameHi?: string; parentId?: number | null; vertical: string; itemType: 'PRODUCT' | 'SERVICE'; sortOrder?: number; isActive?: boolean; seoTitle?: string; seoDescription?: string; introHtml?: string; icon?: string }, actor: AuthUser, ip: string): Promise<{ id: number }> {
+  async saveCategory(id: number | null, b: { name: string; nameHi?: string; parentId?: number | null; vertical: string; itemType: 'PRODUCT' | 'SERVICE'; sortOrder?: number; isActive?: boolean; seoTitle?: string; seoDescription?: string; introHtml?: string; icon?: string; workerBooking?: boolean }, actor: AuthUser, ip: string): Promise<{ id: number }> {
     if (id && b.parentId === id) throw conflict('श्रेणी अपनी ही उप-श्रेणी नहीं हो सकती', undefined, 'A category cannot be its own parent');
-    const row = { name: b.name, name_hi: b.nameHi ?? null, parent_id: b.parentId ?? null, vertical: b.vertical, item_type: b.itemType, sort_order: b.sortOrder ?? 0, is_active: b.isActive === false ? 0 : 1, seo_title: b.seoTitle ?? null, seo_description: b.seoDescription ?? null, intro_html: b.introHtml ? sanitizeHtml(b.introHtml) : null, icon: b.icon ?? null };
+    const row = { name: b.name, name_hi: b.nameHi ?? null, parent_id: b.parentId ?? null, vertical: b.vertical, item_type: b.itemType, sort_order: b.sortOrder ?? 0, is_active: b.isActive === false ? 0 : 1, seo_title: b.seoTitle ?? null, seo_description: b.seoDescription ?? null, intro_html: b.introHtml ? sanitizeHtml(b.introHtml) : null, icon: b.icon ?? null } as Record<string, unknown>;
+    // v2 P9c-2 — only when the form sends it (an older form must not switch it off); goods categories never
+    if (b.workerBooking !== undefined || b.itemType !== 'SERVICE') row.worker_booking = b.itemType === 'SERVICE' && b.workerBooking ? 1 : 0;
     let rid = id;
     if (id) await this.db('categories').where({ id }).update(row);
     else {

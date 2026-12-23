@@ -651,3 +651,18 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET | `/admin/escalations/stats?days=7..90` | `{days, series[{date, counts{ORDER_RIDER,SELLER_PACK,WORKER_ACCEPT,RIDE}}], kinds[{kind,count,open,avgWaitSec,avgResolveSec}], causes[]}` |
 | GET | `/admin/escalations?open=1&kind=&page=` | newest first, paged |
 
+### Worker (v2 P9c-2, C156) — role WORKER
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/worker/home` | `{available, skills[], skillChoices[] (worker_booking categories), walletBalance}` |
+| POST | `/worker/available` | `{on}` |
+| PUT | `/worker/skills` | `{categoryIds[]}` — sirf worker_booking categories |
+| GET | `/worker/offers` | khule kaam jo mere hunar ke hain: `{orderNumber, job, jobEn, pack, quantity, village, date, slotStart, slotEnd, note, earning}` (phone nahi) |
+| POST | `/worker/offers/:orderNumber/accept` | pehla jeete; baaki 409; hunar nahi → 404 · rate limit 60/10 min |
+| GET | `/worker/jobs` | mere kaam (naam + pata, phone nahi) |
+| POST | `/worker/jobs/:no/start` · `/complete {otp}` · `/give-back {reason}` | sirf apna (warna 404) · complete rate limit 30/10 min |
+| GET | `/admin/workers` | staff.view — workers, hunar, available |
+| PUT | `/admin/workers/:id/skills` | partners.review — audited |
+
+

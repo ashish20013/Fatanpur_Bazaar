@@ -90,10 +90,12 @@ export class EscalationsService implements OnModuleInit {
       return null;
     }
     if (e.kind === 'WORKER_ACCEPT') {
-      const b = await this.db('worker_bookings').where({ id: e.ref_id }).first('status', 'accepted_at', 'updated_at').catch(() => null);
-      if (!b) return { how: 'GONE', at: null };
-      if (b.status === 'NEW') return null;
-      return { how: b.status === 'CANCELLED' || b.status === 'REFUNDED' ? 'REFUNDED' : 'ACCEPTED', at: b.accepted_at ?? b.updated_at };
+      const o = await this.db('orders').where({ id: e.ref_id }).first('status', 'cancelled_at');
+      if (!o) return { how: 'GONE', at: null };
+      if (['CANCELLED', 'REJECTED', 'PAYMENT_FAILED'].includes(String(o.status))) return { how: 'CANCELLED', at: o.cancelled_at };
+      const a = await this.db('delivery_assignments').where({ order_id: e.ref_id }).whereIn('status', ['OFFERED', 'ACCEPTED', 'PICKED_UP', 'DELIVERED']).orderBy('id', 'desc').first('accepted_at', 'offered_at');
+      if (a) return { how: 'ACCEPTED', at: a.accepted_at ?? a.offered_at };
+      return null;
     }
     return null;
   }

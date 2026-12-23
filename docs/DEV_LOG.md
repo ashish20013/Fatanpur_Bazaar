@@ -17,6 +17,23 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-23 23:40 IST — P9c-2 Worker booking (mazdoor/karigar) — API, website, app
+Kya maanga gaya: "Next" → P9c-2; owner jawab (22 Dec): accept na ho to escalation admin ko; worker commission admin tay kare, warna 0 %.
+Kya kiya (C156, A63): SERVICE category par "Worker booking" — paisa pehle (COD nahi), hunar wale available workers ko ghanti, pehla
+"यह काम लूँ" jeete (row lock), shuru → grahak ka code → poora → kamai wallet + payout list; "नहीं कर पाऊँगा" → wapas + admin alert;
+samay me koi na le → admin alert + escalation (auto-refund nahi). Worker panel website `/worker` + app; admin category toggle (web + app).
+Purana bug theek: DATE column se "Wed Feb 10" (service date, reschedule cutoff kabhi lagta hi nahi tha) → `dateOnly()`.
+Files: api migration 050, modules/workers, quote/delivery/payouts/escalations/tracking.gateway, services/orders-query/cart (date), time.ts,
+tests workers.spec + misc.spec · shared-types settings-registry · web WorkerPanel + /worker page, lib/bell, CategoriesAdmin, ns workerPanel ·
+mobile screens/worker/Jobs, WorkerStack, RoleNavigator, AdminCategories, i18n/worker, FbMessagingService.kt · harness flow-worker.cjs · docs.
+DB: 050 additive (2 column, 2 table, 2 setting).
+Test: API lint 0 error · unit 161/161 · int 226/226 · shared-types 58/58 · web lint OK, home JS 159.7 KB · web E2E mobile 12/12 ·
+web scratch worker 360 (sandbox data, baad me wapas) PASS · harness worker 11/11, seller-items 9/9, seller 14/14, rider-lang 6/6 · mobile tsc + eslint OK.
+APK par ghanti (native `worker_offer`) abhi device par nahi chali — agle APK test me.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: staging par ek SERVICE category "Worker booking" karke ek test worker se chala kar dekhein.
+Baaki / agla kadam: admin "Workers" list screen (API taiyaar `/admin/workers`) · P9d doctor consultation (fee + commission).
+
 ## 2026-12-23 20:00 IST — P9c-1 Escalation ka record + chart — API, website, app
 Kya maanga gaya: "Next" → P9c; owner jawab (22 Dec): accept na ho to admin ko escalation + uska data aur chart.
 Kya kiya (C155): `escalations` record (ek intezaar = ek row, kitni der ruka, kab/kaise sulha); order-rider aur dukaan-packing escalation

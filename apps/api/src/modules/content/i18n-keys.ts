@@ -4408,5 +4408,85 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "villagePage.distanceLabel": {
     "hi": "फतनपुर बाज़ार से दूरी",
     "en": "Distance from Fatanpur Bazaar"
+  },
+  "workerPanel.title": {
+    "hi": "कारीगर पैनल",
+    "en": "Worker panel"
+  },
+  "workerPanel.available": {
+    "hi": "काम पर हूँ",
+    "en": "Available for work"
+  },
+  "workerPanel.availableHint": {
+    "hi": "चालू रहने पर नए काम की घंटी बजेगी।",
+    "en": "While on, new jobs ring the bell."
+  },
+  "workerPanel.skills": {
+    "hi": "मैं ये काम करता हूँ",
+    "en": "Work I do"
+  },
+  "workerPanel.skillsSave": {
+    "hi": "सेव करें",
+    "en": "Save"
+  },
+  "workerPanel.skillsNone": {
+    "hi": "पहले अपना काम चुनें — तभी काम दिखेंगे।",
+    "en": "Choose your work first — then jobs show up."
+  },
+  "workerPanel.offers": {
+    "hi": "नए काम",
+    "en": "New jobs"
+  },
+  "workerPanel.noOffers": {
+    "hi": "अभी कोई नया काम नहीं है।",
+    "en": "No new job right now."
+  },
+  "workerPanel.take": {
+    "hi": "यह काम लूँ",
+    "en": "Take this job"
+  },
+  "workerPanel.jobs": {
+    "hi": "मेरे काम",
+    "en": "My jobs"
+  },
+  "workerPanel.noJobs": {
+    "hi": "अभी कोई काम नहीं लिया है।",
+    "en": "No job taken yet."
+  },
+  "workerPanel.start": {
+    "hi": "काम शुरू",
+    "en": "Start work"
+  },
+  "workerPanel.otp": {
+    "hi": "ग्राहक का कोड (4 अंक)",
+    "en": "Customer's code (4 digits)"
+  },
+  "workerPanel.finish": {
+    "hi": "काम पूरा",
+    "en": "Work done"
+  },
+  "workerPanel.giveBack": {
+    "hi": "नहीं कर पाऊँगा",
+    "en": "I can't do it"
+  },
+  "workerPanel.giveBackReason": {
+    "hi": "वजह लिखें",
+    "en": "Write the reason"
+  },
+  "workerPanel.done": {
+    "hi": "पूरा हुआ",
+    "en": "Done"
+  },
+  "workerPanel.taken": {
+    "hi": "काम आपका हुआ — समय पर पहुँचें।",
+    "en": "The job is yours — reach on time."
+  },
+  "workerPanel.bellOn": {
+    "hi": "घंटी चालू करने के लिए यहाँ दबाएँ",
+    "en": "Tap here to turn the bell on"
+  },
+  "workerPanel.saved": {
+    "hi": "सेव हो गया।",
+    "en": "Saved."
   }
 };

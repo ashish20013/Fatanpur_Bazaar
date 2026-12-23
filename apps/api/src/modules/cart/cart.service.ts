@@ -1,3 +1,4 @@
+import { dateOnly } from '../../common/utils/time';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { CartItemView, CartView, CartWarningCode } from '@fb/shared-types';
@@ -113,7 +114,7 @@ export class CartService {
         quantity: r.quantity,
         lineTotal: fromPaise(line),
         itemType: p.item_type,
-        slotDate: r.slot_date ? String(r.slot_date).slice(0, 10) : null,
+        slotDate: r.slot_date ? dateOnly(r.slot_date) : null,
         slotStart: r.slot_start,
         issues,
         offerId: r.offer_id ?? null,

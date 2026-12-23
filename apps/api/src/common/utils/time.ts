@@ -51,3 +51,12 @@ export function istClock(d: Date = new Date()): string {
   const p = (n: number): string => String(n).padStart(2, '0');
   return `${p(x.getUTCDate())}/${p(x.getUTCMonth() + 1)} ${p(x.getUTCHours())}:${p(x.getUTCMinutes())}`;
 }
+
+/**
+ * YYYY-MM-DD from a DATE column. mysql2 returns DATE as a JS Date (dateStrings: false, IST midnight), and
+ * String(date).slice(0, 10) gave "Wed Feb 10" — so this reads the IST calendar day from a Date, or the first
+ * 10 characters of a string.
+ */
+export function dateOnly(v: unknown): string {
+  return v instanceof Date ? istDate(v) : String(v).slice(0, 10);
+}

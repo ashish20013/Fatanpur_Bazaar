@@ -1,3 +1,4 @@
+import { dateOnly } from '../../common/utils/time';
 import { SettingsService } from '../settings/settings.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
@@ -125,7 +126,7 @@ export class OrdersQueryService {
       canReview: viewer === 'CUSTOMER' && canReview,
       upi: order.payment_method === 'UPI' && payment?.status === 'PENDING' && !['CANCELLED', 'PAYMENT_FAILED'].includes(status) ? await this.payments.upiDetails(String(order.order_number), payable, this.env.API_URL) : null,
       service: booking
-        ? { date: String(booking.scheduled_date).slice(0, 10), slotStart: String(booking.slot_start).slice(0, 5), slotEnd: String(booking.slot_end).slice(0, 5), completionOtp: viewer === 'CUSTOMER' && !booking.otp_verified_at && ['ASSIGNED', 'IN_PROGRESS'].includes(status) ? booking.completion_otp : null }
+        ? { date: dateOnly(booking.scheduled_date), slotStart: String(booking.slot_start).slice(0, 5), slotEnd: String(booking.slot_end).slice(0, 5), completionOtp: viewer === 'CUSTOMER' && !booking.otp_verified_at && ['ASSIGNED', 'IN_PROGRESS'].includes(status) ? booking.completion_otp : null }
         : null,
       clockStartAt: new Date((order.confirmed_at ?? order.placed_at) as string).toISOString(),
       deliveredAt: deliveredAt ? new Date(deliveredAt as string).toISOString() : null,

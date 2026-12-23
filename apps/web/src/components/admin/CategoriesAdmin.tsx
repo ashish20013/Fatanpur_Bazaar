@@ -39,6 +39,7 @@ export interface CategoryRow {
   eta_minutes?: number | null;
   open_time?: string | null;
   close_time?: string | null;
+  worker_booking?: number;
 }
 
 interface CatForm {
@@ -58,9 +59,11 @@ interface CatForm {
   etaMinutes: string;
   openTime: string;
   closeTime: string;
+  /** v2 P9c-2 — SERVICE only: bookings go to workers (paid first) */
+  workerBooking: boolean;
 }
 
-const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '' };
+const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '', workerBooking: false };
 
 /** A53 / C61 — the rule fields go to their own audited endpoint (blank = from above). */
 function rulesBody(f: CatForm): Record<string, unknown> {
@@ -89,6 +92,7 @@ function fromRow(c: CategoryRow): CatForm {
     etaMinutes: c.eta_minutes ? String(c.eta_minutes) : '',
     openTime: c.open_time ? c.open_time.slice(0, 5) : '',
     closeTime: c.close_time ? c.close_time.slice(0, 5) : '',
+    workerBooking: Number(c.worker_booking ?? 0) === 1,
   };
 }
 
@@ -106,6 +110,7 @@ function toBody(f: CatForm): Record<string, unknown> {
     seoTitle: opt(f.seoTitle),
     seoDescription: opt(f.seoDescription),
     introHtml: opt(f.introHtml),
+    workerBooking: f.itemType === 'SERVICE' && f.workerBooking,
   };
 }
 
@@ -202,6 +207,9 @@ function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: {
         <input type="time" value={f.closeTime} onChange={(e) => set('closeTime', e.target.value)} className={inputCls} />
       </Field>
       <Check label="Active (visible on the website)" checked={f.isActive} onChange={(v) => set('isActive', v)} />
+      {f.itemType === 'SERVICE' ? (
+        <Check label="Worker booking (mazdoor / karigar): paid first, offered to workers with this skill" checked={f.workerBooking} onChange={(v) => set('workerBooking', v)} />
+      ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
         <button type="button" onClick={onCancel} className={buttonClass('ghost', 'sm')}>
           Cancel

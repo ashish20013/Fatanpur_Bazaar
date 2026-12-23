@@ -133,6 +133,8 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   eta_buffer_minutes: S('order', 'int', 'समय में अतिरिक्त मिनट', 'ETA buffer (min)', { min: 0, max: 240 }),
   prep_minutes: S('order', 'int', 'पैकिंग का समय (मिनट)', 'Packing time (min)', { min: 0, max: 240 }),
   seller_accept_minutes: S('order', 'int', 'दुकान इतने मिनट में पैकिंग शुरू करे (फिर कस्टमर केयर को अलर्ट)', 'Shop must start packing within (min) — then customer care is alerted', { min: 2, max: 240 }),
+  // v2 P9c-2 (C156, owner 22 Dec) — worker booking
+  worker_accept_minutes: S('order', 'int', 'मज़दूर/कारीगर इतने मिनट में बुकिंग ले (फिर एडमिन को अलर्ट)', 'A worker must take a booking within (min) — then the admin is alerted', { min: 5, max: 720 }),
   payout_remind_hours: S('order', 'int', 'साथी का पैसा इतने घंटे बाकी रहे तो याद दिलाएँ', 'Remind admin when a partner payout waits (hours)', { min: 1, max: 240 }),
   payout_alert_hours: S('order', 'int', 'इतने घंटे बाकी रहे तो लाल अलर्ट', 'Red alert when a partner payout waits (hours)', { min: 1, max: 240 }),
   complaint_window_min: S('order', 'int', 'डिलीवरी के बाद शिकायत का समय (मिनट)', 'Complaint window after delivery (min)', { min: 0, max: 1440 }),
@@ -242,6 +244,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   product_images_max: S('catalog', 'int', 'एक सामान की कितनी फ़ोटो (1–6)', 'Photos allowed per product (1–6)', { min: 1, max: 6, globalOnly: true, helpHi: 'मालिक का नियम: 1 फ़ोटो। हर फ़ोटो 600×600, 15–20 KB बनती है', helpEn: "Owner's rule: 1 photo. Each is made 600×600, 15–20 KB" }),
   seller_video_enabled: S('catalog', 'bool', 'दुकान का वीडियो दिखाएं', "Show a shop's video", { helpHi: 'YouTube, सिर्फ़ दबाने पर लोड (youtube-nocookie)', helpEn: 'YouTube, loads only when tapped (youtube-nocookie)' }),
   seller_commission_pct: S('catalog', 'decimal', 'नए विक्रेता का कमीशन (%)', 'Commission for a new seller (%)', { min: 0, max: 50, helpHi: 'हर विक्रेता का अपना % उसके पेज पर बदल सकते हैं', helpEn: 'Each seller can have their own % on their page' }),
+  worker_commission_pct: S('catalog', 'decimal', 'मज़दूर/कारीगर बुकिंग पर कमीशन (%)', 'Commission on worker bookings (%)', { min: 0, max: 50, helpHi: 'ख़ाली या 0 = कोई कमीशन नहीं', helpEn: 'Empty or 0 = no commission' }),
   blog_enabled: S('content', 'bool', 'ब्लॉग', 'Blog'),
   reviews_enabled: S('content', 'bool', 'रिव्यू', 'Reviews'),
   strip_enabled: S('content', 'bool', 'होम की सूचना पट्टी', 'Home notice strip'),

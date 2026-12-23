@@ -126,7 +126,7 @@ export class DeliveryService implements OnModuleInit {
       const cod = order.payment_method === 'COD' ? collected : 0;
       await trx('delivery_assignments').where({ id: a.id }).update({ status: 'DELIVERED', delivered_at: trx.fn.now(), cod_collected: fromPaise(cod) });
       await trx('staff_profiles').where({ user_id: a.rider_id }).update({ total_deliveries: trx.raw('total_deliveries + 1'), cod_in_hand: trx.raw('cod_in_hand + ?', [fromPaise(cod)]) });
-      await this.wallet.credit(trx, a.rider_id, toPaise(a.earning), 'RIDER_EARNING', no, 'डिलीवरी कमाई');
+      await this.wallet.credit(trx, a.rider_id, toPaise(a.earning), 'RIDER_EARNING', no, a.job_type === 'SERVICE_VISIT' ? 'काम की कमाई' : 'डिलीवरी कमाई');
       await this.tracking.endSession(trx, a.id, 'DELIVERED');
       this.tracking.invalidateAssignment(a.id, a.rider_id);
       /*
@@ -183,7 +183,8 @@ export class DeliveryService implements OnModuleInit {
       if (reassign && !existing && !isGlobalAdmin(actor) && !actor.permissions.has('delivery.assign')) throw new AppError('FORBIDDEN');
       const isService = order.order_type === 'SERVICE';
       const rider = await trx('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.id', riderId).first('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 's.is_available');
-      const roleOk = rider && (rider.role === 'DELIVERY_BOY' || (isService && rider.role === 'SUPERVISOR'));
+      // v2 P9c-2 — a service job may also go to a worker (karigar) the admin picks
+      const roleOk = rider && (rider.role === 'DELIVERY_BOY' || (isService && (rider.role === 'SUPERVISOR' || rider.role === 'WORKER')));
       if (!roleOk || rider.status !== 'ACTIVE') throw new AppError('BUSINESS_RULE', { reason: 'यह व्यक्ति डिलीवरी पार्टनर नहीं है या उसका खाता बंद है', reasonEn: 'This person is not an active delivery partner' });
       if (!Number(rider.is_available)) throw new AppError('BUSINESS_RULE', { reason: 'यह डिलीवरी पार्टनर अभी ड्यूटी पर नहीं है', reasonEn: 'This delivery partner is off duty right now' });
       if (existing) {

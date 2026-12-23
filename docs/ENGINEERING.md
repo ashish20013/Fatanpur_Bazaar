@@ -447,3 +447,12 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | App | `screens/staff/AdminEscalations.tsx` (+ StaffStack, Menu) | |
 | Test | `seller.spec.ts` SEL-02/02b · `delivery-pool.spec.ts` escalation → CLAIMED · harness `flow-escalations.cjs` | |
 
+## P9c-2 — Worker booking (C156)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `050_worker_booking.sql` (`categories.worker_booking`, `service_bookings.worker_escalated_at`, `worker_profiles`, `worker_skills`, settings) | additive |
+| API | `modules/workers/` (WorkersService: offer hook, accept row-lock, start/complete/give-back, cron escalate; `/worker/*`, `/admin/workers`) · `orders/quote.service.ts` (worker item → COD off) · `delivery.service.ts` (assign WORKER, "काम की कमाई") · `payouts.service.ts` (WORKER dues) · `escalations.service.ts` (WORKER_ACCEPT finished) · `tracking.gateway.ts` (`worker.offer`) · `common/utils/time.ts` `dateOnly()` | A63 |
+| Web | `components/WorkerPanel.tsx` + `app/(app)/worker/page.tsx` · `lib/bell.ts` (seller + worker) · `CategoriesAdmin.tsx` "Worker booking" (SERVICE) · `i18n/ns/workerPanel.ts` | |
+| App | `screens/worker/Jobs.tsx` + `navigation/WorkerStack.tsx` · RoleNavigator (WORKER chunta hai panel/kharidari) · `AdminCategories.tsx` toggle · `i18n/worker.ts` · `FbMessagingService.kt` (`worker_offer` ghanti) | |
+| Test | `test/integration/workers.spec.ts` WRK-01/02 · unit `misc.spec` dateOnly · harness `flow-worker.cjs` | |

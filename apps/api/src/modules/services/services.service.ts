@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, CommitThenThrow, conflict, notFound } from '../../common/errors';
 import { fromPaise, toPaise } from '../../common/utils/money';
-import { hhmmToMinutes, istDate, istMinutes, minutesToHhmm } from '../../common/utils/time';
+import { hhmmToMinutes, istDate, istMinutes, minutesToHhmm, dateOnly } from '../../common/utils/time';
 import type { AuthUser } from '../../common/types';
 import { buildSlots } from '../../domain/slots';
 import { SettingsService } from '../settings/settings.service';
@@ -53,7 +53,7 @@ export class ServicesService implements OnModuleInit {
     if (to === 'IN_PROGRESS') await trx('service_bookings').where({ order_id: order.id }).update({ started_at: trx.fn.now() });
     if (to === 'SCHEDULED') {
       const b = await trx('service_bookings').where({ order_id: order.id }).first('scheduled_date', 'slot_start');
-      if (b) await this.notify.send({ userId: order.customer_id, type: 'service.scheduled', title: 'सेवा का समय तय', body: `${String(b.scheduled_date).slice(0, 10)} को ${String(b.slot_start).slice(0, 5)} बजे।`, linkUrl: `/mera/order/${order.order_number}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `sched:${order.order_number}:${b.scheduled_date}:${b.slot_start}` }, trx);
+      if (b) await this.notify.send({ userId: order.customer_id, type: 'service.scheduled', title: 'सेवा का समय तय', body: `${dateOnly(b.scheduled_date)} को ${String(b.slot_start).slice(0, 5)} बजे।`, linkUrl: `/mera/order/${order.order_number}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `sched:${order.order_number}:${b.scheduled_date}:${b.slot_start}` }, trx);
     }
   }
 
@@ -130,7 +130,7 @@ export class ServicesService implements OnModuleInit {
     const max = await this.settings.int('max_reschedules', 2);
     if (booking.reschedule_count >= max) throw new AppError('BUSINESS_RULE', { reason: `समय ${max} बार से ज़्यादा नहीं बदल सकते` });
     const cutoffH = await this.settings.int('reschedule_cutoff_hours', 2);
-    const slotAt = new Date(`${String(booking.scheduled_date).slice(0, 10)}T${String(booking.slot_start).slice(0, 5)}:00+05:30`).getTime();
+    const slotAt = new Date(`${dateOnly(booking.scheduled_date)}T${String(booking.slot_start).slice(0, 5)}:00+05:30`).getTime();
     if (isOwner && slotAt - Date.now() < cutoffH * 3600_000) throw new AppError('BUSINESS_RULE', { reason: `स्लॉट से ${cutoffH} घंटे पहले तक ही समय बदल सकते हैं` });
     const slotMin = await this.settings.int('service_slot_minutes', 120);
     await this.db.transaction(async (trx) => {

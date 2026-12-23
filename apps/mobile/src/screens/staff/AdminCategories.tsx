@@ -31,7 +31,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
    * are required). `{ isActive }` alone was a 422 and the switch did nothing, so the whole row
    * goes back with the one flag changed.
    */
-  const setActive = (c: CategoryRow, next: boolean): void => {
+  const setActive = (c: CategoryRow, next: boolean, workerBooking?: boolean): void => {
     const body = {
       name: c.name,
       nameHi: c.name_hi ?? undefined,
@@ -41,8 +41,10 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
       sortOrder: c.sort_order,
       icon: c.icon ?? undefined,
       isActive: next,
+      ...(workerBooking === undefined ? {} : { workerBooking }),
     };
-    void run(String(c.id), () => api.put(`/admin/categories/${c.id}`, body), next ? 'Category on' : 'Category off', () => void load());
+    const msg = workerBooking === undefined ? (next ? 'Category on' : 'Category off') : workerBooking ? 'Worker booking on' : 'Worker booking off';
+    void run(String(c.id), () => api.put(`/admin/categories/${c.id}`, body), msg, () => void load());
   };
 
   return (
@@ -63,6 +65,14 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
             disabled={busy === String(c.id)}
             onChange={(n) => setActive(c, n)}
           />
+          {c.item_type === 'SERVICE' ? (
+            <Check
+              label="Worker booking (paid first, offered to workers with this skill)"
+              checked={Number((c as CategoryRow & { worker_booking?: number }).worker_booking ?? 0) === 1}
+              disabled={busy === String(c.id)}
+              onChange={(n) => setActive(c, c.is_active === 1, n)}
+            />
+          ) : null}
         </Card>
       ))}
     </AdminScreen>

@@ -89,7 +89,7 @@ export class PayoutsService implements OnModuleInit {
       .min({ oldest: 'l.earned_at' })) as { id: number; name: string; due: string; n: number | string; oldest: Date; bank_ifsc: string | null; bank_last4: string | null }[];
     const riders = (await this.db('wallets as w')
       .join('users as u', 'u.id', 'w.user_id')
-      .where('u.role', 'DELIVERY_BOY')
+      .whereIn('u.role', ['DELIVERY_BOY', 'WORKER']) // v2 P9c-2 — workers are paid like riders (wallet share)
       .where('w.balance', '>', 0)
       .select('u.id', 'u.name', 'w.balance as due', 'w.id as walletId')
       .select(
@@ -130,7 +130,7 @@ export class PayoutsService implements OnModuleInit {
         return Number(pid);
       }
       if (input.party === 'RIDER') {
-        const u = await trx('users').where({ id: input.partyId, role: 'DELIVERY_BOY' }).first('id', 'name');
+        const u = await trx('users').where({ id: input.partyId }).whereIn('role', ['DELIVERY_BOY', 'WORKER']).first('id', 'name');
         if (!u) throw notFound();
         // Wallet debit refuses more than the balance (it locks the wallet row).
         await this.wallet.debit(trx, u.id, amount, 'PAYOUT', null, `बैंक में भेजा${input.reference ? ` · ${input.reference.slice(0, 40)}` : ''}`, actor.id);

@@ -185,9 +185,11 @@ export class QuoteService {
     // 13. A53 / C61 item rules (product → category → global) and A31 COD — decided here, so the quote
     //     and POST /orders (which rebuilds this) can never disagree: a quote at 7:59 and an order at 8:01
     //     get different answers, and the order gets the right one.
+    // v2 P9c-2 (C156, A49) — a worker booking (mazdoor/karigar category) is paid first: no COD on those items
+    const workerIds = await this.workerProducts([...new Set([...products.values()].map((p) => Number(p.id)))], conn);
     const cod = evaluateCod({
       globalCod: await this.settings.bool('cod_enabled', true),
-      items: [...products.values()].map((p) => ({ name: p.name_hi ?? p.name, codEnabled: itemRules.get(p.id)?.codEnabled ?? true, vertical: p.vertical })),
+      items: [...products.values()].map((p) => ({ name: p.name_hi ?? p.name, codEnabled: (itemRules.get(p.id)?.codEnabled ?? true) && !workerIds.has(Number(p.id)), vertical: p.vertical })),
       areaCod: check.codEnabled,
       windows: await this.codWindows(trx), // inside the order's transaction: a second pool connection here can starve under load
       now,
@@ -228,6 +230,18 @@ export class QuoteService {
       breakdown: quoteBreakdown(o),
       warnings: ctx.warnings,
     };
+  }
+
+  /** v2 P9c-2 — products whose category (or its parent) is a worker-booking category. */
+  private async workerProducts(ids: number[], conn: Knex | Knex.Transaction): Promise<Set<number>> {
+    if (!ids.length) return new Set();
+    const rows = (await conn('products as p')
+      .join('categories as c', 'c.id', 'p.category_id')
+      .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
+      .whereIn('p.id', ids)
+      .where((w) => w.where('c.worker_booking', 1).orWhere('pc.worker_booking', 1))
+      .select('p.id')) as { id: number }[];
+    return new Set(rows.map((r) => Number(r.id)));
   }
 }
 

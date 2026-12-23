@@ -1598,6 +1598,26 @@ Stats(days 7–90): IST din × kind ginti, har kind total/open/avg wait/avg reso
 Galti → sirf log (business action kabhi nahi rukta)
 ```
 
+### A63 — Worker booking flow (P9c-2, C156; A49 ka asli roop)
+
+```
+category.worker_booking=1 (sirf SERVICE) → quote: us item par codEnabled=false → COD 422; wallet/online se PAID
+order SCHEDULED (after-hook) → workers = role WORKER ∧ ACTIVE ∧ worker_profiles.is_available=1 ∧ worker_skills ∋ category
+  → har ek ko push (kind worker_offer, ghanti) + socket 'worker.offer'
+offers(worker) = SCHEDULED ∧ worker item ∧ category ∈ skills ∧ koi active assignment nahi
+accept: tx { order FOR UPDATE; status≠SCHEDULED ya assignment hai → 409; skill nahi → 404
+  earning = jobValue × (1 − worker_commission_pct/100)  (jobValue = final_items_total ?? items_total + visiting_charge; pct default 0)
+  INSERT delivery_assignments(job SERVICE_VISIT, ACCEPTED, rider_id=worker); service_bookings.technician_id=worker;
+  status → ASSIGNED (SYSTEM_ACTOR) }  → grahak ko "worker.assigned"
+start: sirf apna job → IN_PROGRESS · complete(otp): before-hook OTP jaanch → COMPLETED → after-hook kamai wallet (RIDER_EARNING, "काम की कमाई")
+give-back(reason ≥3): sirf ASSIGNED, apna → assignment CANCELLED, technician NULL, status SCHEDULED, phir se offer + admin alert + escalation (WORKER_GAVE_BACK)
+cron workers:escalate (har minute): SCHEDULED ∧ worker item ∧ assignment nahi ∧ paid_at/confirmed + worker_accept_minutes < abhi ∧ worker_escalated_at NULL
+  → worker_escalated_at=abhi; alert delivery.assign; escalation WORKER_ACCEPT NOT_ACCEPTED (ASSIGNED/cancel par band)
+Auto-refund NAHI — admin assign (WORKER bhi) ya cancel (cancel = jaisa ab, prepaid wapas)
+payout dues: DELIVERY_BOY ∪ WORKER wallet balance > 0
+```
+
+
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
 
 ```
