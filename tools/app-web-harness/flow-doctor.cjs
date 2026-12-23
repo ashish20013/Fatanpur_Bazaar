@@ -16,7 +16,7 @@ const j = async (p, tok, body) => (await fetch(API + p, { method: body ? 'POST' 
   const uid = sql(`SELECT id FROM users WHERE phone LIKE '%${phone.slice(-10)}' LIMIT 1`);
   sql(`UPDATE users SET role='CUSTOMER' WHERE id=${uid}; DELETE FROM partner_applications WHERE user_id=${uid}; DELETE FROM doctor_fee_history WHERE doctor_id=${uid}; DELETE FROM doctor_profiles WHERE user_id=${uid}`);
   sql("UPDATE settings SET value='1' WHERE \\`key\\` IN ('feature_partner_apply_enabled','feature_doctor_enabled','feature_doctor_app_enabled'); UPDATE categories SET doctor_booking=1 WHERE slug='doctor'");
-  execSync('kill $(lsof -t -i:3100); bash /home/claude/up.sh >/dev/null 2>&1');
+  await new Promise((r) => setTimeout(r, 61000)); // the API reads flags through a 60 s settings cache
   const { browser, page, errors } = await openApp();
   const texts = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
   const login = async () => {
