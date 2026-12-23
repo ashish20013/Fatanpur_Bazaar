@@ -125,6 +125,11 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     share_phone_rider_customer: '1',
     vapid_public_key: '',
     vapid_private_key: '',
+    // v2 P9e — the link-out ships off and empty
+    feature_other_bazaar_enabled: '0',
+    other_bazaar_url: '',
+    other_bazaar_name_hi: 'दूसरे बाज़ार से खरीदें',
+    other_bazaar_name_en: 'Shop at another bazaar',
   };
   for (const [key, value] of Object.entries(changes)) {
     await db('settings').where({ key }).update({ value });

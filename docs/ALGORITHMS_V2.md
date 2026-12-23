@@ -1675,6 +1675,16 @@ writeRx(no) [sirf us parāmarsh ka DOCTOR]: status ∈ {CONFIRMED, COMPLETED} �
 readRx(no): sirf mareez ∨ wahi doctor (admin bhi 404) · admin list me sirf hasRx
 ```
 
+### A67 — Dusre bazaar ka link (P9e, C160)
+
+```
+link(settings) = null jab switch other_bazaar OFF ∨ url ≠ https://<host.with.dot>[path] (user@, space, http, javascript: → null)
+web /dusra-bazaar: link ? 307 → link.url : 404 (noindex, robots Disallow, sitemap nahi) · patti me link sirf jab link ≠ null
+app Home: link ? chip → Linking.openURL(link.url)
+url sirf GLOBAL_ADMIN badle (settings registry globalOnly, pattern ^(|https://\S+)$)
+```
+
+
 
 
 

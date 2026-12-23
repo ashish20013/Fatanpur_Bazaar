@@ -99,6 +99,13 @@ export const FEATURES = [
     hintEn: 'The same inside the Android app. Separate so a Google Play health-policy objection can switch off only the app. Needs "Doctor consultation (website)" on too.',
   },
   {
+    key: 'other_bazaar',
+    defaultOn: false,
+    labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',
+    labelEn: 'Shop at another bazaar (link out)',
+    hintEn: 'Shows a "दूसरे बाज़ार से खरीदें" link on the website and app that sends people to the link set in Settings → Brand → "Another bazaar: link" (https only, owner only). Nothing is sold here; the page /dusra-bazaar only redirects.',
+  },
+  {
     key: 'pharmacy_app',
     defaultOn: false,
     labelHi: 'दवाइयाँ (ऐप)',
@@ -127,4 +134,14 @@ export function isFeatureOn(settings: Readonly<Record<string, string | null | un
   const v = settings[featureSettingKey(k)];
   if (v === undefined || v === null || v === '') return FEATURES.find((f) => f.key === k)?.defaultOn ?? false;
   return v === '1' || v.toLowerCase() === 'true';
+}
+
+/** v2 P9e (C160): the "another bazaar" link, or null when the switch is off or the link is not a plain https URL. */
+export function otherBazaarLink(settings: Readonly<Record<string, string | null | undefined>>): { url: string; nameHi: string; nameEn: string } | null {
+  if (!isFeatureOn(settings, 'other_bazaar')) return null;
+  const url = (settings.other_bazaar_url ?? '').trim();
+  if (!/^https:\/\/[^\s/?#@]+\.[^\s/?#@]+(?:[/?#]\S*)?$/.test(url)) return null;
+  const nameHi = (settings.other_bazaar_name_hi ?? '').trim() || 'दूसरे बाज़ार से खरीदें';
+  const nameEn = (settings.other_bazaar_name_en ?? '').trim() || 'Shop at another bazaar';
+  return { url, nameHi: nameHi.slice(0, 40), nameEn: nameEn.slice(0, 40) };
 }

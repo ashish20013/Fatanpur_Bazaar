@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -211,7 +211,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </View>
       ) : null}
 
-      {rates.length || settings.schoolsOn ? (
+      {rates.length || settings.schoolsOn || settings.otherBazaar ? (
         <View style={styles.rates}>
           {rates.length ? <Text style={styles.ratesHead}>{ratesDict[lang === 'en' ? 'en' : 'hi'].rates}</Text> : null}
           <View style={styles.ratesRow}>
@@ -225,6 +225,20 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
               <Pressable accessibilityRole="link" onPress={() => navigation.navigate('Schools')} style={styles.chip}>
                 <Icon name="article" size={13} color={colors.g700} />
                 <Text style={styles.chipText}>{schoolsDict[lang === 'en' ? 'en' : 'hi'].title}</Text>
+              </Pressable>
+            ) : null}
+            {settings.otherBazaar ? (
+              // v2 P9e — opens the owner's link outside the app (switch on + https only; shared helper checks it)
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => {
+                  const u = settings.otherBazaar?.url;
+                  if (u) Linking.openURL(u).catch(() => undefined);
+                }}
+                style={styles.chip}
+              >
+                <Icon name="external-link" size={13} color={colors.g700} />
+                <Text style={styles.chipText}>{lang === 'en' ? settings.otherBazaar.nameEn : settings.otherBazaar.nameHi}</Text>
               </Pressable>
             ) : null}
           </View>

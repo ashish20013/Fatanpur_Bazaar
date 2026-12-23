@@ -17,6 +17,20 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 01:35 IST — P9e Dusre bazaar ka link — P9 poora
+Kya maanga gaya: "Next" → P9e.
+Kya kiya (C160, A67): switch `other_bazaar` (OFF) + owner-only https link + button text (hi/en); website patti me link → `/dusra-bazaar`
+(bas redirect, band ho to 404, noindex, robots Disallow, sitemap nahi); app Home par chip jo link phone ke browser me kholta hai.
+Ek shared jaanch `otherBazaarLink` (http/javascript:/user@/bina dot wala host → nahi).
+Files: api migration 054, test other-bazaar.spec, test helper baseline · shared-types features + settings-registry + test · web dusra-bazaar page,
+SiteBand, (public)/layout, robots · mobile settings store, Home · harness flow-other-bazaar.cjs · docs.
+DB: 054 additive (4 setting rows).
+Test: API lint 0 error · unit 161/161 · int 234/234 · shared-types 61/61 · web lint OK, home JS 159.8 KB (hard 160) · web E2E mobile 12/12 ·
+curl: band → 404, chalu → 307 link par · web 360 px link dikha, h-scroll nahi, console 0 · harness other-bazaar 4/4 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: chalu karna ho to Settings → Brand me link + Features me switch (staging par pehle).
+Baaki / agla kadam: P9 ke saare slice ho gaye → P10 bike & taxi (legal record + flag) · APK par P9d video test · home JS budget.
+
 ## 2026-12-24 01:15 IST — P9d-3 Parāmarsh video call + parchi — API, website, app
 Kya maanga gaya: "next" → P9d-3.
 Kya kiya (C159, A66): mareez aur doctor ke beech in-app **video call** (samay se 10 min pehle se slot ke 30 min baad tak, dono online, 10 min server kaatta,

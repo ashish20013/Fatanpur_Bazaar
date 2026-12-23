@@ -122,6 +122,9 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   social_facebook_url: S('brand', 'string', 'Facebook पेज लिंक', 'Facebook page link', { pattern: URL_HTTPS }),
   social_instagram_url: S('brand', 'string', 'Instagram लिंक', 'Instagram link', { pattern: URL_HTTPS }),
   social_youtube_url: S('brand', 'string', 'YouTube लिंक', 'YouTube link', { pattern: URL_HTTPS }),
+  other_bazaar_url: S('brand', 'string', 'दूसरा बाज़ार — लिंक', 'Another bazaar: link', { pattern: URL_HTTPS, max: 300, globalOnly: true, helpHi: 'सिर्फ़ https। स्विच "दूसरे बाज़ार से खरीदें" चालू हो तभी दिखता है।', helpEn: 'https only. Shown only when the "Shop at another bazaar" switch is on.' }),
+  other_bazaar_name_hi: S('brand', 'string', 'दूसरा बाज़ार — बटन का शब्द (हिंदी)', 'Another bazaar: button text (Hindi)', { max: 40 }),
+  other_bazaar_name_en: S('brand', 'string', 'दूसरा बाज़ार — बटन का शब्द (English)', 'Another bazaar: button text (English)', { max: 40 }),
 
   // ── orders ──
   min_order: S('order', 'decimal', 'कम से कम ऑर्डर (₹)', 'Minimum order (₹)', { min: 0, max: 100000, helpHi: 'गाँव/इलाके का नियम इसके ऊपर जीतता है', helpEn: 'A village/locality rule wins over this' }),

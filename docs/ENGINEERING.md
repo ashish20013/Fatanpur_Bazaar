@@ -488,3 +488,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `call/CallLayer.tsx` (video overlay in a portal, camera toggle, early-signal queue, offer after camera) · `lib/call-bus.ts` (consult target, queued tap) · `ConsultDetail` (room + call button + parchi link) · `DoctorWork` (call + prescription form) · `/mera/consultations/[no]/parchi` · `next.config.js` Permissions-Policy camera=(self) · layout callsOn with doctor | |
 | App | `components/CallOverlay.tsx` (RTCView video, camera permission, queue) · `services/callBus.ts` · `Consultation.tsx` (room, call, prescription) · `doctor/DoctorWork.tsx` (call + prescription form) · AndroidManifest CAMERA (not required) · harness `mocks/webrtc.ts` RTCView | |
 | Test | `test/integration/consult-video.spec.ts` CON-03/04 · harness `flow-consult-video.cjs` (app ↔ website, real WebRTC, fake cameras) | |
+
+## P9e — Shop at another bazaar (C160, A67)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `054_other_bazaar.sql` (switch + link + button text, public settings) | additive |
+| Shared | `features.ts` flag `other_bazaar` + `otherBazaarLink()` · settings-registry (link is globalOnly, https) · test `other-bazaar.test.js` | one check for web + app |
+| Web | `app/dusra-bazaar/page.tsx` (redirect or 404) · `SiteBand` link · `(public)/layout.tsx` · `robots.ts` | |
+| App | `store/settings.tsx` `otherBazaar` · Home chip (`Linking.openURL`) | |
+| Test | `test/integration/other-bazaar.spec.ts` OB-01/02 · harness `flow-other-bazaar.cjs` | |

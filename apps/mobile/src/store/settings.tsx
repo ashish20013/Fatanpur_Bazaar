@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { api } from '../services/api';
-import { isFeatureOn } from '@fb/shared-types';
+import { isFeatureOn, otherBazaarLink } from '@fb/shared-types';
 
 /**
  * The shop's own settings, read from the API — the same `/content/settings` the website reads in
@@ -65,6 +65,8 @@ export interface PublicSettings {
   doctorAppOn: boolean;
   /** v2 P9d-2 — length of one consultation slot (min) */
   doctorSlotMinutes: number;
+  /** v2 P9e — the owner's "another bazaar" link (switch on + https), else null */
+  otherBazaar: { url: string; nameHi: string; nameEn: string } | null;
   /** v2 P3d — dukan patti switch and the social links (https only). */
   shopStripOn: boolean;
   social: { label: string; url: string }[];
@@ -103,6 +105,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   partnerApplyOn: false,
   schoolsOn: false,
   doctorAppOn: false,
+  otherBazaar: null,
   doctorSlotMinutes: 15,
   shopStripOn: true,
   social: [],
@@ -154,6 +157,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     schoolsOn: isFeatureOn(raw, 'schools'),
     doctorAppOn: isFeatureOn(raw, 'doctor') && isFeatureOn(raw, 'doctor_app'),
     doctorSlotMinutes: Number(raw.doctor_slot_minutes ?? 15) || 15,
+    otherBazaar: otherBazaarLink(raw),
     shopStripOn: s('shop_strip_enabled', '1') !== '0',
     social: [
       { label: 'Facebook', url: s('social_facebook_url') },
