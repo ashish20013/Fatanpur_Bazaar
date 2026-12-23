@@ -34,6 +34,7 @@ import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { RatesModule } from './modules/rates/rates.module';
 import { ListingsModule } from './modules/listings/listings.module';
+import { EscalationsModule } from './modules/escalations/escalations.module';
 import { ContentModule } from './modules/content/content.module';
 import { LocationModule } from './modules/location/location.module';
 import { AdminModule } from './modules/admin/admin.module';
@@ -86,6 +87,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     ReferralsModule,
     RatesModule,
     ListingsModule,
+    EscalationsModule,
     ContentModule,
     LocationModule,
     AdminModule,

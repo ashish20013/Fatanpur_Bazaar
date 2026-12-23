@@ -6,6 +6,7 @@ import { conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { Log } from '../../common/logger';
 import { CronService } from '../jobs/cron.service';
+import { EscalationsService } from '../escalations/escalations.service';
 import { NotificationService } from '../notifications/notification.service';
 import { OrderEvents } from '../orders/order-events';
 import { OrderStateService } from '../orders/order-state.service';
@@ -45,6 +46,7 @@ export class SellerService implements OnModuleInit {
     private readonly events: OrderEvents,
     private readonly state: OrderStateService,
     private readonly cron: CronService,
+    private readonly escalations: EscalationsService,
     private readonly location: LocationService,
     private readonly audit: AuditService,
   ) {}
@@ -197,18 +199,21 @@ export class SellerService implements OnModuleInit {
   async act(u: AuthUser, orderNumber: string, to: 'ACCEPTED' | 'READY'): Promise<{ status: SellerTaskStatus; poolReady: boolean }> {
     const shop = await this.myShop(u);
     let poolReady = false;
+    let taskId = 0;
     await this.db.transaction(async (trx) => {
       const o = (await trx('orders').where({ order_number: orderNumber }).forUpdate().first('id', 'status')) as { id: number; status: string } | undefined;
       if (!o) throw notFound();
       const t = (await trx('order_seller_tasks').where({ order_id: o.id, seller_id: shop.id }).forUpdate().first('id', 'status')) as { id: number; status: SellerTaskStatus } | undefined;
       if (!t) throw notFound();
       if (!OPEN_ORDER.includes(o.status) || t.status === 'CANCELLED') throw conflict('यह ऑर्डर रद्द हो चुका है', { reason: 'CANCELLED' }, 'This order was cancelled');
+      taskId = Number(t.id);
       if (t.status === 'READY' || t.status === to) return; // a second tap changes nothing
       if (to === 'ACCEPTED') await trx('order_seller_tasks').where({ id: t.id }).update({ status: 'ACCEPTED', accepted_at: trx.fn.now() });
       else await trx('order_seller_tasks').where({ id: t.id }).update({ status: 'READY', ready_at: trx.fn.now(), accepted_at: trx.raw('COALESCE(accepted_at, NOW())') });
       if (to === 'READY') poolReady = !(await this.isPacking(o.id, trx));
     });
     this.gateway.emitAlert('ops:orders', 'seller.progress', { orderNumber, shop: shop.name, status: to });
+    if (taskId) await this.escalations.resolve('SELLER_PACK', taskId, 'STARTED', u.id); // v2 P9c — no-op unless it was escalated
     if (poolReady) this.events.orderPacked(orderNumber);
     return { status: to, poolReady };
   }
@@ -226,9 +231,10 @@ export class SellerService implements OnModuleInit {
       .whereIn('o.status', OPEN_ORDER)
       .whereRaw('t.created_at < NOW() - INTERVAL ? MINUTE', [mins])
       .limit(50)
-      .select('t.id', 'o.order_number', 's.name')) as { id: number; order_number: string; name: string }[];
+      .select('t.id', 't.created_at', 'o.order_number', 's.name')) as { id: number; created_at: Date; order_number: string; name: string }[];
     for (const r of late) {
       await this.db('order_seller_tasks').where({ id: r.id }).whereNull('escalated_at').update({ escalated_at: this.db.fn.now() });
+      await this.escalations.open('SELLER_PACK', { type: 'order_seller_task', id: Number(r.id), label: r.order_number }, 'NOT_STARTED', r.created_at);
       await this.notify.sendToPermission('support.manage', {
         type: 'seller.late',
         title: '⚠️ दुकान ने पैकिंग शुरू नहीं की',

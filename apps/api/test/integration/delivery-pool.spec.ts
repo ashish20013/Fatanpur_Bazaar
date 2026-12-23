@@ -2,6 +2,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { get, post, type TestApp, createTestApp, idemKey } from '../helpers/app';
 import { resetDb } from '../helpers/db';
+import { AlertsService } from '../../src/modules/alerts/alerts.service';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken } from '../helpers/fixtures';
 
 /**
@@ -94,6 +95,28 @@ describe('delivery pool (broadcast + self-claim)', () => {
       .where('orders.order_number', orderNumber)
       .whereIn('delivery_assignments.status', ['OFFERED', 'ACCEPTED', 'PICKED_UP']);
     assert.equal(active.length, 1, 'only one active assignment ever exists');
+  });
+
+  test('POOL: an order escalated to the admin is recorded (C155) and closed as CLAIMED when a rider takes it', async () => {
+    const { orderNumber } = await confirmedCodOrder();
+    await createStaff(t.db, 'ADMIN', { globalAdmin: true, name: 'Ops' });
+    const alerts = t.app.get(AlertsService);
+    await alerts.escalate(orderNumber, 'NO_RIDER');
+    await alerts.escalate(orderNumber, 'NO_RIDER'); // same wait → still one row
+    const rows = await t.db('escalations').where({ kind: 'ORDER_RIDER', ref_label: orderNumber });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].cause, 'NO_RIDER');
+    assert.equal(rows[0].open_slot, 1);
+    const rider = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
+    const { accessToken } = await issueToken(t.app, rider);
+    assert.equal((await post(t, `/delivery/claim/${orderNumber}`, { token: accessToken })).status, 200);
+    let closed = await t.db('escalations').where({ id: rows[0].id }).first();
+    for (let i = 0; i < 20 && closed.open_slot !== null; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      closed = await t.db('escalations').where({ id: rows[0].id }).first();
+    }
+    assert.equal(closed.resolution, 'CLAIMED');
+    assert.equal(closed.open_slot, null);
   });
 
   test('POOL: an off-duty rider cannot claim', async () => {

@@ -6,6 +6,7 @@ import { resetDb } from '../helpers/db';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken } from '../helpers/fixtures';
 import { DeliveryService } from '../../src/modules/delivery/delivery.service';
 import { SellerService } from '../../src/modules/seller/seller.service';
+import { EscalationsService } from '../../src/modules/escalations/escalations.service';
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -107,9 +108,40 @@ describe('shop packing (P7a)', () => {
     const c = await post(t, `/orders/${s.no}/cancel`, { token: s.custTok, body: { reason: 'galti se' } });
     assert.ok([200, 201].includes(c.status), JSON.stringify(c.body));
     assert.equal((await t.db('order_seller_tasks').where({ order_id: s.orderId }).first()).status, 'CANCELLED');
+    // v2 P9c (C155) — the escalation was recorded with its wait, and the sweep closes it as CANCELLED
+    const esc = await t.db('escalations').where({ kind: 'SELLER_PACK', ref_label: s.no }).first();
+    assert.ok(esc, 'recorded');
+    assert.ok(Number(esc.wait_sec) >= 25 * 60 - 5, `waited ~25 min (${esc.wait_sec}s)`);
+    assert.equal(await t.app.get(EscalationsService).sweep(), 'closed 1');
+    const closed = await t.db('escalations').where({ id: esc.id }).first();
+    assert.equal(closed.resolution, 'CANCELLED');
+    assert.equal(closed.open_slot, null);
     assert.equal((await post(t, `/seller/orders/${s.no}/start`, { token: s.sellerTok })).status, 409);
     assert.equal((await get<SellerTask[]>(t, '/seller/orders', { token: s.sellerTok })).body.data!.length, 0, 'gone from the open list');
     assert.equal((await get<SellerTask[]>(t, '/seller/orders?scope=done', { token: s.sellerTok })).body.data![0]!.status, 'CANCELLED');
+  });
+
+  test('SEL-02b escalated shop starts packing → record resolved STARTED; chart data + list for ops', async () => {
+    const s = await setup();
+    await t.app.get(DeliveryService).announceToPool(s.no);
+    await t.db('order_seller_tasks').where({ order_id: s.orderId }).update({ created_at: t.db.raw('NOW() - INTERVAL 30 MINUTE') });
+    const admin = await createStaff(t.db, 'ADMIN', { globalAdmin: true, name: 'Care' });
+    await t.app.get(SellerService).escalate();
+    assert.equal((await post(t, `/seller/orders/${s.no}/start`, { token: s.sellerTok })).status, 200);
+    const esc = await t.db('escalations').where({ kind: 'SELLER_PACK', ref_label: s.no }).first();
+    assert.equal(esc.resolution, 'STARTED');
+    assert.ok(esc.resolve_sec !== null);
+    const { accessToken } = await issueToken(t.app, admin);
+    const st = await get<{ series: { date: string; counts: Record<string, number> }[]; kinds: { kind: string; count: number; open: number }[] }>(t, '/admin/escalations/stats?days=7', { token: accessToken });
+    assert.equal(st.status, 200);
+    assert.equal(st.body.data!.series.length, 7);
+    assert.equal(st.body.data!.series[6]!.counts.SELLER_PACK, 1, 'today');
+    const sp = st.body.data!.kinds.find((k) => k.kind === 'SELLER_PACK')!;
+    assert.equal(sp.count, 1);
+    assert.equal(sp.open, 0);
+    const list = await get<{ refLabel: string; resolution: string }[]>(t, '/admin/escalations', { token: accessToken });
+    assert.equal(list.body.data![0]!.refLabel, s.no);
+    assert.equal((await get(t, '/admin/escalations', { token: s.sellerTok })).status, 403);
   });
 
   test('SEL-03 an order with only default-shop items is not held', async () => {

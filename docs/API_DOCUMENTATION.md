@@ -644,3 +644,10 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | PATCH | `/admin/listings/:id` | edit any field (audited) |
 | POST | `/admin/listings/:id/approve` · `/reject` · `/archive` | reason required for reject/archive |
 
+### Escalations (v2 P9c-1, C155) — orders.view
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/admin/escalations/stats?days=7..90` | `{days, series[{date, counts{ORDER_RIDER,SELLER_PACK,WORKER_ACCEPT,RIDE}}], kinds[{kind,count,open,avgWaitSec,avgResolveSec}], causes[]}` |
+| GET | `/admin/escalations?open=1&kind=&page=` | newest first, paged |
+

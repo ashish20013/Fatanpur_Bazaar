@@ -44,6 +44,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
     { href: b, label: 'Dashboard', icon: 'layout-dashboard', group: 'Overview' },
     { href: `${b}/orders`, label: 'Orders', icon: 'package', group: 'Sales', perm: 'orders.view_all' },
     { href: `${b}/delivery`, label: 'Delivery board', icon: 'truck-delivery', group: 'Sales', perm: 'delivery.assign' },
+    // v2 P9c (C155) — escalation record + chart
+    { href: `${b}/escalations`, label: 'Escalations', icon: 'alert-triangle', group: 'Sales', perm: 'orders.view' },
     { href: '/admin/payments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
     // v2 P8b — Refer & earn funnel (A43)
     { href: '/admin/referrals', label: 'Refer & earn', icon: 'user-plus', group: 'Sales', perm: 'customers.manage' },

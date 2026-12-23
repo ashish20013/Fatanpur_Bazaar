@@ -437,3 +437,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | App | `screens/customer/Schools.tsx`, `School.tsx`, `SchoolAdd.tsx` (+ Home chip, linking) · `Help` `{prefill}` (ChatThreadView `initialText`) · `screens/staff/AdminListings.tsx` (+ Menu) · settings `schoolsOn` · `i18n/schools.ts` | |
 | Test | `test/integration/listings.spec.ts` · harness `flow-schools.cjs` (customer + admin) | |
 
+## P9c-1 — Escalation record + chart (C155)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `049_escalations.sql` | additive |
+| API | `modules/escalations/` (@Global `EscalationsService` open/resolve/sweep/stats/list + `/admin/escalations`) · hooks in `alerts/alerts.service.ts`, `seller/seller.service.ts` | A62 |
+| Web | `components/admin/EscalationChart.tsx` (server SVG, categorical slots 1–4, hover title, legend + table) · `EscalationsBoard.tsx` · `/admin/escalations`, `/supervisor/escalations` · nav "Escalations" (Sales) | |
+| App | `screens/staff/AdminEscalations.tsx` (+ StaffStack, Menu) | |
+| Test | `seller.spec.ts` SEL-02/02b · `delivery-pool.spec.ts` escalation → CLAIMED · harness `flow-escalations.cjs` | |
+

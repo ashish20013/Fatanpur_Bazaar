@@ -1584,6 +1584,20 @@ Public list: APPROVED, ?kind, ?villageId, naam se, 24/page · detail: review fie
 Pooछताछ: /mera/help?msg=<sawaal> (web) / Help {prefill} (app) — sirf box me likha, bhejna user ka kaam
 ```
 
+### A62 — Escalation record (P9c-1, C155)
+
+```
+open(kind, ref{type,id,label}, cause, waitingSince) → INSERT IGNORE (unique kind+ref_id+open_slot=1) → ek khula row per intezaar
+  wait_sec = abhi − waitingSince  (ORDER_RIDER: ready_at ?? confirmed_at ?? placed_at · SELLER_PACK: task created_at)
+resolve(kind, refId, how, by?, at?) → open_slot NULL, resolved_at, resolution, resolve_sec = at − opened_at
+Hook: AlertsService.escalate (bheja gaya to) → open ORDER_RIDER · AlertsService.resolve → CLAIMED/ASSIGNED
+      SellerService.escalate → open SELLER_PACK NOT_STARTED · SellerService.act → STARTED
+Sweep (har minute, 200 tak): ORDER_RIDER — cancel → CANCELLED, active assignment → ASSIGNED (uska samay), delivered → DELIVERED
+  SELLER_PACK — task CANCELLED / NEW nahi → STARTED · WORKER_ACCEPT (P9c-2) — NEW nahi → ACCEPTED/REFUNDED
+Stats(days 7–90): IST din × kind ginti, har kind total/open/avg wait/avg resolve, kind×cause ginti
+Galti → sirf log (business action kabhi nahi rukta)
+```
+
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
 
 ```

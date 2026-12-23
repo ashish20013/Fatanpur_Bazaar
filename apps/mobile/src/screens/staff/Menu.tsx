@@ -39,6 +39,8 @@ interface StaffLink {
 }
 
 const LINKS: StaffLink[] = [
+  // v2 P9c (C155) — escalation record + chart
+  { route: 'AdminEscalations', label: 'Escalations', icon: 'alert-triangle', group: 'Sales', perm: 'orders.view' },
   { route: 'AdminPayments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
   { route: 'AdminCodWindows', label: 'COD off times', icon: 'clock', group: 'Sales', perm: 'settings.manage' },
   { route: 'AdminSupport', label: 'Customer care', icon: 'headset', group: 'Sales', perm: 'support.manage' },

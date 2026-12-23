@@ -1,4 +1,5 @@
 import { SettingsService } from '../settings/settings.service';
+import { EscalationsService } from '../escalations/escalations.service';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
@@ -65,6 +66,7 @@ export class AlertsService implements OnModuleDestroy {
     private readonly audit: AuditService,
     private readonly gateway: TrackingGateway,
     private readonly settings: SettingsService,
+    private readonly escalations: EscalationsService,
   ) {}
 
   onModuleDestroy(): void {
@@ -229,6 +231,12 @@ export class AlertsService implements OnModuleDestroy {
     this.timers.delete(orderNumber);
     this.gateway.emitAlert('ops:orders', 'alert.escalation.resolved', { orderNumber, how });
     this.gateway.emitAlert('ops:delivery', 'alert.escalation.resolved', { orderNumber, how });
+    // v2 P9c (C155) — close the record; the sweep would anyway, this keeps the time exact
+    void this.db('orders')
+      .where({ order_number: orderNumber })
+      .first('id')
+      .then((o: { id: number } | undefined) => (o ? this.escalations.resolve('ORDER_RIDER', Number(o.id), how.startsWith('claimed') ? 'CLAIMED' : how.startsWith('assigned') ? 'ASSIGNED' : 'RESOLVED') : undefined))
+      .catch(() => undefined);
   }
 
   /**
@@ -290,6 +298,9 @@ export class AlertsService implements OnModuleDestroy {
     if (sent === 0) return false; // every watcher already had this cycle's alert
 
     await this.audit.log({ actorId: null, actorRole: 'SYSTEM', action: 'alert.escalated', entityType: 'order', entityId: orderNumber, after: { cause, cycle, watchers: watchers.length } });
+    // v2 P9c (C155) — one record per wait (repeats of the same wait do not add rows)
+    const times = await this.db('orders').where({ id: row.id }).first('ready_at', 'confirmed_at', 'placed_at');
+    await this.escalations.open('ORDER_RIDER', { type: 'order', id: Number(row.id), label: orderNumber }, cause, times?.ready_at ?? times?.confirmed_at ?? times?.placed_at ?? null);
     const ack = await this.arrangingBy(orderNumber);
     this.gateway.emitAlert('ops:orders', 'alert.order_unassigned', { ...order, cause, actions: ['ASSIGN', 'ARRANGE'], arrangingBy: ack?.name ?? null, ringtone: config.ringtone, vibration: config.vibration });
     this.gateway.emitAlert('ops:delivery', 'alert.order_unassigned', { ...order, cause, arrangingBy: ack?.name ?? null });

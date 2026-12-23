@@ -17,6 +17,19 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-23 20:00 IST — P9c-1 Escalation ka record + chart — API, website, app
+Kya maanga gaya: "Next" → P9c; owner jawab (22 Dec): accept na ho to admin ko escalation + uska data aur chart.
+Kya kiya (C155): `escalations` record (ek intezaar = ek row, kitni der ruka, kab/kaise sulha); order-rider aur dukaan-packing escalation
+ab likhe jaate hain, claim/assign/start par band, minute sweep baaki band karta hai; admin/supervisor "Escalations" — din-wise stacked
+chart, totals, wajahein, khule list (website + app).
+Files: api migration 049, modules/escalations, alerts.service, seller.service, app.module, tests seller.spec + delivery-pool.spec · web
+EscalationChart, EscalationsBoard, admin + supervisor pages, nav · mobile AdminEscalations, StaffStack, Menu · harness flow-escalations.cjs · docs.
+DB: 049 additive (1 table).
+Test: API lint 0 error · unit 160/160 · int 224/224 · web lint OK, home JS 159.7 KB · web scratch 1280 + 360 (sandbox data, baad me hataya) PASS ·
+harness escalations 5/5, rates 6/6 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Baaki / agla kadam: P9c-2 worker booking (WORKER_ACCEPT isi record me).
+
 ## 2026-12-22 23:15 IST — P9b-2 School / coaching listing — API, website, app
 Kya maanga gaya: P9b ka baaki hissa (MASTER §6 "School/Coaching (listing)").
 Kya kiya (C154): flag `schools` (OFF); login wala koi bhi school/coaching bheje → admin jaanch (approve/refuse/take down + wajah +
