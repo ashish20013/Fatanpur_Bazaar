@@ -13,7 +13,7 @@ import { useLang, useSite } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'PartnerApply'>;
-type RoleKey = 'SELLER' | 'WORKER' | 'DELIVERY_BOY';
+type RoleKey = 'SELLER' | 'WORKER' | 'DELIVERY_BOY' | 'DOCTOR';
 type Status = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
 
 interface MyApplication {
@@ -41,13 +41,16 @@ const TONE: Record<Status, { bg: string; fg: string }> = {
 export default function PartnerApplyScreen({ navigation, route }: Props): React.JSX.Element {
   // v2 P9b — from a category's "इस श्रेणी में दुकान जोड़ें"
   const category = route.params?.category ?? null;
+  // v2 P9d-1 — doctors come only through a doctor category's door
+  const doctorDoor = route.params?.doctor === true;
+  const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', speciality: '', experience: '', fee: '' });
   const site = useSite();
   const p = site.partner;
   const { lang } = useLang();
   const { user } = useAuth();
   const [apps, setApps] = useState<MyApplication[] | null>(null);
   const [closed, setClosed] = useState(false);
-  const [role, setRole] = useState<RoleKey>('SELLER');
+  const [role, setRole] = useState<RoleKey>(doctorDoor ? 'DOCTOR' : 'SELLER');
   const [fullName, setFullName] = useState(user?.name ?? '');
   const [business, setBusiness] = useState('');
   const [village, setVillage] = useState('');
@@ -104,6 +107,14 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
         return;
       }
     }
+    if (role === 'DOCTOR' && (doc.regNo.trim().length < 3 || doc.council.trim().length < 3 || doc.qualification.trim().length < 2 || doc.speciality.trim().length < 2 || !doc.fee)) {
+      setErr(p.docNeed);
+      return;
+    }
+    const doctor =
+      role === 'DOCTOR'
+        ? { regNo: doc.regNo.trim().toUpperCase(), council: doc.council.trim(), qualification: doc.qualification.trim(), speciality: doc.speciality.trim(), experienceYears: doc.experience ? Number(doc.experience) : undefined, fee: Number(doc.fee) }
+        : undefined;
     const shop =
       role === 'SELLER' && pin
         ? {
@@ -123,16 +134,18 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
       villageText: village.trim(),
       about: about.trim() || undefined,
       categorySlug: role === 'SELLER' && category ? category.slug : undefined,
+      doctor,
     };
     void act(() => api.post('/partners/applications', body), p.sent);
   };
 
   const roleName = (r: RoleKey): string =>
-    r === 'SELLER' ? p.roleSeller : r === 'WORKER' ? p.roleWorker : p.roleRider;
+    r === 'SELLER' ? p.roleSeller : r === 'WORKER' ? p.roleWorker : r === 'DOCTOR' ? p.roleDoctor : p.roleRider;
   const roles: { key: RoleKey; label: string; hint: string }[] = [
     { key: 'SELLER', label: p.roleSeller, hint: p.roleSellerHint },
     { key: 'WORKER', label: p.roleWorker, hint: p.roleWorkerHint },
     { key: 'DELIVERY_BOY', label: p.roleRider, hint: p.roleRiderHint },
+    ...(doctorDoor ? [{ key: 'DOCTOR' as const, label: p.roleDoctor, hint: p.roleDoctorHint }] : []),
   ];
 
   if (apps === null) return <ActivityIndicator color={colors.em700} style={{ marginTop: space[8] }} />;
@@ -191,7 +204,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
           ))}
           {role === 'SELLER' && category ? <Text style={styles.forCat}>{p.forCategory(category.name)}</Text> : null}
           <Input label={p.fullName} required value={fullName} onChangeText={setFullName} maxLength={100} />
-          <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} />
+          {role !== 'DOCTOR' ? <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} /> : null}
           <Input label={p.village} required value={village} onChangeText={setVillage} maxLength={120} />
           {role === 'SELLER' ? (
             <View style={[styles.card, { gap: space[2] }]}>
@@ -207,6 +220,19 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].fssai} keyboardType="number-pad" value={kyc.fssai} onChangeText={(v) => setKyc({ ...kyc, fssai: v.replace(/\D/g, '') })} maxLength={14} />
               <Input label={shopKycDict[lang === 'en' ? 'en' : 'hi'].aadhaar} keyboardType="number-pad" value={kyc.aadhaarLast4} onChangeText={(v) => setKyc({ ...kyc, aadhaarLast4: v.replace(/\D/g, '').slice(0, 4) })} maxLength={4} />
               <Text style={styles.muted}>{shopKycDict[lang === 'en' ? 'en' : 'hi'].aadhaarHelp}</Text>
+            </View>
+          ) : null}
+          {role === 'DOCTOR' ? (
+            <View style={[styles.card, { gap: space[2] }]}>
+              <Text style={styles.label}>{p.docTitle}</Text>
+              <Input label={p.docRegNo} required value={doc.regNo} onChangeText={(v) => setDoc({ ...doc, regNo: v.toUpperCase() })} maxLength={40} />
+              <Input label={p.docCouncil} required value={doc.council} onChangeText={(v) => setDoc({ ...doc, council: v })} maxLength={80} />
+              <Input label={p.docQual} required value={doc.qualification} onChangeText={(v) => setDoc({ ...doc, qualification: v })} maxLength={120} />
+              <Input label={p.docSpec} required value={doc.speciality} onChangeText={(v) => setDoc({ ...doc, speciality: v })} maxLength={80} />
+              <Input label={p.docExp} keyboardType="number-pad" value={doc.experience} onChangeText={(v) => setDoc({ ...doc, experience: v.replace(/\D/g, '').slice(0, 2) })} maxLength={2} />
+              <Input label={p.docFee} required keyboardType="number-pad" value={doc.fee} onChangeText={(v) => setDoc({ ...doc, fee: v.replace(/\D/g, '').slice(0, 5) })} maxLength={5} />
+              <Text style={styles.muted}>{p.docFeeHelp}</Text>
+              <Text style={styles.muted}>{p.docCheck}</Text>
             </View>
           ) : null}
           <Input label={p.about} value={about} onChangeText={setAbout} maxLength={1000} multiline />

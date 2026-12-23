@@ -31,7 +31,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
    * are required). `{ isActive }` alone was a 422 and the switch did nothing, so the whole row
    * goes back with the one flag changed.
    */
-  const setActive = (c: CategoryRow, next: boolean, workerBooking?: boolean): void => {
+  const setActive = (c: CategoryRow, next: boolean, workerBooking?: boolean, doctorBooking?: boolean): void => {
     const body = {
       name: c.name,
       nameHi: c.name_hi ?? undefined,
@@ -42,8 +42,9 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
       icon: c.icon ?? undefined,
       isActive: next,
       ...(workerBooking === undefined ? {} : { workerBooking }),
+      ...(doctorBooking === undefined ? {} : { doctorBooking }),
     };
-    const msg = workerBooking === undefined ? (next ? 'Category on' : 'Category off') : workerBooking ? 'Worker booking on' : 'Worker booking off';
+    const msg = doctorBooking !== undefined ? (doctorBooking ? 'Doctor consultation on' : 'Doctor consultation off') : workerBooking === undefined ? (next ? 'Category on' : 'Category off') : workerBooking ? 'Worker booking on' : 'Worker booking off';
     void run(String(c.id), () => api.put(`/admin/categories/${c.id}`, body), msg, () => void load());
   };
 
@@ -71,6 +72,14 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
               checked={Number((c as CategoryRow & { worker_booking?: number }).worker_booking ?? 0) === 1}
               disabled={busy === String(c.id)}
               onChange={(n) => setActive(c, c.is_active === 1, n)}
+            />
+          ) : null}
+          {c.item_type === 'SERVICE' ? (
+            <Check
+              label="Doctor consultation (doctors join from this page)"
+              checked={Number((c as CategoryRow & { doctor_booking?: number }).doctor_booking ?? 0) === 1}
+              disabled={busy === String(c.id)}
+              onChange={(n) => setActive(c, c.is_active === 1, undefined, n)}
             />
           ) : null}
         </Card>

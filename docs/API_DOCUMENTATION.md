@@ -665,4 +665,16 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET | `/admin/workers` | staff.view — workers, hunar, available |
 | PUT | `/admin/workers/:id/skills` | partners.review — audited |
 
+### Doctors (v2 P9d-1, C157)
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/partners/applications` | `requestedRole: 'DOCTOR'` + `doctor{regNo, council, qualification, speciality, experienceYears?, fee}` — feature `doctor` off → 404; fee > `doctor_fee_max` → 422 |
+| POST | `/admin/partners/:id/approve` | a DOCTOR application also needs `doctors.verify` (403 otherwise) |
+| GET | `/doctors?speciality=` · `/doctors/:id` | public, feature `doctor`; verified + listed only; `{id, name, qualification, speciality, regNo, council, experienceYears, languages, about, fee, available}` — no phone |
+| GET · PUT | `/doctor/me` | role DOCTOR; PUT `{fee?, about?, languages?, available?, reason?}` — fee change → history + audit; phone-like text → 422 |
+| GET | `/admin/doctors` · `/admin/doctors/:id/fee-history` | doctors.verify |
+| PUT | `/admin/doctors/:id` | doctors.verify · `{fee?, listed?, displayName?, qualification?, speciality?, reason}` (reason required) — doctor notified of a fee change |
+
+
 

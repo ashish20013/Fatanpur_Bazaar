@@ -456,3 +456,14 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `components/WorkerPanel.tsx` + `app/(app)/worker/page.tsx` · `lib/bell.ts` (seller + worker) · `CategoriesAdmin.tsx` "Worker booking" (SERVICE) · `i18n/ns/workerPanel.ts` | |
 | App | `screens/worker/Jobs.tsx` + `navigation/WorkerStack.tsx` · RoleNavigator (WORKER chunta hai panel/kharidari) · `AdminCategories.tsx` toggle · `i18n/worker.ts` · `FbMessagingService.kt` (`worker_offer` ghanti) | |
 | Test | `test/integration/workers.spec.ts` WRK-01/02 · unit `misc.spec` dateOnly · harness `flow-worker.cjs` | |
+
+## P9d-1 — Doctors join (C157)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `051_doctors.sql` (role DOCTOR, `partner_applications.doctor_*`, `categories.doctor_booking`, `doctor_profiles`, `doctor_fee_history`, flags, settings, `doctors.verify`) | additive |
+| Shared | `enums.ts` Role/PARTNER_ROLES/ROLE_HOME (`/doctor-panel`) · `features.ts` doctor / doctor_app / pharmacy_app · `permissions.ts` doctors.verify · `settings-registry.ts` · `api.ts` CategoryNode.doctorBooking | |
+| API | `modules/doctors/` (public `/doctors`, `/doctor/me`, `/admin/doctors`) · `partners/` (doctor apply + approve needs doctors.verify + profile) · `catalog` (doctor_booking in category + tree + admin save) | A64 |
+| Web | `components/DoctorPanel.tsx` + `app/(app)/doctor-panel` · `components/admin/DoctorsAdmin.tsx` + `/admin/doctors` + nav · `PartnerApply` doctor fields (`?role=DOCTOR`) · `CategoryView` door · `PartnersAdmin` doctor block · `CategoriesAdmin` toggle · robots · `ns/doctorPanel.ts`, `ns/partner.ts` | |
+| App | `screens/doctor/Profile.tsx` + `navigation/DoctorStack.tsx` + RoleNavigator · `PartnerApply` doctor fields · `Categories` door · `staff/AdminDoctors.tsx` (+ StaffStack, Menu) · `AdminPartners`, `AdminCategories` · `store/settings` doctorAppOn · `i18n/doctor.ts`, `site.ts` | |
+| Test | `test/integration/doctors.spec.ts` DOC-01/02 · harness `flow-doctor.cjs` | |

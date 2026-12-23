@@ -84,6 +84,27 @@ export const FEATURES = [
     labelEn: 'Schools & coaching',
     hintEn: 'Public list /school (approved listings only), "अपना स्कूल जोड़ें" for signed-in users, admin approval. Listing only — enquiries go to customer care; no phone numbers.',
   },
+  {
+    key: 'doctor',
+    defaultOn: false,
+    labelHi: 'डॉक्टर से परामर्श (वेबसाइट)',
+    labelEn: 'Doctor consultation (website)',
+    hintEn: 'Doctors apply from a "Doctor booking" category page (registration number checked by someone with doctors.verify), set their own fee; public doctor list. Bookings and video come in later slices.',
+  },
+  {
+    key: 'doctor_app',
+    defaultOn: false,
+    labelHi: 'डॉक्टर से परामर्श (ऐप)',
+    labelEn: 'Doctor consultation (Android app)',
+    hintEn: 'The same inside the Android app. Separate so a Google Play health-policy objection can switch off only the app. Needs "Doctor consultation (website)" on too.',
+  },
+  {
+    key: 'pharmacy_app',
+    defaultOn: false,
+    labelHi: 'दवाइयाँ (ऐप)',
+    labelEn: 'Medicines in the Android app',
+    hintEn: 'Pharmacy categories inside the Android app (the website pharmacy follows its own vertical switch). Off until the Play health declaration is accepted.',
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];

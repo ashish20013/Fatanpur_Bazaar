@@ -11,7 +11,7 @@ interface AppRow {
   id: number;
   phone: string;
   currentRole: string;
-  requestedRole: 'SELLER' | 'WORKER' | 'DELIVERY_BOY';
+  requestedRole: 'SELLER' | 'WORKER' | 'DELIVERY_BOY' | 'DOCTOR';
   status: Status;
   fullName: string;
   businessName: string | null;
@@ -31,9 +31,11 @@ interface AppRow {
     pin: { lat: string; lng: string; source: string | null; accuracyM: number | null } | null;
     bank: { ifsc: string; last4: string } | null;
   } | null;
+  /** v2 P9d-1 — check against the council register (approving needs doctors.verify) */
+  doctor?: { regNo: string; council: string; qualification: string; speciality: string; experienceYears: number | null; fee: string } | null;
 }
 
-const ROLE = { SELLER: 'Seller', WORKER: 'Worker', DELIVERY_BOY: 'Delivery partner' } as const;
+const ROLE = { SELLER: 'Seller', WORKER: 'Worker', DELIVERY_BOY: 'Delivery partner', DOCTOR: 'Doctor' } as const;
 const TONE: Record<Status, 'warn' | 'ok' | 'danger' | 'muted'> = {
   PENDING: 'warn',
   APPROVED: 'ok',
@@ -114,6 +116,17 @@ export default function AdminPartnersScreen(): React.JSX.Element {
               {r.shop.gstin ? <Row label="GST" value={r.shop.gstin} /> : null}
               {r.shop.fssai ? <Row label="FSSAI" value={r.shop.fssai} /> : null}
               {r.shop.aadhaarLast4 ? <Row label="Aadhaar" value={`XXXX XXXX ${r.shop.aadhaarLast4}`} /> : null}
+            </View>
+          ) : null}
+          {r.doctor ? (
+            <View style={{ gap: space[1] }}>
+              <Row label="Registration no." value={r.doctor.regNo} strong />
+              <Row label="Council" value={r.doctor.council} />
+              <Row label="Degree" value={r.doctor.qualification} />
+              <Row label="Speciality" value={r.doctor.speciality} />
+              {r.doctor.experienceYears !== null ? <Row label="Experience" value={`${r.doctor.experienceYears} years`} /> : null}
+              <Row label="Fee" value={`₹${r.doctor.fee}`} />
+              <Text style={styles.about}>Check the number on the NMC / State Medical Council register before approving. Approving needs “Verify doctors”.</Text>
             </View>
           ) : null}
           {r.about ? <Text style={styles.about}>{r.about}</Text> : null}

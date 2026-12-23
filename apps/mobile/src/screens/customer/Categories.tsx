@@ -47,7 +47,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
   const [leaf, setLeaf] = useState<CategoryNode | null>(null);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   const site = useSite();
-  const { partnerApplyOn } = useSettings();
+  const { partnerApplyOn, doctorAppOn } = useSettings();
   const [products, setProducts] = useState<ProductCardType[] | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -190,7 +190,13 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
             onEndReached={() => void loadMore()}
             ListFooterComponent={
               // v2 P9b — "इस श्रेणी में दुकान जोड़ें" (goods categories, partner_apply on)
-              partnerApplyOn && leaf.itemType !== 'SERVICE' && leaf.vertical !== 'SERVICE' ? (
+              // v2 P9d-1 — "डॉक्टर के रूप में जुड़ें" on a doctor category (doctor + doctor_app on)
+              partnerApplyOn && doctorAppOn && leaf.doctorBooking ? (
+                <View style={styles.shopApply}>
+                  <Text style={styles.shopApplyText}>{site.partner.doctorApplyLead}</Text>
+                  <Button label={site.partner.doctorApply} variant="secondary" onPress={() => navigation.navigate('PartnerApply', { doctor: true })} />
+                </View>
+              ) : partnerApplyOn && leaf.itemType !== 'SERVICE' && leaf.vertical !== 'SERVICE' ? (
                 <View style={styles.shopApply}>
                   <Text style={styles.shopApplyText}>{site.partner.shopApplyLead(pick(leaf.name, leaf.nameHi))}</Text>
                   <Button label={site.partner.shopApply} variant="secondary" onPress={() => navigation.navigate('PartnerApply', { category: { slug: leaf.slug, name: pick(leaf.name, leaf.nameHi) } })} />

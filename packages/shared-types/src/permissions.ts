@@ -33,6 +33,7 @@ export const PERMISSIONS = [
   { code: 'staff.manage_riders', group: 'staff', dangerous: true, labelHi: 'डिलीवरी पार्टनर जोड़ना/बंद करना', labelEn: 'Add / disable delivery partners only' },
   { code: 'permissions.manage', group: 'staff', dangerous: true, labelHi: 'अनुमति देना/लेना', labelEn: 'Grant / revoke permissions' },
   { code: 'partners.review', group: 'staff', dangerous: true, labelHi: 'सेलर/वर्कर/राइडर आवेदन मंज़ूर करना', labelEn: 'Approve seller / worker / rider applications' },
+  { code: 'doctors.verify', group: 'staff', dangerous: true, labelHi: 'डॉक्टर का रजिस्ट्रेशन जाँचना और फ़ीस बदलना', labelEn: 'Verify doctors (registration number) and change their fee' },
   { code: 'payments.view', group: 'payments', dangerous: false, labelHi: 'भुगतान देखना', labelEn: 'View payments' },
   { code: 'payments.verify', group: 'payments', dangerous: true, labelHi: 'UPI भुगतान जाँचना', labelEn: 'Verify UPI payments' },
   { code: 'payments.refund', group: 'payments', dangerous: true, labelHi: 'रिफंड', labelEn: 'Issue refunds' },
@@ -144,6 +145,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<Exclude<Role, 'ADMIN' | 'CUSTOMER'
   // v2: sellers/workers act only on their own records (ownership-scoped, panels in P7/P9) — no staff permissions.
   SELLER: [],
   WORKER: [],
+  DOCTOR: [],
 };
 
 export function isPermission(code: string): code is Permission {

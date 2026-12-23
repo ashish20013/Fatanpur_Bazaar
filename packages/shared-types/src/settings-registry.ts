@@ -245,6 +245,8 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   seller_video_enabled: S('catalog', 'bool', 'दुकान का वीडियो दिखाएं', "Show a shop's video", { helpHi: 'YouTube, सिर्फ़ दबाने पर लोड (youtube-nocookie)', helpEn: 'YouTube, loads only when tapped (youtube-nocookie)' }),
   seller_commission_pct: S('catalog', 'decimal', 'नए विक्रेता का कमीशन (%)', 'Commission for a new seller (%)', { min: 0, max: 50, helpHi: 'हर विक्रेता का अपना % उसके पेज पर बदल सकते हैं', helpEn: 'Each seller can have their own % on their page' }),
   worker_commission_pct: S('catalog', 'decimal', 'मज़दूर/कारीगर बुकिंग पर कमीशन (%)', 'Commission on worker bookings (%)', { min: 0, max: 50, helpHi: 'ख़ाली या 0 = कोई कमीशन नहीं', helpEn: 'Empty or 0 = no commission' }),
+  doctor_commission_pct: S('catalog', 'decimal', 'डॉक्टर परामर्श पर कमीशन (%)', 'Commission on doctor consultations (%)', { min: 0, max: 50, helpHi: 'ख़ाली या 0 = कोई कमीशन नहीं', helpEn: 'Empty or 0 = no commission' }),
+  doctor_fee_max: S('catalog', 'int', 'डॉक्टर अधिकतम कितनी फ़ीस रख सकता है (₹)', 'Highest consultation fee a doctor may set (₹)', { min: 50, max: 20000 }),
   blog_enabled: S('content', 'bool', 'ब्लॉग', 'Blog'),
   reviews_enabled: S('content', 'bool', 'रिव्यू', 'Reviews'),
   strip_enabled: S('content', 'bool', 'होम की सूचना पट्टी', 'Home notice strip'),

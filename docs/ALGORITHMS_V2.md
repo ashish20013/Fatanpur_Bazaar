@@ -1617,6 +1617,25 @@ Auto-refund NAHI — admin assign (WORKER bhi) ya cancel (cancel = jaisa ab, pre
 payout dues: DELIVERY_BOY ∪ WORKER wallet balance > 0
 ```
 
+### A64 — Doctor judna aur fees (P9d-1, C157; A48 ka pehla hissa)
+
+```
+Darwaza: category.doctor_booking=1 (SERVICE) ∧ feature doctor ∧ feature partner_apply → "डॉक्टर के रूप में जुड़ें"
+  (app: + doctor_app) → /mera/partner?role=DOCTOR
+apply(DOCTOR): feature doctor OFF → 404; doctor{regNo, council, qualification, speciality, experienceYears?, fee} zaroori (400)
+  fee > doctor_fee_max (panel, 2000) → 422; columns partner_applications.doctor_*
+approve(DOCTOR): actor = global admin ∨ permissions ∋ doctors.verify, warna 403 (partners.review akela nahi)
+  tx { users.role=DOCTOR; doctor_profiles(upsert: naam, degree, specialty, reg_no, council, fee, listed=1, available=0,
+       verified_by/at); doctor_fee_history(old NULL → fee, by doctor, 'registration'); sessions revoke; audit }
+doctor PUT /doctor/me {fee?, about?, languages?, available?, reason?}: fee ≤ max; about/languages me phone jaisa text → 422;
+  fee badli to tx { history(old→new, DOCTOR, reason) + audit doctor.fee }; same fee = kuch nahi
+admin PUT /admin/doctors/:id {fee?, listed?, name/degree/specialty?, reason (≥3, zaroori)} (doctors.verify):
+  history(old→new, ADMIN) + audit doctor.admin_edit + doctor ko notification (fee badli to)
+public GET /doctors, /doctors/:id: feature doctor ON ∧ listed ∧ verified ∧ role DOCTOR ∧ ACTIVE; phone kabhi nahi
+commission = doctor_commission_pct (0 default) — P9d-2 me booking par lagega
+```
+
+
 
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
 

@@ -83,6 +83,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
     { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
     { href: '/supervisor/riders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders' },
     { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
+    { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
     { href: `${b}/reports`, label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
     { href: '/admin/audit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
     { href: '/admin/settings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },

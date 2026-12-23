@@ -353,6 +353,7 @@ export class CatalogService {
           'c.item_type',
           'c.image_url',
           'c.icon',
+          'c.doctor_booking',
         )
         .select(
           this.db.raw(
@@ -373,6 +374,8 @@ export class CatalogService {
           icon: (r.icon as string) ?? null,
           productCount: Number(r.product_count),
           children: [],
+          // v2 P9d-1 — only on doctor categories (keeps the tree small)
+          ...(Number(r.doctor_booking) === 1 ? { doctorBooking: true } : {}),
         });
       }
       const roots: CategoryNode[] = [];
@@ -405,13 +408,14 @@ export class CatalogService {
     introHtml: string | null;
     parent: { name: string; nameHi: string | null; slug: string } | null;
     children: { id: number; name: string; nameHi: string | null; slug: string; icon: string | null }[];
+    doctorBooking: boolean;
   }> {
     const c = await this.db('categories as c')
       .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
       .where('c.slug', slug)
       .where('c.is_active', 1)
       .first(
-        'c.id', 'c.name', 'c.name_hi', 'c.slug', 'c.vertical', 'c.image_url', 'c.image_url_sm', 'c.icon', 'c.seo_title', 'c.seo_description', 'c.intro_html',
+        'c.id', 'c.name', 'c.name_hi', 'c.slug', 'c.vertical', 'c.image_url', 'c.image_url_sm', 'c.icon', 'c.seo_title', 'c.seo_description', 'c.intro_html', 'c.doctor_booking',
         'pc.name as parent_name', 'pc.name_hi as parent_name_hi', 'pc.slug as parent_slug', 'pc.is_active as parent_active',
       );
     if (!c || !(await this.compliance.isEnabled(c.vertical))) throw notFound();
@@ -434,6 +438,8 @@ export class CatalogService {
       introHtml: c.intro_html,
       parent: c.parent_slug && parentActive ? { name: c.parent_name, nameHi: c.parent_name_hi ?? null, slug: c.parent_slug } : null,
       children,
+      // v2 P9d-1 — the doctors' door shows here (only while `doctor` is on — the page checks that)
+      doctorBooking: Number(c.doctor_booking) === 1,
     };
   }
 

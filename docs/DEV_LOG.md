@@ -17,6 +17,24 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 00:30 IST — P9d-1 Doctor judna (registration + apni fees) — API, website, app
+Kya maanga gaya: "Next" → P9d; owner jawab (22 Dec): doctor ki fees registration par, baad me doctor aur admin dono badal sakein; commission admin tay kare, warna 0 %.
+Kya kiya (C157, A64): role DOCTOR; "Doctor consultation" wali category par "डॉक्टर के रूप में जुड़ें" → council reg. no., degree, specialty, fees;
+manzoori sirf "Verify doctors" (doctors.verify) se; doctor panel (fees + wajah, aaj uplabdh, bhasha, parichay, fees ka itihaas) website `/doctor-panel` + app;
+admin "Doctors" (fees badlo wajah ke saath — doctor ko suchna; chhupao/dikhao; itihaas); commission + adhiktam fees panel se; flags doctor/doctor_app/pharmacy_app.
+Takraav: MASTER ka `/doctor` ek live category page hai → panel `/doctor-panel` (C157, owner dekh lein).
+Files: api migration 051, modules/doctors, partners (schema/service), catalog (service/controller/admin), app.module, tests doctors.spec + business.spec ·
+shared-types enums/features/permissions/settings-registry/api + tests · web DoctorPanel, doctor-panel page, DoctorsAdmin + page, PartnerApply, mera/partner page,
+CategoryView + [slug] page, PartnersAdmin, CategoriesAdmin, layout nav, session, robots, ns doctorPanel/partner · mobile Profile (doctor), DoctorStack,
+RoleNavigator, PartnerApply, Categories, AdminDoctors, AdminPartners, AdminCategories, StaffStack, Menu, settings store, i18n doctor/site/siteEn · harness flow-doctor.cjs · docs.
+DB: 051 additive (ENUM ke ant me DOCTOR, 6 column, 1 column, 2 table, 5 setting, 1 permission).
+Test: API lint 0 error · unit 161/161 · int 228/228 · shared-types 58/58 · web lint OK, home JS 159.7 KB · web E2E mobile 12/12 · web scratch doctor
+(360 apply + panel, 1280 admin; sandbox data baad me wapas) 11/12 — 1 console error sirf sandbox ka (http par production CSP `upgrade-insecure-requests`
+client navigation ko https bana deta hai; staging https par nahi hoga) · harness doctor 10/10, seller-apply 8/8, worker 11/11 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: (1) `/doctor-panel` naam theek hai ya category slug badal kar `/doctor` chahiye — batayein. (2) staging par flags on karke ek test doctor.
+Baaki / agla kadam: P9d-2 doctor ke slot + mareez booking (consent, poora paisa pehle, commission) · P9d-3 video call + parchi.
+
 ## 2026-12-23 23:40 IST — P9c-2 Worker booking (mazdoor/karigar) — API, website, app
 Kya maanga gaya: "Next" → P9c-2; owner jawab (22 Dec): accept na ho to escalation admin ko; worker commission admin tay kare, warna 0 %.
 Kya kiya (C156, A63): SERVICE category par "Worker booking" — paisa pehle (COD nahi), hunar wale available workers ko ghanti, pehla

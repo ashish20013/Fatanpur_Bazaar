@@ -3,11 +3,11 @@ import type { Knex } from 'knex';
 import type { PartnerRole } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
-import { conflict, notFound } from '../../common/errors';
+import { AppError, conflict, notFound } from '../../common/errors';
 import { localPhone, normalizePhone } from '../../common/utils/phone';
 import { sealBank } from '../../common/utils/secretbox';
 import { LocationService } from '../location/location.service';
-import type { AuthUser } from '../../common/types';
+import { isGlobalAdmin, type AuthUser } from '../../common/types';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { IdentityService } from '../identity/identity.service';
@@ -17,7 +17,7 @@ import { StaffService } from '../staff/staff.service';
 import type { ApplyDto, ShopKyc } from './partners.schemas';
 
 const PAGE = 50;
-const ROLE_HI: Record<PartnerRole, string> = { SELLER: 'सेलर (दुकान)', WORKER: 'वर्कर (मज़दूर/कारीगर)', DELIVERY_BOY: 'डिलीवरी पार्टनर' };
+const ROLE_HI: Record<PartnerRole, string> = { SELLER: 'सेलर (दुकान)', WORKER: 'वर्कर (मज़दूर/कारीगर)', DELIVERY_BOY: 'डिलीवरी पार्टनर', DOCTOR: 'डॉक्टर' };
 
 interface AppRow {
   id: number;
@@ -58,6 +58,7 @@ export class PartnersService {
     await this.assertOpen();
     if (user.role !== 'CUSTOMER') throw conflict('आपका खाता पहले से एक भूमिका में है — आवेदन की ज़रूरत नहीं', undefined, 'Your account already has a role — no application needed');
     const kyc = dto.requestedRole === 'SELLER' && dto.shop ? await this.kycColumns(user.id, dto.shop) : {};
+    const doc = dto.requestedRole === 'DOCTOR' ? await this.doctorColumns(dto) : {};
     // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)
     const cat = dto.requestedRole === 'SELLER' && dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id')) as { id: number } | undefined) : undefined;
     const id = await this.db.transaction(async (trx) => {
@@ -75,6 +76,7 @@ export class PartnersService {
         category_id: cat?.id ?? null,
         ip_address: ip.slice(0, 45),
         ...kyc,
+        ...doc,
       });
       await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'partner.apply', entityType: 'partner_application', entityId: newId, after: { requestedRole: dto.requestedRole }, ip }, trx);
       return newId as number;
@@ -100,6 +102,25 @@ export class PartnersService {
       bank_enc: sealBank(JSON.stringify(k.bank)),
       bank_last4: k.bank.account.slice(-4),
       bank_ifsc: k.bank.ifsc,
+    };
+  }
+
+  /**
+   * v2 P9d-1 — a doctor applies only while doctor consultation is on (404 otherwise, like every switched-off door),
+   * with a fee inside the panel's limit.
+   */
+  private async doctorColumns(dto: ApplyDto): Promise<Record<string, unknown>> {
+    if (!(await this.settings.feature('doctor'))) throw notFound();
+    const d = dto.doctor!;
+    const max = await this.settings.int('doctor_fee_max', 2000);
+    if (d.fee > max) throw new AppError('BUSINESS_RULE', { reason: `फ़ीस ₹${max} से ज़्यादा नहीं रख सकते`, reasonEn: `The fee cannot be more than ₹${max}` }, { field: 'doctor.fee' });
+    return {
+      doctor_reg_no: d.regNo,
+      doctor_council: d.council,
+      doctor_qualification: d.qualification,
+      doctor_speciality: d.speciality,
+      doctor_experience: d.experienceYears ?? null,
+      doctor_fee: d.fee.toFixed(2),
     };
   }
 
@@ -141,7 +162,8 @@ export class PartnersService {
       .limit(PAGE)
       .offset((page - 1) * PAGE)
       .select('a.id', 'a.user_id', 'u.phone', 'u.role as current_role', 'a.requested_role', 'a.status', 'a.full_name', 'a.business_name', 'a.village_text', 'a.about', 'a.review_note', 'a.created_at', 'a.reviewed_at', 'r.name as reviewer_name')
-      .select('a.shop_address', 'a.gstin', 'a.fssai', 'a.aadhaar_last4', 'a.pin_lat', 'a.pin_lng', 'a.pin_source', 'a.pin_accuracy_m', 'a.bank_last4', 'a.bank_ifsc', 'a.seller_id', 'c.name_hi as category_hi');
+      .select('a.shop_address', 'a.gstin', 'a.fssai', 'a.aadhaar_last4', 'a.pin_lat', 'a.pin_lng', 'a.pin_source', 'a.pin_accuracy_m', 'a.bank_last4', 'a.bank_ifsc', 'a.seller_id', 'c.name_hi as category_hi')
+      .select('a.doctor_reg_no', 'a.doctor_council', 'a.doctor_qualification', 'a.doctor_speciality', 'a.doctor_experience', 'a.doctor_fee');
     return {
       items: rows.map((r) => ({
         id: r.id,
@@ -163,6 +185,10 @@ export class PartnersService {
         shop: r.shop_address
           ? { address: r.shop_address, gstin: r.gstin, fssai: r.fssai, aadhaarLast4: r.aadhaar_last4, pin: r.pin_lat !== null ? { lat: String(r.pin_lat), lng: String(r.pin_lng), source: r.pin_source, accuracyM: r.pin_accuracy_m } : null, bank: r.bank_last4 ? { ifsc: r.bank_ifsc, last4: r.bank_last4 } : null, sellerId: r.seller_id }
           : null,
+        // v2 P9d-1 — what the reviewer checks against the council register
+        doctor: r.doctor_reg_no
+          ? { regNo: r.doctor_reg_no, council: r.doctor_council, qualification: r.doctor_qualification, speciality: r.doctor_speciality, experienceYears: r.doctor_experience, fee: String(r.doctor_fee) }
+          : null,
       })),
       meta: { page, perPage: PAGE, total: Number(total) },
     };
@@ -172,6 +198,9 @@ export class PartnersService {
   async approve(id: number, actor: AuthUser, note: string | undefined, ip: string, linkSellerId?: number): Promise<void> {
     const userId = await this.db.transaction(async (trx) => {
       const app = await this.lockPending(trx, id);
+      // v2 P9d-1 — a doctor is let in only by someone who checks the council register (doctors.verify), not by
+      // whoever reviews shops and riders.
+      if (app.requested_role === 'DOCTOR' && !isGlobalAdmin(actor) && !actor.permissions.has('doctors.verify')) throw new AppError('FORBIDDEN');
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
       // Decided on the account as it is NOW, not as it was when he applied: an admin may have
@@ -189,6 +218,7 @@ export class PartnersService {
       }
       // v2 P7c — a shop gets its shop: a new one from the application, or an existing one without a login.
       const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, linkSellerId) : null;
+      if (app.requested_role === 'DOCTOR') await this.doctorProfileFor(trx, id, u.id, actor);
       await trx('partner_applications').where({ id }).update({ status: 'APPROVED', reviewed_by: actor.id, reviewed_at: trx.fn.now(), review_note: note ?? null, seller_id: sellerId });
       await this.tokens.revokeAll(u.id, 'role_change', trx);
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'partner.approve', entityType: 'user', entityId: u.id, before: { role: 'CUSTOMER' }, after: { role: app.requested_role, applicationId: id, sellerId }, reason: note, ip }, trx);
@@ -198,6 +228,31 @@ export class PartnersService {
     await this.notify
       .send({ userId, type: 'partner.approved', title: 'आवेदन मंज़ूर ✓', body: 'दोबारा लॉगिन करें — आपका नया पैनल खुल जाएगा', channels: ['IN_APP', 'PUSH'], dedupeKey: `partner:ok:${id}` })
       .catch(() => undefined);
+  }
+
+  /** v2 P9d-1 — the doctor's profile from his application; the fee he typed is the first line of his fee history. */
+  private async doctorProfileFor(trx: Knex.Transaction, appId: number, userId: number, actor: AuthUser): Promise<void> {
+    const a = await trx('partner_applications').where({ id: appId }).first();
+    if (!a.doctor_reg_no) throw conflict('आवेदन में रजिस्ट्रेशन नंबर नहीं है', undefined, 'The application has no registration number');
+    const row = {
+      display_name: a.full_name,
+      qualification: a.doctor_qualification,
+      speciality: a.doctor_speciality,
+      reg_no: a.doctor_reg_no,
+      council: a.doctor_council,
+      experience_years: a.doctor_experience,
+      about: a.about ?? null,
+      fee: a.doctor_fee,
+      is_listed: 1,
+      is_available: 0,
+      application_id: appId,
+      verified_by: actor.id,
+      verified_at: trx.fn.now(),
+    };
+    const had = await trx('doctor_profiles').where({ user_id: userId }).forUpdate().first('user_id');
+    if (had) await trx('doctor_profiles').where({ user_id: userId }).update(row);
+    else await trx('doctor_profiles').insert({ user_id: userId, ...row });
+    await trx('doctor_fee_history').insert({ doctor_id: userId, old_fee: null, new_fee: a.doctor_fee, changed_by: userId, changed_role: 'DOCTOR', reason: 'registration' });
   }
 
   /** Make (or link) the applicant's shop; copies KYC, pin and the sealed bank. Never the default shop, never one with a login. */

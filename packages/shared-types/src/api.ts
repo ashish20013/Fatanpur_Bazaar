@@ -183,6 +183,8 @@ export interface CategoryNode {
   icon: string | null;
   productCount: number;
   children: CategoryNode[];
+  /** v2 P9d-1 — a doctor category ("डॉक्टर के रूप में जुड़ें"); absent otherwise */
+  doctorBooking?: boolean;
 }
 /**
  * A top-level category as the home rail shows it. `upcoming` = its vertical is switched off

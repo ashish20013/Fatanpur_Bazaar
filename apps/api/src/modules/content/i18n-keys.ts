@@ -933,6 +933,66 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "धन्यवाद — हम जल्द ही आपसे संपर्क करेंगे",
     "en": "Thank you — we will get back to you soon"
   },
+  "doctorPanel.title": {
+    "hi": "डॉक्टर पैनल",
+    "en": "Doctor panel"
+  },
+  "doctorPanel.hidden": {
+    "hi": "अभी आपकी प्रोफ़ाइल मरीज़ों को नहीं दिख रही — एडमिन से बात करें।",
+    "en": "Your profile is not shown to patients right now — please talk to the admin."
+  },
+  "doctorPanel.available": {
+    "hi": "आज परामर्श के लिए उपलब्ध हूँ",
+    "en": "Available for consultations today"
+  },
+  "doctorPanel.availableHint": {
+    "hi": "बंद रहने पर आपके पास नई बुकिंग नहीं आएगी।",
+    "en": "While off, no new bookings come to you."
+  },
+  "doctorPanel.fee": {
+    "hi": "परामर्श फ़ीस (₹)",
+    "en": "Consultation fee (₹)"
+  },
+  "doctorPanel.feeReason": {
+    "hi": "फ़ीस क्यों बदली (ज़रूरी नहीं)",
+    "en": "Why the fee changed (optional)"
+  },
+  "doctorPanel.languages": {
+    "hi": "भाषाएँ (जैसे हिंदी, अवधी)",
+    "en": "Languages (e.g. Hindi, Awadhi)"
+  },
+  "doctorPanel.about": {
+    "hi": "अपने बारे में",
+    "en": "About you"
+  },
+  "doctorPanel.aboutHelp": {
+    "hi": "मोबाइल नंबर न लिखें — मरीज़ ऐप के अंदर ही बात करेंगे।",
+    "en": "No phone numbers — patients talk inside the app."
+  },
+  "doctorPanel.save": {
+    "hi": "सेव करें",
+    "en": "Save"
+  },
+  "doctorPanel.saved": {
+    "hi": "सेव हो गया।",
+    "en": "Saved."
+  },
+  "doctorPanel.history": {
+    "hi": "फ़ीस का इतिहास",
+    "en": "Fee history"
+  },
+  "doctorPanel.byYou": {
+    "hi": "आपने",
+    "en": "You"
+  },
+  "doctorPanel.first": {
+    "hi": "रजिस्ट्रेशन पर",
+    "en": "At registration"
+  },
+  "doctorPanel.soon": {
+    "hi": "मरीज़ों की बुकिंग और वीडियो परामर्श जल्द यहीं दिखेंगे।",
+    "en": "Patient bookings and video consultations will show here soon."
+  },
   "errorPage.title": {
     "hi": "कुछ गड़बड़ हो गई",
     "en": "Something went wrong"
@@ -1684,6 +1744,58 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "partner.roleRiderHint": {
     "hi": "सामान पहुँचाकर कमाएँ",
     "en": "Earn by delivering orders"
+  },
+  "partner.roleDoctor": {
+    "hi": "डॉक्टर",
+    "en": "Doctor"
+  },
+  "partner.roleDoctorHint": {
+    "hi": "वीडियो पर मरीज़ देखें — अपनी फ़ीस आप तय करें",
+    "en": "See patients on video — you set your own fee"
+  },
+  "partner.doctorApply": {
+    "hi": "डॉक्टर के रूप में जुड़ें",
+    "en": "Join as a doctor"
+  },
+  "partner.doctorApplyLead": {
+    "hi": "पंजीकृत डॉक्टर (MBBS / BAMS / BHMS आदि) फतनपुर बाज़ार पर गाँव के मरीज़ों को परामर्श दें।",
+    "en": "Registered doctors (MBBS / BAMS / BHMS etc.) can consult village patients on Fatanpur Bazaar."
+  },
+  "partner.docTitle": {
+    "hi": "डॉक्टर की जानकारी (जाँच के लिए)",
+    "en": "Doctor details (for verification)"
+  },
+  "partner.docRegNo": {
+    "hi": "मेडिकल काउंसिल रजिस्ट्रेशन नंबर",
+    "en": "Medical council registration number"
+  },
+  "partner.docCouncil": {
+    "hi": "किस काउंसिल में (जैसे UP Medical Council / NMC)",
+    "en": "Which council (e.g. UP Medical Council / NMC)"
+  },
+  "partner.docQual": {
+    "hi": "डिग्री (जैसे MBBS, MD)",
+    "en": "Degree (e.g. MBBS, MD)"
+  },
+  "partner.docSpec": {
+    "hi": "विशेषज्ञता (जैसे सामान्य चिकित्सक, बाल रोग)",
+    "en": "Speciality (e.g. general physician, paediatrics)"
+  },
+  "partner.docExp": {
+    "hi": "कितने साल का अनुभव",
+    "en": "Years of experience"
+  },
+  "partner.docFee": {
+    "hi": "आपकी परामर्श फ़ीस (₹)",
+    "en": "Your consultation fee (₹)"
+  },
+  "partner.docFeeHelp": {
+    "hi": "मरीज़ यही देगा। बाद में आप खुद बदल सकते हैं।",
+    "en": "This is what the patient pays. You can change it later yourself."
+  },
+  "partner.docCheck": {
+    "hi": "आपका रजिस्ट्रेशन नंबर काउंसिल के रिकॉर्ड से मिलाया जाएगा।",
+    "en": "Your registration number will be checked against the council register."
   },
   "partner.fullName": {
     "hi": "पूरा नाम",

@@ -14,7 +14,7 @@ export interface PartnerAppRow {
   userId: number;
   phone: string;
   currentRole: string;
-  requestedRole: 'SELLER' | 'WORKER' | 'DELIVERY_BOY';
+  requestedRole: 'SELLER' | 'WORKER' | 'DELIVERY_BOY' | 'DOCTOR';
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
   fullName: string;
   businessName: string | null;
@@ -36,9 +36,11 @@ export interface PartnerAppRow {
     bank: { ifsc: string; last4: string } | null;
     sellerId: number | null;
   } | null;
+  /** v2 P9d-1 — check regNo against the council register before approving (needs doctors.verify) */
+  doctor?: { regNo: string; council: string; qualification: string; speciality: string; experienceYears: number | null; fee: string } | null;
 }
 
-const ROLE: Record<PartnerAppRow['requestedRole'], string> = { SELLER: 'Seller', WORKER: 'Worker', DELIVERY_BOY: 'Delivery partner' };
+const ROLE: Record<PartnerAppRow['requestedRole'], string> = { SELLER: 'Seller', WORKER: 'Worker', DELIVERY_BOY: 'Delivery partner', DOCTOR: 'Doctor' };
 const TONE: Record<PartnerAppRow['status'], 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: 'warn', APPROVED: 'ok', REJECTED: 'danger', WITHDRAWN: 'muted' };
 const FILTERS = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', ''] as const;
 
@@ -92,6 +94,17 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                 <div><dt className="inline text-ink-3">Applied: </dt><dd className="inline">{formatDate(r.createdAt, 'en')}</dd></div>
                 {r.reviewedAt ? <div><dt className="inline text-ink-3">Decided: </dt><dd className="inline">{formatDate(r.reviewedAt, 'en')}{r.reviewerName ? ` by ${r.reviewerName}` : ''}</dd></div> : null}
               </dl>
+              {r.doctor ? (
+                <dl className="grid gap-x-4 gap-y-1 rounded bg-paper px-3 py-2 text-base sm:grid-cols-2">
+                  <div><dt className="inline text-ink-3">Registration no.: </dt><dd className="inline font-semibold tabular-nums">{r.doctor.regNo}</dd></div>
+                  <div><dt className="inline text-ink-3">Council: </dt><dd className="inline">{r.doctor.council}</dd></div>
+                  <div><dt className="inline text-ink-3">Degree: </dt><dd className="inline">{r.doctor.qualification}</dd></div>
+                  <div><dt className="inline text-ink-3">Speciality: </dt><dd className="inline">{r.doctor.speciality}</dd></div>
+                  {r.doctor.experienceYears !== null ? <div><dt className="inline text-ink-3">Experience: </dt><dd className="inline">{r.doctor.experienceYears} years</dd></div> : null}
+                  <div><dt className="inline text-ink-3">Fee: </dt><dd className="inline tabular-nums">₹{r.doctor.fee}</dd></div>
+                  <p className="text-sm text-ink-3 sm:col-span-2">Check the number on the NMC / State Medical Council register before approving. Approving needs the "Verify doctors" permission.</p>
+                </dl>
+              ) : null}
               {r.shop ? (
                 <dl className="grid gap-x-4 gap-y-1 rounded bg-paper px-3 py-2 text-base sm:grid-cols-2">
                   <div className="sm:col-span-2"><dt className="inline text-ink-3">Shop address: </dt><dd className="inline">{r.shop.address}</dd></div>

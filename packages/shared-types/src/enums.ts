@@ -13,6 +13,8 @@ export const Role = {
   SELLER: 'SELLER',
   /** v2: a labourer / craftsman booked by the day/hour. Only through an approved partner application. */
   WORKER: 'WORKER',
+  /** v2 P9d: a registered medical practitioner. Only through an application checked by doctors.verify. */
+  DOCTOR: 'DOCTOR',
 } as const;
 export type Role = (typeof Role)[keyof typeof Role];
 export const ALL_ROLES: readonly Role[] = Object.values(Role);
@@ -24,7 +26,7 @@ export const STAFF_ROLES: readonly Role[] = [Role.ADMIN, Role.SUPERVISOR, Role.D
  * (PartnersService.approve). DELIVERY_BOY is here too: riders may self-apply as well as being added
  * directly by an admin (v2 §3).
  */
-export const PARTNER_ROLES = [Role.SELLER, Role.WORKER, Role.DELIVERY_BOY] as const;
+export const PARTNER_ROLES = [Role.SELLER, Role.WORKER, Role.DELIVERY_BOY, Role.DOCTOR] as const;
 export type PartnerRole = (typeof PARTNER_ROLES)[number];
 
 export const ApplicationStatus = { PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED', WITHDRAWN: 'WITHDRAWN' } as const;
@@ -203,6 +205,7 @@ export const ROLE_HOME: Record<Role, string> = {
   DELIVERY_BOY: '/delivery',
   SELLER: '/seller',
   WORKER: '/worker',
+  DOCTOR: '/doctor-panel', // not /doctor: that is a live category page (C157)
 };
 
 export const AliasType = { SPELLING: 'SPELLING', HAMLET: 'HAMLET', LANDMARK: 'LANDMARK', OLD_NAME: 'OLD_NAME' } as const;

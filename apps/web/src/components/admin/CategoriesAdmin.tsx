@@ -40,6 +40,7 @@ export interface CategoryRow {
   open_time?: string | null;
   close_time?: string | null;
   worker_booking?: number;
+  doctor_booking?: number;
 }
 
 interface CatForm {
@@ -61,9 +62,11 @@ interface CatForm {
   closeTime: string;
   /** v2 P9c-2 — SERVICE only: bookings go to workers (paid first) */
   workerBooking: boolean;
+  /** v2 P9d-1 — SERVICE only: doctors join from this page; consultations are booked here */
+  doctorBooking: boolean;
 }
 
-const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '', workerBooking: false };
+const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '', workerBooking: false, doctorBooking: false };
 
 /** A53 / C61 — the rule fields go to their own audited endpoint (blank = from above). */
 function rulesBody(f: CatForm): Record<string, unknown> {
@@ -93,6 +96,7 @@ function fromRow(c: CategoryRow): CatForm {
     openTime: c.open_time ? c.open_time.slice(0, 5) : '',
     closeTime: c.close_time ? c.close_time.slice(0, 5) : '',
     workerBooking: Number(c.worker_booking ?? 0) === 1,
+    doctorBooking: Number(c.doctor_booking ?? 0) === 1,
   };
 }
 
@@ -111,6 +115,7 @@ function toBody(f: CatForm): Record<string, unknown> {
     seoDescription: opt(f.seoDescription),
     introHtml: opt(f.introHtml),
     workerBooking: f.itemType === 'SERVICE' && f.workerBooking,
+    doctorBooking: f.itemType === 'SERVICE' && f.doctorBooking,
   };
 }
 
@@ -208,7 +213,10 @@ function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: {
       </Field>
       <Check label="Active (visible on the website)" checked={f.isActive} onChange={(v) => set('isActive', v)} />
       {f.itemType === 'SERVICE' ? (
-        <Check label="Worker booking (mazdoor / karigar): paid first, offered to workers with this skill" checked={f.workerBooking} onChange={(v) => set('workerBooking', v)} />
+        <>
+          <Check label="Worker booking (mazdoor / karigar): paid first, offered to workers with this skill" checked={f.workerBooking} onChange={(v) => set('workerBooking', v)} />
+          <Check label="Doctor consultation: doctors join from this page (needs the Doctor feature on)" checked={f.doctorBooking} onChange={(v) => set('doctorBooking', v)} />
+        </>
       ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
         <button type="button" onClick={onCancel} className={buttonClass('ghost', 'sm')}>

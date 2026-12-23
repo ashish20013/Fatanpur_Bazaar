@@ -76,7 +76,7 @@ export async function staffLang(role?: string | null): Promise<Lang> {
   const v = (await cookies()).get(STAFF_LANG_COOKIE)?.value;
   if (v === 'hi' || v === 'en') return v;
   const r = role ?? (await getMe())?.role;
-  return r === 'DELIVERY_BOY' || r === 'SELLER' || r === 'WORKER' ? 'hi' : 'en';
+  return r === 'DELIVERY_BOY' || r === 'SELLER' || r === 'WORKER' || r === 'DOCTOR' ? 'hi' : 'en';
 }
 
 /** 30 din ka chuna hua gaon (A8.4) — homepage strip aur address form isse pre-fill hote hain. */

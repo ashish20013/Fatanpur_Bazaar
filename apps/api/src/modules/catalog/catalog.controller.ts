@@ -280,6 +280,7 @@ const CategorySchema = z.object({
   icon: z.string().max(40).optional(),
   /** v2 P9c-2 (C156) — SERVICE categories only: bookings go to workers (karigar), paid first */
   workerBooking: z.boolean().optional(),
+  doctorBooking: z.boolean().optional(),
 });
 // A53 / C61 — per-category and per-product rules. null = "from the level above" (category → vertical → global).
 const HhmmZ = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);

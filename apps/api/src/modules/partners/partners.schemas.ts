@@ -30,6 +30,23 @@ export const ShopKycSchema = z
   .strict();
 export type ShopKyc = z.infer<typeof ShopKycSchema>;
 
+/**
+ * v2 P9d-1 (C157) — what a doctor gives at the door: council registration (checked by a person with doctors.verify
+ * against the NMC / State Medical Council register), degree, speciality and his own fee (owner: "fees registration
+ * ke time dalna hoga"). The upper limit of the fee is a panel setting, checked in the service.
+ */
+export const DoctorApplySchema = z
+  .object({
+    regNo: z.string().trim().toUpperCase().regex(/^[A-Z0-9/.\- ]{3,40}$/),
+    council: z.string().trim().min(3).max(80),
+    qualification: z.string().trim().min(2).max(120),
+    speciality: z.string().trim().min(2).max(80),
+    experienceYears: z.number().int().min(0).max(70).optional(),
+    fee: z.number().int().min(0).max(20000),
+  })
+  .strict();
+export type DoctorApply = z.infer<typeof DoctorApplySchema>;
+
 export const ApplySchema = z
   .object({
     requestedRole: z.enum(PARTNER_ROLES as unknown as [string, ...string[]]),
@@ -40,9 +57,11 @@ export const ApplySchema = z
     shop: ShopKycSchema.optional(),
     /** v2 P9b — the category page the shop applied from ("इस श्रेणी में दुकान जोड़ें"); the reviewer sees it. */
     categorySlug: z.string().trim().regex(/^[a-z0-9-]{2,80}$/).optional(),
+    doctor: DoctorApplySchema.optional(),
   })
   // A shop cannot be paid or picked up from without these — asked once, at the door.
-  .refine((d) => d.requestedRole !== 'SELLER' || Boolean(d.shop), { path: ['shop'] });
+  .refine((d) => d.requestedRole !== 'SELLER' || Boolean(d.shop), { path: ['shop'] })
+  .refine((d) => d.requestedRole !== 'DOCTOR' || Boolean(d.doctor), { path: ['doctor'] });
 export type ApplyDto = z.infer<typeof ApplySchema>;
 
 export const ListQuerySchema = z.object({

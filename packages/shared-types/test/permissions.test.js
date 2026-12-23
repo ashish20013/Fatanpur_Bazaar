@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const t = require('../dist');
 
-test('39 unique permission codes (34 + staff.manage_riders 003 + partners.review 019 + support.manage 034 + payouts.manage 040 + rates.manage 046)', () => {
-  assert.equal(t.ALL_PERMISSIONS.length, 39);
-  assert.equal(new Set(t.ALL_PERMISSIONS).size, 39);
+test('40 unique permission codes (34 + staff.manage_riders 003 + partners.review 019 + support.manage 034 + payouts.manage 040 + rates.manage 046 + doctors.verify 051)', () => {
+  assert.equal(t.ALL_PERMISSIONS.length, 40);
+  assert.equal(new Set(t.ALL_PERMISSIONS).size, 40);
 });
 test('SUPERVISOR 19 defaults (17 + staff.manage_riders + rates.manage), DELIVERY_BOY 1', () => {
   assert.equal(t.ROLE_DEFAULT_PERMISSIONS.SUPERVISOR.length, 19);

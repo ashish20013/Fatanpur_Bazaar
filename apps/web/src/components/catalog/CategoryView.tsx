@@ -23,6 +23,8 @@ export interface CategoryPayload {
   introHtml: string | null;
   parent: { name: string; nameHi: string | null; slug: string } | null;
   children: { id: number; name: string; nameHi: string | null; slug: string; icon: string | null }[];
+  /** v2 P9d-1 — a doctor category: its page carries "डॉक्टर के रूप में जुड़ें" */
+  doctorBooking?: boolean;
 }
 
 export const SORT_KEYS = ['az', 'price_asc', 'price_desc', 'popular'] as const;
@@ -54,6 +56,7 @@ export function CategoryView({
   rootSlug,
   filter = { maxPrice: null, minRating: null },
   shopApply = false,
+  doctorApply = false,
 }: {
   lang: Lang;
   c: CategoryPayload;
@@ -65,6 +68,7 @@ export function CategoryView({
   filter?: ListFilter;
   /** v2 P9b — "इस श्रेणी में दुकान जोड़ें" (partner_apply on, goods categories only) */
   shopApply?: boolean;
+  doctorApply?: boolean;
 }): ReactNode {
   const t = dict(lang);
   const nm = (x: { name: string; nameHi: string | null }): string => (lang === 'hi' ? (x.nameHi ?? x.name) : x.name);
@@ -165,6 +169,15 @@ export function CategoryView({
           <p className="text-base text-ink-2">{t.partner.shopApplyLead(nm(c))}</p>
           <Link href={`/mera/partner?category=${encodeURIComponent(c.slug)}`} className={buttonClass('secondary', 'md')}>
             {t.partner.shopApply}
+          </Link>
+        </section>
+      ) : null}
+
+      {doctorApply && c.doctorBooking ? (
+        <section className="fb-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-base text-ink-2">{t.partner.doctorApplyLead}</p>
+          <Link href="/mera/partner?role=DOCTOR" prefetch={false} className={buttonClass('secondary', 'md')}>
+            {t.partner.doctorApply}
           </Link>
         </section>
       ) : null}

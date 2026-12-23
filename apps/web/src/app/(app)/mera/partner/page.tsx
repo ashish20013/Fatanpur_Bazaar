@@ -5,6 +5,8 @@ import { ApiError, safeApi } from '@/lib/api';
 import { authed, getMe } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
+import { isFeatureOn } from '@fb/shared-types';
+import { getShell } from '@/lib/shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,11 +17,14 @@ export const dynamic = 'force-dynamic';
  * `feature_partner_apply_enabled` OFF, `/partners/applications/mine` answers 404 and so does this page.
  * Only customers apply — anybody who already has a role goes back to their account.
  */
-export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string }> }): Promise<ReactNode> {
+export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string; role?: string }> }): Promise<ReactNode> {
   const [lang, me, sp] = await Promise.all([currentLang(), getMe(), searchParams]);
   // v2 P9b — came from a category page's "इस श्रेणी में दुकान जोड़ें"
   const slug = sp.category && /^[a-z0-9-]{2,80}$/.test(sp.category) ? sp.category : null;
-  if (!me) redirect(slug ? `/login?next=${encodeURIComponent(`/mera/partner?category=${slug}`)}` : '/login');
+  // v2 P9d-1 — "डॉक्टर के रूप में जुड़ें" on a doctor category page
+  const doctorDoor = sp.role === 'DOCTOR';
+  const back = `/mera/partner?${new URLSearchParams({ ...(slug ? { category: slug } : {}), ...(doctorDoor ? { role: 'DOCTOR' } : {}) }).toString()}`;
+  if (!me) redirect(slug || doctorDoor ? `/login?next=${encodeURIComponent(back)}` : '/login');
   if (me.role !== 'CUSTOMER') redirect('/mera');
   let apps: MyApplication[];
   try {
@@ -35,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     <div className="mx-auto max-w-xl space-y-3">
       <h1 className="text-xl font-bold">{t.applyTitle}</h1>
       <p className="text-base text-ink-2">{t.applyLead}</p>
-      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} category={category} />
+      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} category={doctorDoor ? null : category} doctorDoor={doctorDoor && isFeatureOn((await getShell()).settings.raw, 'doctor')} />
     </div>
   );
 }
