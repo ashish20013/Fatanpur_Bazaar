@@ -29,7 +29,8 @@ interface AreaEntry {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const raw = (await getSettings()).raw;
   const schoolsOn = isFeatureOn(raw, 'schools');
-  const [catalog, content, areas, shops, rates, schools] = await Promise.all([
+  const doctorsOn = isFeatureOn(raw, 'doctor');
+  const [catalog, content, areas, shops, rates, schools, doctors] = await Promise.all([
     safeApi<CatalogSitemap>('/catalog/sitemap', { products: [], categories: [], verticals: [] }, 3600),
     safeApi<ContentSitemap>('/content/sitemap', { blog: [], pages: [] }, 3600),
     safeApi<{ villages: AreaEntry[] }>('/catalog/areas', { villages: [] }, 3600),
@@ -38,6 +39,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     safeApi<{ slug: string }[]>('/rates', [], 300),
     // v2 P9b-2 — approved school/coaching listings (404 → [] while the feature is off)
     schoolsOn ? safeApi<{ slug: string }[] | null>('/listings?perPage=48', null, 300) : Promise.resolve(null),
+    // v2 P9d-2 — listed doctors (404 → [] while the feature is off)
+    doctorsOn ? safeApi<{ id: number }[]>('/doctors', [], 300) : Promise.resolve([] as { id: number }[]),
   ]);
   const blogOn = isFeatureOn(raw, 'blog');
   const now = new Date();
@@ -57,6 +60,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (schools) {
     entries.push({ url: `${SITE_URL}/school`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
     for (const l of schools) entries.push({ url: `${SITE_URL}/school/${l.slug}`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 });
+  }
+  if (doctorsOn) {
+    entries.push({ url: `${SITE_URL}/doctors`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
+    for (const d of doctors) entries.push({ url: `${SITE_URL}/doctors/${d.id}`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
   }
   for (const r of rates) entries.push({ url: `${SITE_URL}/bhav/${r.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
   for (const a of areas.villages ?? []) entries.push({ url: `${SITE_URL}/area/${a.slug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 });

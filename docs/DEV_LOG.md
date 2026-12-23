@@ -17,6 +17,26 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 02:00 IST — P9d-2 Doctor ke slot + mareez ki booking (paisa pehle) — API, website, app
+Kya maanga gaya: "Next" → P9d-2 (P9d-1 ke baad).
+Kya kiya (C158, A65): doctor ke slot (14 din, panel se lambai); mareez: doctor → khaali samay → naam/umar/takleef → sahmati (TPG 2020) →
+poori fees pehle (wallet turant / Cashfree `DC-…` — slot 15 min ruka, na aaye to khula); der se/kam paisa → poora wallet me; doctor "परामर्श पूरा हुआ"
+→ hissa (fees − commission) wallet + payout list; mareez 2 ghante pehle tak radd, doctor/admin kabhi bhi (wajah) → poora paisa wallet;
+slot ke 2 ghante baad bhi khula → admin ko alert (faisla admin ka). Website: /doctors, /doctors/[id], /mera/consultations, doctor panel me
+slot + parāmarsh, admin "Doctor consultations". App: wahi sab. Notification aur admin list me takleef nahi.
+Files: api migration 052, doctors/consultations.service + doctors.module, payouts.service, test consultations.spec · shared-types settings-registry ·
+web doctors pages, ConsultBook, ConsultDetail, mera consultations pages, DoctorWork, doctor-panel page, ConsultsAdmin + page, CategoryView + [slug],
+mera page, layout nav, sitemap, pay/s + pay/done, ns consult/doctorPanel/partner · mobile Doctors, DoctorBook, Consultation, MyConsultations,
+CustomerTabs, Profile, Categories, doctor/DoctorWork, doctor Profile, AdminConsultations, StaffStack, Menu, gateway, settings store, i18n consult/doctor ·
+harness flow-consult.cjs · docs.
+DB: 052 additive (3 table, 4 setting).
+Test: API lint 0 error · unit 161/161 · int 230/230 · shared-types 58/58 · web lint OK, home JS 159.7 KB · web E2E mobile 12/12 ·
+web scratch consult (360 patient + doctor, 1280 admin; sandbox data baad me wapas) 9/9 · harness consult 7/7, doctor 10/10, worker 11/11 ·
+mobile tsc + eslint OK. Online (Cashfree) path sirf integration test me (sandbox me keys nahi): poora / kam / der se / dobara webhook.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: staging par flags on karke ek test doctor ke slot banayein aur test mareez se wallet + online (Cashfree test mode) booking dekhein.
+Baaki / agla kadam: P9d-3 video call (TURN + 10 min limit) + parchi (private, signed URL) · P9e dusra bazaar.
+
 ## 2026-12-24 00:30 IST — P9d-1 Doctor judna (registration + apni fees) — API, website, app
 Kya maanga gaya: "Next" → P9d; owner jawab (22 Dec): doctor ki fees registration par, baad me doctor aur admin dono badal sakein; commission admin tay kare, warna 0 %.
 Kya kiya (C157, A64): role DOCTOR; "Doctor consultation" wali category par "डॉक्टर के रूप में जुड़ें" → council reg. no., degree, specialty, fees;

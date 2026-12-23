@@ -39,6 +39,7 @@ import AdminRatesScreen from '../screens/staff/AdminRates';
 import AdminListingsScreen from '../screens/staff/AdminListings';
 import AdminEscalationsScreen from '../screens/staff/AdminEscalations';
 import AdminDoctorsScreen from '../screens/staff/AdminDoctors';
+import AdminConsultationsScreen from '../screens/staff/AdminConsultations';
 import AdminCouponsScreen from '../screens/staff/AdminCoupons';
 import AdminBannersScreen from '../screens/staff/AdminBanners';
 import AdminContentScreen from '../screens/staff/AdminContent';
@@ -96,6 +97,7 @@ export type StaffStackParamList = {
   AdminListings: undefined;
   AdminEscalations: undefined;
   AdminDoctors: undefined;
+  AdminConsultations: undefined;
 };
 
 export type StaffTabParamList = {
@@ -177,6 +179,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminListings', component: AdminListingsScreen, title: 'Schools & coaching' },
   { name: 'AdminEscalations', component: AdminEscalationsScreen, title: 'Escalations' },
   { name: 'AdminDoctors', component: AdminDoctorsScreen, title: 'Doctors' },
+  { name: 'AdminConsultations', component: AdminConsultationsScreen, title: 'Doctor consultations' },
   { name: 'AdminCoupons', component: AdminCouponsScreen, title: 'Coupons' },
   { name: 'AdminBanners', component: AdminBannersScreen, title: 'Banners' },
   { name: 'AdminContent', component: AdminContentScreen, title: 'Blog, pages & FAQ' },

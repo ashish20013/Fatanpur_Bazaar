@@ -9,6 +9,7 @@ import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
 import { pickNs } from '@/lib/i18n/pick';
 import { plans as nsPlans } from '@/lib/i18n/ns/plans';
+import { consult as nsConsult } from '@/lib/i18n/ns/consult';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +31,7 @@ export default async function MeraPage(): Promise<ReactNode> {
   const showReferral = isFeatureOn(settings.raw, 'referral');
   const showPlans = isFeatureOn(settings.raw, 'plans'); // v2 P5d
   const tp = pickNs(lang, { plans: nsPlans }).plans;
+  const tc = pickNs(lang, { consult: nsConsult }).consult; // v2 P9d-2
 
   return (
     <div className="space-y-4">
@@ -54,6 +56,17 @@ export default async function MeraPage(): Promise<ReactNode> {
           <span className="min-w-0 flex-1">
             <span className="block text-body font-semibold text-ink">{t.partner.applyCta}</span>
             <span className="block text-base text-ink-2">{t.partner.applyCtaBody}</span>
+          </span>
+          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
+        </Link>
+      ) : null}
+
+      {isFeatureOn(settings.raw, 'doctor') ? (
+        <Link href="/mera/consultations" className="fb-card flex items-center gap-3 p-3 no-underline">
+          <Icon name="stethoscope" size={24} className="shrink-0 text-em-700" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-ink">{tc.mine}</span>
+            <span className="block text-base text-ink-2">{tc.title}</span>
           </span>
           <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
         </Link>

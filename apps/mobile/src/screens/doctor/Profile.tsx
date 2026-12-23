@@ -9,6 +9,7 @@ import { useLang } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { doctorDict } from '../../i18n/doctor';
+import { DoctorWork } from '../../components/doctor/DoctorWork';
 
 type Hist = { oldFee: string | null; newFee: string; byRole: string; byName: string | null; reason: string | null; at: string };
 type Me = { name: string; qualification: string; speciality: string; regNo: string; council: string; languages: string | null; about: string | null; fee: string; available: boolean; listed: boolean; feeMax: number; commissionPct: string; feeHistory: Hist[] };
@@ -29,6 +30,7 @@ export default function DoctorProfileScreen(): React.JSX.Element {
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const fill = (m: Me): void => {
     setMe(m);
@@ -65,7 +67,7 @@ export default function DoctorProfileScreen(): React.JSX.Element {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}>
+      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setReloadKey((k) => k + 1); void load().finally(() => setRefreshing(false)); }} />}>
         <View style={styles.row}>
           <Text style={[styles.title, { flex: 1 }]}>{d.title}</Text>
           <Pressable accessibilityRole="button" onPress={() => setStaffLang(lang === 'hi' ? 'en' : 'hi')} style={styles.chip}>
@@ -92,6 +94,8 @@ export default function DoctorProfileScreen(): React.JSX.Element {
               </View>
               <Text style={styles.meta}>{d.availableHint}</Text>
             </View>
+            {/* v2 P9d-2 — consultations and slots */}
+            <DoctorWork lang={lang} reloadKey={reloadKey} />
             <View style={styles.card}>
               <Input label={d.fee} value={fee} keyboardType="number-pad" maxLength={5} onChangeText={(v) => setFee(v.replace(/\D/g, ''))} />
               <Text style={styles.meta}>{d.feeHelp(me.feeMax, me.commissionPct)}</Text>

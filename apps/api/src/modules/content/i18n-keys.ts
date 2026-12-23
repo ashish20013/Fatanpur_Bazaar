@@ -897,6 +897,126 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "वापस लें",
     "en": "Take back"
   },
+  "consult.title": {
+    "hi": "डॉक्टर से परामर्श",
+    "en": "Doctor consultation"
+  },
+  "consult.lead": {
+    "hi": "पंजीकृत डॉक्टर से वीडियो पर सलाह — घर बैठे। समय चुनें, फ़ीस पहले दें।",
+    "en": "Advice from a registered doctor on video — from home. Pick a time, pay the fee first."
+  },
+  "consult.empty": {
+    "hi": "अभी कोई डॉक्टर उपलब्ध नहीं है।",
+    "en": "No doctor is available right now."
+  },
+  "consult.see": {
+    "hi": "समय देखें",
+    "en": "See times"
+  },
+  "consult.slots": {
+    "hi": "खाली समय चुनें",
+    "en": "Pick a free time"
+  },
+  "consult.noSlots": {
+    "hi": "अभी कोई खाली समय नहीं — बाद में देखें।",
+    "en": "No free time right now — check later."
+  },
+  "consult.who": {
+    "hi": "मरीज़ की जानकारी",
+    "en": "Patient details"
+  },
+  "consult.name": {
+    "hi": "मरीज़ का नाम",
+    "en": "Patient name"
+  },
+  "consult.age": {
+    "hi": "उम्र (साल)",
+    "en": "Age (years)"
+  },
+  "consult.gender": {
+    "hi": "लिंग",
+    "en": "Gender"
+  },
+  "consult.F": {
+    "hi": "महिला",
+    "en": "Female"
+  },
+  "consult.M": {
+    "hi": "पुरुष",
+    "en": "Male"
+  },
+  "consult.O": {
+    "hi": "अन्य",
+    "en": "Other"
+  },
+  "consult.problem": {
+    "hi": "क्या तकलीफ़ है (कब से, क्या दवा ली)",
+    "en": "What is the problem (since when, any medicine taken)"
+  },
+  "consult.consent": {
+    "hi": "मैं वीडियो पर डॉक्टर से परामर्श के लिए सहमत हूँ। मैं समझता/समझती हूँ कि डॉक्टर बिना जाँच के हर बीमारी नहीं पहचान सकते और ज़रूरत पड़ने पर अस्पताल जाने को कहेंगे।",
+    "en": "I agree to consult the doctor on video. I understand a doctor cannot diagnose everything without an examination and may ask me to go to a hospital."
+  },
+  "consult.emergency": {
+    "hi": "आपात स्थिति (साँस न आना, बेहोशी, तेज़ ख़ून बहना, सीने में दर्द) में तुरंत 108 पर कॉल करें या नज़दीकी अस्पताल जाएँ।",
+    "en": "In an emergency (breathlessness, fainting, heavy bleeding, chest pain) call 108 at once or go to the nearest hospital."
+  },
+  "consult.payOnline": {
+    "hi": "ऑनलाइन दें (UPI / कार्ड)",
+    "en": "Pay online (UPI / card)"
+  },
+  "consult.loginFirst": {
+    "hi": "बुक करने के लिए लॉगिन करें",
+    "en": "Log in to book"
+  },
+  "consult.mine": {
+    "hi": "मेरे परामर्श",
+    "en": "My consultations"
+  },
+  "consult.mineEmpty": {
+    "hi": "अभी कोई परामर्श नहीं।",
+    "en": "No consultations yet."
+  },
+  "consult.status.PENDING_PAYMENT": {
+    "hi": "भुगतान बाक़ी",
+    "en": "Payment due"
+  },
+  "consult.status.CONFIRMED": {
+    "hi": "पक्का",
+    "en": "Confirmed"
+  },
+  "consult.status.COMPLETED": {
+    "hi": "पूरा हुआ",
+    "en": "Done"
+  },
+  "consult.status.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "consult.status.EXPIRED": {
+    "hi": "समय निकल गया",
+    "en": "Time ran out"
+  },
+  "consult.payNow": {
+    "hi": "अभी भुगतान करें",
+    "en": "Pay now"
+  },
+  "consult.checkPay": {
+    "hi": "भुगतान हो गया? जाँचें",
+    "en": "Paid? Check"
+  },
+  "consult.cancel": {
+    "hi": "परामर्श रद्द करें",
+    "en": "Cancel consultation"
+  },
+  "consult.videoSoon": {
+    "hi": "समय पर डॉक्टर वीडियो कॉल से जुड़ेंगे — वीडियो इसी पेज पर जल्द।",
+    "en": "At the time, the doctor joins by video call — video comes to this page soon."
+  },
+  "consult.booked": {
+    "hi": "परामर्श पक्का ✓",
+    "en": "Consultation confirmed ✓"
+  },
   "contact.title": {
     "hi": "संपर्क फ़ॉर्म",
     "en": "Contact form"
@@ -990,8 +1110,84 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "At registration"
   },
   "doctorPanel.soon": {
-    "hi": "मरीज़ों की बुकिंग और वीडियो परामर्श जल्द यहीं दिखेंगे।",
-    "en": "Patient bookings and video consultations will show here soon."
+    "hi": "वीडियो कॉल जल्द यहीं से होगी — तब तक समय पर मरीज़ से कस्टमर केयर के ज़रिए जुड़ें।",
+    "en": "Video calls start from here soon — until then reach the patient at the time through customer care."
+  },
+  "doctorPanel.slotsTitle": {
+    "hi": "मेरा समय (स्लॉट)",
+    "en": "My times (slots)"
+  },
+  "doctorPanel.date": {
+    "hi": "तारीख",
+    "en": "Date"
+  },
+  "doctorPanel.from": {
+    "hi": "कब से",
+    "en": "From"
+  },
+  "doctorPanel.to": {
+    "hi": "कब तक",
+    "en": "To"
+  },
+  "doctorPanel.addSlots": {
+    "hi": "स्लॉट बनाएँ",
+    "en": "Make slots"
+  },
+  "doctorPanel.noSlots": {
+    "hi": "अभी कोई स्लॉट नहीं।",
+    "en": "No slots yet."
+  },
+  "doctorPanel.slotStatus.OPEN": {
+    "hi": "खाली",
+    "en": "Free"
+  },
+  "doctorPanel.slotStatus.HELD": {
+    "hi": "भुगतान बाक़ी",
+    "en": "Payment due"
+  },
+  "doctorPanel.slotStatus.BOOKED": {
+    "hi": "बुक",
+    "en": "Booked"
+  },
+  "doctorPanel.slotStatus.CANCELLED": {
+    "hi": "हटाया",
+    "en": "Removed"
+  },
+  "doctorPanel.remove": {
+    "hi": "हटाएँ",
+    "en": "Remove"
+  },
+  "doctorPanel.consults": {
+    "hi": "परामर्श",
+    "en": "Consultations"
+  },
+  "doctorPanel.noConsults": {
+    "hi": "अभी कोई परामर्श नहीं।",
+    "en": "No consultations yet."
+  },
+  "doctorPanel.cStatus.CONFIRMED": {
+    "hi": "आने वाला",
+    "en": "Upcoming"
+  },
+  "doctorPanel.cStatus.COMPLETED": {
+    "hi": "पूरा",
+    "en": "Done"
+  },
+  "doctorPanel.cStatus.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "doctorPanel.finish": {
+    "hi": "परामर्श पूरा हुआ",
+    "en": "Consultation done"
+  },
+  "doctorPanel.cancelWhy": {
+    "hi": "रद्द करने की वजह (मरीज़ को पूरा पैसा वापस)",
+    "en": "Reason to cancel (patient gets the whole fee back)"
+  },
+  "doctorPanel.cancel": {
+    "hi": "रद्द करें",
+    "en": "Cancel"
   },
   "errorPage.title": {
     "hi": "कुछ गड़बड़ हो गई",
@@ -1796,6 +1992,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "partner.docCheck": {
     "hi": "आपका रजिस्ट्रेशन नंबर काउंसिल के रिकॉर्ड से मिलाया जाएगा।",
     "en": "Your registration number will be checked against the council register."
+  },
+  "partner.consultLead": {
+    "hi": "पंजीकृत डॉक्टर से घर बैठे वीडियो पर सलाह लें।",
+    "en": "Get advice from a registered doctor on video, from home."
+  },
+  "partner.consultCta": {
+    "hi": "डॉक्टर से परामर्श लें",
+    "en": "Consult a doctor"
   },
   "partner.fullName": {
     "hi": "पूरा नाम",

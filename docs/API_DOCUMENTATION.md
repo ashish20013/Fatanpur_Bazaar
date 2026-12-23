@@ -676,5 +676,20 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET | `/admin/doctors` · `/admin/doctors/:id/fee-history` | doctors.verify |
 | PUT | `/admin/doctors/:id` | doctors.verify · `{fee?, listed?, displayName?, qualification?, speciality?, reason}` (reason required) — doctor notified of a fee change |
 
+### Doctor consultations (v2 P9d-2, C158)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/doctors/:id/slots` | public, feature `doctor`; free slots of an available doctor, next 14 days, starting ≥ 10 min from now |
+| POST | `/consultations` | `{doctorId, slotId, patientName, patientAge, patientGender F/M/O, problem, consent: true, payMethod WALLET/ONLINE}` → WALLET: CONFIRMED (wallet debited) · ONLINE: PENDING_PAYMENT, slot held · taken slot → 409 · rate limit 10/10 min |
+| GET | `/consultations/mine` · `/consultations/:no` | own only (404 otherwise) |
+| POST | `/consultations/:no/pay?client=web\|app` · `/check` · `/cancel` | Cashfree session (DC- ref) · ask the gateway · cancel (in time → whole fee to wallet) |
+| GET · POST · DELETE | `/doctor/slots` · `/doctor/slots/:id` | role DOCTOR; POST `{date, from, to}`; DELETE only free slots |
+| GET | `/doctor/consultations` | his own: patient name/age/gender/problem (no phone) |
+| POST | `/doctor/consultations/:no/complete` · `/cancel {reason}` | complete after the start time → share to wallet · cancel → whole fee to the patient |
+| GET | `/admin/consultations?status=&page=` | doctors.verify; no problem text; `overdue` flag |
+| POST | `/admin/consultations/:no/cancel` | doctors.verify; `{reason}` → whole fee to the patient's wallet |
+
+
 
 

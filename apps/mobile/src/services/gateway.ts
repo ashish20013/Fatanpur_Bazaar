@@ -22,3 +22,9 @@ export async function openPlanPayment(subNumber: string): Promise<void> {
   const s = await api.post<{ paymentSessionId: string; mode: string }>(`/users/me/plans/${subNumber}/pay?client=app`, {});
   await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(subNumber)}`);
 }
+
+/** v2 P9d-2 — the same checkout for a doctor consultation (DC-…): the server makes the session from the doctor's fee. */
+export async function openConsultPayment(consultNumber: string): Promise<void> {
+  const s = await api.post<{ paymentSessionId: string; mode: string }>(`/consultations/${consultNumber}/pay?client=app`, {});
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(consultNumber)}`);
+}

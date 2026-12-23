@@ -28,6 +28,10 @@ import PartnerApplyScreen from '../screens/customer/PartnerApply';
 import ReferScreen from '../screens/customer/Refer';
 import RateBoardScreen from '../screens/customer/RateBoard';
 import SchoolsScreen from '../screens/customer/Schools';
+import DoctorsScreen from '../screens/customer/Doctors';
+import DoctorBookScreen from '../screens/customer/DoctorBook';
+import ConsultationScreen from '../screens/customer/Consultation';
+import MyConsultationsScreen from '../screens/customer/MyConsultations';
 import SchoolScreen from '../screens/customer/School';
 import SchoolAddScreen from '../screens/customer/SchoolAdd';
 import EnquiryScreen from '../screens/customer/Enquiry';
@@ -78,6 +82,11 @@ export type CustomerStackParamList = {
   Schools: undefined;
   School: { slug: string };
   SchoolAdd: undefined;
+  // v2 P9d-2 — doctor consultations
+  Doctors: undefined;
+  DoctorBook: { id: number };
+  Consultation: { number: string };
+  MyConsultations: undefined;
   Chats: undefined;
   Chat: { id: number };
 };
@@ -192,6 +201,10 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Schools" component={SchoolsScreen} options={{ title: '' }} />
         <Stack.Screen name="School" component={SchoolScreen} options={{ title: '' }} />
         <Stack.Screen name="SchoolAdd" component={SchoolAddScreen} options={{ title: '' }} />
+        <Stack.Screen name="Doctors" component={DoctorsScreen} options={{ title: '' }} />
+        <Stack.Screen name="DoctorBook" component={DoctorBookScreen} options={{ title: '' }} />
+        <Stack.Screen name="Consultation" component={ConsultationScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyConsultations" component={MyConsultationsScreen} options={{ title: '' }} />
         <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
         <Stack.Screen name="Shop" component={ShopScreen} options={{ title: '' }} />

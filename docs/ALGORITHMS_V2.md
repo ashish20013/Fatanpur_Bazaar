@@ -1635,6 +1635,29 @@ public GET /doctors, /doctors/:id: feature doctor ON ∧ listed ∧ verified ∧
 commission = doctor_commission_pct (0 default) — P9d-2 me booking par lagega
 ```
 
+### A65 — Doctor consultation booking (P9d-2, C158)
+
+```
+slots: doctor POST {date ∈ [aaj, aaj+14], from, to} → har doctor_slot_minutes ka slot (beete samay chhod), max 48, duplicate ignore
+open slots (public): doctor listed ∧ verified ∧ available ∧ DOCTOR ∧ ACTIVE; slot OPEN; shuru > abhi + 10 min
+book: feature doctor; consent=true (400 warna); khud ko nahi; ONLINE ho to gateway ready (warna 422)
+  tx { doctor row (listed/verified/available); slot FOR UPDATE: OPEN warna 409; shuru > abhi+10min
+       fee = profile.fee; share = fee − percentOf(fee, doctor_commission_pct [0..50]); no = DC-YYYYMMDD-NNNN
+       WALLET (ya fee 0): wallet.debit(fee, ORDER_PAYMENT, no) → CONFIRMED, slot BOOKED
+       ONLINE: PENDING_PAYMENT, slot HELD }
+  CONFIRMED → doctor + mareez notification (sirf number + samay; takleef nahi)
+captured(no, gid, paise) [Cashfree webhook / reconcile]: same gid dobara → kuch nahi
+  PENDING_PAYMENT ∧ paise ≥ fee → CONFIRMED, slot BOOKED (zyada aaya → farq wallet)
+  warna (der se / kam) → paisa wallet me (ORDER_REFUND), PENDING ho to CANCELLED + slot khula
+patient cancel: PENDING → CANCELLED (slot khula) · CONFIRMED ∧ shuru − abhi ≥ consult_cancel_hours → CANCELLED + poora paisa wallet + slot OPEN
+doctor complete: apna ∧ CONFIRMED ∧ shuru ≤ abhi → COMPLETED + wallet.credit(share, RIDER_EARNING, no) + audit
+doctor cancel (wajah) / admin cancel (wajah, doctors.verify): CONFIRMED → CANCELLED + poora paisa wallet + slot CANCELLED + audit
+cron consults:sweep (har minute): PENDING_PAYMENT purana > consult_pay_minutes → EXPIRED + slot khula
+  CONFIRMED ∧ slot_end + consult_overdue_hours < abhi ∧ alert nahi gaya → overdue_alert_at + notification doctors.verify (ek baar)
+payout dues: DELIVERY_BOY ∪ WORKER ∪ DOCTOR wallet balance > 0
+```
+
+
 
 
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)

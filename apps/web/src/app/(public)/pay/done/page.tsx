@@ -17,12 +17,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const lang = await currentLang();
   const t = dict(lang);
   const order = sp.o && /^FB-\d{8}-\d{4,6}$/.test(sp.o) ? sp.o : null;
+  // v2 P9d-2 — a doctor consultation comes back here too
+  const consult = sp.o && /^DC-\d{8}-\d{4,6}$/.test(sp.o) ? sp.o : null;
   return (
     <div className="mx-auto max-w-lg space-y-4 px-4 py-10 text-center">
       <h1 className="fb-display text-2xl">{t.pay.backTitle}</h1>
       <p className="text-lg text-ink-2">{t.pay.backBody}</p>
       {order ? (
         <Link href={`/mera/order/${order}?check=1`} className={buttonClass('secondary', 'md')}>
+          {t.pay.seeOrder}
+        </Link>
+      ) : null}
+      {consult ? (
+        <Link href={`/mera/consultations/${consult}?check=1`} className={buttonClass('secondary', 'md')}>
           {t.pay.seeOrder}
         </Link>
       ) : null}

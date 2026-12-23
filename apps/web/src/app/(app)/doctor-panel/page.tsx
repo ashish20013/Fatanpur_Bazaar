@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { DoctorPanel, type DoctorMe } from '@/components/DoctorPanel';
-import { authed, getMe } from '@/lib/data';
+import { DoctorWork } from '@/components/DoctorWork';
+import { authed, getMe, getSettings } from '@/lib/data';
 import { currentLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,13 @@ export default async function DoctorHome(): Promise<ReactNode> {
   const [lang, me] = await Promise.all([currentLang(), getMe()]);
   if (!me) redirect(`/login?next=${encodeURIComponent('/doctor-panel')}`);
   if (me.role !== 'DOCTOR') redirect('/mera');
-  const doc = await authed<DoctorMe>('/doctor/me');
-  return <DoctorPanel lang={lang} initial={doc} />;
+  const [doc, settings] = await Promise.all([authed<DoctorMe>('/doctor/me'), getSettings()]);
+  const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  return (
+    <div className="space-y-4">
+      <DoctorPanel lang={lang} initial={doc} />
+      {/* v2 P9d-2 — slots and consultations */}
+      <DoctorWork lang={lang} slotMinutes={Number(settings.raw.doctor_slot_minutes ?? 15) || 15} today={today} />
+    </div>
+  );
 }

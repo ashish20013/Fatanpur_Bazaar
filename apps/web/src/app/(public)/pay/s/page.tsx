@@ -19,12 +19,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const t = dict(lang);
   const sid = sp.sid && SID.test(sp.sid) ? sp.sid : null;
   const order = sp.o && ORDER.test(sp.o) ? sp.o : null;
+  // v2 P9d-2 — a doctor consultation pays through the same page
+  const consult = sp.o && /^DC-\d{8}-\d{4,6}$/.test(sp.o) ? sp.o : null;
   return (
     <div className="mx-auto max-w-lg space-y-4 px-4 py-10 text-center">
       <h1 className="fb-display text-2xl">{t.checkout.online}</h1>
       {sid ? <CashfreeCheckout sid={sid} live={sp.m === 'p'} opening={t.checkout.opening} failed={t.pay.failed} /> : <p className="text-lg text-danger">{t.pay.bad}</p>}
       {order ? (
         <Link href={`/mera/order/${order}?check=1`} className={buttonClass('secondary', 'md')}>
+          {t.pay.seeOrder}
+        </Link>
+      ) : null}
+      {consult ? (
+        <Link href={`/mera/consultations/${consult}?check=1`} className={buttonClass('secondary', 'md')}>
           {t.pay.seeOrder}
         </Link>
       ) : null}

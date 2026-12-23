@@ -467,3 +467,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `components/DoctorPanel.tsx` + `app/(app)/doctor-panel` · `components/admin/DoctorsAdmin.tsx` + `/admin/doctors` + nav · `PartnerApply` doctor fields (`?role=DOCTOR`) · `CategoryView` door · `PartnersAdmin` doctor block · `CategoriesAdmin` toggle · robots · `ns/doctorPanel.ts`, `ns/partner.ts` | |
 | App | `screens/doctor/Profile.tsx` + `navigation/DoctorStack.tsx` + RoleNavigator · `PartnerApply` doctor fields · `Categories` door · `staff/AdminDoctors.tsx` (+ StaffStack, Menu) · `AdminPartners`, `AdminCategories` · `store/settings` doctorAppOn · `i18n/doctor.ts`, `site.ts` | |
 | Test | `test/integration/doctors.spec.ts` DOC-01/02 · harness `flow-doctor.cjs` | |
+
+## P9d-2 — Doctor consultations booking (C158)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `052_consultations.sql` (`doctor_slots`, `consultations`, `consultation_number_seq`, settings) | additive |
+| API | `modules/doctors/consultations.service.ts` (slots, book, Cashfree external `DC-`, cancel, complete, admin, cron sweep) + controllers in `doctors.module.ts` · `payouts.service.ts` (DOCTOR dues) | A65 |
+| Web | `/doctors`, `/doctors/[id]` (`components/ConsultBook.tsx`) · `/mera/consultations`, `/mera/consultations/[no]` (`ConsultDetail.tsx`) · `components/DoctorWork.tsx` in `/doctor-panel` · `admin/ConsultsAdmin.tsx` + `/admin/consultations` · category link, mera card, nav, sitemap, `/pay/s` + `/pay/done` DC- link · `ns/consult.ts` | |
+| App | `screens/customer/Doctors.tsx`, `DoctorBook.tsx`, `Consultation.tsx`, `MyConsultations.tsx` (+ CustomerTabs, Profile, Categories) · `components/doctor/DoctorWork.tsx` in doctor Profile · `staff/AdminConsultations.tsx` (+ StaffStack, Menu) · `services/gateway.ts` openConsultPayment · settings `doctorSlotMinutes` · `i18n/consult.ts`, `doctor.ts` | |
+| Test | `test/integration/consultations.spec.ts` CON-01/02 · harness `flow-consult.cjs` | |

@@ -135,6 +135,10 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   seller_accept_minutes: S('order', 'int', 'दुकान इतने मिनट में पैकिंग शुरू करे (फिर कस्टमर केयर को अलर्ट)', 'Shop must start packing within (min) — then customer care is alerted', { min: 2, max: 240 }),
   // v2 P9c-2 (C156, owner 22 Dec) — worker booking
   worker_accept_minutes: S('order', 'int', 'मज़दूर/कारीगर इतने मिनट में बुकिंग ले (फिर एडमिन को अलर्ट)', 'A worker must take a booking within (min) — then the admin is alerted', { min: 5, max: 720 }),
+  doctor_slot_minutes: S('order', 'int', 'डॉक्टर परामर्श का एक स्लॉट (मिनट)', 'Doctor consultation slot length (min)', { min: 5, max: 60 }),
+  consult_pay_minutes: S('order', 'int', 'परामर्श का भुगतान इतने मिनट में (फिर स्लॉट खुल जाता है)', 'Time to pay for a consultation (min) — then the slot is freed', { min: 5, max: 60 }),
+  consult_cancel_hours: S('order', 'int', 'मरीज़ इतने घंटे पहले तक परामर्श रद्द कर सके', 'Patient may cancel up to (hours before)', { min: 0, max: 48 }),
+  consult_overdue_hours: S('order', 'int', 'स्लॉट के इतने घंटे बाद भी परामर्श पूरा न हो तो एडमिन को अलर्ट', 'Admin alert when a consultation is not finished this long after its slot (h)', { min: 1, max: 48 }),
   payout_remind_hours: S('order', 'int', 'साथी का पैसा इतने घंटे बाकी रहे तो याद दिलाएँ', 'Remind admin when a partner payout waits (hours)', { min: 1, max: 240 }),
   payout_alert_hours: S('order', 'int', 'इतने घंटे बाकी रहे तो लाल अलर्ट', 'Red alert when a partner payout waits (hours)', { min: 1, max: 240 }),
   complaint_window_min: S('order', 'int', 'डिलीवरी के बाद शिकायत का समय (मिनट)', 'Complaint window after delivery (min)', { min: 0, max: 1440 }),

@@ -20,6 +20,7 @@ import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useSite, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { CONFIG } from '../../config';
+import { consultDict } from '../../i18n/consult';
 import { APP_VERSION } from '../../constants';
 
 type Props = CompositeScreenProps<
@@ -466,6 +467,8 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         // v2 P5d — only while the owner keeps plans ON
         // v2 P6a — chat with customer care (no phone numbers)
         ...(settings.supportChatOn ? [{ label: hi.support.chats, route: 'Chats' as const, icon: 'message' }] : []),
+        // v2 P9d-2 — doctor consultations (doctor + doctor_app on)
+        ...(settings.doctorAppOn ? [{ label: consultDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyConsultations' as const, icon: 'stethoscope' }] : []),
         ...(settings.plansOn ? [{ label: hi.plans.mine, route: 'MyPlans' as const, icon: 'calendar' }, { label: hi.plans.seePlans, route: 'Plans' as const, icon: 'basket' }] : []),
         // { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
         { label: site.account.notifications, route: 'Notifications' as const, icon: 'bell' },

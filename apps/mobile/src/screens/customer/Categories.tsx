@@ -11,7 +11,8 @@ import { assetUrl } from '../../config';
 import { ProductCardSkeleton, ListRowSkeleton } from '../../components/Skeleton';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useName, useSite, useT } from '../../store/lang';
+import { useLang, useName, useSite, useT } from '../../store/lang';
+import { consultDict } from '../../i18n/consult';
 import { useGridColumns } from '../../navigation/useGrid';
 import { useSettings } from '../../store/settings';
 import { Button } from '../../components/Button';
@@ -47,6 +48,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
   const [leaf, setLeaf] = useState<CategoryNode | null>(null);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   const site = useSite();
+  const { lang } = useLang();
   const { partnerApplyOn, doctorAppOn } = useSettings();
   const [products, setProducts] = useState<ProductCardType[] | null>(null);
   const [page, setPage] = useState(1);
@@ -190,11 +192,16 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
             onEndReached={() => void loadMore()}
             ListFooterComponent={
               // v2 P9b — "इस श्रेणी में दुकान जोड़ें" (goods categories, partner_apply on)
-              // v2 P9d-1 — "डॉक्टर के रूप में जुड़ें" on a doctor category (doctor + doctor_app on)
-              partnerApplyOn && doctorAppOn && leaf.doctorBooking ? (
+              // v2 P9d-1/2 — a doctor category: "डॉक्टर से परामर्श लें" (+ "डॉक्टर के रूप में जुड़ें" while applications are open)
+              doctorAppOn && leaf.doctorBooking ? (
                 <View style={styles.shopApply}>
-                  <Text style={styles.shopApplyText}>{site.partner.doctorApplyLead}</Text>
-                  <Button label={site.partner.doctorApply} variant="secondary" onPress={() => navigation.navigate('PartnerApply', { doctor: true })} />
+                  <Button label={consultDict[lang === 'en' ? 'en' : 'hi'].title} onPress={() => navigation.navigate('Doctors')} />
+                  {partnerApplyOn ? (
+                    <>
+                      <Text style={styles.shopApplyText}>{site.partner.doctorApplyLead}</Text>
+                      <Button label={site.partner.doctorApply} variant="secondary" onPress={() => navigation.navigate('PartnerApply', { doctor: true })} />
+                    </>
+                  ) : null}
                 </View>
               ) : partnerApplyOn && leaf.itemType !== 'SERVICE' && leaf.vertical !== 'SERVICE' ? (
                 <View style={styles.shopApply}>

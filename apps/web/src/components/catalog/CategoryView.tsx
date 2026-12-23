@@ -57,6 +57,7 @@ export function CategoryView({
   filter = { maxPrice: null, minRating: null },
   shopApply = false,
   doctorApply = false,
+  consultOn = false,
 }: {
   lang: Lang;
   c: CategoryPayload;
@@ -69,6 +70,7 @@ export function CategoryView({
   /** v2 P9b — "इस श्रेणी में दुकान जोड़ें" (partner_apply on, goods categories only) */
   shopApply?: boolean;
   doctorApply?: boolean;
+  consultOn?: boolean;
 }): ReactNode {
   const t = dict(lang);
   const nm = (x: { name: string; nameHi: string | null }): string => (lang === 'hi' ? (x.nameHi ?? x.name) : x.name);
@@ -169,6 +171,15 @@ export function CategoryView({
           <p className="text-base text-ink-2">{t.partner.shopApplyLead(nm(c))}</p>
           <Link href={`/mera/partner?category=${encodeURIComponent(c.slug)}`} className={buttonClass('secondary', 'md')}>
             {t.partner.shopApply}
+          </Link>
+        </section>
+      ) : null}
+
+      {consultOn && c.doctorBooking ? (
+        <section className="fb-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-base text-ink-2">{t.partner.consultLead}</p>
+          <Link href="/doctors" prefetch={false} className={buttonClass('primary', 'md')}>
+            {t.partner.consultCta}
           </Link>
         </section>
       ) : null}
