@@ -11,6 +11,12 @@ import {
   type RootCategory,
   type VariantView,
   type Vertical,
+  type DoorKey,
+  type JoinRole,
+  DOORS,
+  doorOpen,
+  isDoor,
+  joinRoleOf,
 } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
@@ -18,6 +24,7 @@ import { notFound } from '../../common/errors';
 import { ENV, type Env } from '../../config/config.module';
 import { OffersService } from './offers.service';
 import { ComplianceService } from './compliance.service';
+import { SettingsService } from '../settings/settings.service';
 import {
   CARD_COLUMNS,
   supplierNameCol,
@@ -72,7 +79,13 @@ interface CategoryRow {
   icon: string | null;
   vertical: CategoryVertical;
   item_type: 'PRODUCT' | 'SERVICE';
+  feature_key: string | null;
+  join_role: string | null;
+  worker_booking: number;
+  doctor_booking: number;
 }
+const joinOf = (c: Pick<CategoryRow, 'join_role' | 'item_type' | 'worker_booking' | 'doctor_booking'>): JoinRole | null =>
+  joinRoleOf({ joinRole: c.join_role, itemType: c.item_type, workerBooking: Number(c.worker_booking) === 1, doctorBooking: Number(c.doctor_booking) === 1 });
 
 /** P3b — one cart/order line: a product, optionally a pack (variant) and a shop (offer). */
 export interface OrderLineRef {
@@ -164,6 +177,7 @@ export class CatalogService {
     @Inject(ENV) private readonly env: Env,
     private readonly compliance: ComplianceService,
     private readonly offers: OffersService,
+    private readonly settings: SettingsService,
   ) {}
 
   /** A9 — the one listing builder. */
@@ -252,6 +266,7 @@ export class CatalogService {
         popular,
         categories,
         roots: blocks.roots,
+        rail: blocks.rail,
         sections: blocks.sections,
       };
     });
@@ -262,10 +277,10 @@ export class CatalogService {
    * separated by a breaker line on the page. ONE windowed query (ROW_NUMBER per root — MySQL 8 and
    * MariaDB 10.2+ both have it); image subqueries run only for the rows that survive the window.
    */
-  private async homeSections(lang: 'hi' | 'en', perSection: number, perSectionBelow = perSection): Promise<{ roots: RootCategory[]; sections: HomeSection[] }> {
+  private async homeSections(lang: 'hi' | 'en', perSection: number, perSectionBelow = perSection): Promise<{ roots: RootCategory[]; rail: RootCategory[]; sections: HomeSection[] }> {
     const verticals = await this.compliance.sqlVerticals();
     const cats = (await this.db('categories').where('is_active', 1).orderBy('sort_order').orderBy('id')
-      .select('id', 'parent_id', 'name', 'name_hi', 'slug', 'image_url', 'image_url_sm', 'icon', 'vertical', 'item_type')) as CategoryRow[];
+      .select('id', 'parent_id', 'name', 'name_hi', 'slug', 'image_url', 'image_url_sm', 'icon', 'vertical', 'item_type', 'feature_key', 'join_role', 'worker_booking', 'doctor_booking')) as CategoryRow[];
     const nameOrder = lang === 'en' ? 'p.name' : 'COALESCE(p.name_hi, p.name)';
     const inner = cardBase(this.db, verticals)
       .whereRaw(this.offers.inStockSql('p'))
@@ -291,17 +306,28 @@ export class CatalogService {
       byRoot.set(k, g);
     }
     const showUpcoming = await this.compliance.showUpcoming();
+    const flags = await this.settings.publicSettings();
     const roots: RootCategory[] = [];
+    const rail: RootCategory[] = [];
     const sections: HomeSection[] = [];
     for (const c of cats.filter((x) => x.parent_id === null)) {
+      const join = joinOf(c);
+      if (c.feature_key) {
+        // v2 P12c — a feature's own page; the switch of the feature decides, never a vertical or a stock count
+        if (isDoor(c.feature_key) && doorOpen(c.feature_key, flags))
+          rail.push({ id: c.id, name: c.name, nameHi: c.name_hi, slug: c.slug, image: c.image_url_sm ?? c.image_url, icon: c.icon, vertical: c.vertical, itemType: c.item_type, productCount: 0, upcoming: false, feature: c.feature_key, href: DOORS[c.feature_key], ...(join ? { joinRole: join } : {}) });
+        continue;
+      }
       const enabled = verticals.includes(c.vertical);
       const g = byRoot.get(c.id);
       const root: RootCategory = {
         id: c.id, name: c.name, nameHi: c.name_hi, slug: c.slug, image: c.image_url_sm ?? c.image_url, icon: c.icon, vertical: c.vertical,
         itemType: c.item_type, productCount: enabled ? (g?.total ?? 0) : 0, upcoming: !enabled,
+        ...(join ? { joinRole: join } : {}),
       };
       if (enabled && g && g.total > 0) {
         roots.push(root);
+        rail.push(root);
         /*
          * Six items in every row.
          *
@@ -317,9 +343,10 @@ export class CatalogService {
         sections.push({ category: root, items: g.items.slice(0, limit), total: g.total });
       } else if (!enabled && showUpcoming) {
         roots.push(root);
+        rail.push(root);
       }
     }
-    return { roots, sections };
+    return { roots, rail, sections };
   }
 
   private async popularThisWeek(n: number): Promise<ProductCard[]> {
@@ -340,6 +367,7 @@ export class CatalogService {
       const verticals = await this.compliance.sqlVerticals();
       const rows = (await this.db('categories as c')
         .where('c.is_active', 1)
+        .whereNull('c.feature_key') // v2 P12c — no goods in there: not a choice for a product, a slot or a filter
         .whereIn('c.vertical', verticals)
         .orderBy('c.sort_order')
         .orderBy('c.id')
@@ -354,6 +382,8 @@ export class CatalogService {
           'c.image_url',
           'c.icon',
           'c.doctor_booking',
+          'c.worker_booking',
+          'c.join_role',
         )
         .select(
           this.db.raw(
@@ -362,6 +392,7 @@ export class CatalogService {
         )) as Record<string, unknown>[];
       const nodes = new Map<number, CategoryNode & { parentId: number | null }>();
       for (const r of rows) {
+        const join = joinOf(r as unknown as CategoryRow);
         nodes.set(Number(r.id), {
           id: Number(r.id),
           parentId: r.parent_id === null ? null : Number(r.parent_id),
@@ -376,6 +407,7 @@ export class CatalogService {
           children: [],
           // v2 P9d-1 — only on doctor categories (keeps the tree small)
           ...(Number(r.doctor_booking) === 1 ? { doctorBooking: true } : {}),
+          ...(join ? { joinRole: join } : {}),
         });
       }
       const roots: CategoryNode[] = [];
@@ -409,13 +441,15 @@ export class CatalogService {
     parent: { name: string; nameHi: string | null; slug: string } | null;
     children: { id: number; name: string; nameHi: string | null; slug: string; icon: string | null }[];
     doctorBooking: boolean;
+    joinRole: JoinRole | null;
+    feature: DoorKey | null;
   }> {
     const c = await this.db('categories as c')
       .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
       .where('c.slug', slug)
       .where('c.is_active', 1)
       .first(
-        'c.id', 'c.name', 'c.name_hi', 'c.slug', 'c.vertical', 'c.image_url', 'c.image_url_sm', 'c.icon', 'c.seo_title', 'c.seo_description', 'c.intro_html', 'c.doctor_booking',
+        'c.id', 'c.name', 'c.name_hi', 'c.slug', 'c.vertical', 'c.image_url', 'c.image_url_sm', 'c.icon', 'c.seo_title', 'c.seo_description', 'c.intro_html', 'c.doctor_booking', 'c.worker_booking', 'c.item_type', 'c.feature_key', 'c.join_role',
         'pc.name as parent_name', 'pc.name_hi as parent_name_hi', 'pc.slug as parent_slug', 'pc.is_active as parent_active',
       );
     if (!c || !(await this.compliance.isEnabled(c.vertical))) throw notFound();
@@ -440,6 +474,8 @@ export class CatalogService {
       children,
       // v2 P9d-1 — the doctors' door shows here (only while `doctor` is on — the page checks that)
       doctorBooking: Number(c.doctor_booking) === 1,
+      joinRole: joinOf(c),
+      feature: isDoor(c.feature_key) ? c.feature_key : null,
     };
   }
 
@@ -765,6 +801,7 @@ export class CatalogService {
         .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
         .whereIn('c.vertical', verticals)
         .where('c.is_active', 1)
+        .whereNull('c.feature_key') // the feature's own page has its own line
         .where((q) => q.whereNull('pc.id').orWhere('pc.is_active', 1))
         .select('c.slug', 'c.updated_at as updatedAt'),
     ]);

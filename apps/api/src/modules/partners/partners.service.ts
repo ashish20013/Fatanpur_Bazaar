@@ -60,7 +60,7 @@ export class PartnersService {
     const kyc = dto.requestedRole === 'SELLER' && dto.shop ? await this.kycColumns(user.id, dto.shop) : {};
     const doc = dto.requestedRole === 'DOCTOR' ? await this.doctorColumns(dto) : {};
     // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)
-    const cat = dto.requestedRole === 'SELLER' && dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id')) as { id: number } | undefined) : undefined;
+    const cat = dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id', 'name', 'name_hi')) as { id: number; name: string; name_hi: string | null } | undefined) : undefined;
     const id = await this.db.transaction(async (trx) => {
       // Lock the applicant so two taps of "submit" cannot create two PENDING rows.
       await trx('users').where({ id: user.id }).forUpdate().first('id');
@@ -82,7 +82,7 @@ export class PartnersService {
       return newId as number;
     });
     await this.notify
-      .sendToPermission('partners.review', { type: 'partner.applied', title: 'नया आवेदन', body: `${dto.fullName} — ${ROLE_HI[dto.requestedRole as PartnerRole]}`, linkUrl: '/admin/partners', channels: ['IN_APP', 'PUSH'], dedupeKey: `partner:${id}` })
+      .sendToPermission('partners.review', { type: 'partner.applied', title: 'नया आवेदन', body: `${dto.fullName} — ${ROLE_HI[dto.requestedRole as PartnerRole]}${cat ? ` · ${cat.name_hi ?? cat.name}` : ''}`, linkUrl: '/admin/partners', channels: ['IN_APP', 'PUSH'], dedupeKey: `partner:${id}` })
       .catch(() => undefined); // a notification failure must never undo an accepted application
     return { id, status: 'PENDING' };
   }
@@ -219,6 +219,8 @@ export class PartnersService {
       // v2 P7c — a shop gets its shop: a new one from the application, or an existing one without a login.
       const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, linkSellerId) : null;
       if (app.requested_role === 'DOCTOR') await this.doctorProfileFor(trx, id, u.id, actor);
+      // v2 P12c — he came from a category whose bookings go to workers: that work is his first skill (he adds more in his panel)
+      if (app.requested_role === 'WORKER') await trx.raw('INSERT IGNORE INTO worker_skills (user_id, category_id) SELECT ?, c.id FROM partner_applications a JOIN categories c ON c.id = a.category_id AND c.worker_booking = 1 WHERE a.id = ?', [u.id, id]);
       await trx('partner_applications').where({ id }).update({ status: 'APPROVED', reviewed_by: actor.id, reviewed_at: trx.fn.now(), review_note: note ?? null, seller_id: sellerId });
       await this.tokens.revokeAll(u.id, 'role_change', trx);
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'partner.approve', entityType: 'user', entityId: u.id, before: { role: 'CUSTOMER' }, after: { role: app.requested_role, applicationId: id, sellerId }, reason: note, ip }, trx);

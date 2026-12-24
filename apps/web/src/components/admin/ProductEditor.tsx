@@ -29,7 +29,7 @@ function Section({ title, children }: { title: string; children: ReactNode }): R
 }
 
 function BasicSection({ f, set, categories, suppliers }: SectionProps & { categories: CategoryOption[]; suppliers: SupplierOption[] }): ReactNode {
-  const roots = categories.filter((c) => c.parent_id === null);
+  const roots = categories.filter((c) => c.parent_id === null && !c.feature_key);
   const kids = (id: number): CategoryOption[] => categories.filter((c) => c.parent_id === id);
   const label = (c: CategoryOption): string => `${c.name}${c.name_hi ? ` · ${c.name_hi}` : ''}${c.is_active ? '' : ' (off)'}`;
   return (

@@ -21,7 +21,7 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
   const tap = (t) => page.getByText(t, typeof t === 'string' ? { exact: true } : undefined).filter({ visible: true }).first().click();
   const box = () => page.getByLabel('आपकी लिस्ट').filter({ visible: true }).inputValue();
   try {
-    await tap('पूरी लिस्ट बोलकर या लिखकर मंगाएं');
+    await tap('लिस्ट ऑर्डर');
     await page.getByLabel('आपकी लिस्ट').fill('namak 1');
     await page.evaluate(() => { globalThis.__FB_READ__ = [{ text: '2 किलो', x: 200, y: 12, h: 20 }, { text: '1. आलू', x: 5, y: 10, h: 20 }, { text: '2. प्याज 1 किलो', x: 5, y: 50, h: 20 }]; });
     await tap('पर्ची की फ़ोटो खींचें');
@@ -45,7 +45,7 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     await page.waitForTimeout(4000);
     const later = page.getByText('बाद में', { exact: true });
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
-    if (!(await vis('पर्ची की फ़ोटो खींचें', 2000))) await tap('पूरी लिस्ट बोलकर या लिखकर मंगाएं');
+    if (!(await vis('पर्ची की फ़ोटो खींचें', 2000))) await tap('लिस्ट ऑर्डर');
     check((await box()).startsWith('namak 1\nआलू'), 'after login the list is still there');
     if (!(await vis('फ़ोटो भेजें', 1500))) { await tap('फ़ोन से फ़ोटो चुनें'); await vis(/फ़ोन यह पर्ची नहीं पढ़ पाया/); }
     await tap('फ़ोटो भेजें');

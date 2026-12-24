@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ridesDict } from '../../i18n/rides';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { HomeResponse, ProductCard, RateBoardSummary, RootCategory, ServiceabilityResult, ShelfView, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
+import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, ShelfView, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { getLastVillage, setLastVillage } from '../../services/storage';
@@ -20,16 +19,16 @@ import { ProductCardSkeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { VillagePicker } from '../../components/VillagePicker';
 import { Icon } from '../../components/Icon';
+import { CategoryTiles } from '../../components/CategoryTiles';
+import { JoinLinks } from '../../components/JoinCard';
+import { joinDict } from '../../i18n/join';
+import { keepRail, openCategory, useRail } from '../../services/rail';
 import { ShopBand } from '../../components/ShopBand';
 import { useSettings } from '../../store/settings';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useName, useSite } from '../../store/lang';
-import { ratesDict } from '../../i18n/rates';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
-import { bulkDict } from '../../i18n/bulk';
-import { listShopDict } from '../../i18n/listShop';
-import { schoolsDict } from '../../i18n/schools';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Home'>, NativeStackScreenProps<CustomerStackParamList>>;
 
@@ -70,8 +69,6 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   // v2 P3d — dukan patti, customers' words, social links
   const [shops, setShops] = useState<ShopCard[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-  // v2 P9a — rate boards that are switched on (farm, mandi, gold/silver)
-  const [rates, setRates] = useState<RateBoardSummary[]>([]);
   const settings = useSettings();
   // v2 P11a (A44) — the signed-in person's own row; worked out on the server every night
   const { user } = useAuth();
@@ -100,9 +97,9 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         api.get<{ villages: VillageOption[] }>('/service-area/villages').catch(() => ({ villages: [] as VillageOption[] })),
       ]);
       setData(home);
+      keepRail(home);
       void api.get<ShopCard[]>('/catalog/shops').then(setShops).catch(() => setShops([]));
       void api.get<Testimonial[]>('/content/testimonials').then(setTestimonials).catch(() => setTestimonials([]));
-      void api.get<RateBoardSummary[]>('/rates').then(setRates).catch(() => setRates([]));
       setVillages(vlist.villages ?? []);
       setVillage(lastVillage);
       if (lastVillage) {
@@ -134,9 +131,9 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const openProduct = (p: ProductCard): void => {
     navigation.navigate(p.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: p.slug });
   };
-  const openCategory = (c: RootCategory): void => {
-    navigation.navigate('Categories', { slug: c.slug });
-  };
+  const rail = useRail();
+  const services = rail.filter((c) => c.feature);
+  const open = (c: RootCategory): void => openCategory(navigation.navigate, c);
 
   const row = (items: ProductCard[]): React.JSX.Element => (
     <Row
@@ -174,7 +171,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
 
   const listHeader = (
     <>
-      <CategoryRail roots={data?.roots ?? []} onPress={openCategory} />
+      <CategoryRail roots={rail} onPress={open} />
 
       {/* Auto-rotating, pause-on-touch, cross-fading — the website's own strip (BannerStrip.tsx). */}
       <BannerStrip
@@ -187,19 +184,12 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
       />
 
       <GuideBar text={settings.listOn ? voiceGuideDict[lang === 'en' ? 'en' : 'hi'].homeList : voiceGuideDict[lang === 'en' ? 'en' : 'hi'].home} style={styles.guide} />
-      {settings.listOn ? (
-        // v2 P11b (A45) — say or write the whole list
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ListShop')} style={styles.listEntry}>
-          <Icon name="microphone" size={20} color={colors.em700} />
-          <Text style={styles.listEntryText}>{listShopDict[lang === 'en' ? 'en' : 'hi'].entry}</Text>
-        </Pressable>
-      ) : null}
-      {settings.bulkOn ? (
-        // v2 P11d (A47) — weddings and pujas
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('BulkOrder')} style={styles.listEntry}>
-          <Icon name="gift" size={20} color={colors.em700} />
-          <Text style={styles.listEntryText}>{bulkDict[lang === 'en' ? 'en' : 'hi'].entry}</Text>
-        </Pressable>
+      {services.length ? (
+        // v2 P12c (C177) — the services beside the goods: list, wedding order, rates, school, rides… (Admin → Categories)
+        <View style={[styles.section, { marginTop: space[3] }]}>
+          <Text style={styles.h2}>{joinDict[lang === 'en' ? 'en' : 'hi'].more}</Text>
+          <CategoryTiles items={services} onPress={open} />
+        </View>
       ) : null}
 
       {data && shelf.length ? (
@@ -268,48 +258,29 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </View>
       ) : null}
 
-      {rates.length || settings.schoolsOn || settings.otherBazaar || settings.rideKinds.length ? (
-        <View style={styles.rates}>
-          {rates.length ? <Text style={styles.ratesHead}>{ratesDict[lang === 'en' ? 'en' : 'hi'].rates}</Text> : null}
-          <View style={styles.ratesRow}>
-            {rates.map((r) => (
-              <Pressable key={r.slug} accessibilityRole="link" onPress={() => navigation.navigate('RateBoard', { slug: r.slug })} style={styles.chip}>
-                <Icon name="chart-bar" size={13} color={colors.g700} />
-                <Text style={styles.chipText}>{pick(r.nameEn, r.nameHi)}</Text>
-              </Pressable>
-            ))}
-            {settings.schoolsOn ? (
-              <Pressable accessibilityRole="link" onPress={() => navigation.navigate('Schools')} style={styles.chip}>
-                <Icon name="article" size={13} color={colors.g700} />
-                <Text style={styles.chipText}>{schoolsDict[lang === 'en' ? 'en' : 'hi'].title}</Text>
-              </Pressable>
-            ) : null}
-            {settings.rideKinds.length ? (
-              // v2 P10b — bike / auto / taxi booking (rides + rides_app on, a kind with a fare)
-              <Pressable accessibilityRole="button" onPress={() => navigation.navigate('RideBook')} style={styles.chip}>
-                <Icon name="motorbike" size={13} color={colors.g700} />
-                <Text style={styles.chipText}>{ridesDict[lang === 'en' ? 'en' : 'hi'].title}</Text>
-              </Pressable>
-            ) : null}
-            {settings.otherBazaar ? (
-              // v2 P9e — opens the owner's link outside the app (switch on + https only; shared helper checks it)
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => {
-                  const u = settings.otherBazaar?.url;
-                  if (u) Linking.openURL(u).catch(() => undefined);
-                }}
-                style={styles.chip}
-              >
-                <Icon name="external-link" size={13} color={colors.g700} />
-                <Text style={styles.chipText}>{lang === 'en' ? settings.otherBazaar.nameEn : settings.otherBazaar.nameHi}</Text>
-              </Pressable>
-            ) : null}
-          </View>
+      {settings.otherBazaar ? (
+        // v2 P9e — opens the owner's link outside the app (switch on + https only; shared helper checks it)
+        <View style={styles.other}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              const u = settings.otherBazaar?.url;
+              if (u) Linking.openURL(u).catch(() => undefined);
+            }}
+            style={styles.chip}
+          >
+            <Icon name="external-link" size={13} color={colors.g700} />
+            <Text style={styles.chipText}>{lang === 'en' ? settings.otherBazaar.nameEn : settings.otherBazaar.nameHi}</Text>
+          </Pressable>
         </View>
       ) : null}
 
       <ShopBand shops={shops} testimonials={testimonials} social={settings.social} stripOn={settings.shopStripOn} onShop={(s) => navigation.navigate('Shop', { slug: s.slug })} />
+
+      {/* v2 P12c — every registration, like the website's footer */}
+      <View style={styles.section}>
+        <JoinLinks />
+      </View>
 
       <View style={{ height: space[8] }} />
     </>
@@ -349,7 +320,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
                 title={pick(sec.category.name, sec.category.nameHi)}
                 sub={`${site.sections.aToZ} · ${sec.total}`}
                 more={site.sections.seeAll(sec.total)}
-                onPressMore={() => openCategory(sec.category)}
+                onPressMore={() => open(sec.category)}
               />
               {row(sec.items)}
             </View>
@@ -395,8 +366,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   section: { paddingHorizontal: space[4] },
   guide: { marginHorizontal: space[4], marginTop: space[2] },
-  listEntry: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, paddingHorizontal: space[4] },
-  listEntryText: { flex: 1, fontSize: t.base, fontFamily: font.bodySemi, color: colors.em700 },
   rowWrap: { flexDirection: 'row', gap: GAP, marginTop: 4 },
   cell: { flex: 1, minWidth: 0 },
   h2: { fontFamily: font.display, fontSize: t.xl, color: colors.ink, marginBottom: space[3] },
@@ -427,7 +396,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   chipText: { fontSize: t.body, color: colors.ink2 },
-  rates: { paddingHorizontal: space[4], paddingTop: space[4], gap: space[2] },
-  ratesHead: { fontSize: t.lg, fontFamily: font.bodySemi, color: colors.ink },
-  ratesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  other: { flexDirection: 'row', paddingHorizontal: space[4], paddingTop: space[4] },
 });

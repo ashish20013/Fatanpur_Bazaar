@@ -6,6 +6,7 @@ import { api, ApiError, errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
+import { joinDict } from '../../i18n/join';
 import { shopKycDict } from '../../i18n/shopKyc';
 import { KycDocs } from '../../components/KycDocs';
 import { useAuth } from '../../store/auth';
@@ -42,15 +43,17 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
   // v2 P9b — from a category's "इस श्रेणी में दुकान जोड़ें"
   const category = route.params?.category ?? null;
   // v2 P9d-1 — doctors come only through a doctor category's door
-  const doctorDoor = route.params?.doctor === true;
+  const only = route.params?.role ?? null; // v2 P12c — one category's registration: only that form
+  const doctorDoor = only === 'DOCTOR';
   const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', speciality: '', experience: '', fee: '' });
   const site = useSite();
   const p = site.partner;
   const { lang } = useLang();
+  const j = joinDict[lang === 'en' ? 'en' : 'hi'];
   const { user } = useAuth();
   const [apps, setApps] = useState<MyApplication[] | null>(null);
   const [closed, setClosed] = useState(false);
-  const [role, setRole] = useState<RoleKey>(doctorDoor ? 'DOCTOR' : 'SELLER');
+  const [role, setRole] = useState<RoleKey>(only ?? 'SELLER');
   const [fullName, setFullName] = useState(user?.name ?? '');
   const [business, setBusiness] = useState('');
   const [village, setVillage] = useState('');
@@ -133,7 +136,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
       businessName: business.trim() || undefined,
       villageText: village.trim(),
       about: about.trim() || undefined,
-      categorySlug: role === 'SELLER' && category ? category.slug : undefined,
+      categorySlug: category?.slug,
       doctor,
     };
     void act(() => api.post('/partners/applications', body), p.sent);
@@ -186,8 +189,16 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
         </View>
       ) : (
         <View style={styles.card}>
-          <Text style={styles.label}>{p.chooseRole}</Text>
-          {roles.map((r) => (
+          {only ? (
+            <>
+              <Text style={styles.h2}>{j.role[only]}</Text>
+              {category ? <Text style={styles.forCat}>{j.forCategory(category.name)}</Text> : null}
+              <Button label={j.otherWork} variant="ghost" onPress={() => navigation.navigate('Join')} />
+            </>
+          ) : (
+            <Text style={styles.label}>{p.chooseRole}</Text>
+          )}
+          {(only ? [] : roles).map((r) => (
             <Pressable
               key={r.key}
               onPress={() => setRole(r.key)}
@@ -202,7 +213,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               </View>
             </Pressable>
           ))}
-          {role === 'SELLER' && category ? <Text style={styles.forCat}>{p.forCategory(category.name)}</Text> : null}
+          {!only && role === 'SELLER' && category ? <Text style={styles.forCat}>{p.forCategory(category.name)}</Text> : null}
           <Input label={p.fullName} required value={fullName} onChangeText={setFullName} maxLength={100} />
           {role !== 'DOCTOR' ? <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} /> : null}
           <Input label={p.village} required value={village} onChangeText={setVillage} maxLength={120} />

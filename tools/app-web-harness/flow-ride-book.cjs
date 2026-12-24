@@ -42,8 +42,8 @@ const j = async (path, { token, body } = {}) => (await fetch(API + path, { metho
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
     await page.getByRole('tab', { name: /होम/ }).or(page.getByRole('link', { name: /होम/ })).first().click().catch(() => {});
     await page.waitForTimeout(3000);
-    const chip = page.getByText('सवारी बुक करें', { exact: true }).first();
-    check(await chip.waitFor({ timeout: 15000 }).then(() => true, () => false), 'Home shows "सवारी बुक करें"');
+    const chip = page.getByText('सवारी', { exact: true }).first();
+    check(await chip.waitFor({ timeout: 15000 }).then(() => true, () => false), 'Home shows "सवारी"');
     await chip.click();
     await page.waitForTimeout(3000);
     check(await page.getByText('मेरे पते से', { exact: true }).isVisible().catch(() => false), 'saved address offered as pickup');

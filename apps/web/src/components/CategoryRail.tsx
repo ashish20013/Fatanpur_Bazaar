@@ -43,7 +43,8 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
   const t = pickNs(lang, { common: nsCommon, rail: nsRail });
   const path = usePathname();
   const seg = path.split('/')[1] ?? '';
-  const active = activeProp ?? (roots.some((r) => r.slug === seg) ? seg : null);
+  // a feature's category has its own address (/bhav/mandi); everything else is /<slug>
+  const active = activeProp ?? roots.find((r) => (r.href ? path === r.href || path.startsWith(`${r.href}/`) : r.slug === seg))?.slug ?? null;
   const [drift, setDrift] = useState(false);
   const [paused, setPaused] = useState(false);
   const [soon, setSoon] = useState<RootCategory | null>(null);
@@ -156,7 +157,7 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
             {medal}
           </button>
         ) : (
-          <Link href={`/${c.slug}`} tabIndex={dup ? -1 : 0} className={cls} aria-current={isActive ? 'page' : undefined}>
+          <Link href={c.href ?? `/${c.slug}`} prefetch={c.href ? false : undefined} tabIndex={dup ? -1 : 0} className={cls} aria-current={isActive ? 'page' : undefined}>
             {medal}
           </Link>
         )}

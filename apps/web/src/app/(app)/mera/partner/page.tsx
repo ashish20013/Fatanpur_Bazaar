@@ -23,8 +23,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const slug = sp.category && /^[a-z0-9-]{2,80}$/.test(sp.category) ? sp.category : null;
   // v2 P9d-1 — "डॉक्टर के रूप में जुड़ें" on a doctor category page
   const doctorDoor = sp.role === 'DOCTOR';
-  const back = `/mera/partner?${new URLSearchParams({ ...(slug ? { category: slug } : {}), ...(doctorDoor ? { role: 'DOCTOR' } : {}) }).toString()}`;
-  if (!me) redirect(slug || doctorDoor ? `/login?next=${encodeURIComponent(back)}` : '/login');
+  // v2 P12c — came from one category's registration: only that form is shown
+  const only = (['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR'] as const).find((r) => r === sp.role) ?? null;
+  const back = `/mera/partner?${new URLSearchParams({ ...(slug ? { category: slug } : {}), ...(only ? { role: only } : {}) }).toString()}`;
+  if (!me) redirect(slug || only ? `/login?next=${encodeURIComponent(back)}` : '/login');
   if (me.role !== 'CUSTOMER') redirect('/mera');
   let apps: MyApplication[];
   try {
@@ -34,13 +36,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     throw e;
   }
   const t = dict(lang).partner;
+  const doctorOn = isFeatureOn((await getShell()).settings.raw, 'doctor');
   const cat = slug ? await safeApi<{ slug: string; name: string; nameHi: string | null } | null>(`/catalog/categories/${slug}`, null, 300) : null;
   const category = cat ? { slug: cat.slug, name: lang === 'hi' ? (cat.nameHi ?? cat.name) : cat.name } : null;
   return (
     <div className="mx-auto max-w-xl space-y-3">
       <h1 className="text-xl font-bold">{t.applyTitle}</h1>
       <p className="text-base text-ink-2">{t.applyLead}</p>
-      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} category={doctorDoor ? null : category} doctorDoor={doctorDoor && isFeatureOn((await getShell()).settings.raw, 'doctor')} />
+      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} category={category} only={only === 'DOCTOR' && !doctorOn ? null : only} doctorDoor={doctorDoor && doctorOn} />
     </div>
   );
 }

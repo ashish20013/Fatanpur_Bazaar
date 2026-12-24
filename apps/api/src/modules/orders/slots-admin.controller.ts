@@ -45,7 +45,7 @@ export class SlotsAdminController {
     const [sets, rows, cats] = await Promise.all([
       this.db('slot_sets').orderBy('is_default', 'desc').orderBy('id').select('id', 'code', 'name_hi', 'name_en', 'is_default'),
       this.db('delivery_slots').orderBy('slot_set_id').orderBy('sort_order').orderBy('id').select('*'),
-      this.db('categories').where({ is_active: 1 }).orderBy('parent_id').orderBy('sort_order').orderBy('id').limit(500).select('id', 'name', 'name_hi', 'parent_id', 'slot_set_id'),
+      this.db('categories').where({ is_active: 1 }).whereNull('feature_key').orderBy('parent_id').orderBy('sort_order').orderBy('id').limit(500).select('id', 'name', 'name_hi', 'parent_id', 'slot_set_id'),
     ]);
     return {
       sets: (sets as Record<string, unknown>[]).map((s) => ({

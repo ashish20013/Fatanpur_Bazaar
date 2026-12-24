@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { RateBoardSummary, ShopCard, Testimonial } from '@fb/shared-types';
+import type { ShopCard, Testimonial } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shops as nsShops } from '@/lib/i18n/ns/shops';
@@ -17,29 +17,20 @@ export function SiteBand({
   testimonials,
   social,
   stripOn,
-  rates = [],
-  schools = false,
   otherBazaar = null,
-  rides = false,
 }: {
   lang: Lang;
   shops: ShopCard[];
   testimonials: Testimonial[];
   social: { label: string; url: string }[];
   stripOn: boolean;
-  /** v2 P9a — rate boards that are switched on (farm, mandi, gold/silver) */
-  rates?: RateBoardSummary[];
-  /** v2 P9b-2 — school / coaching listings switched on */
-  schools?: boolean;
   /** v2 P9e — the owner's "another bazaar" link (switch on + https link), else null */
   otherBazaar?: { nameHi: string; nameEn: string } | null;
-  /** v2 P10b — bike / auto / taxi booking is on */
-  rides?: boolean;
 }): ReactNode {
   const t = pickNs(lang, { shops: nsShops }).shops;
   const name = (s: ShopCard): string => (lang === 'hi' ? (s.nameHi ?? s.name) : s.name);
   const showStrip = stripOn && shops.length > 0;
-  if (!showStrip && !testimonials.length && !social.length && !rates.length && !schools && !otherBazaar && !rides) return null;
+  if (!showStrip && !testimonials.length && !social.length && !otherBazaar) return null;
   // Short lists stand still (a 2-item marquee only looks broken); long ones loop seamlessly.
   const moving = shops.length >= 4;
   const chip = (s: ShopCard, hidden: boolean): ReactNode => (
@@ -95,35 +86,13 @@ export function SiteBand({
             </ul>
           </div>
         ) : null}
-        {schools || otherBazaar || rides ? (
+        {otherBazaar ? (
           <div className="flex flex-wrap items-center gap-x-6">
-            {rides ? (
-              <Link href="/sawari" className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">
-                {lang === 'en' ? 'Book a ride' : 'सवारी बुक करें'}
-              </Link>
-            ) : null}
-            {schools ? (
-              <Link href="/school" className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">
-                {t.schools}
-              </Link>
-            ) : null}
-            {otherBazaar ? (
-              // no prefetch: /dusra-bazaar only redirects out to the owner's link
-              <Link href="/dusra-bazaar" prefetch={false} rel="nofollow" className="inline-flex min-h-12 items-center gap-1 text-base font-semibold text-em-700">
-                {lang === 'en' ? otherBazaar.nameEn : otherBazaar.nameHi}
-                <span aria-hidden="true">↗</span>
-              </Link>
-            ) : null}
-          </div>
-        ) : null}
-        {rates.length ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-base font-semibold text-ink-2">{t.rates}:</span>
-            {rates.map((r) => (
-              <Link key={r.slug} href={`/bhav/${r.slug}`} className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">
-                {lang === 'hi' ? r.nameHi : r.nameEn}
-              </Link>
-            ))}
+            {/* no prefetch: /dusra-bazaar only redirects out to the owner's link */}
+            <Link href="/dusra-bazaar" prefetch={false} rel="nofollow" className="inline-flex min-h-12 items-center gap-1 text-base font-semibold text-em-700">
+              {lang === 'en' ? otherBazaar.nameEn : otherBazaar.nameHi}
+              <span aria-hidden="true">↗</span>
+            </Link>
           </div>
         ) : null}
         {social.length ? (

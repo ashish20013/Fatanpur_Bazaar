@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { isFeatureOn } from '@fb/shared-types';
+import { isFeatureOn, JOIN_ROLES, joinOpen } from '@fb/shared-types';
 import { safeApi } from '@/lib/api';
 import { getSettings } from '@/lib/data';
 import { SITE_URL } from '@/lib/env';
@@ -53,6 +53,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (blogOn) entries.push({ url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
   // Categories live at /{slug} (the old /category/{slug} and /{vertical} URLs 308-redirect there).
   for (const c of catalog.categories) entries.push({ url: `${SITE_URL}/${c.slug}`, lastModified: new Date(c.updatedAt), changeFrequency: 'daily', priority: 0.8 });
+  // v2 P12c — registration by category; the wedding / puja order page (the list page is noindex, the others have their own lines)
+  if (JOIN_ROLES.some((r) => joinOpen(r, raw))) entries.push({ url: `${SITE_URL}/judein`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 });
   for (const p of catalog.products) entries.push({ url: `${SITE_URL}/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}`, lastModified: new Date(p.updatedAt), changeFrequency: 'daily', priority: 0.6 });
   // P3d — shop pages (only shops that are open and have stock come back from the API)
   if (shops.length) entries.push({ url: `${SITE_URL}/dukan`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });

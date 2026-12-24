@@ -18,6 +18,10 @@ import { Icon } from '../../components/Icon';
 import { Money } from '../../components/Money';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ListRowSkeleton } from '../../components/Skeleton';
+import { CategoryTiles } from '../../components/CategoryTiles';
+import { JoinLinks } from '../../components/JoinCard';
+import { joinDict } from '../../i18n/join';
+import { openCategory, useRail } from '../../services/rail';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useSite, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
@@ -66,6 +70,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   const hi = useT();
   const settings = useSettings();
   const { lang, setLang } = useLang();
+  const rail = useRail();
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
   const isGuest = !user;
@@ -312,6 +317,15 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
     }
   };
 
+  // v2 P12c (owner 24 Dec) — the menu carries every category and every registration, for a visitor too
+  const everything = (
+    <>
+      {rail.length ? <Text style={styles.section}>{joinDict[lang === 'en' ? 'en' : 'hi'].menuAll}</Text> : null}
+      <CategoryTiles small items={rail.filter((c) => !c.upcoming)} onPress={(c) => openCategory(navigation.navigate, c)} />
+      <JoinLinks />
+    </>
+  );
+
   const support = (
     <>
       <Text style={styles.section}>{site.menu.support}</Text>
@@ -346,6 +360,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           ))}
         </View>
 
+        {everything}
         {languageRow}
         {support}
         <Text style={styles.version}>
@@ -405,18 +420,6 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           </Pressable>
         ) : null}
       </View>
-
-      {/* v2 P2.1 — same doorway as the website's /mera card; hidden while the owner keeps it OFF. */}
-      {settings.partnerApplyOn && user.role === 'CUSTOMER' ? (
-        <Pressable style={styles.partner} onPress={() => navigation.navigate('PartnerApply')} accessibilityRole="button">
-          <Icon name="building-store" size={22} color={colors.au600} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.partnerTitle}>{site.partner.applyCta}</Text>
-            <Text style={styles.statLabel}>{site.partner.applyCtaBody}</Text>
-          </View>
-          <Icon name="chevron-right" size={18} color={colors.ink3} />
-        </Pressable>
-      ) : null}
 
       <View style={styles.rowBetween}>
         <Text style={styles.section}>{site.order.myOrders}</Text>
@@ -519,6 +522,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         </Pressable>
       ) : null}
 
+      {everything}
       {languageRow}
       {support}
 

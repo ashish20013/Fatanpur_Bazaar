@@ -747,3 +747,16 @@ Load (2 CPU, load banane wala bhi usi machine par; p95 ms):
 
 Memory: website bina seema 750–1360 MB → seema ke saath 230–440 MB, load ke baad ~200–230 (lakshya 150 — **pura nahi**). API 187–242 MB.
 **Nahi jaancha:** asli phone, mobile network, staging ka relay, asli Cashfree refund.
+
+## P12c — sevaayein bhi category, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared-types | 86/86 (4 naye) |
+| API unit / integration | 223/223 · 292/292 (FCAT-01…04 naye) |
+| Website E2E / home JS / home HTML | 12/12 · 159.9 KB (seema 160) · 30.9 KB |
+| Website 13 page × 320/360/1280 × hi/en | 200, sideways scroll 0 · photo sab khuli (360/1280 hi) |
+| Website menu + registration (browser) | 16/16 — visitor → login → usi category ka form → DB → admin ki list |
+| App (harness) | join 18 · categories-admin 3 · bulk 25 · list 15 · photo 16 · voice 22 · plans 10 · worker 11 · doctor 10 · seller-apply 8 · seller 14 · ride-book 15 · ride-rider 11 · schools 6 · rates 6 · shops 8 · help 9 · consult 7 · amount 5 · shelf 5 · other-bazaar 4 — sab pass; partner flow aakhir tak, error 0 |
+
+Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud rakhti hai. E2E ka bag wala test daud me tha (address turant badalta tha) → test ab jawab ka intezaar karta hai.
+**Nahi jaancha:** asli phone / APK, staging.

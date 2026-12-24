@@ -32,9 +32,10 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
     // after login the app may land on home — open Profile again
     await page.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल/ })).first().click();
     await page.waitForTimeout(1500);
-    await page.getByText('सेलर / वर्कर / राइडर बनें').first().click();
+    await page.getByText('दुकानदार / सेलर रजिस्ट्रेशन', { exact: true }).filter({ visible: true }).last().click();
     await page.waitForTimeout(2500);
-    await page.getByText('सेलर (दुकानदार)').first().click();
+    await page.getByText('किराना', { exact: true }).filter({ visible: true }).last().click();
+    await page.waitForTimeout(2000);
     await page.waitForTimeout(500);
     let body = await texts();
     check(body.includes('दुकान की जानकारी') && body.includes('बैंक खाता'), 'shop form asks KYC + bank');

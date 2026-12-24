@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { partner as nsPartner } from '@/lib/i18n/ns/partner';
+import { join as nsJoin } from '@/lib/i18n/ns/join';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 import { ShopPinField, type ShopPin } from './ShopPinField';
 import { KycDocs } from './KycDocs';
@@ -34,15 +36,16 @@ const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: '
  * ⚠️ The form only ASKS. It sends `requestedRole`, never `role`, and the API stores it as a request;
  * the account's role changes only when an admin approves it. So nothing here is a security gate.
  */
-export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string } | null; doctorDoor?: boolean }): React.ReactNode {
+export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null }): React.ReactNode {
   const t = pickNs(lang, { partner: nsPartner }).partner;
   const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
+  const j = pickNs(lang, { join: nsJoin }).join;
   // v2 P7c — a shop's KYC
   const [kyc, setKyc] = useState({ address: '', gstin: '', fssai: '', aadhaarLast4: '', holder: '', account: '', ifsc: '' });
   const [pin, setPin] = useState<ShopPin | null>(null);
   const router = useRouter();
   // v2 P9d-1 — doctors come only through a doctor category's door (MASTER §4), so the choice shows only then
-  const [role, setRole] = useState<PartnerRoleKey>(doctorDoor ? 'DOCTOR' : 'SELLER');
+  const [role, setRole] = useState<PartnerRoleKey>(only ?? 'SELLER');
   const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', speciality: '', experience: '', fee: '' });
   const [fullName, setFullName] = useState(defaultName);
   const [business, setBusiness] = useState('');
@@ -93,7 +96,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
             bank: { holder: kyc.holder.trim(), account: kyc.account.replace(/\s/g, ''), ifsc: kyc.ifsc.trim().toUpperCase() },
           }
         : undefined;
-    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: role === 'SELLER' && category ? category.slug : undefined, doctor };
+    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: category?.slug, doctor };
     void act(() => call('/partners/applications', { method: 'POST', body }), t.sent);
   }
 
@@ -122,6 +125,15 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
         </div>
       ) : (
         <form onSubmit={submit} className="fb-card space-y-4 p-4">
+          {only ? (
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold">{j.role[only]}</h2>
+              {category ? <p className="inline-block rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{j.forCategory(category.name)}</p> : null}
+              <p>
+                <Link href="/judein" prefetch={false} className="inline-flex min-h-11 items-center text-base font-semibold text-em-700">{j.otherWork}</Link>
+              </p>
+            </div>
+          ) : (
           <fieldset>
             <legend className="mb-2 text-base font-semibold">{t.chooseRole}</legend>
             <div className="space-y-2">
@@ -136,6 +148,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
               ))}
             </div>
           </fieldset>
+          )}
           <div>
             <label htmlFor="pa-name" className="mb-1 block text-base font-semibold">{t.fullName} *</label>
             <input id="pa-name" required minLength={2} maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} className={field} autoComplete="name" />
@@ -150,7 +163,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
             <label htmlFor="pa-village" className="mb-1 block text-base font-semibold">{t.village} *</label>
             <input id="pa-village" required minLength={2} maxLength={120} value={village} onChange={(e) => setVillage(e.target.value)} className={field} />
           </div>
-          {role === 'SELLER' && category ? <p className="rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{t.forCategory(category.name)}</p> : null}
+          {!only && role === 'SELLER' && category ? <p className="rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{t.forCategory(category.name)}</p> : null}
           {role === 'SELLER' ? (
             <fieldset className="space-y-3 rounded border border-line p-3">
               <legend className="px-1 text-base font-semibold">{k.kycTitle}</legend>

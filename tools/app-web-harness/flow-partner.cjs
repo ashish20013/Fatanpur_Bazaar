@@ -1,4 +1,4 @@
-// App flow (customer): login with a staging test number → Profile → "सेलर / वर्कर / राइडर बनें" → apply.
+// App flow (customer): login with a staging test number → Profile → "डिलीवरी बॉय / राइडर रजिस्ट्रेशन" → category → apply.
 // Needs FB_TEST_OTP (staging test code — never commit it) and a CUSTOMER test number in FB_PHONE.
 const { openApp, shot } = require('./lib.cjs');
 const dir = process.argv[2];
@@ -29,10 +29,11 @@ const step = (m) => console.log('→', m);
     await page.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल/ })).first().click();
     await page.waitForTimeout(3000);
     await shot(page, dir, 'profile_customer');
-    await page.getByText('सेलर / वर्कर / राइडर बनें').first().click();
+    await page.getByText('डिलीवरी बॉय / राइडर रजिस्ट्रेशन', { exact: true }).filter({ visible: true }).last().click();
     await page.waitForTimeout(3000);
     await shot(page, dir, 'partner_form');
-    await page.getByText('डिलीवरी पार्टनर (राइडर)').first().click();
+    await page.getByText('भाड़ा गाड़ी', { exact: true }).filter({ visible: true }).last().click();
+    await page.waitForTimeout(1500);
     const inputs = page.locator('input:visible, textarea:visible');
     await inputs.nth(0).fill('App Test Rider');
     await inputs.nth(1).fill('Bike');

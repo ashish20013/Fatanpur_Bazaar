@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { PageMeta, ProductCard } from '@fb/shared-types';
+import type { DoorKey, JoinRole, PageMeta, ProductCard } from '@fb/shared-types';
 import { Breadcrumbs, Pagination } from '@/components/list';
+import { JoinCard } from '@/components/JoinCard';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductGrid } from '@/components/product';
 import { SectionHead } from '@/components/SectionHead';
@@ -25,6 +26,10 @@ export interface CategoryPayload {
   children: { id: number; name: string; nameHi: string | null; slug: string; icon: string | null }[];
   /** v2 P9d-1 — a doctor category: its page carries "डॉक्टर के रूप में जुड़ें" */
   doctorBooking?: boolean;
+  /** v2 P12c — who can register from this page */
+  joinRole?: JoinRole | null;
+  /** v2 P12c — opens a feature's own page instead */
+  feature?: DoorKey | null;
 }
 
 export const SORT_KEYS = ['az', 'price_asc', 'price_desc', 'popular'] as const;
@@ -55,8 +60,7 @@ export function CategoryView({
   cartMap,
   rootSlug,
   filter = { maxPrice: null, minRating: null },
-  shopApply = false,
-  doctorApply = false,
+  settings = {},
   consultOn = false,
 }: {
   lang: Lang;
@@ -67,9 +71,8 @@ export function CategoryView({
   cartMap: Map<number, { itemId: number; quantity: number }>;
   rootSlug: string;
   filter?: ListFilter;
-  /** v2 P9b — "इस श्रेणी में दुकान जोड़ें" (partner_apply on, goods categories only) */
-  shopApply?: boolean;
-  doctorApply?: boolean;
+  /** public settings: which registrations are open (JoinCard) */
+  settings?: Record<string, string | null | undefined>;
   consultOn?: boolean;
 }): ReactNode {
   const t = dict(lang);
@@ -166,15 +169,6 @@ export function CategoryView({
         />
       )}
 
-      {shopApply && c.vertical !== 'SERVICE' ? (
-        <section className="fb-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="text-base text-ink-2">{t.partner.shopApplyLead(nm(c))}</p>
-          <Link href={`/mera/partner?category=${encodeURIComponent(c.slug)}`} className={buttonClass('secondary', 'md')}>
-            {t.partner.shopApply}
-          </Link>
-        </section>
-      ) : null}
-
       {consultOn && c.doctorBooking ? (
         <section className="fb-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="text-base text-ink-2">{t.partner.consultLead}</p>
@@ -184,14 +178,7 @@ export function CategoryView({
         </section>
       ) : null}
 
-      {doctorApply && c.doctorBooking ? (
-        <section className="fb-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="text-base text-ink-2">{t.partner.doctorApplyLead}</p>
-          <Link href="/mera/partner?role=DOCTOR" prefetch={false} className={buttonClass('secondary', 'md')}>
-            {t.partner.doctorApply}
-          </Link>
-        </section>
-      ) : null}
+      <JoinCard lang={lang} role={c.joinRole} slug={c.slug} name={nm(c)} settings={settings} />
 
       {c.introHtml ? <section className="fb-card fb-prose mt-8 p-5 text-body text-ink-2" dangerouslySetInnerHTML={{ __html: c.introHtml }} /> : null}
       <JsonLd data={[breadcrumbLd(crumbs), itemListLd(items.map((p) => ({ name: p.nameHi ?? p.name, path: `/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}` })))]} />

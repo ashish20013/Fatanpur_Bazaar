@@ -1,3 +1,4 @@
+import type { DoorKey, JoinRole } from './doors';
 import type {
   AssignmentStatus,
   CategoryVertical,
@@ -185,6 +186,8 @@ export interface CategoryNode {
   children: CategoryNode[];
   /** v2 P9d-1 — a doctor category ("डॉक्टर के रूप में जुड़ें"); absent otherwise */
   doctorBooking?: boolean;
+  /** v2 P12c — who can register from this category's page; absent = nobody */
+  joinRole?: JoinRole;
 }
 /**
  * A top-level category as the home rail shows it. `upcoming` = its vertical is switched off
@@ -206,6 +209,11 @@ export interface RootCategory {
   itemType: ItemType;
   productCount: number;
   upcoming: boolean;
+  /** v2 P12c — opens a feature's own page (doors.ts), holds no goods */
+  feature?: DoorKey;
+  /** the website page of a `feature`; absent = `/<slug>` */
+  href?: string;
+  joinRole?: JoinRole;
 }
 /** One block of the home page: a root category and its first items, A→Z. */
 export interface HomeSection {
@@ -232,6 +240,8 @@ export interface HomeResponse {
   categories: CategoryNode[];
   /** Top-level categories in the owner's order (rail + section order). */
   roots: RootCategory[];
+  /** v2 P12c — the same plus the feature categories that are switched on, in the owner's order (older apps read only `roots`) */
+  rail: RootCategory[];
   sections: HomeSection[];
 }
 export interface SearchResponse {

@@ -41,6 +41,9 @@ export interface CategoryRow {
   close_time?: string | null;
   worker_booking?: number;
   doctor_booking?: number;
+  /** v2 P12c — opens a feature's own page: no goods, no rules */
+  feature_key?: string | null;
+  join_role?: string | null;
 }
 
 interface CatForm {
@@ -64,9 +67,11 @@ interface CatForm {
   workerBooking: boolean;
   /** v2 P9d-1 — SERVICE only: doctors join from this page; consultations are booked here */
   doctorBooking: boolean;
+  /** v2 P12c — '' = worked out */
+  joinRole: string;
 }
 
-const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '', workerBooking: false, doctorBooking: false };
+const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '', workerBooking: false, doctorBooking: false, joinRole: '' };
 
 /** A53 / C61 — the rule fields go to their own audited endpoint (blank = from above). */
 function rulesBody(f: CatForm): Record<string, unknown> {
@@ -97,6 +102,7 @@ function fromRow(c: CategoryRow): CatForm {
     closeTime: c.close_time ? c.close_time.slice(0, 5) : '',
     workerBooking: Number(c.worker_booking ?? 0) === 1,
     doctorBooking: Number(c.doctor_booking ?? 0) === 1,
+    joinRole: c.join_role ?? '',
   };
 }
 
@@ -116,6 +122,7 @@ function toBody(f: CatForm): Record<string, unknown> {
     introHtml: opt(f.introHtml),
     workerBooking: f.itemType === 'SERVICE' && f.workerBooking,
     doctorBooking: f.itemType === 'SERVICE' && f.doctorBooking,
+    joinRole: f.joinRole || null,
   };
 }
 
@@ -129,11 +136,11 @@ const VERTICAL_LABEL: Record<CategoryVertical, string> = {
   OTHER: 'Other',
 };
 
-function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: { initial: CatForm; rows: CategoryRow[]; selfId: number | null; slug?: string; busy: boolean; onSave: (f: CatForm) => void; onCancel: () => void }): React.ReactNode {
+function CategoryForm({ initial, rows, selfId, slug, feature = null, busy, onSave, onCancel }: { initial: CatForm; rows: CategoryRow[]; selfId: number | null; slug?: string; feature?: string | null; busy: boolean; onSave: (f: CatForm) => void; onCancel: () => void }): React.ReactNode {
   const [f, setF] = useState<CatForm>(initial);
   const set = <K extends keyof CatForm>(k: K, v: CatForm[K]): void => setF((p) => ({ ...p, [k]: v }));
   // Two-level tree: only top-level categories can be parents, and never the category itself.
-  const parents = rows.filter((r) => r.parent_id === null && r.id !== selfId);
+  const parents = rows.filter((r) => r.parent_id === null && r.id !== selfId && !r.feature_key);
   return (
     <form
       className="grid gap-3 sm:grid-cols-2"
@@ -151,6 +158,8 @@ function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: {
       <Field label="Slug" hint={slug ? 'Set automatically from the name when the category is created.' : 'Generated from the English name on save.'}>
         <input value={slug ?? ''} readOnly disabled placeholder="auto" className={`${inputCls} font-mono`} />
       </Field>
+      {feature ? null : (
+        <>
       <Field label="Parent category">
         <select value={f.parentId} onChange={(e) => set('parentId', e.target.value)} className={inputCls}>
           <option value="">— None (top level) —</option>
@@ -176,6 +185,19 @@ function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: {
           <option value="SERVICE">Services (booking)</option>
         </select>
       </Field>
+        </>
+      )}
+      <Field label="Registration on this page" hint="Who can join from this category. Needs the applications feature on.">
+        <select value={f.joinRole} onChange={(e) => set('joinRole', e.target.value)} className={inputCls}>
+          <option value="">Automatic (goods → shop)</option>
+          <option value="SELLER">Shop / seller</option>
+          <option value="DELIVERY_BOY">Delivery boy / rider</option>
+          <option value="WORKER">Worker</option>
+          <option value="DOCTOR">Doctor</option>
+          <option value="SCHOOL">School / coaching</option>
+          <option value="NONE">Nobody</option>
+        </select>
+      </Field>
       <Field label="Icon name" hint="Tabler icon name, e.g. carrot, apple, pill">
         <span className="flex items-center gap-2">
           <input maxLength={40} value={f.icon} onChange={(e) => set('icon', e.target.value.trim())} className={inputCls} />
@@ -194,6 +216,8 @@ function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: {
       <Field label="Intro HTML" hint="Shown at the top of the category page. Unsafe tags are removed on save." wide>
         <textarea maxLength={20000} value={f.introHtml} onChange={(e) => set('introHtml', e.target.value)} className={`${textareaCls} font-mono text-sm`} />
       </Field>
+      {feature ? null : (
+        <>
       {/* A53 / C61 — rules for everything in this category (a product can still override) */}
       <Field label="Cash on delivery" hint="From above = the global switch decides.">
         <select value={f.cod} onChange={(e) => set('cod', e.target.value as CatForm['cod'])} className={inputCls}>
@@ -211,8 +235,10 @@ function CategoryForm({ initial, rows, selfId, slug, busy, onSave, onCancel }: {
       <Field label="Shop closes (IST)">
         <input type="time" value={f.closeTime} onChange={(e) => set('closeTime', e.target.value)} className={inputCls} />
       </Field>
+        </>
+      )}
       <Check label="Active (visible on the website)" checked={f.isActive} onChange={(v) => set('isActive', v)} />
-      {f.itemType === 'SERVICE' ? (
+      {f.itemType === 'SERVICE' && !feature ? (
         <>
           <Check label="Worker booking (mazdoor / karigar): paid first, offered to workers with this skill" checked={f.workerBooking} onChange={(v) => set('workerBooking', v)} />
           <Check label="Doctor consultation: doctors join from this page (needs the Doctor feature on)" checked={f.doctorBooking} onChange={(v) => set('doctorBooking', v)} />
@@ -260,7 +286,7 @@ function CategoryRowView({ c, onEdit, onDelete, onPhoto, onPhotoRemove, busy }: 
       </Td>
       <Td className="font-mono text-sm">{c.slug}</Td>
       <Td>
-        <Badge tone="info">{VERTICAL_LABEL[c.vertical]}</Badge>
+        <Badge tone={c.feature_key ? 'warn' : 'info'}>{c.feature_key ? 'Feature page' : VERTICAL_LABEL[c.vertical]}</Badge>
       </Td>
       <Td className="text-sm">{c.parent_name ?? '—'}</Td>
       <Td align="right">{Number(c.product_count)}</Td>
@@ -312,7 +338,7 @@ export function CategoriesAdmin({ rows }: { rows: CategoryRow[] }): React.ReactN
       id ? `save-${id}` : 'create',
       async () => {
         const saved = await call<{ id: number }>(id ? `/admin/categories/${id}` : '/admin/categories', { method: id ? 'PUT' : 'POST', body: toBody(f) });
-        await call(`/admin/categories/${id ?? saved.id}/rules`, { method: 'PATCH', body: rulesBody(f) });
+        if (!rows.find((r) => r.id === id)?.feature_key) await call(`/admin/categories/${id ?? saved.id}/rules`, { method: 'PATCH', body: rulesBody(f) });
         return saved;
       },
       id ? 'Category saved.' : 'Category created.',
@@ -344,9 +370,9 @@ export function CategoriesAdmin({ rows }: { rows: CategoryRow[] }): React.ReactN
 
   async function remove(c: CategoryRow): Promise<void> {
     const n = Number(c.product_count) + Number(c.child_count);
-    const msg = n > 0 ? `"${c.name}" still has ${c.product_count} product(s) and ${c.child_count} sub-categories. It will be switched OFF instead of deleted. Continue?` : `Delete "${c.name}" permanently?`;
+    const msg = c.feature_key ? `"${c.name}" opens a feature page. It will be switched OFF here (rail, menu, footer); the feature itself stays as it is. Continue?` : n > 0 ? `"${c.name}" still has ${c.product_count} product(s) and ${c.child_count} sub-categories. It will be switched OFF instead of deleted. Continue?` : `Delete "${c.name}" permanently?`;
     if (!window.confirm(msg)) return;
-    await a.run(`del-${c.id}`, () => call<{ deleted: boolean; deactivated: boolean }>(`/admin/categories/${c.id}`, { method: 'DELETE' }), (r) => (r.deleted ? `"${c.name}" was deleted.` : `"${c.name}" has products or sub-categories, so it was switched OFF instead of deleted.`));
+    await a.run(`del-${c.id}`, () => call<{ deleted: boolean; deactivated: boolean }>(`/admin/categories/${c.id}`, { method: 'DELETE' }), (r) => (r.deleted ? `"${c.name}" was deleted.` : `"${c.name}" was switched OFF, not deleted.`));
   }
 
   return (
@@ -394,7 +420,7 @@ export function CategoriesAdmin({ rows }: { rows: CategoryRow[] }): React.ReactN
                 {editId === c.id ? (
                   <tr>
                     <td colSpan={8} className="border-b border-line bg-paper/50 p-4">
-                      <CategoryForm initial={fromRow(c)} rows={rows} selfId={c.id} slug={c.slug} busy={a.busy === `save-${c.id}`} onSave={(f) => void save(c.id, f)} onCancel={() => setEditId(null)} />
+                      <CategoryForm initial={fromRow(c)} rows={rows} selfId={c.id} slug={c.slug} feature={c.feature_key} busy={a.busy === `save-${c.id}`} onSave={(f) => void save(c.id, f)} onCancel={() => setEditId(null)} />
                     </td>
                   </tr>
                 ) : null}

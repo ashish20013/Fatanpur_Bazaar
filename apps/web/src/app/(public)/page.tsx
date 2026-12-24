@@ -12,9 +12,9 @@ import { JsonLd } from '@/components/JsonLd';
 import { isFeatureOn, type ShelfView } from '@fb/shared-types';
 import { dict } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
-import { listShop as nsListShop } from '@/lib/i18n/ns/listShop';
-import { bulk as nsBulk } from '@/lib/i18n/ns/bulk';
+import { join as nsJoin } from '@/lib/i18n/ns/join';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
+import { CategoryTiles } from '@/components/CategoryTiles';
 import { GuideBar } from '@/components/GuideBar';
 import { buildMetadata, itemListLd } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
@@ -49,6 +49,7 @@ export default async function HomePage(): Promise<ReactNode> {
   const cartMap = new Map(
     (cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
   );
+  const services = home.rail.filter((c) => c.feature);
   const name = (x: { name: string; nameHi: string | null }): string =>
     lang === 'hi' ? (x.nameHi ?? x.name) : x.name;
 
@@ -69,19 +70,12 @@ export default async function HomePage(): Promise<ReactNode> {
         // v2 P11c (A45) — the phone says how to shop here
         <GuideBar lang={lang} text={isFeatureOn(settings.raw, 'list_shopping') ? tv.homeList : tv.home} words={{ listen: tv.listen, stop: tv.stop, auto: tv.auto, noVoice: tv.noVoice }} className="fb-container my-2" />
       ) : null}
-      {isFeatureOn(settings.raw, 'list_shopping') ? (
-        // v2 P11b (A45) — say or write the whole list
-        <Link href="/list" prefetch={false} className="fb-container my-2 flex min-h-12 items-center gap-2 text-base font-semibold text-em-700">
-          <Icon name="microphone" size={20} />
-          {pickNs(lang, { t: nsListShop }).t.entry}
-        </Link>
-      ) : null}
-      {isFeatureOn(settings.raw, 'bulk_order') ? (
-        // v2 P11d (A47) — weddings and pujas
-        <Link href="/bada-order" prefetch={false} className="fb-container my-2 flex min-h-12 items-center gap-2 text-base font-semibold text-em-700">
-          <Icon name="gift" size={20} />
-          {pickNs(lang, { b: nsBulk }).b.entry}
-        </Link>
+      {services.length ? (
+        // v2 P12c (C177) — the services beside the goods: list, wedding order, rates, school, rides… (Admin → Categories)
+        <section aria-labelledby="h-services" className="fb-container my-2">
+          <h2 id="h-services" className="fb-display mb-2 text-xl md:text-2xl">{pickNs(lang, { j: nsJoin }).j.more}</h2>
+          <CategoryTiles lang={lang} items={services} />
+        </section>
       ) : null}
 
       {shelf.length ? (
@@ -166,11 +160,6 @@ export default async function HomePage(): Promise<ReactNode> {
                 >
                   <Icon name="map-pin" size={15} className="text-au-600" />
                   {lang === 'hi' ? (v.nameHi ?? v.name) : v.name}
-                  {v.distanceKm !== null ? (
-                    <span className="text-xs text-ink-3">
-                      · {v.distanceKm} {lang === 'hi' ? 'किमी' : 'km'}
-                    </span>
-                  ) : null}
                 </Link>
               </li>
             ))}

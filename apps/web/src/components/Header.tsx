@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { RootCategory } from '@fb/shared-types';
+import type { JoinRole, RootCategory } from '@fb/shared-types';
 import { dict, type Lang } from '@/lib/i18n';
 import { CategoryRail } from './CategoryRail';
 import { AddressChip } from './header/AddressChip';
@@ -37,6 +37,7 @@ export function Header({
   showRail = true,
   showBlog = true,
   callsOn = false,
+  joins = [],
 }: {
   lang: Lang;
   roots: RootCategory[];
@@ -57,6 +58,8 @@ export function Header({
   showBlog?: boolean;
   /** v2 P6b — in-app voice call switched on (feature voice_call + support_chat). */
   callsOn?: boolean;
+  /** v2 P12c — registrations that are open (menu) */
+  joins?: JoinRole[];
 }): ReactNode {
   const t = dict(lang);
   return (
@@ -88,7 +91,7 @@ export function Header({
             </Link>
             {isLoggedIn ? <PresencePing /> : null}
             {isLoggedIn && callsOn ? <CallSlot lang={lang} /> : null}
-            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} />
+            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} roots={roots} joins={joins} />
           </div>
         </div>
       </header>

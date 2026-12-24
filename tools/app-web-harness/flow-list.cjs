@@ -18,7 +18,7 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
   const { browser, page, errors } = await openApp();
   const vis = (t, ms = 8000) => page.getByText(t, typeof t === 'string' ? { exact: true } : undefined).filter({ visible: true }).first().waitFor({ timeout: ms }).then(() => true, () => false);
   try {
-    await page.getByText('पूरी लिस्ट बोलकर या लिखकर मंगाएं', { exact: true }).click({ timeout: 15000 });
+    await page.getByText('लिस्ट ऑर्डर', { exact: true }).filter({ visible: true }).last().click({ timeout: 15000 });
     await page.getByText(/^🎤 बोलें$/).click();
     check(await vis('इस फ़ोन में बोलकर लिखना नहीं चलता — कृपया लिखें।'), 'phone without speech: told to write');
     await page.evaluate(() => { globalThis.__FB_SPEECH__ = { code: 'NOTHING' }; });
@@ -55,7 +55,7 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     await page.waitForTimeout(4000);
     const later = page.getByText('बाद में', { exact: true });
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
-    if (!(await vis(/^कार्ट में डालें · 3 सामान/, 2000))) await page.getByText('पूरी लिस्ट बोलकर या लिखकर मंगाएं', { exact: true }).filter({ visible: true }).click();
+    if (!(await vis(/^कार्ट में डालें · 3 सामान/, 2000))) await page.getByText('लिस्ट ऑर्डर', { exact: true }).filter({ visible: true }).last().filter({ visible: true }).click();
     check(await vis(/^कार्ट में डालें · 3 सामान/), 'after login the checked list is still there');
     await page.getByText(/^कार्ट में डालें · 3 सामान/).filter({ visible: true }).click();
     await page.waitForTimeout(3000);

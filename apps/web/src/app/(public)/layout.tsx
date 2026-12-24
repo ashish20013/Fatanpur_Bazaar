@@ -9,15 +9,16 @@ import { JsonLd } from '@/components/JsonLd';
 import { DevApiWarning } from '@/components/DevApiWarning';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { AutoLocate } from '@/components/AutoLocate';
-import { isFeatureOn, otherBazaarLink, rideKindsOn, type RateBoardSummary } from '@fb/shared-types';
-import { safeApi } from '@/lib/api';
+import { isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink } from '@fb/shared-types';
 import { getShell, staffHome } from '@/lib/shell';
 import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
 
 /** Public shell: header (+ category rail) · page · bag bar · thin black footer. All SSR (SEO). */
 export default async function PublicLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
-  const [s, shops, testimonials, rates] = await Promise.all([getShell(), getShops(), getTestimonials(), safeApi<RateBoardSummary[]>('/rates', [], 300)]);
+  const [s, shops, testimonials] = await Promise.all([getShell(), getShops(), getTestimonials()]);
   const raw = s.settings.raw;
+  // a registration shows only when it is open AND some category carries it
+  const joins = JOIN_ROLES.filter((r) => joinOpen(r, raw) && s.home.rail.some((c) => c.joinRole === r));
   const social = [
     { label: 'Facebook', url: raw.social_facebook_url ?? '' },
     { label: 'Instagram', url: raw.social_instagram_url ?? '' },
@@ -29,7 +30,8 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <DevApiWarning />
       <Header
         lang={s.lang}
-        roots={s.home.roots}
+        roots={s.home.rail}
+        joins={joins}
         addressLabel={s.addressLabel}
         addressId={s.addressId}
         isLoggedIn={Boolean(s.me)}
@@ -57,8 +59,8 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       >
         {children}
       </main>
-      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} rates={rates} schools={isFeatureOn(raw, 'schools')} otherBazaar={otherBazaarLink(raw)} rides={rideKindsOn(raw).length > 0} />
-      <Footer lang={s.lang} credit={s.settings.credit} />
+      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} otherBazaar={otherBazaarLink(raw)} />
+      <Footer lang={s.lang} credit={s.settings.credit} roots={s.home.rail} joins={joins} />
       <BagBar lang={s.lang} initial={s.cart} />
       {/* <CallStrip lang={s.lang} supportPhone={s.settings.supportPhone} playStoreUrl={s.settings.playStoreUrl} /> */}
       <JsonLd

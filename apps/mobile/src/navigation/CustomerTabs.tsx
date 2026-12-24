@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import type { JoinRole } from '@fb/shared-types';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -24,6 +25,7 @@ import WalletScreen from '../screens/customer/Wallet';
 import ProfileScreen from '../screens/customer/Profile';
 // FIX H2: Add Notifications screen
 import NotificationsScreen from '../screens/customer/Notifications';
+import JoinScreen from '../screens/customer/Join';
 import PartnerApplyScreen from '../screens/customer/PartnerApply';
 import ReferScreen from '../screens/customer/Refer';
 import RateBoardScreen from '../screens/customer/RateBoard';
@@ -73,7 +75,9 @@ export type CustomerStackParamList = {
   // FIX H2: Notifications route
   Notifications: undefined;
   /** v2 P2.1 — become a seller / worker / rider (same API as the website's /mera/partner). */
-  PartnerApply: { category?: { slug: string; name: string }; doctor?: boolean } | undefined;
+  PartnerApply: { category?: { slug: string; name: string }; role?: 'SELLER' | 'DELIVERY_BOY' | 'WORKER' | 'DOCTOR' } | undefined;
+  /** v2 P12c — registration by category (website: /judein) */
+  Join: { role?: JoinRole } | undefined;
   Refer: undefined;
   RateBoard: { slug: string };
   /** P3b (MASTER §6) — "पूछताछ करें" for a product whose buying is switched off. */
@@ -210,6 +214,7 @@ export function CustomerNavigator(): React.JSX.Element {
           component={NotificationsScreen}
           options={{ title: hi.notifications.title }}
         />
+        <Stack.Screen name="Join" component={JoinScreen} options={{ title: '' }} />
         <Stack.Screen name="PartnerApply" component={PartnerApplyScreen} options={{ title: '' }} />
         <Stack.Screen name="Refer" component={ReferScreen} options={{ title: '' }} />
         <Stack.Screen name="RateBoard" component={RateBoardScreen} options={{ title: '' }} />

@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { isFeatureOn, type MeResponse, type Permission } from '@fb/shared-types';
+import { JOIN_ROLES, joinOpen, isFeatureOn, type MeResponse, type Permission } from '@fb/shared-types';
 import { StaffNav, type StaffLink } from '@/components/admin/StaffNav';
 import { BagBar } from '@/components/BagBar';
 import { ErrorReporter } from '@/components/ErrorReporter';
@@ -180,7 +180,8 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
     <>
       <Header
         lang={s.lang}
-        roots={s.home.roots}
+        roots={s.home.rail}
+        joins={JOIN_ROLES.filter((r) => joinOpen(r, s.settings.raw) && s.home.rail.some((c) => c.joinRole === r))}
         addressLabel={s.addressLabel}
         addressId={s.addressId}
         isLoggedIn

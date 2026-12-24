@@ -57,6 +57,8 @@ export interface CategoryOption {
   vertical: string;
   item_type: 'PRODUCT' | 'SERVICE';
   is_active: 0 | 1;
+  /** v2 P12c — a feature's page: no goods in it */
+  feature_key?: string | null;
 }
 
 export interface SupplierOption {

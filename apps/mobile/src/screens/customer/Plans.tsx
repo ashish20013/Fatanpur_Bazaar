@@ -16,6 +16,7 @@ import { rupees as rs } from '../../utils/format';
 const rupees = (v: string | number | null | undefined): string => `₹${rs(v)}`;
 /** "1.000" + "kg" → "1 kg" */
 const qty = (v: string | null, u: string | null): string => `${v === null ? '' : String(Number(v))} ${u ?? ''}`.trim();
+import { JoinCard } from '../../components/JoinCard';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 
 type Address = { id: number; line1: string; villageName: string | null; villageNameHi: string | null; isDefault?: boolean };
@@ -121,6 +122,7 @@ export default function PlansScreen({ navigation }: NativeStackScreenProps<Custo
       <Text style={styles.h}>{hi.plans.title}</Text>
       <Text style={styles.muted}>{hi.plans.intro}</Text>
       {plans.length ? plans.map((p) => <PlanCard key={p.id} plan={p} loggedIn={loggedIn} addressId={addressId} onLogin={() => navigation.navigate('Phone')} onBought={(subNo) => navigation.navigate('PlanDetail', { subNumber: subNo })} />) : <Text style={styles.body}>{hi.plans.none}</Text>}
+      <JoinCard slug="plans" />
     </ScrollView>
   );
 }

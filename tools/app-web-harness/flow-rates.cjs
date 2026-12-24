@@ -70,7 +70,7 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
       await page.mouse.wheel(0, 20000);
       await page.waitForTimeout(1500);
       let body = await texts();
-      check(body.includes('आज के भाव'), 'home shows today\'s rates');
+      check(body.includes('मंडी भाव'), 'home shows the rate category');
       await page.getByText('मंडी भाव', { exact: true }).first().click();
       await page.waitForTimeout(2500);
       body = await texts();

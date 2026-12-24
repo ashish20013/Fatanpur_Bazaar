@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 23:21 IST — P12c (1) sevaayein bhi category, har category ka apna registration
+Kya maanga gaya: home ke text link (list, shaadi-puja, school, bhav) photo ke saath category, rail, menu aur footer me; seller / rider / worker / doctor registration bhi category ke andar.
+Kya kiya: C177 — 9 seva category (photo ke saath), rail/home/menu/footer, `/judein`, har category page par uska registration, website + app + admin.
+Saath me: website home ke gaon par km dikh raha tha (C16 ke khilaaf) — hataya. App me category on/off karne se uske SEO text mit jaate the — theek.
+Pakda: nayi photo server ke storage me nahi jaati (Docker image me storage nahi) → API shuru hote hi rakhti hai.
+DB: 067 — categories me 2 column + 9 row, additive. Staging deploy se pehle backup.
+Test: shared 86/86 · unit 223/223 · int 292/292 · E2E 12/12 · web registration 16/16 · app 21 flow · API path 755/0 galat. APK/phone par nahi chala.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: staging deploy; Features me jo chahiye ON; Admin → Categories me naam/photo/kram dekhna; naya APK.
+Baaki / agla kadam: P12c (2) — har panel ki Hindi guide, phir Play Store.
+
 ## 2026-12-24 21:18 IST — P12b call dobara banayi, chat, bade order ka paisa account me, hamle + load
 Kya maanga gaya: call poori jaancho aur theek karo · chat grahak right / care left + upar samay · bade order ka paisa seedhe account me · OTP seema jo sahi lage · "Next" (P12b).
 Kya mila (purane code par, do asli browser se dohraya): admin ke computer ki ghadi aage ho to call uthate hi kat jaati thi aur server use chalu maanta raha · admin ke computer me mic na ho to grahak ki call mar jaati thi · do tab khule hon to ghanti ka bharosa nahi · page badalne ya 15 min purane page par live connection hamesha ke liye band (code se).

@@ -282,6 +282,8 @@ const CategorySchema = z.object({
   /** v2 P9c-2 (C156) — SERVICE categories only: bookings go to workers (karigar), paid first */
   workerBooking: z.boolean().optional(),
   doctorBooking: z.boolean().optional(),
+  /** v2 P12c — who registers from this page; null = worked out from the kind of category */
+  joinRole: z.enum(['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL', 'NONE']).nullable().optional(),
 });
 // A53 / C61 — per-category and per-product rules. null = "from the level above" (category → vertical → global).
 const HhmmZ = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);

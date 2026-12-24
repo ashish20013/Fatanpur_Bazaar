@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
-import { AdminScreen, Card, Check, Empty, Pill, Row } from '../../components/admin/AdminKit';
+import { AdminScreen, Card, Check, Chips, Empty, Field, Pill, Row } from '../../components/admin/AdminKit';
+
+type JoinChoice = 'SELLER' | 'DELIVERY_BOY' | 'WORKER' | 'DOCTOR' | 'SCHOOL' | 'NONE';
 
 export interface CategoryRow {
   id: number; parent_id: number | null; vertical: string; item_type: 'PRODUCT' | 'SERVICE';
   name: string; name_hi: string | null; slug: string; image_url: string | null;
   icon: string | null; sort_order: number; is_active: 0 | 1;
+  seo_title?: string | null; seo_description?: string | null; intro_html?: string | null; feature_key?: string | null; join_role?: JoinChoice | null;
   parent_name: string | null; product_count: number | string; child_count: number | string;
 }
 
@@ -31,7 +34,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
    * are required). `{ isActive }` alone was a 422 and the switch did nothing, so the whole row
    * goes back with the one flag changed.
    */
-  const setActive = (c: CategoryRow, next: boolean, workerBooking?: boolean, doctorBooking?: boolean): void => {
+  const setActive = (c: CategoryRow, next: boolean, workerBooking?: boolean, doctorBooking?: boolean, joinRole?: JoinChoice | null): void => {
     const body = {
       name: c.name,
       nameHi: c.name_hi ?? undefined,
@@ -40,11 +43,16 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
       itemType: c.item_type,
       sortOrder: c.sort_order,
       icon: c.icon ?? undefined,
+      // PUT replaces the row: what is not sent back is cleared
+      seoTitle: c.seo_title ?? undefined,
+      seoDescription: c.seo_description ?? undefined,
+      introHtml: c.intro_html ?? undefined,
       isActive: next,
       ...(workerBooking === undefined ? {} : { workerBooking }),
       ...(doctorBooking === undefined ? {} : { doctorBooking }),
+      ...(joinRole === undefined ? {} : { joinRole }),
     };
-    const msg = doctorBooking !== undefined ? (doctorBooking ? 'Doctor consultation on' : 'Doctor consultation off') : workerBooking === undefined ? (next ? 'Category on' : 'Category off') : workerBooking ? 'Worker booking on' : 'Worker booking off';
+    const msg = joinRole !== undefined ? 'Registration saved' : doctorBooking !== undefined ? (doctorBooking ? 'Doctor consultation on' : 'Doctor consultation off') : workerBooking === undefined ? (next ? 'Category on' : 'Category off') : workerBooking ? 'Worker booking on' : 'Worker booking off';
     void run(String(c.id), () => api.put(`/admin/categories/${c.id}`, body), msg, () => void load());
   };
 
@@ -55,7 +63,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
         <Card key={c.id}>
           <Row label="Category" value={c.name_hi ?? c.name} strong />
           {c.parent_name ? <Row label="Inside" value={c.parent_name} /> : null}
-          <Row label="Vertical" value={<Pill text={c.vertical} tone="info" />} />
+          <Row label="Vertical" value={<Pill text={c.feature_key ? 'Feature page' : c.vertical} tone="info" />} />
           <Row label="Type" value={c.item_type} />
           <Row label="Products" value={String(c.product_count)} />
           <Row label="Sub-categories" value={String(c.child_count)} />
@@ -66,7 +74,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
             disabled={busy === String(c.id)}
             onChange={(n) => setActive(c, n)}
           />
-          {c.item_type === 'SERVICE' ? (
+          {c.item_type === 'SERVICE' && !c.feature_key ? (
             <Check
               label="Worker booking (paid first, offered to workers with this skill)"
               checked={Number((c as CategoryRow & { worker_booking?: number }).worker_booking ?? 0) === 1}
@@ -74,13 +82,30 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
               onChange={(n) => setActive(c, c.is_active === 1, n)}
             />
           ) : null}
-          {c.item_type === 'SERVICE' ? (
+          {c.item_type === 'SERVICE' && !c.feature_key ? (
             <Check
               label="Doctor consultation (doctors join from this page)"
               checked={Number((c as CategoryRow & { doctor_booking?: number }).doctor_booking ?? 0) === 1}
               disabled={busy === String(c.id)}
               onChange={(n) => setActive(c, c.is_active === 1, undefined, n)}
             />
+          ) : null}
+          {c.parent_id === null ? (
+            <Field label="Registration on this page">
+              <Chips
+                value={c.join_role ?? 'AUTO'}
+                options={[
+                  { key: 'AUTO', label: 'Automatic' },
+                  { key: 'SELLER', label: 'Shop' },
+                  { key: 'DELIVERY_BOY', label: 'Rider' },
+                  { key: 'WORKER', label: 'Worker' },
+                  { key: 'DOCTOR', label: 'Doctor' },
+                  { key: 'SCHOOL', label: 'School' },
+                  { key: 'NONE', label: 'Nobody' },
+                ]}
+                onChange={(k) => setActive(c, c.is_active === 1, undefined, undefined, k === 'AUTO' ? null : k)}
+              />
+            </Field>
           ) : null}
         </Card>
       ))}

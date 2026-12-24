@@ -1,4 +1,4 @@
-// App flow (v2 P9d-1): a doctor joins in the app — doctor category → "डॉक्टर के रूप में जुड़ें" → reg no + fee → sent
+// App flow (v2 P9d-1): a doctor joins in the app — doctor category → "डॉक्टर रजिस्ट्रेशन" → reg no + fee → sent
 // (DB) → approved (API, as the admin) → panel: fee change with history (DB). Sandbox only; the test customer is a doctor
 // for the run and goes back to CUSTOMER afterwards; flags go back off.
 const { execSync } = require('node:child_process');
@@ -42,8 +42,8 @@ const j = async (p, tok, body) => (await fetch(API + p, { method: body ? 'POST' 
     await page.getByText('डॉक्टर', { exact: true }).first().click();
     await page.waitForTimeout(3000);
     let body = await texts();
-    check(body.includes('डॉक्टर के रूप में जुड़ें'), 'door on the doctor category');
-    await page.getByText('डॉक्टर के रूप में जुड़ें', { exact: true }).last().click();
+    check(body.includes('डॉक्टर रजिस्ट्रेशन'), 'door on the doctor category');
+    await page.getByText('डॉक्टर रजिस्ट्रेशन', { exact: true }).last().click();
     await page.waitForTimeout(2500);
     body = await texts();
     check(body.includes('डॉक्टर की जानकारी (जाँच के लिए)'), 'doctor form');

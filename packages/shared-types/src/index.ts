@@ -5,6 +5,7 @@ export * from './errors';
 export * from './api';
 export * from './uploads';
 export * from './features';
+export * from './doors';
 export * from './design-tokens';
 export * from './text-overrides';
 export * from './rules';

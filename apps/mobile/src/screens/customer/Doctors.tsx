@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
+import { JoinCard } from '../../components/JoinCard';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang } from '../../store/lang';
 import { consultDict } from '../../i18n/consult';
@@ -32,6 +33,7 @@ export default function DoctorsScreen({ navigation }: Props): React.JSX.Element 
   if (err && !rows) return <ErrorState message={err} onRetry={() => void load()} />;
   return (
     <FlatList
+      ListFooterComponent={<JoinCard slug="doctors" />}
       style={styles.screen}
       contentContainerStyle={styles.pad}
       data={rows ?? []}

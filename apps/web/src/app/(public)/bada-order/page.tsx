@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { FeatureJoin } from '@/components/JoinCard';
 import { isFeatureOn } from '@fb/shared-types';
 import { BulkForm } from '@/components/BulkForm';
 import { JsonLd } from '@/components/JsonLd';
@@ -57,6 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         minDate={minDate}
         photo={photoMode(raw, Boolean(s.me), (await searchParams).photo)}
       />
+      <FeatureJoin slug="bada-order" />
     </div>
   );
 }

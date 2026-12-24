@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { FeatureJoin } from '@/components/JoinCard';
 import { isFeatureOn, type AddressView, type PlanView } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
 import { EmptyState } from '@/components/ui';
@@ -42,6 +43,7 @@ export default async function PlansPage(): Promise<ReactNode> {
       ) : (
         <EmptyState icon="calendar" title={t.none} />
       )}
+      <FeatureJoin slug="plans" />
     </div>
   );
 }

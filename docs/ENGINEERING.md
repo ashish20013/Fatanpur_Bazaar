@@ -575,3 +575,10 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - **Photo:** anjaan photo sirf `common/utils/image.ts` `openPhoto` se kholo (70 MP seema).
 - **Hamle ke test:** `attack.spec.ts` (har route par zehreela input, nakli file, socket), `test/helpers/routes.ts` = chalte server ke saare route.
 - **Website ki memory:** `web.Dockerfile` me `NODE_OPTIONS` (384 MB heap). Hatana mat — bina iske load me 1.3 GB.
+
+## P12c — sevaayein bhi category, registration category ke andar (C177)
+- `shared-types/src/doors.ts` — `DOORS` (feature → website page), `doorOpen`, `joinRoleOf`, `joinOpen`, `joinHref`. Nayi seva jodni ho: yahan ek line + migration me ek row + app ke `services/rail.ts` ka `SCREEN`. Home ke client component me ise import mat karo (JS seema 160 KB); API `href` bhejti hai.
+- API: `homeSections().rail` = saaman ki category + khuli sevaayein, admin ke kram me. `roots`, category tree, sitemap, slot aur product form me seva wali row nahi aati. `common/utils/shipped-art.ts` — `src/data/category-art` ki photo storage me (server ka storage alag volume hai, image me nahi hota). `/uploads` par na mili photo ab 404 (pehle 500 + error log).
+- Website: `CategoryTiles`, `JoinCard` / `FeatureJoin`, `/judein`, `Footer`, `ProfileSheet`. `/mera/partner?role=&category=` = ek hi form.
+- App: `services/rail.ts` (`useRail`, `openCategory`, `openJoin`), `components/CategoryTiles`, `components/JoinCard` (`JoinLinks`), `screens/customer/Join`. Menu = Profile tab.
+- Photo dobara banani ho: `node tools/category-art/make.cjs`.

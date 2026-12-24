@@ -1785,6 +1785,70 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "वेबसाइट पर ही खरीदें",
     "en": "Shop on the website"
   },
+  "join.title": {
+    "hi": "हमारे साथ जुड़ें",
+    "en": "Join us"
+  },
+  "join.lead": {
+    "hi": "अपनी श्रेणी चुनें — उसी का रजिस्ट्रेशन खुलेगा। हमारी टीम जाँच करके आपको सूचना देगी।",
+    "en": "Pick your category — its registration opens. Our team checks it and lets you know."
+  },
+  "join.menuAll": {
+    "hi": "सभी श्रेणियाँ और सेवाएँ",
+    "en": "All categories and services"
+  },
+  "join.more": {
+    "hi": "और सेवाएँ",
+    "en": "More services"
+  },
+  "join.role.SELLER": {
+    "hi": "दुकानदार / सेलर रजिस्ट्रेशन",
+    "en": "Shop / seller registration"
+  },
+  "join.role.DELIVERY_BOY": {
+    "hi": "डिलीवरी बॉय / राइडर रजिस्ट्रेशन",
+    "en": "Delivery boy / rider registration"
+  },
+  "join.role.WORKER": {
+    "hi": "मिस्त्री / मज़दूर रजिस्ट्रेशन",
+    "en": "Worker registration"
+  },
+  "join.role.DOCTOR": {
+    "hi": "डॉक्टर रजिस्ट्रेशन",
+    "en": "Doctor registration"
+  },
+  "join.role.SCHOOL": {
+    "hi": "स्कूल / कोचिंग जोड़ें",
+    "en": "Add a school / coaching"
+  },
+  "join.cardCta.SELLER": {
+    "hi": "दुकान रजिस्टर करें",
+    "en": "Register your shop"
+  },
+  "join.cardCta.DELIVERY_BOY": {
+    "hi": "राइडर रजिस्ट्रेशन",
+    "en": "Rider registration"
+  },
+  "join.cardCta.WORKER": {
+    "hi": "काम के लिए रजिस्टर करें",
+    "en": "Register for work"
+  },
+  "join.cardCta.DOCTOR": {
+    "hi": "डॉक्टर रजिस्ट्रेशन",
+    "en": "Doctor registration"
+  },
+  "join.cardCta.SCHOOL": {
+    "hi": "स्कूल / कोचिंग जोड़ें",
+    "en": "Add a school / coaching"
+  },
+  "join.otherWork": {
+    "hi": "कुछ और बनना है? सभी रजिस्ट्रेशन देखें",
+    "en": "Something else? See every registration"
+  },
+  "join.none": {
+    "hi": "अभी रजिस्ट्रेशन बंद है।",
+    "en": "Registration is closed right now."
+  },
   "lang.hi": {
     "hi": "हिंदी",
     "en": "हिंदी"

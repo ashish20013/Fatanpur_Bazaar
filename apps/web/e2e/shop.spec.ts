@@ -52,7 +52,10 @@ test.describe('customer journey', () => {
     const firstAdd = page.getByRole('button', { name: /खरीदें|Buy|कार्ट में डालें|Add to cart/ }).first();
     await firstAdd.click();
     // "खरीदें" opens the how-much sheet; keep shopping closes it with the item in the bag.
+    // the address is typed at once below (a full reload): the bag must have reached the server first
+    const saved = page.waitForResponse((r) => r.url().includes('/cart/items') && r.request().method() === 'POST');
     await page.getByRole('button', { name: /और सामान खरीदना है|बस इतना ही|Continue shopping|That's all/i }).first().click();
+    expect((await saved).ok()).toBe(true);
 
     await page.goto('/cart');
     await expect(page.getByRole('link', { name: /ऑर्डर करें|आगे बढ़ें|Place order|Continue/ }).first()).toBeVisible();

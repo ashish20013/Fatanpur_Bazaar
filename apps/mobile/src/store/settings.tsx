@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { api } from '../services/api';
-import { isFeatureOn, otherBazaarLink, rideKindsOn } from '@fb/shared-types';
+import { DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole } from '@fb/shared-types';
 
 /**
  * The shop's own settings, read from the API — the same `/content/settings` the website reads in
@@ -59,6 +59,9 @@ export interface PublicSettings {
   planSlots: { morning: string; evening: string };
   /** v2 P2.2 — owner's flag for the seller / worker / rider application form. */
   partnerApplyOn: boolean;
+  /** v2 P12c — feature categories and registrations open in the app now */
+  doors: DoorKey[];
+  joins: JoinRole[];
   /** v2 P9b-2 — school / coaching listings */
   schoolsOn: boolean;
   shelfOn: boolean;
@@ -122,6 +125,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   complaintPolicy: { hi: '', en: '' },
   planSlots: { morning: 'सुबह 7–10 बजे', evening: 'शाम 5–8 बजे' },
   partnerApplyOn: false,
+  doors: [],
+  joins: [],
   schoolsOn: false,
   shelfOn: false,
   listOn: false,
@@ -187,6 +192,8 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     complaintPolicy: { hi: s('complaint_policy_hi', ''), en: s('complaint_policy_en', '') },
     planSlots: { morning: s('plan_morning_label', DEFAULT_SETTINGS.planSlots.morning) || DEFAULT_SETTINGS.planSlots.morning, evening: s('plan_evening_label', DEFAULT_SETTINGS.planSlots.evening) || DEFAULT_SETTINGS.planSlots.evening },
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
+    doors: (Object.keys(DOORS) as DoorKey[]).filter((k) => doorOpen(k, raw, true)),
+    joins: JOIN_ROLES.filter((r) => joinOpen(r, raw, true)),
     schoolsOn: isFeatureOn(raw, 'schools'),
     shelfOn: isFeatureOn(raw, 'smart_shelf'),
     listOn: isFeatureOn(raw, 'list_shopping'),

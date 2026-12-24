@@ -16,6 +16,9 @@ import { consultDict } from '../../i18n/consult';
 import { useGridColumns } from '../../navigation/useGrid';
 import { useSettings } from '../../store/settings';
 import { Button } from '../../components/Button';
+import { CategoryTiles } from '../../components/CategoryTiles';
+import { JoinCard } from '../../components/JoinCard';
+import { openCategory, useRail } from '../../services/rail';
 
 /**
  * Doubles as the category tree browser AND the product grid for a chosen leaf category —
@@ -49,7 +52,8 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
   const site = useSite();
   const { lang } = useLang();
-  const { partnerApplyOn, doctorAppOn } = useSettings();
+  const { doctorAppOn } = useSettings();
+  const doors = useRail().filter((c) => c.feature); // v2 P12c — list, wedding order, rates, rides… stand with the goods
   const [products, setProducts] = useState<ProductCardType[] | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -93,6 +97,8 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, tree]);
 
+  // the registration belongs to the top category, also when a sub-category is open
+  const rootSlug = (tree ?? []).find((n) => n.slug === leaf?.slug || n.children.some((k) => k.slug === leaf?.slug))?.slug ?? leaf?.slug ?? '';
   const currentLevel = leaf ? [] : path.length ? path[path.length - 1].children : (tree ?? []);
 
   const openLeaf = useCallback(async (node: CategoryNode, f: ListFilter = NO_FILTER) => {
@@ -179,7 +185,10 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
             contentContainerStyle={styles.grid}
           />
         ) : products.length === 0 ? (
-          <EmptyState icon="🗂️" title={hi.categories.empty} />
+          <View style={{ flex: 1 }}>
+            <EmptyState icon="🗂️" title={hi.categories.empty} />
+            <JoinCard slug={rootSlug} style={{ margin: space[4] }} />
+          </View>
         ) : (
           <FlatList
             key={`grid-products-${cols}`}
@@ -191,24 +200,11 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
             onEndReachedThreshold={0.4}
             onEndReached={() => void loadMore()}
             ListFooterComponent={
-              // v2 P9b — "इस श्रेणी में दुकान जोड़ें" (goods categories, partner_apply on)
-              // v2 P9d-1/2 — a doctor category: "डॉक्टर से परामर्श लें" (+ "डॉक्टर के रूप में जुड़ें" while applications are open)
-              doctorAppOn && leaf.doctorBooking ? (
-                <View style={styles.shopApply}>
-                  <Button label={consultDict[lang === 'en' ? 'en' : 'hi'].title} onPress={() => navigation.navigate('Doctors')} />
-                  {partnerApplyOn ? (
-                    <>
-                      <Text style={styles.shopApplyText}>{site.partner.doctorApplyLead}</Text>
-                      <Button label={site.partner.doctorApply} variant="secondary" onPress={() => navigation.navigate('PartnerApply', { doctor: true })} />
-                    </>
-                  ) : null}
-                </View>
-              ) : partnerApplyOn && leaf.itemType !== 'SERVICE' && leaf.vertical !== 'SERVICE' ? (
-                <View style={styles.shopApply}>
-                  <Text style={styles.shopApplyText}>{site.partner.shopApplyLead(pick(leaf.name, leaf.nameHi))}</Text>
-                  <Button label={site.partner.shopApply} variant="secondary" onPress={() => navigation.navigate('PartnerApply', { category: { slug: leaf.slug, name: pick(leaf.name, leaf.nameHi) } })} />
-                </View>
-              ) : undefined
+              // v2 P9d-2 — a doctor category: "डॉक्टर से परामर्श लें"; v2 P12c — then the registration of this category
+              <>
+                {doctorAppOn && leaf.doctorBooking ? <Button label={consultDict[lang === 'en' ? 'en' : 'hi'].title} onPress={() => navigation.navigate('Doctors')} /> : null}
+                <JoinCard slug={rootSlug} />
+              </>
             }
             renderItem={({ item }) => (
               <View style={{ flex: 1, marginBottom: space[3] }}>
@@ -234,6 +230,9 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
         <FlatList
           key="list-tree"
           data={currentLevel}
+          ListFooterComponent={
+            <View style={{ padding: space[4] }}>{path.length ? <JoinCard slug={path[0]!.slug} /> : <CategoryTiles items={doors} onPress={(c) => openCategory(navigation.navigate, c)} />}</View>
+          }
           keyExtractor={(c) => String(c.id)}
           getItemLayout={(_d, i) => ({ length: 64, offset: 64 * i, index: i })}
           renderItem={({ item }) => (
@@ -253,8 +252,6 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
 }
 
 const styles = StyleSheet.create({
-  shopApply: { gap: space[2], padding: space[3], marginTop: space[2], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  shopApplyText: { fontSize: t.md, color: colors.ink2 },
   filters: { flexGrow: 0, marginBottom: space[2] },
   filtersIn: { gap: space[2], paddingHorizontal: space[3] },
   fchip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 999, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },

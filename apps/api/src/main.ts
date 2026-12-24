@@ -22,6 +22,7 @@ import { AppModule } from './app.module';
 import { KNEX } from './database/knex.provider';
 import { pendingMigrations, runMigrations } from './database/migrate';
 import { Log } from './common/logger';
+import { putShippedArt } from './common/utils/shipped-art';
 import { edgeMiddleware } from './common/edge';
 import { globalThrottle } from './common/throttle';
 
@@ -107,6 +108,7 @@ async function bootstrap(): Promise<void> {
   // yahan explicitly set karna zaroori hai — warna browser cross-origin image block kar dega.
   const uploads = join(env.STORAGE_PATH, 'uploads');
   mkdirSync(uploads, { recursive: true });
+  putShippedArt(uploads);
   app.use('/uploads', express.static(uploads, {
     index: false,
     dotfiles: 'deny',

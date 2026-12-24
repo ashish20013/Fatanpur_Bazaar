@@ -765,3 +765,9 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | `POST /admin/bulk-requests/:no/refunds/:id/retry` | wahi | Cashfree ne mana kiya tha → dobara |
 
 `BulkView.refunds[]`: `{id, amount, method: ONLINE\|MANUAL\|WALLET, status: PENDING\|SENT\|FAILED, reference, at}`.
+
+### P12c (24 Dec 2026)
+- `GET /catalog/home` — naya `rail[]`: `{id,name,nameHi,slug,image,icon,…,feature?,href?,joinRole?}`; `roots` jaisa tha waisa.
+- `GET /catalog/categories/:slug` — `joinRole`, `feature`.
+- `POST|PUT /admin/categories` — `joinRole`: `SELLER|DELIVERY_BOY|WORKER|DOCTOR|SCHOOL|NONE|null` (null = apne aap). Seva wali category: DELETE = band, parent/saaman nahi (409).
+- `POST /partners/applications` — `categorySlug` ab har role ke liye.

@@ -41,6 +41,7 @@ export const linking: LinkingOptions<CustomerStackParamList> = {
       Wallet: 'mera/wallet',
       // Prescriptions: 'mera/prescriptions',
       Notifications: 'mera/notifications',
+      Join: 'judein',
       // v2 P9a — rate boards
       RateBoard: 'bhav/:slug',
       // v2 P9b-2 — schools / coaching

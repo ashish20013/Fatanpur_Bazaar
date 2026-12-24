@@ -22,6 +22,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/mera\/plans/, () => ({ name: 'MyPlans' })],
   [/^\/mera\/wallet/, () => ({ name: 'Wallet' })],
   [/^\/mera\/partner/, () => ({ name: 'PartnerApply' })],
+  [/^\/judein/, () => ({ name: 'Join' })],
   [/^\/mera\/refer/, () => ({ name: 'Refer' })],
   [/^\/product\/([a-z0-9-]+)/, (m) => ({ name: 'Product', params: { slug: m[1] } })],
   [/^\/(kirana|fal-sabzi)(?:$|[?#/])/, (m) => ({ name: 'Categories', params: { slug: m[1] } })],

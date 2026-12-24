@@ -94,6 +94,8 @@ export class AdminCatalogService {
   }
 
   private async searchTextFor(input: ProductInput, trx: Knex | Knex.Transaction): Promise<string> {
+    // v2 P12c — both saves pass here: a feature's category (list, school, rates…) has no shelf to put goods on
+    if (await trx('categories').where({ id: input.categoryId }).whereNotNull('feature_key').first('id')) throw conflict('यह श्रेणी सामान के लिए नहीं है — दूसरी श्रेणी चुनें', undefined, 'This category holds no goods — pick another one');
     const cats = (await trx('categories as c').leftJoin('categories as pc', 'pc.id', 'c.parent_id').where('c.id', input.categoryId).first('c.name', 'c.name_hi', 'pc.name as pname', 'pc.name_hi as pname_hi')) as Record<string, string | null> | undefined;
     const nameWords = `${input.name} ${input.nameHi ?? ''}`.toLowerCase().split(/\s+/).filter(Boolean);
     const syn = (await trx('search_synonyms').where({ is_active: 1 }).select('term', 'maps_to')) as { term: string; maps_to: string }[];
@@ -300,24 +302,28 @@ export class AdminCatalogService {
   }
 
   async removeCategory(id: number, actor: AuthUser, ip: string): Promise<{ deleted: boolean; deactivated: boolean }> {
-    const c = await this.db('categories').where({ id }).first('id', 'name', 'slug', 'is_active');
+    const c = await this.db('categories').where({ id }).first('id', 'name', 'slug', 'is_active', 'feature_key');
     if (!c) throw notFound();
     const [{ n }] = (await this.db('products').where({ category_id: id }).count({ n: '*' })) as { n: number }[];
     const [{ k }] = (await this.db('categories').where({ parent_id: id }).count({ k: '*' })) as { k: number }[];
-    const hard = Number(n) === 0 && Number(k) === 0;
+    const hard = Number(n) === 0 && Number(k) === 0 && !c.feature_key; // a feature's category is only switched off
     if (hard) await this.db('categories').where({ id }).delete();
     else await this.db('categories').where({ id }).update({ is_active: 0 });
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: hard ? 'category.delete' : 'category.deactivate', entityType: 'category', entityId: id, before: c, after: { products: Number(n), children: Number(k) }, ip });
     this.catalog.invalidate();
     return { deleted: hard, deactivated: !hard };
   }
-  async saveCategory(id: number | null, b: { name: string; nameHi?: string; parentId?: number | null; vertical: string; itemType: 'PRODUCT' | 'SERVICE'; sortOrder?: number; isActive?: boolean; seoTitle?: string; seoDescription?: string; introHtml?: string; icon?: string; workerBooking?: boolean; doctorBooking?: boolean }, actor: AuthUser, ip: string): Promise<{ id: number }> {
+  async saveCategory(id: number | null, b: { name: string; nameHi?: string; parentId?: number | null; vertical: string; itemType: 'PRODUCT' | 'SERVICE'; sortOrder?: number; isActive?: boolean; seoTitle?: string; seoDescription?: string; introHtml?: string; icon?: string; workerBooking?: boolean; doctorBooking?: boolean; joinRole?: string | null }, actor: AuthUser, ip: string): Promise<{ id: number }> {
     if (id && b.parentId === id) throw conflict('श्रेणी अपनी ही उप-श्रेणी नहीं हो सकती', undefined, 'A category cannot be its own parent');
     const row = { name: b.name, name_hi: b.nameHi ?? null, parent_id: b.parentId ?? null, vertical: b.vertical, item_type: b.itemType, sort_order: b.sortOrder ?? 0, is_active: b.isActive === false ? 0 : 1, seo_title: b.seoTitle ?? null, seo_description: b.seoDescription ?? null, intro_html: b.introHtml ? sanitizeHtml(b.introHtml) : null, icon: b.icon ?? null } as Record<string, unknown>;
     // v2 P9c-2 — only when the form sends it (an older form must not switch it off); goods categories never
     if (b.workerBooking !== undefined || b.itemType !== 'SERVICE') row.worker_booking = b.itemType === 'SERVICE' && b.workerBooking ? 1 : 0;
     // v2 P9d-1 — the doctors' door (and, in P9d-2, where consultations are booked)
     if (b.doctorBooking !== undefined || b.itemType !== 'SERVICE') row.doctor_booking = b.itemType === 'SERVICE' && b.doctorBooking ? 1 : 0;
+    if (b.joinRole !== undefined) row.join_role = b.joinRole;
+    if (b.parentId && (await this.db('categories').where({ id: b.parentId }).whereNotNull('feature_key').first('id'))) throw conflict('यह श्रेणी अपना अलग पेज खोलती है — इसके अंदर उप-श्रेणी नहीं बन सकती', undefined, 'This category opens its own page — it cannot hold sub-categories');
+    // v2 P12c — a feature's category stays what it is: top level, no goods, no bookings of its own
+    if (id && (await this.db('categories').where({ id }).whereNotNull('feature_key').first('id'))) Object.assign(row, { parent_id: null, vertical: 'SERVICE', item_type: 'SERVICE', worker_booking: 0, doctor_booking: 0 });
     let rid = id;
     if (id) await this.db('categories').where({ id }).update(row);
     else {
