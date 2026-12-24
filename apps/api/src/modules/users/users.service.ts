@@ -224,6 +224,7 @@ export class UsersService {
     let blockedReason: string | null = null;
     if (activeOrders > 0) blockedReason = `आपका ${activeOrders} ऑर्डर अभी चल रहा है। वह पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।`;
     else if (await this.db('bulk_requests').where({ customer_id: userId, status: 'PAID' }).first('id')) blockedReason = 'आपका एक बड़ा ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
+    else if (await this.db('bulk_refunds as f').join('bulk_requests as r', 'r.id', 'f.request_id').where('r.customer_id', userId).whereNot('f.status', 'SENT').first('f.id')) blockedReason = 'आपके बड़े ऑर्डर का पैसा अभी आपको लौटाया जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।';
     else if (balance > 0) blockedReason = `आपके वॉलेट में ₹${balance.toFixed(2)} बचे हैं। पहले उन्हें किसी ऑर्डर में इस्तेमाल कर लें — खाता बंद होने पर वह पैसा वापस नहीं मिलेगा।`;
 
     return {

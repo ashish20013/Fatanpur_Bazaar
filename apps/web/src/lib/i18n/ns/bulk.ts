@@ -56,7 +56,16 @@ const hi = {
   payOther: 'नकद या बैंक से देना हो तो कस्टमर केयर से बात करें।',
   checkPay: 'भुगतान हो गया? जाँचें',
   paid: (r: string) => `₹${r} मिल गए`,
-  refunded: (r: string) => `₹${r} आपके वॉलेट में लौटाए गए`,
+  refund: (x: { amount: string; method: 'ONLINE' | 'MANUAL' | 'WALLET'; status: 'PENDING' | 'SENT' | 'FAILED'; reference: string | null }) =>
+    x.method === 'WALLET'
+      ? `₹${x.amount} आपके वॉलेट में लौट आए`
+      : x.method === 'ONLINE'
+        ? x.status === 'SENT'
+          ? `₹${x.amount} उसी खाते में भेज दिए जिससे दिए थे (UPI/कार्ड/बैंक) — 3–7 दिन में दिखेंगे`
+          : `₹${x.amount} उसी खाते में लौट रहे हैं जिससे दिए थे`
+        : x.status === 'SENT'
+          ? `₹${x.amount} आपको सीधे भेज दिए${x.reference ? ` · नंबर ${x.reference}` : ''}`
+          : `₹${x.amount} आपको सीधे बैंक/UPI से भेजे जाएँगे — कस्टमर केयर आपसे बात करेगा`,
   care: 'कस्टमर केयर से बात करें',
   careMsg: (no: string) => `बड़ा ऑर्डर ${no}: `,
   cancel: 'यह ऑर्डर रद्द करें',
@@ -121,7 +130,16 @@ const en: typeof hi = {
   payOther: 'To pay in cash or by bank, talk to customer care.',
   checkPay: 'Paid already? Check',
   paid: (r) => `₹${r} received`,
-  refunded: (r) => `₹${r} returned to your wallet`,
+  refund: (x) =>
+    x.method === 'WALLET'
+      ? `₹${x.amount} returned to your wallet`
+      : x.method === 'ONLINE'
+        ? x.status === 'SENT'
+          ? `₹${x.amount} sent to the account you paid from (UPI/card/bank) — it shows in 3–7 days`
+          : `₹${x.amount} is going back to the account you paid from`
+        : x.status === 'SENT'
+          ? `₹${x.amount} sent to you directly${x.reference ? ` · number ${x.reference}` : ''}`
+          : `₹${x.amount} will be sent to you directly by bank/UPI — customer care will talk to you`,
   care: 'Talk to customer care',
   careMsg: (no) => `Big order ${no}: `,
   cancel: 'Cancel this order',

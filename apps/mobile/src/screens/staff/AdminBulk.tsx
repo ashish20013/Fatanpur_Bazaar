@@ -66,6 +66,7 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
   const [r, setR] = useState<BulkAdminView | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [f, setF] = useState({ fee: '0', discount: '0', advance: '', date: '', time: '', note: '', msg: '', reason: '', reference: '', amount: '' });
+  const [utr, setUtr] = useState<Record<number, string>>({});
   const set = (p: Partial<typeof f>): void => setF((x) => ({ ...x, ...p }));
   const show = useCallback((v: BulkAdminView): void => {
     setR(v);
@@ -198,6 +199,29 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
           <Btn label="Delivered" disabled={due} busy={busy === 'done'} onPress={() => act('done', `/admin/bulk-requests/${no}/done`, {}, 'Marked delivered')} />
         </Card>
       ) : null}
+      {r.refunds.length ? (
+        <Card>
+          <Text style={styles.head}>Money back</Text>
+          {r.refunds.map((x) => {
+            const hand = (x.method === 'MANUAL' && x.status === 'PENDING') || x.status === 'FAILED';
+            return (
+              <View key={x.id} style={styles.line}>
+                <Row label={x.method === 'WALLET' ? 'To his wallet' : x.method === 'ONLINE' ? 'To the account he paid from' : 'By hand (bank / UPI)'} value={`₹${x.amount}`} strong />
+                <Text style={x.status === 'FAILED' ? styles.bad : styles.text}>{x.status === 'SENT' ? `Sent${x.reference ? ` · ${x.reference}` : ''}` : x.status === 'FAILED' ? 'Cashfree refused' : hand ? 'You must send it' : 'On its way'}</Text>
+                {hand && can('payments.refund') ? (
+                  <>
+                    {x.status === 'FAILED' ? <Btn label="Try Cashfree again" busy={busy === 'retry'} onPress={() => act('retry', `/admin/bulk-requests/${no}/refunds/${x.id}/retry`, {}, 'Sent to Cashfree again')} /> : null}
+                    <Field label={x.status === 'FAILED' ? 'Or sent from the bank: reference (UTR). Check the Cashfree dashboard first' : 'After sending it: bank reference (UTR)'}>
+                      <TextField label="Bank reference" value={utr[x.id] ?? ''} onChangeText={(v) => setUtr((u) => ({ ...u, [x.id]: v.slice(0, 80) }))} />
+                    </Field>
+                    <Btn label="Sent" tone="secondary" busy={busy === 'sent'} disabled={(utr[x.id] ?? '').trim().length < 3} onPress={() => act('sent', `/admin/bulk-requests/${no}/refunds/${x.id}/sent`, { reference: (utr[x.id] ?? '').trim() }, 'Written down — he has been told')} />
+                  </>
+                ) : null}
+              </View>
+            );
+          })}
+        </Card>
+      ) : null}
       {r.status !== 'CANCELLED' && (r.status !== 'DONE' || (can('payments.refund') && left > 0)) ? (
         <Card>
           <Field label="Reason (the customer reads it)">
@@ -211,10 +235,10 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
           ) : null}
           {can('payments.refund') && left > 0 ? (
             <>
-              <Field label={`Give back a part (up to ₹${left.toFixed(2)}, to his wallet)`}>
+              <Field label={`Give back a part (up to ₹${left.toFixed(2)}, the way it came)`}>
                 <TextField label="Amount" keyboardType="decimal-pad" value={f.amount} onChangeText={(v) => set({ amount: num(v) })} />
               </Field>
-              <Btn label="Give back" tone="secondary" busy={busy === 'refund'} disabled={!why || !(Number(f.amount) > 0)} onPress={() => act('refund', `/admin/bulk-requests/${no}/refund`, { amount: f.amount, reason: f.reason.trim() }, 'Money sent to his wallet')} />
+              <Btn label="Give back" tone="secondary" busy={busy === 'refund'} disabled={!why || !(Number(f.amount) > 0)} onPress={() => act('refund', `/admin/bulk-requests/${no}/refund`, { amount: f.amount, reason: f.reason.trim() }, 'Going back the way it came — see “Money back”')} />
             </>
           ) : null}
           {r.status !== 'DONE' && (left <= 0 || can('payments.refund')) ? <Btn label={left > 0 ? `Cancel and give back ₹${left.toFixed(2)}` : 'Cancel this order'} tone="danger" busy={busy === 'cancel'} disabled={!why} onPress={() => act('cancel', `/admin/bulk-requests/${no}/cancel`, { reason: f.reason.trim() }, 'Cancelled')} /> : null}

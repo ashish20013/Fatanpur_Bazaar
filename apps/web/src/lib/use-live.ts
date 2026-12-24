@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { PUBLIC_API_URL, SOCKET_PATH } from './env';
+import { liveUp, subscribe } from './live-socket';
 
 /**
- * Live server events over the socket (rooms are joined by the SERVER; the browser only listens), with polling as the
- * fallback when the socket cannot connect. The token comes from the BFF and is never stored in the page.
+ * Live server events over the page's socket (rooms are joined by the SERVER; the browser only listens), with polling
+ * while the socket is not connected. The token comes from the BFF and is never stored in the page.
  */
 export function useLive(handlers: Record<string, (payload: unknown) => void>, poll: () => void, pollMs = 15_000): void {
   const ref = useRef(handlers);
@@ -13,36 +13,13 @@ export function useLive(handlers: Record<string, (payload: unknown) => void>, po
   const pollRef = useRef(poll);
   pollRef.current = poll;
   useEffect(() => {
-    let stopped = false;
-    let timer: ReturnType<typeof setInterval> | null = null;
-    let socket: { disconnect: () => void } | null = null;
-    const startPolling = (): void => {
-      if (timer || stopped) return;
-      timer = setInterval(() => {
-        if (document.visibilityState === 'visible') pollRef.current();
-      }, pollMs);
-    };
-    void (async () => {
-      try {
-        const { token } = await fetch('/api/socket-token', { credentials: 'same-origin' })
-          .then((r) => r.json())
-          .then((j: { data?: { token: string } }) => j.data ?? { token: '' });
-        if (!token || stopped) return startPolling();
-        const { io } = await import('socket.io-client');
-        if (stopped) return;
-        const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], auth: { token }, reconnectionAttempts: 5 });
-        socket = s;
-        for (const ev of Object.keys(ref.current)) s.on(ev, (p: unknown) => ref.current[ev]?.(p));
-        s.on('connect_error', startPolling);
-        s.on('connect', () => pollRef.current()); // catch up after a reconnect
-      } catch {
-        startPolling();
-      }
-    })();
+    const off = subscribe(Object.fromEntries(Object.keys(ref.current).map((ev) => [ev, (p: unknown) => ref.current[ev]?.(p)])), () => pollRef.current());
+    const timer = setInterval(() => {
+      if (!liveUp() && document.visibilityState === 'visible') pollRef.current();
+    }, pollMs);
     return () => {
-      stopped = true;
-      if (timer) clearInterval(timer);
-      socket?.disconnect();
+      off();
+      clearInterval(timer);
     };
   }, [pollMs]);
 }

@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChatView, SupportMessage } from '@fb/shared-types';
+import { chatTime } from '@fb/shared-types/dist/chat-time';
 import { api, errText } from '../services/api';
 import { onAlert } from '../services/socket';
 import { Button } from './Button';
+import { useLang } from '../store/lang';
 import { startCall } from '../services/callBus';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
 
@@ -29,8 +31,6 @@ export type ChatWords = {
   order: (n: string) => string;
 };
 
-const when = (iso: string): string => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-
 /** ✓ sent · ✓✓ delivered · blue ✓✓ read (owner 19 Dec). */
 function Ticks({ m, w }: { m: SupportMessage; w: ChatWords }): React.JSX.Element | null {
   if (!m.mine) return null;
@@ -47,6 +47,7 @@ function Ticks({ m, w }: { m: SupportMessage; w: ChatWords }): React.JSX.Element
  * ChatView. Online dot, read ticks, blocked reasons; live over the socket + 15 s polling. No phone numbers.
  */
 export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: { w: ChatWords; source: string; welcome?: string; hours?: string; initialText?: string }): React.JSX.Element {
+  const { lang } = useLang();
   const [v, setV] = useState<ChatView | null>(null);
   const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
@@ -140,11 +141,11 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
         {v && !v.messages.length ? <Text style={styles.empty}>{w.empty}</Text> : null}
         {v?.messages.map((m) => (
           <View key={m.id} style={[styles.bubble, m.mine ? styles.me : styles.them]}>
-            <Text style={[styles.body, m.mine && styles.meText]}>{m.body}</Text>
             <Text style={[styles.meta, m.mine && styles.meMeta]}>
-              {m.mine ? w.you : v.peerName} · {when(m.createdAt)}
+              {m.mine ? w.you : v.peerName} · {chatTime(m.createdAt, lang)}
               <Ticks m={m} w={w} />
             </Text>
+            <Text style={[styles.body, m.mine && styles.meText]}>{m.body}</Text>
           </View>
         ))}
       </ScrollView>
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
   me: { alignSelf: 'flex-end', backgroundColor: colors.g700 },
   body: { fontSize: t.md, color: colors.ink },
   meText: { color: colors.white },
-  meta: { marginTop: 2, fontSize: 12, color: colors.ink3 },
+  meta: { marginBottom: 2, fontSize: 12, color: colors.ink3 },
   meMeta: { color: 'rgba(255,255,255,0.8)' },
   ticks: { fontSize: 12, color: 'rgba(255,255,255,0.8)', fontWeight: '700' },
   ticksRead: { color: '#7dd3fc' },

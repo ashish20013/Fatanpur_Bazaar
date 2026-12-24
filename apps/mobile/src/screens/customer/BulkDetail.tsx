@@ -110,7 +110,9 @@ export default function BulkDetailScreen({ route, navigation }: NativeStackScree
         {c.quoteNote ? <Text style={styles.text}>{c.quoteNote}</Text> : null}
       </View>
       {Number(c.amountPaid) > 0 ? <Text style={styles.good}>{d.paid(c.amountPaid)}</Text> : null}
-      {Number(c.refunded) > 0 ? <Text style={styles.good}>{d.refunded(c.refunded)}</Text> : null}
+      {c.refunds.map((x) => (
+        <Text key={x.id} style={styles.good}>{d.refund(x)}</Text>
+      ))}
       {c.expired ? <Text style={styles.err}>{d.expired}</Text> : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {c.canPay ? (

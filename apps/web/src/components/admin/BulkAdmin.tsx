@@ -28,6 +28,7 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
   const [reason, setReason] = useState('');
   const [reference, setReference] = useState('');
   const [amount, setAmount] = useState('');
+  const [utr, setUtr] = useState<Record<number, string>>({});
   const act = (key: string, path: string, body: unknown, done: string, method: 'POST' | 'PUT' = 'POST'): Promise<unknown> =>
     run(key, async () => setR(await call<BulkAdminView>(path, { method, body })), done);
   const line = (i: number, p: Partial<Line>): void => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...p } : l)));
@@ -214,6 +215,39 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
         </section>
       ) : null}
 
+      {r.refunds.length ? (
+        <section className="fb-card space-y-3 p-4">
+          <h2 className="text-lg font-semibold">Money back</h2>
+          {r.refunds.map((x) => {
+            const hand = (x.method === 'MANUAL' && x.status === 'PENDING') || x.status === 'FAILED';
+            return (
+              <div key={x.id} className="space-y-2 border-t border-line pt-3 first:border-0 first:pt-0">
+                <p className="text-base">
+                  <b className="tabular-nums">₹{x.amount}</b> · {x.method === 'WALLET' ? 'to his wallet' : x.method === 'ONLINE' ? 'to the account he paid from (Cashfree)' : 'by hand (bank / UPI)'} ·{' '}
+                  <b className={x.status === 'SENT' ? 'text-ok' : x.status === 'FAILED' ? 'text-danger' : 'text-warn'}>{x.status === 'SENT' ? 'sent' : x.status === 'FAILED' ? 'Cashfree refused' : hand ? 'you must send it' : 'on its way'}</b>
+                  {x.reference ? ` · ${x.reference}` : ''}
+                </p>
+                {hand && canRefund ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    {x.status === 'FAILED' ? (
+                      <button type="button" className={buttonClass('primary', 'md')} disabled={busy !== null} onClick={() => void act('retry', `/admin/bulk-requests/${r.number}/refunds/${x.id}/retry`, {}, 'Sent to Cashfree again')}>
+                        Try Cashfree again
+                      </button>
+                    ) : null}
+                    <Field label={x.status === 'FAILED' ? 'Or sent from the bank: reference (UTR). Check the Cashfree dashboard first' : 'After sending it: bank reference (UTR)'}>
+                      <input className={inputCls} maxLength={80} value={utr[x.id] ?? ''} onChange={(e) => setUtr((u) => ({ ...u, [x.id]: e.target.value }))} />
+                    </Field>
+                    <button type="button" className={buttonClass('secondary', 'md')} disabled={busy !== null || (utr[x.id] ?? '').trim().length < 3} onClick={() => void act('sent', `/admin/bulk-requests/${r.number}/refunds/${x.id}/sent`, { reference: (utr[x.id] ?? '').trim() }, 'Written down — he has been told')}>
+                      Sent
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
       {r.status !== 'CANCELLED' && (r.status !== 'DONE' || (canRefund && left > 0)) ? (
         <section className="fb-card space-y-2 p-4">
           <h2 className="text-lg font-semibold">Changes</h2>
@@ -235,16 +269,16 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
           ) : null}
           {canRefund && left > 0 ? (
             <div className="flex flex-wrap items-end gap-2">
-              <Field label={`Give back a part (up to ₹${left.toFixed(2)}, to his wallet)`}>
+              <Field label={`Give back a part (up to ₹${left.toFixed(2)}, the way it came)`}>
                 <input className={inputCls} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
               </Field>
-              <button type="button" className={buttonClass('secondary', 'md')} disabled={busy !== null || !why || !(Number(amount) > 0)} onClick={() => void act('refund', `/admin/bulk-requests/${r.number}/refund`, { amount, reason: reason.trim() }, 'Money sent to his wallet').then((x) => x !== null && setAmount(''))}>
+              <button type="button" className={buttonClass('secondary', 'md')} disabled={busy !== null || !why || !(Number(amount) > 0)} onClick={() => void act('refund', `/admin/bulk-requests/${r.number}/refund`, { amount, reason: reason.trim() }, 'Going back the way it came — see “Money back”').then((x) => x !== null && setAmount(''))}>
                 Give back
               </button>
             </div>
           ) : null}
           {r.status !== 'DONE' && (left <= 0 || canRefund) ? (
-            <button type="button" className={buttonClass('danger', 'md')} disabled={busy !== null || !why} onClick={() => void act('cancel', `/admin/bulk-requests/${r.number}/cancel`, { reason: reason.trim() }, left > 0 ? 'Cancelled — all the money is in his wallet' : 'Cancelled')}>
+            <button type="button" className={buttonClass('danger', 'md')} disabled={busy !== null || !why} onClick={() => void act('cancel', `/admin/bulk-requests/${r.number}/cancel`, { reason: reason.trim() }, left > 0 ? 'Cancelled — see “Money back” below' : 'Cancelled')}>
               {left > 0 ? `Cancel and give back ₹${left.toFixed(2)}` : 'Cancel this order'}
             </button>
           ) : null}

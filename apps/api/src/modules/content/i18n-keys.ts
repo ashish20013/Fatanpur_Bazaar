@@ -693,6 +693,34 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कॉल काटें",
     "en": "Hang up"
   },
+  "call.starting": {
+    "hi": "माइक चालू कर रहे हैं…",
+    "en": "Turning the microphone on…"
+  },
+  "call.connected": {
+    "hi": "बात हो रही है",
+    "en": "Connected"
+  },
+  "call.lost": {
+    "hi": "नेटवर्क कमज़ोर है — दोबारा जोड़ रहे हैं, रुकिए…",
+    "en": "Weak network — connecting again, please wait…"
+  },
+  "call.noMic": {
+    "hi": "इस फ़ोन या कंप्यूटर में माइक नहीं मिला — माइक या हेडफ़ोन लगाकर फिर दबाएँ",
+    "en": "No microphone found on this computer or phone — plug one in and press again"
+  },
+  "call.playSound": {
+    "hi": "आवाज़ सुनें",
+    "en": "Hear the call"
+  },
+  "call.speakerOn": {
+    "hi": "स्पीकर चालू",
+    "en": "Speaker on"
+  },
+  "call.speakerOff": {
+    "hi": "स्पीकर बंद",
+    "en": "Speaker off"
+  },
   "call.connecting": {
     "hi": "जोड़ रहे हैं…",
     "en": "Connecting…"
@@ -732,6 +760,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "call.ends.TAKEN": {
     "hi": "कस्टमर केयर के दूसरे साथी ने कॉल उठा ली",
     "en": "Another customer-care member answered"
+  },
+  "call.ends.ENDED": {
+    "hi": "कॉल खत्म",
+    "en": "Call ended"
   },
   "call.ends.FAILED": {
     "hi": "कॉल जुड़ नहीं पाई — नेटवर्क देखें और दोबारा कोशिश करें",

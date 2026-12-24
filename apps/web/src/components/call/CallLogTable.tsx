@@ -16,6 +16,7 @@ export function CallLogTable({ rows }: { rows: CallLogRow[] }): React.ReactNode 
             <th className="px-3 py-2 font-semibold">To</th>
             <th className="px-3 py-2 font-semibold">Type</th>
             <th className="px-3 py-2 font-semibold">Result</th>
+            <th className="px-3 py-2 font-semibold">Voice</th>
             <th className="px-3 py-2 text-right font-semibold">Length</th>
           </tr>
         </thead>
@@ -27,6 +28,8 @@ export function CallLogTable({ rows }: { rows: CallLogRow[] }): React.ReactNode 
               <td className="px-3 py-2">{r.calleeName ?? 'Customer care (nobody picked up)'}</td>
               <td className="px-3 py-2">{KIND[r.kind] ?? r.kind}</td>
               <td className="px-3 py-2">{r.status}{r.endReason ? ` · ${r.endReason}` : ''}</td>
+              {/* answered but not confirmed = most likely the network or the relay settings (or a call from before this was recorded) */}
+              <td className="px-3 py-2">{r.durationSec === null ? '—' : r.connected ? (r.via === 'RELAY' ? 'Joined · relay' : r.via === 'DIRECT' ? 'Joined · direct' : 'Joined') : 'Not confirmed'}</td>
               <td className="px-3 py-2 text-right tabular-nums">{r.durationSec === null ? '—' : `${Math.floor(r.durationSec / 60)}:${String(r.durationSec % 60).padStart(2, '0')}`}</td>
             </tr>
           ))}

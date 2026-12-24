@@ -3,6 +3,7 @@
 import { startCall } from '@/lib/call-bus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupportMessage, SupportThreadRow } from '@fb/shared-types';
+import { chatTime } from '@fb/shared-types/dist/chat-time';
 import { call, errText } from '@/lib/client';
 import { useLive } from '@/lib/use-live';
 import { Badge, buttonClass } from '../ui';
@@ -170,10 +171,14 @@ export function SupportHub({ initial, openId, meId, callsOn = false }: { initial
               </div>
             </header>
             <div className="max-h-[55dvh] flex-1 space-y-2 overflow-y-auto rounded-lg bg-paper p-3" aria-live="polite">
+              {/* owner 24 Dec: the customer on the right, customer care on the left — the same as he sees it */}
               {open.messages.map((m) => (
-                <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 ${m.side === 'STAFF' ? 'ml-auto rounded-tr-sm bg-em-700 text-white' : 'mr-auto rounded-tl-sm bg-card text-ink ring-1 ring-line'}`}>
+                <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 ${m.side === 'USER' ? 'ml-auto rounded-tr-sm bg-em-700 text-white' : 'mr-auto rounded-tl-sm bg-card text-ink ring-1 ring-line'}`}>
+                  <p className={`mb-0.5 text-xs ${m.side === 'USER' ? 'text-white/85' : 'text-ink-3'}`}>
+                    {m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · <time dateTime={m.createdAt}>{chatTime(m.createdAt, 'en')}</time>
+                    <Ticks m={m} light label={{ sent: 'Sent', delivered: 'Delivered', read: 'Read' }} />
+                  </p>
                   <p className="whitespace-pre-wrap break-words text-base">{m.body}</p>
-                  <p className={`mt-0.5 text-xs ${m.side === 'STAFF' ? 'text-white/75' : 'text-ink-3'}`}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}<Ticks m={m} label={{ sent: 'Sent', delivered: 'Delivered', read: 'Read' }} /></p>
                 </div>
               ))}
               <div ref={end} />

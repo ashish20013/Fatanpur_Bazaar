@@ -53,6 +53,10 @@ const otpFor = () => process.env.FB_TEST_OTP;
     await page.waitForTimeout(2000);
     body = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     check(body.includes(reply), 'reply shows in the conversation');
+    // C173: customer care on the left, the customer on the right, date and time over the words
+    const at = await page.evaluate((r) => { const e = [...document.querySelectorAll('div')].filter((x) => x.innerText?.includes(r) && x.innerText.length < r.length + 80 && getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)').pop(); const b = e.getBoundingClientRect(); return { left: b.left, right: innerWidth - b.right, text: e.innerText }; }, reply);
+    check(at.left < at.right, `my reply stands on the left (${Math.round(at.left)} / ${Math.round(at.right)})`);
+    check(/^.*\d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2} (AM|PM)[^]*Admin app reply/.test(at.text), 'date and time stand above the words: ' + at.text.split('\n')[0]);
     check(/Take it|Close/.test(body), 'assign / close actions');
     await shot(page, dir, 'admin_support');
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

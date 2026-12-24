@@ -822,6 +822,8 @@ export interface CallSession {
   ringSec: number;
   /** ISO — set once the call is answered; the server ends it then (no matter what the phone does). */
   endsAt: string | null;
+  /** the same as a length of time: count from this, a phone's clock may be wrong (P12b) */
+  leftMs?: number | null;
   /** v2 P9d-3 — a doctor consultation: camera on both sides */
   video?: boolean;
 }
@@ -835,6 +837,16 @@ export interface CallRing {
   /** v2 P9d-3 — a doctor's video consultation */
   video?: boolean;
 }
+/** v2 P12b — GET /calls/current: my call as the server sees it (null = none). `signals` = those after `?after=`. */
+export interface CallNow {
+  callId: string;
+  status: 'RINGING' | 'ACTIVE';
+  side: 'CALLER' | 'CALLEE';
+  device: string | null;
+  leftMs: number | null;
+  ring: CallRing | null;
+  signals: { seq: number; type: 'offer' | 'answer' | 'ice' | 'restart'; data: Record<string, unknown> }[];
+}
 export type CallEndReason = 'HANGUP' | 'REJECTED' | 'NO_ANSWER' | 'MAX' | 'TAKEN' | 'FAILED' | 'CANCELLED';
 export interface CallLogRow {
   id: number;
@@ -845,6 +857,9 @@ export interface CallLogRow {
   status: 'RINGING' | 'ACTIVE' | 'ENDED' | 'MISSED' | 'REJECTED' | 'FAILED';
   durationSec: number | null;
   endReason: string | null;
+  /** the voice really came through, and how */
+  connected: boolean;
+  via: 'DIRECT' | 'RELAY' | null;
 }
 export interface ChatListItem {
   id: number;
@@ -1220,6 +1235,16 @@ export interface BulkListRow {
   customerName?: string | null;
   staffName?: string | null;
 }
+/** C174 — money goes back the way it came: online → same account, cash/bank → sent by staff, wallet → wallet. */
+export interface BulkRefund {
+  id: number;
+  amount: MoneyString;
+  method: 'ONLINE' | 'MANUAL' | 'WALLET';
+  status: 'PENDING' | 'SENT' | 'FAILED';
+  /** the bank reference staff wrote down */
+  reference: string | null;
+  at: string;
+}
 export interface BulkView extends BulkListRow {
   note: string | null;
   /** the newest price list; before the first one, his own list */
@@ -1236,6 +1261,7 @@ export interface BulkView extends BulkListRow {
   balanceMethod: 'WALLET' | 'ONLINE' | 'MANUAL' | null;
   amountPaid: MoneyString;
   refunded: MoneyString;
+  refunds: BulkRefund[];
   cancelReason: string | null;
   /** what he can pay now, and how much */
   payPart: 'ADVANCE' | 'BALANCE' | null;

@@ -13,7 +13,8 @@ export interface IPaymentProvider {
   readonly name: string;
   verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): boolean;
   parseWebhook(rawBody: Buffer): WebhookEvent;
-  refund(gatewayPaymentId: string, amountPaise: number): Promise<string>;
+  /** `key`: the same key can never give the money back twice, however often it is asked. */
+  refund(gatewayPaymentId: string, amountPaise: number, key: string): Promise<string>;
 }
 
 /** Razorpay-style: X-Razorpay-Signature = HMAC-SHA256(rawBody, webhook secret), hex. */
@@ -35,7 +36,7 @@ export class RazorpayProvider implements IPaymentProvider {
     return { eventId: String(j.id ?? `${j.event}:${p?.id}`), type, orderNumber: p?.notes?.order_number ?? null, gatewayPaymentId: p?.id ?? null, amountPaise: typeof p?.amount === 'number' ? p.amount : null };
   }
 
-  async refund(gatewayPaymentId: string, amountPaise: number): Promise<string> {
+  async refund(gatewayPaymentId: string, amountPaise: number, _key: string): Promise<string> {
     if (!this.keyId || !this.keySecret) throw new Error('gateway keys not configured');
     const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(gatewayPaymentId)}/refund`, {
       method: 'POST',
@@ -135,21 +136,26 @@ export class CashfreeProvider implements IPaymentProvider {
     };
   }
 
-  async refund(gatewayPaymentId: string, amountPaise: number): Promise<string> {
+  async refund(gatewayPaymentId: string, amountPaise: number, key: string): Promise<string> {
     if (!this.appId || !this.secretKey) throw new Error('gateway keys not configured');
     // Their refund endpoint is keyed by OUR order id, and cf_payment_id identifies which payment
     // inside it — so the caller passes "<orderNumber>:<cfPaymentId>" and we split it here.
-    const [orderId, cfPaymentId] = gatewayPaymentId.includes(':') ? gatewayPaymentId.split(':') : [gatewayPaymentId, gatewayPaymentId];
-    const refundId = `rf-${cfPaymentId}-${Date.now()}`;
-    const res = await fetch(`${this.base()}/orders/${encodeURIComponent(orderId)}/refunds`, {
+    const [orderId = '', cfPaymentId] = gatewayPaymentId.includes(':') ? gatewayPaymentId.split(':') : [gatewayPaymentId, gatewayPaymentId];
+    // C174 — was `…-${Date.now()}`: when their answer was lost, the next try was a NEW refund and the money could go back twice.
+    const refundId = `rf${cfPaymentId}x${key}`.replace(/[^A-Za-z0-9]/g, '').slice(-40);
+    const url = `${this.base()}/orders/${encodeURIComponent(orderId)}/refunds`;
+    const res = await fetch(url, {
       method: 'POST',
       headers: this.headers(),
       body: JSON.stringify({ refund_amount: Number((amountPaise / 100).toFixed(2)), refund_id: refundId, refund_note: 'Order cancelled' }),
       signal: AbortSignal.timeout(15_000),
     });
-    if (!res.ok) throw new Error(`cashfree refund failed ${res.status}`);
-    const body = (await res.json()) as { refund_id?: string; cf_refund_id?: string | number };
-    return String(body.refund_id ?? body.cf_refund_id ?? refundId);
+    if (res.ok) return refundId;
+    // refused — perhaps only because an earlier try did arrive
+    const old = await fetch(`${url}/${refundId}`, { headers: this.headers(), signal: AbortSignal.timeout(15_000) });
+    const x = old.ok ? ((await old.json()) as { refund_status?: string; refund_amount?: number }) : null;
+    if (x && ['SUCCESS', 'PENDING', 'ONHOLD'].includes(String(x.refund_status).toUpperCase()) && Math.round(Number(x.refund_amount) * 100) === amountPaise) return refundId;
+    throw new Error(`cashfree refund failed ${res.status}`);
   }
 
   /** Create a payment session. The customer is sent to Cashfree's checkout with this token. */

@@ -127,6 +127,11 @@ export class PaymentsService implements OnModuleInit {
     return r[0].affectedRows === 1;
   }
 
+  /** C174 — money of an external reference (big order) back to the account it was paid from. `key` = one refund, once. */
+  async externalRefund(ref: string, gatewayPaymentId: string, amountPaise: number, key: string): Promise<string> {
+    return (await this.provider()).refund(`${ref}:${gatewayPaymentId}`, amountPaise, key);
+  }
+
   /** Ask the gateway about an external reference (the customer came back before the webhook). */
   async externalReconcile(ref: string): Promise<boolean> {
     const captured = this.externalFor(ref);
@@ -407,7 +412,7 @@ export class PaymentsService implements OnModuleInit {
       if (b.method === 'GATEWAY') {
         // P4 — full or partial refund back to the customer's card/UPI through Cashfree.
         if (pay.method !== 'GATEWAY' || !pay.gateway_payment_id) throw new AppError('BUSINESS_RULE', { reason: 'यह ऑनलाइन (गेटवे) भुगतान नहीं है', reasonEn: 'This is not a gateway payment' });
-        gatewayRef = await (await this.provider()).refund(`${order.order_number}:${pay.gateway_payment_id}`, amount);
+        gatewayRef = await (await this.provider()).refund(`${order.order_number}:${pay.gateway_payment_id}`, amount, `${pay.id}x${toPaise(pay.refund_amount)}`);
       }
       await trx('payments').where({ id: paymentId }).update({ status: 'REFUNDED', refund_amount: fromPaise(toPaise(pay.refund_amount) + amount), refunded_at: trx.fn.now(), refund_ref: (gatewayRef ?? b.reference ?? b.method).slice(0, 80) });
       await trx('orders').where({ id: order.id }).update({ payment_status: 'REFUNDED' });
@@ -564,7 +569,7 @@ export class PaymentsService implements OnModuleInit {
     if (amount <= 0) return;
     // Cashfree refunds are keyed by OUR order id + their payment id ("<orderNumber>:<cfPaymentId>").
     const order = await this.db('orders').where({ id: pay.order_id }).first('order_number');
-    const ref = await (await this.provider()).refund(`${order.order_number}:${pay.gateway_payment_id}`, amount);
+    const ref = await (await this.provider()).refund(`${order.order_number}:${pay.gateway_payment_id}`, amount, `${pay.id}x${toPaise(pay.refund_amount)}`);
     await this.db('payments').where({ id: paymentId }).update({ status: 'REFUNDED', refund_ref: ref, refunded_at: this.db.fn.now(), refund_amount: fromPaise(toPaise(pay.refund_amount) + amount) });
     await this.db('orders').where({ id: pay.order_id }).update({ payment_status: 'REFUNDED' });
   }

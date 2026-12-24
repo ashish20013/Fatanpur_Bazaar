@@ -23,6 +23,8 @@ export default defineConfig({
       { find: 'react-native-webrtc', replacement: m('webrtc.ts') },
       { find: 'react-native-image-picker', replacement: m('image-picker.ts') },
       { find: '@fb/shared-types/dist/call/peer', replacement: resolve(__dirname, '../../packages/shared-types/src/call/peer.ts') },
+      { find: '@fb/shared-types/dist/call/client', replacement: resolve(__dirname, '../../packages/shared-types/src/call/client.ts') },
+      { find: '@fb/shared-types/dist/chat-time', replacement: resolve(__dirname, '../../packages/shared-types/src/chat-time.ts') },
       { find: '@fb/shared-types', replacement: resolve(__dirname, '../../packages/shared-types/src/index.ts') },
       { find: /^react$/, replacement: resolve(appModules, 'react') },
       { find: /^react\/(.*)$/, replacement: resolve(appModules, 'react') + '/$1' },

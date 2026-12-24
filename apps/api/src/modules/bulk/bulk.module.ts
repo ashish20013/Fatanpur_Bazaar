@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Module, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { notFound } from '../../common/errors';
@@ -43,6 +43,7 @@ const ByHandSchema = z.object({ version: z.number().int().positive(), part, refe
 const MoveSchema = z.object({ deliveryDate: ymd, deliveryTime: z.string().trim().max(40).optional(), reason: z.string().trim().min(3).max(255) }).strict();
 const ReasonSchema = z.object({ reason: z.string().trim().min(3).max(255) }).strict();
 const RefundSchema = z.object({ amount: money, reason: z.string().trim().min(3).max(255) }).strict();
+const SentSchema = z.object({ reference: z.string().trim().min(3).max(80) }).strict();
 const ClientQuery = z.object({ client: z.enum(['web', 'app']).default('web') });
 const ListQuery = z.object({ status: z.enum(['NEW', 'CONTACTED', 'QUOTED', 'PAID', 'DONE', 'CANCELLED']).optional(), page: z.coerce.number().int().min(1).max(10_000).default(1) });
 
@@ -145,6 +146,20 @@ export class AdminBulkController {
   @RequirePermission('bulk.manage', 'payments.refund')
   refund(@Param('no') no: string, @Body(new ZodPipe(RefundSchema)) b: z.infer<typeof RefundSchema>, @CurrentUser() a: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.bulk.refundPart(bulkNo(no), b, a, clientIp(req));
+  }
+
+  @Post(':no/refunds/:id/sent')
+  @HttpCode(200)
+  @RequirePermission('bulk.manage', 'payments.refund')
+  sent(@Param('no') no: string, @Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(SentSchema)) b: z.infer<typeof SentSchema>, @CurrentUser() a: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.bulk.refundSent(bulkNo(no), id, b.reference, a, clientIp(req));
+  }
+
+  @Post(':no/refunds/:id/retry')
+  @HttpCode(200)
+  @RequirePermission('bulk.manage', 'payments.refund')
+  retry(@Param('no') no: string, @Param('id', ParseIntPipe) id: number, @CurrentUser() a: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.bulk.refundRetry(bulkNo(no), id, a, clientIp(req));
   }
 }
 

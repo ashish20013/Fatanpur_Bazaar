@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { turnCredential } from '@fb/shared-types/dist/call/turn';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { CallEndReason, CallLogRow, CallSession, IceServer } from '@fb/shared-types';
+import type { CallEndReason, CallLogRow, CallNow, CallSession, IceServer } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { conflict, notFound, rule } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -28,9 +28,20 @@ type Live = {
   /** v2 P9d-3 — a doctor consultation: video, its own length limit */
   video: boolean;
   maxSec: number;
+  /** v2 P12b — which page / phone holds each side (null = an older client that does not say) */
+  devices: Map<number, string | null>;
+  /** last sign of life of each side while the call is on; only for clients that ask /calls/current */
+  seen: Map<number, number>;
+  /** what was sent to each person, numbered: a client whose live connection dropped fetches what it missed */
+  outbox: Map<number, { seq: number; type: Signal['type']; data: Record<string, unknown> }[]>;
+  watch: ReturnType<typeof setInterval> | null;
 };
+/** Signals kept for one person of one call. A normal call needs 10–30. */
+const OUTBOX = 300;
+/** A page that was closed without a word must not keep the other side (and both lines) waiting until the limit. */
+const GONE_MS = 40_000;
 
-export type Signal = { type: 'offer' | 'answer' | 'ice'; data: Record<string, unknown> };
+export type Signal = { type: 'offer' | 'answer' | 'ice' | 'restart'; data: Record<string, unknown> };
 
 /**
  * v2 P6b — in-app voice call (owner 19 Dec, C134–C136). Who may call whom comes from ChatService (customer ↔ customer
@@ -57,7 +68,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
-    for (const l of this.live.values()) clearTimeout(l.timer);
+    this.reset();
   }
 
   private async gate(): Promise<void> {
@@ -97,7 +108,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     return l;
   }
 
-  async start(conversationId: number, u: AuthUser): Promise<CallSession> {
+  async start(conversationId: number, u: AuthUser, device: string | null = null): Promise<CallSession> {
     await this.gate();
     const { c, seat } = await this.chat.access(conversationId, u);
     if (c.kind === 'CONSULT') throw notFound(); // consultations ring through /consultations/:no/call (their own rules)
@@ -107,20 +118,20 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     const calleeId = c.kind === 'SUPPORT' ? (seat === 'USER' ? null : c.user_id) : seat === 'USER' ? Number(c.partner_id) : c.user_id;
     const callerName = seat === 'STAFF' ? 'कस्टमर केयर' : await this.chat.peerName(c, seat === 'USER' ? 'PARTNER' : 'USER');
     const { maxSec } = await this.limits();
-    return this.begin(c, u, calleeId, callerName, await this.chat.peerName(c, seat), maxSec, false);
+    return this.begin(c, u, calleeId, callerName, await this.chat.peerName(c, seat), maxSec, false, device);
   }
 
   /**
    * v2 P9d-3 (C159) — a doctor consultation's video call. The caller (patient or doctor) was already checked by
    * ConsultationsService: his own consultation, confirmed, inside its time window, the other side online.
    */
-  async startConsult(c: ConvRow, u: AuthUser, callerName: string, peerName: string): Promise<CallSession> {
+  async startConsult(c: ConvRow, u: AuthUser, callerName: string, peerName: string, device: string | null = null): Promise<CallSession> {
     const calleeId = u.id === c.user_id ? Number(c.partner_id) : c.user_id;
     const maxSec = Math.min(Math.max(await this.settings.int('doctor_call_max_seconds', 600), 60), 1800);
-    return this.begin(c, u, calleeId, callerName, peerName, maxSec, true);
+    return this.begin(c, u, calleeId, callerName, peerName, maxSec, true, device);
   }
 
-  private async begin(c: ConvRow, u: AuthUser, calleeId: number | null, callerName: string, peerName: string, maxSec: number, video: boolean): Promise<CallSession> {
+  private async begin(c: ConvRow, u: AuthUser, calleeId: number | null, callerName: string, peerName: string, maxSec: number, video: boolean, device: string | null): Promise<CallSession> {
     if (calleeId === u.id) throw notFound();
     if (this.busy.has(u.id) || (calleeId !== null && this.busy.has(calleeId))) throw conflict('अभी दूसरी कॉल चल रही है', { reason: 'BUSY' }, 'A call is already going on');
     const { ringSec } = await this.limits();
@@ -140,6 +151,10 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
       timer: setTimeout(() => void this.finish(uuid, 'NO_ANSWER', null), ringSec * 1000),
       video,
       maxSec,
+      devices: new Map([[u.id, device]]),
+      seen: new Map(),
+      outbox: new Map(),
+      watch: null,
     };
     this.live.set(uuid, l);
     this.busy.set(u.id, uuid);
@@ -149,20 +164,21 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Customer care calls anyone — even someone who never wrote (their customer-care conversation is made on the spot). */
-  async staffCall(actor: AuthUser, userId: number): Promise<CallSession> {
+  async staffCall(actor: AuthUser, userId: number, device: string | null = null): Promise<CallSession> {
     await this.gate();
     if (userId === actor.id || !(await this.db('users').where({ id: userId }).first('id'))) throw notFound();
     const c = await this.chat.supportFor(userId);
-    return this.start(c.id, actor);
+    return this.start(c.id, actor, device);
   }
 
-  async answer(uuid: string, u: AuthUser): Promise<CallSession> {
+  async answer(uuid: string, u: AuthUser, device: string | null = null): Promise<CallSession> {
     const l = this.find(uuid, u);
     if (!l.video) await this.gate(); // a consultation call is governed by the doctor switch (checked when it rang)
     if (l.callerId === u.id) throw notFound();
+    // his own answer got through but the reply was lost: the same page asks again
+    if (l.status === 'ACTIVE' && l.calleeId === u.id && device !== null && l.devices.get(u.id) === device) return this.answeredSession(l, u.id);
     if (l.status !== 'RINGING') throw conflict('यह कॉल अब नहीं है', { reason: 'GONE' }, 'This call is no longer ringing');
     if (this.busy.has(u.id) && this.busy.get(u.id) !== uuid) throw conflict('अभी दूसरी कॉल चल रही है', { reason: 'BUSY' }, 'A call is already going on');
-    const { ringSec } = await this.limits();
     const maxSec = l.maxSec;
     const takenFromRoom = l.calleeId === null;
     l.calleeId = u.id;
@@ -172,36 +188,101 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     l.endsAt = l.answeredAt + maxSec * 1000;
     clearTimeout(l.timer);
     l.timer = setTimeout(() => void this.finish(uuid, 'MAX', null), maxSec * 1000);
+    l.devices.set(u.id, device);
+    l.watch = setInterval(() => this.lookForGone(l), 5000);
+    l.watch.unref();
     await this.db('calls').where({ id: l.id }).update({ status: 'ACTIVE', callee_id: u.id, answered_at: this.db.fn.now() });
-    // the others of customer care stop ringing — not the one who just picked up (he is in that room too)
-    if (takenFromRoom) this.gateway.emitChat(null, 'call.end', { callId: uuid, reason: 'TAKEN' }, u.id);
-    const endsAt = new Date(l.endsAt).toISOString();
-    this.gateway.emitChat(l.callerId, 'call.answer', { callId: uuid, endsAt });
-    void ringSec;
+    // the others of customer care stop ringing, and so do his own other tabs and phones (the page that answered is past ringing)
+    const taken = { callId: uuid, reason: 'TAKEN', device };
+    if (takenFromRoom) this.gateway.emitChat(null, 'call.end', taken, u.id);
+    if (device !== null) this.gateway.emitChat(u.id, 'call.end', taken);
+    this.gateway.emitChat(l.callerId, 'call.answer', { callId: uuid, endsAt: new Date(l.endsAt).toISOString(), leftMs: l.endsAt - Date.now() });
+    return this.answeredSession(l, u.id);
+  }
+
+  private async answeredSession(l: Live, userId: number): Promise<CallSession> {
+    const { ringSec } = await this.limits();
     return {
-      callId: uuid,
+      callId: l.uuid,
       conversationId: l.conv.id,
       peerName: l.callerName,
-      ice: await this.iceFor(u.id, maxSec + 60),
-      maxSec,
+      ice: await this.iceFor(userId, l.maxSec + 60),
+      maxSec: l.maxSec,
       ringSec,
-      endsAt,
+      endsAt: l.endsAt ? new Date(l.endsAt).toISOString() : null,
+      leftMs: l.endsAt ? l.endsAt - Date.now() : null, // a phone's own clock may be minutes wrong: it counts from this
       video: l.video,
     };
   }
 
-  /** SDP / ICE pass straight to the other person of an answered call. */
-  async signal(uuid: string, u: AuthUser, s: Signal): Promise<void> {
-    const l = this.find(uuid, u);
-    if (l.status !== 'ACTIVE') throw conflict('कॉल अभी जुड़ी नहीं', { reason: 'NOT_ACTIVE' }, 'The call is not connected');
-    const to = this.other(l, u.id);
-    if (to !== null) this.gateway.emitChat(to, 'call.signal', { callId: uuid, type: s.type, data: s.data });
+  /**
+   * v2 P12b — "what is going on with my call?" The socket is the fast way; this is the sure one. Also tells customer care
+   * about a customer's call that is ringing for all of them.
+   */
+  async current(u: AuthUser, device: string | null, after: number): Promise<CallNow | null> {
+    const uuid = this.busy.get(u.id);
+    let l = uuid ? this.live.get(uuid) : undefined;
+    if (!l && isSupportStaff(u)) l = [...this.live.values()].find((x) => x.status === 'RINGING' && x.calleeId === null && x.callerId !== u.id);
+    if (!l) return null;
+    const side = l.callerId === u.id ? ('CALLER' as const) : ('CALLEE' as const);
+    const holder = l.devices.get(u.id) ?? null;
+    const here = device !== null && holder === device;
+    if (here) l.seen.set(u.id, Date.now());
+    const { ringSec } = await this.limits();
+    return {
+      callId: l.uuid,
+      status: l.status,
+      side,
+      device: holder,
+      leftMs: l.endsAt ? l.endsAt - Date.now() : null,
+      ring: side === 'CALLEE' && l.status === 'RINGING' ? { callId: l.uuid, conversationId: l.conv.id, fromName: l.callerName, ringSec, maxSec: l.maxSec, video: l.video } : null,
+      signals: here ? (l.outbox.get(u.id) ?? []).filter((x) => x.seq > after) : [],
+    };
   }
 
-  async end(uuid: string, u: AuthUser, why: 'HANGUP' | 'REJECTED' | 'FAILED'): Promise<void> {
+  private lookForGone(l: Live): void {
+    for (const id of [l.callerId, l.calleeId]) {
+      const at = id === null ? undefined : l.seen.get(id);
+      if (at !== undefined && Date.now() - at > GONE_MS) return void this.finish(l.uuid, 'FAILED', null);
+    }
+  }
+
+  /** The voice is really through (told once by each side). */
+  async connected(uuid: string, u: AuthUser, via: 'DIRECT' | 'RELAY' | null): Promise<void> {
+    const l = this.live.get(uuid);
+    if (!l || l.status !== 'ACTIVE' || (l.callerId !== u.id && l.calleeId !== u.id)) throw notFound();
+    await this.db('calls').where({ id: l.id }).whereNull('connected_at').update({ connected_at: this.db.fn.now(), via });
+  }
+
+  /** Another tab or phone of the same person must not touch a call that this one holds. */
+  private foreign(l: Live, u: AuthUser, device: string | null): boolean {
+    const holder = l.devices.get(u.id);
+    return device !== null && holder !== undefined && holder !== null && holder !== device;
+  }
+
+  /** SDP / ICE pass straight to the other person of an answered call, numbered in the order they came. */
+  async signal(uuid: string, u: AuthUser, list: Signal[], device: string | null = null): Promise<void> {
+    const l = this.find(uuid, u);
+    if (l.status !== 'ACTIVE' || this.foreign(l, u, device)) throw conflict('कॉल अभी जुड़ी नहीं', { reason: 'NOT_ACTIVE' }, 'The call is not connected');
+    const to = this.other(l, u.id);
+    if (to === null) return;
+    const box = l.outbox.get(to) ?? [];
+    l.outbox.set(to, box);
+    for (const s of list) {
+      const x = { seq: (box.at(-1)?.seq ?? 0) + 1, type: s.type, data: s.data };
+      box.push(x);
+      if (box.length > OUTBOX) box.shift();
+      this.gateway.emitChat(to, 'call.signal', { callId: uuid, ...x });
+    }
+  }
+
+  async end(uuid: string, u: AuthUser, why: 'HANGUP' | 'REJECTED' | 'FAILED', device: string | null = null): Promise<void> {
     const l = this.find(uuid, u);
     // A customer-care member who never picked up can't hang up the whole room's ring — he simply ignores it.
     if (l.calleeId === null && l.callerId !== u.id) return;
+    if (this.foreign(l, u, device)) return;
+    // "Decline" pressed on a page that had not heard yet that the call was answered elsewhere
+    if (l.status === 'ACTIVE' && why === 'REJECTED') return;
     const reason: CallEndReason = l.status === 'RINGING' ? (u.id === l.callerId ? 'CANCELLED' : 'REJECTED') : why === 'FAILED' ? 'FAILED' : 'HANGUP';
     await this.finish(uuid, reason, u.id);
   }
@@ -211,6 +292,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     if (!l) return;
     this.live.delete(uuid);
     clearTimeout(l.timer);
+    if (l.watch) clearInterval(l.watch);
     for (const id of [l.callerId, l.calleeId]) if (id !== null && this.busy.get(id) === uuid) this.busy.delete(id);
     const status = l.status === 'ACTIVE' ? (reason === 'FAILED' ? 'FAILED' : 'ENDED') : reason === 'REJECTED' ? 'REJECTED' : 'MISSED';
     const duration = l.answeredAt ? Math.round((Date.now() - l.answeredAt) / 1000) : null;
@@ -234,7 +316,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
       .orderBy('k.id', 'desc')
       .limit(limit)
       .offset((page - 1) * limit)
-      .select('k.id', 'k.started_at', 'k.status', 'k.duration_sec', 'k.end_reason', 'c.kind', 'a.name as caller_name', 'a.role as caller_role', 'b.name as callee_name', 'b.role as callee_role')) as Record<string, unknown>[];
+      .select('k.id', 'k.started_at', 'k.status', 'k.duration_sec', 'k.end_reason', 'k.connected_at', 'k.via', 'c.kind', 'a.name as caller_name', 'a.role as caller_role', 'b.name as callee_name', 'b.role as callee_role')) as Record<string, unknown>[];
     const who = (name: unknown, role: unknown): string => `${(name as string | null) ?? '—'}${role ? ` (${String(role)})` : ''}`;
     return {
       total: Number(n),
@@ -247,13 +329,18 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
         status: r.status as CallLogRow['status'],
         durationSec: r.duration_sec === null ? null : Number(r.duration_sec),
         endReason: (r.end_reason as string | null) ?? null,
+        connected: r.connected_at !== null,
+        via: (r.via as CallLogRow['via']) ?? null,
       })),
     };
   }
 
-  /** Tests only. */
+  /** Shutdown and tests. */
   reset(): void {
-    for (const l of this.live.values()) clearTimeout(l.timer);
+    for (const l of this.live.values()) {
+      clearTimeout(l.timer);
+      if (l.watch) clearInterval(l.watch);
+    }
     this.live.clear();
     this.busy.clear();
   }

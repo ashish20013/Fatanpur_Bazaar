@@ -22,7 +22,8 @@ export class AuthController {
   @Public()
   @Post('otp/send')
   @HttpCode(200)
-  @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 20, windowSec: 900 })
+  // C175: one address = one mobile tower = many people. Each login is one send + one or more tries; the per-number limits stay.
+  @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 90, windowSec: 900 })
   send(@Body(new ZodPipe(OtpSendSchema)) dto: OtpSendDto, @Req() req: AppRequest): Promise<unknown> {
     return this.auth.sendOtp(dto, clientIp(req));
   }
@@ -31,7 +32,7 @@ export class AuthController {
   @Public()
   @Post('otp/verify')
   @HttpCode(200)
-  @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 20, windowSec: 900 })
+  @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 90, windowSec: 900 })
   verify(@Body(new ZodPipe(OtpVerifySchema)) dto: OtpVerifyDto, @Req() req: AppRequest): Promise<unknown> {
     return this.auth.verifyOtp(dto, { platform: dto.platform, deviceId: dto.deviceId ?? (req.headers['x-device-id'] as string | undefined), userAgent: req.headers['user-agent'], ip: clientIp(req) });
   }
@@ -39,7 +40,8 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
-  @RateLimit({ bucket: 'refresh:ip', by: 'ip', limit: 60, windowSec: 900 })
+  // every open phone asks once in 15 minutes; a refusal here would log people out
+  @RateLimit({ bucket: 'refresh:ip', by: 'ip', limit: 600, windowSec: 900 })
   refresh(@Body(new ZodPipe(RefreshSchema)) body: z.infer<typeof RefreshSchema>, @Req() req: AppRequest): Promise<unknown> {
     const cookieToken = (req.cookies as Record<string, string> | undefined)?.fb_rt;
     const token = body.refreshToken ?? (cookieToken && /^[a-f0-9]{64}$/.test(cookieToken) ? cookieToken : undefined);

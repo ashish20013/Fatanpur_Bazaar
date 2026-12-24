@@ -118,7 +118,9 @@ export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; init
         {c.quoteNote ? <p className="mt-2 text-base">{c.quoteNote}</p> : null}
       </section>
       {Number(c.amountPaid) > 0 ? <p className="fb-card p-3 text-base font-semibold text-ok">{t.paid(c.amountPaid)}</p> : null}
-      {Number(c.refunded) > 0 ? <p className="fb-card p-3 text-base text-ok">{t.refunded(c.refunded)}</p> : null}
+      {c.refunds.map((x) => (
+        <p key={x.id} className={`fb-card p-3 text-base font-semibold ${x.status === 'SENT' ? 'text-ok' : 'text-warn'}`}>{t.refund(x)}</p>
+      ))}
       {c.expired ? <p className="text-base font-semibold text-danger">{t.expired}</p> : null}
       {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
       {c.canPay ? (

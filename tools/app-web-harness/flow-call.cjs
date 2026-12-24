@@ -63,7 +63,7 @@ const WEB = process.env.FB_WEB || 'http://127.0.0.1:3001';
     await callBtn.first().click();
     await page.waitForTimeout(2000);
     let body = await texts();
-    check(/कस्टमर केयर को कॉल हो रही है/.test(body) && /2 मिनट|30 सेकंड/.test(body), 'app: calling bar with the limit');
+    check(/कस्टमर केयर को कॉल हो रही है/.test(body) && /\d+ (मिनट|सेकंड)/.test(body), 'app: calling bar with the limit');
     const answer = sp.getByRole('button', { name: 'Answer' });
     await answer.waitFor({ timeout: 10000 });
     check(true, 'website customer care: ring arrives');
@@ -77,11 +77,15 @@ const WEB = process.env.FB_WEB || 'http://127.0.0.1:3001';
     body = await texts();
     check(/बाकी/.test(body) && /कॉल काटें/.test(body), 'app: live bar with countdown + hang up');
     await page.screenshot({ path: (process.argv[2] || '/tmp') + '/app-call-live.png' });
+    // C173: no two calls of "connected" are the same as sound — count what the app really hears
+    const heard = await page.evaluate(async () => { const pc = window.__pcs.at(-1); /* the phone's WebRTC plays by itself, a browser only through an element */ const el = new Audio(); el.srcObject = new MediaStream(pc.getReceivers().map((r) => r.track)); await el.play(); const g = async () => { let o; (await pc.getStats()).forEach((x) => { if (x.type === 'inbound-rtp') o = [x.packetsReceived, x.totalAudioEnergy]; }); return o; }; const a = await g(); await new Promise((r) => setTimeout(r, 2000)); const b = await g(); return [b[0] - a[0], b[1] - a[1]]; });
+    check(heard[0] > 60 && heard[1] > 0, `app hears the website (${heard[0]} packets in 2 s)`);
+    check(/बात हो रही है/.test(body), 'app says "बात हो रही है"');
     // mute works on the app side
     await page.getByText('आवाज़ बंद', { exact: true }).first().click();
     check(await page.getByText('आवाज़ चालू', { exact: true }).count() > 0, 'app: mute toggles');
     const maxSec = Number(process.env.FB_CALL_MAX || 30);
-    await page.waitForTimeout((maxSec - 6) * 1000 + 3000);
+    await page.waitForTimeout((maxSec - 8) * 1000 + 3000);
     body = await texts();
     check(/समय पूरा — कॉल अपने आप कट गई/.test(body), 'app: the server cut the call at the limit');
     check(/Time is up/.test(await texts(sp)), 'website: same cut');

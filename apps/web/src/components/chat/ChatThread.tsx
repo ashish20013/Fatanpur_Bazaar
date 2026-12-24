@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatView, SupportMessage } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
-import { formatDate } from '@/lib/format';
+import { chatTime } from '@fb/shared-types/dist/chat-time';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
@@ -13,11 +13,11 @@ import { call as nsCall } from '@/lib/i18n/ns/call';
 import { buttonClass } from '../ui';
 
 /** ✓ sent · ✓✓ delivered · blue ✓✓ read (like WhatsApp — owner 19 Dec). */
-export function Ticks({ m, label }: { m: SupportMessage; label: { sent: string; delivered: string; read: string } }): React.ReactNode {
+export function Ticks({ m, label, light = false }: { m: SupportMessage; label: { sent: string; delivered: string; read: string }; light?: boolean }): React.ReactNode {
   if (!m.mine) return null;
   const state = m.read ? 'read' : m.delivered ? 'delivered' : 'sent';
   return (
-    <span role="img" aria-label={label[state]} title={label[state]} className={`ml-1 inline-flex align-middle ${state === 'read' ? 'text-sky-300' : 'text-white/75'}`}>
+    <span role="img" aria-label={label[state]} title={label[state]} className={`ml-1 inline-flex align-middle ${state === 'read' ? (light ? 'text-sky-700' : 'text-sky-300') : light ? 'text-ink-3' : 'text-white/75'}`}>
       <svg width={state === 'sent' ? 12 : 18} height="12" viewBox={state === 'sent' ? '0 0 12 12' : '0 0 18 12'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M1.5 6.5 4.5 9.5 10.5 2.5" />
         {state === 'sent' ? null : <path d="M7.5 9.5 16.5 2.5" />}
@@ -54,6 +54,11 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
   }, [source, lang]);
   useEffect(() => {
     void load();
+  }, [load]);
+  // customer care can come online (or go) after he opened the chat: no live event says so, and his box stayed shut
+  useEffect(() => {
+    const i = setInterval(() => document.visibilityState === 'visible' && void load(), 15_000);
+    return () => clearInterval(i);
   }, [load]);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
@@ -135,11 +140,11 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
         {v && !v.messages.length ? <p className="text-center text-sm text-ink-3">{t.empty}</p> : null}
         {v?.messages.map((m) => (
           <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 ${m.mine ? mineBubble : theirBubble}`}>
-            <p className="whitespace-pre-wrap break-words text-base">{m.body}</p>
-            <p className={`mt-0.5 text-xs ${m.mine ? 'text-white/75' : 'text-ink-3'}`}>
-              {m.mine ? t.you : v.peerName} · {formatDate(m.createdAt, lang)}
+            <p className={`mb-0.5 text-xs ${m.mine ? 'text-white/85' : 'text-ink-3'}`}>
+              {m.mine ? t.you : v.peerName} · <time dateTime={m.createdAt}>{chatTime(m.createdAt, lang)}</time>
               <Ticks m={m} label={t} />
             </p>
+            <p className="whitespace-pre-wrap break-words text-base">{m.body}</p>
           </div>
         ))}
         <div ref={end} />

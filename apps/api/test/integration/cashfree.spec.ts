@@ -15,6 +15,9 @@ describe('Cashfree (P4)', () => {
   const realFetch = globalThis.fetch;
   let calls: { url: string; method: string; headers: Record<string, string>; body: unknown }[] = [];
   let paymentsReply: unknown[] = [];
+  /** their answer to a refund: null = taken; a status = refused, though an earlier one may be there */
+  let refundPost: number | null = null;
+  let refundThere: unknown = null;
   before(async () => {
     t = await createTestApp();
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -23,7 +26,8 @@ describe('Cashfree (P4)', () => {
       const headers = Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>));
       calls.push({ url, method: init?.method ?? 'GET', headers, body: init?.body ? JSON.parse(String(init.body)) : null });
       if (url.endsWith('/payments')) return new Response(JSON.stringify(paymentsReply), { status: 200 });
-      if (url.includes('/refunds')) return new Response(JSON.stringify({ refund_id: 'rf-test-1' }), { status: 200 });
+      if (url.endsWith('/refunds')) return new Response('{}', { status: refundPost ?? 200 });
+      if (url.includes('/refunds/')) return refundThere ? new Response(JSON.stringify(refundThere), { status: 200 }) : new Response('{}', { status: 404 });
       return new Response(JSON.stringify({ payment_session_id: 'session_test_123', cf_order_id: 555 }), { status: 200 });
     }) as typeof fetch;
   });
@@ -150,7 +154,38 @@ describe('Cashfree (P4)', () => {
     assert.match(call.url, new RegExp(`/pg/orders/${no}/refunds$`));
     assert.equal((call.body as { refund_amount: number }).refund_amount, 20);
     const after = await t.db('payments').where({ id: pay.id }).first('status', 'refund_ref', 'refund_amount');
-    assert.deepEqual([after.status, after.refund_ref, Number(after.refund_amount)], ['REFUNDED', 'rf-test-1', 20]);
+    assert.deepEqual([after.status, after.refund_ref, Number(after.refund_amount)], ['REFUNDED', (call.body as { refund_id: string }).refund_id, 20]);
+    assert.match((call.body as { refund_id: string }).refund_id, /^[A-Za-z0-9]{3,40}$/);
+  });
+
+  test('CF-04b C174: their answer was lost and we ask again → the same refund id; "already there" counts as done, a real refusal does not', async () => {
+    const tok = await owner();
+    await gatewayOn(tok);
+    const s = await shop();
+    const no = await placeGateway(s);
+    const body = success(no, Number((await t.db('orders').where({ order_number: no }).first('grand_total')).grand_total));
+    await post(t, '/webhooks/payment/cashfree', { raw: body, headers: signed(body) });
+    const o = await t.db('orders').where({ order_number: no }).first('id');
+    await t.db('payments').where({ order_id: o.id }).update({ status: 'REFUND_PENDING' });
+    const pay = await t.db('payments').where({ order_id: o.id }).first('id', 'amount_received');
+    const ask = () => post(t, `/payments/${pay.id}/refund`, { token: tok, body: { method: 'GATEWAY' } });
+    const status = async (): Promise<string> => (await t.db('payments').where({ id: pay.id }).first('status')).status;
+    refundPost = 409;
+    try {
+      assert.equal((await ask()).status >= 400, true);
+      refundThere = { refund_status: 'PENDING', refund_amount: 1 };
+      assert.equal((await ask()).status >= 400, true, 'another amount is not this refund');
+      refundThere = { refund_status: 'CANCELLED', refund_amount: Number(pay.amount_received) };
+      assert.equal((await ask()).status >= 400, true);
+      assert.equal(await status(), 'REFUND_PENDING');
+      refundThere = { refund_status: 'SUCCESS', refund_amount: Number(pay.amount_received) };
+      assert.equal((await ask()).status, 200);
+    } finally {
+      refundPost = null;
+      refundThere = null;
+    }
+    assert.equal(await status(), 'REFUNDED');
+    assert.equal(new Set(calls.filter((c) => c.url.endsWith('/refunds')).map((c) => (c.body as { refund_id: string }).refund_id)).size, 1);
   });
 
   test('CF-05 old UPI (UTR) closes when Cashfree is live in PROD; owner can keep it; TEST mode keeps it', async () => {

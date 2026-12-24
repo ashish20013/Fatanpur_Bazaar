@@ -56,5 +56,5 @@ test('CallPeer: video when asked (other projects), caller offer', async () => {
   await p.open();
   assert.ok(log.media.video && log.media.video.facingMode === 'user');
   await p.offer();
-  assert.deepEqual(sent[0], { type: 'offer', data: { type: 'offer', sdp: 'O' } });
+  assert.deepEqual(sent[0], { type: 'offer', data: { type: 'offer', sdp: 'O', n: 1 } });
 });

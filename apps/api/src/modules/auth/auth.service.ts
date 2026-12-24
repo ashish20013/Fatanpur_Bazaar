@@ -69,7 +69,8 @@ export class AuthService {
   async sendOtp(dto: OtpSendDto, ip: string): Promise<{ sent: true; expiresIn: number; resendAfter: number }> {
     const phone = `91${dto.phone}`;
     await this.limiter.hit(`otp:send:${phone}`, 3, 900);
-    await this.limiter.hit(`otp:send:ip:${ip}`, 10, 900);
+    // C175 (owner 24 Dec): 10 → 30. A whole village on one mobile tower shares one address; one number still gets only 3.
+    await this.limiter.hit(`otp:send:ip:${ip}`, 30, 900);
 
     const resendSec = await this.settings.int('otp_resend_cooldown_sec', 60);
     const ttlSec = await this.settings.int('otp_ttl_seconds', 300);

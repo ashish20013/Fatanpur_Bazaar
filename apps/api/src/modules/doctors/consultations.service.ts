@@ -349,7 +349,7 @@ export class ConsultationsService implements OnModuleInit {
   }
 
   /** Start the video call: only the two of them, only inside the window, only when the other one is online. */
-  async call(u: AuthUser, no: string): Promise<unknown> {
+  async call(u: AuthUser, no: string, device: string | null = null): Promise<unknown> {
     await this.gate();
     const { c, side } = await this.party(u, no);
     const w = await this.window(c);
@@ -365,7 +365,7 @@ export class ConsultationsService implements OnModuleInit {
     const conv2: ConvRow = { ...conv, partner_id: Number(conv.partner_id) };
     const doctorName = String(c.doctor_name);
     const patientName = String(c.patient_name);
-    return this.calls.startConsult(conv2, u, side === 'PATIENT' ? patientName : doctorName, side === 'PATIENT' ? doctorName : patientName);
+    return this.calls.startConsult(conv2, u, side === 'PATIENT' ? patientName : doctorName, side === 'PATIENT' ? doctorName : patientName, device);
   }
 
   /** Room state for the screen: can the call button be pressed, and from when. */

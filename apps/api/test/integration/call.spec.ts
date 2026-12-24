@@ -159,4 +159,47 @@ describe('voice call (P6b)', () => {
     assert.ok(Number(r2.duration_sec) >= 30 && Number(r2.duration_sec) <= 31, `cut at 30 s (${String(r2.duration_sec)})`);
     assert.equal((await post(t, `/calls/${c.callId}/signal`, { token: p.custTok, body: { type: 'ice', data: { candidate: 'x' } } })).status, 404, 'nothing after the cut');
   });
+
+  test('CALL-04 C173: what the socket lost is found by asking; one page holds a side; the same page may ask twice, another may not touch it; a page that vanished ends the call', async () => {
+    const p = await people();
+    await setS('feature_support_chat_enabled', '1');
+    await setS('feature_voice_call_enabled', '1');
+    presence.ping(p.adminId, true);
+    const conv = (await get<ChatView>(t, '/chats/support', { token: p.custTok })).body.data!;
+    const now = (token: string, device: string, after = 0) => get<{ callId: string; status: string; side: string; device: string | null; leftMs: number | null; ring: { fromName: string } | null; signals: { seq: number; type: string }[] } | null>(t, `/calls/current?device=${device}&after=${after}`, { token }).then((r) => r.body.data);
+    assert.equal(await now(p.custTok, 'phone-cust-1'), null);
+    const c = (await post<CallSession>(t, `/chats/${conv.id}/call`, { token: p.custTok, body: { device: 'phone-cust-1' } })).body.data!;
+    assert.equal((await now(p.adminTok, 'tab-admin-1'))!.ring!.fromName.length > 0, true, 'a customer-care page that missed the ring finds it');
+    assert.equal(await now(p.otherTok, 'phone-x-1'), null, 'a stranger sees nothing');
+    assert.equal((await get(t, '/calls/current', { token: undefined })).status, 401);
+    const ans = (device: string) => post<CallSession>(t, `/calls/${c.callId}/answer`, { token: p.adminTok, body: { device } });
+    const a = await ans('tab-admin-1');
+    assert.ok(a.body.data!.leftMs! > 115_000 && a.body.data!.leftMs! <= 120_000, 'time left, not a clock time');
+    assert.equal((await ans('tab-admin-1')).status, 200, 'its answer was lost on the way: the same page asks again');
+    assert.equal((await ans('tab-admin-2')).status, 409, 'his other tab');
+    const send = (token: string, device: string, items: unknown[]) => post(t, `/calls/${c.callId}/signals`, { token, body: { device, items } });
+    const ice = (n: number) => ({ type: 'ice', data: { candidate: `c${n}` } });
+    assert.equal((await send(p.custTok, 'phone-cust-1', [{ type: 'offer', data: { type: 'offer', sdp: 'v=0' } }, ice(1), ice(2)])).status, 200);
+    assert.equal((await send(p.custTok, 'phone-cust-2', [ice(9)])).status, 409, 'another phone of the caller');
+    assert.equal((await send(p.otherTok, 'phone-x-1', [ice(9)])).status, 404);
+    assert.equal((await send(p.custTok, 'phone-cust-1', Array.from({ length: 200 }, (_, n) => ice(n)))).status, 400, 'too many at once');
+    assert.deepEqual((await now(p.adminTok, 'tab-admin-1'))!.signals.map((x) => [x.seq, x.type]), [[1, 'offer'], [2, 'ice'], [3, 'ice']]);
+    assert.deepEqual((await now(p.adminTok, 'tab-admin-1', 2))!.signals.map((x) => x.seq), [3], 'only what is new');
+    const second = (await now(p.adminTok, 'tab-admin-2'))!;
+    assert.deepEqual([second.device, second.signals.length], ['tab-admin-1', 0], 'the other tab learns who has it, and gets none of it');
+    await post(t, `/calls/${c.callId}/end`, { token: p.adminTok, body: { reason: 'REJECTED', device: 'tab-admin-1' } });
+    await post(t, `/calls/${c.callId}/end`, { token: p.adminTok, body: { reason: 'HANGUP', device: 'tab-admin-2' } });
+    assert.equal((await now(p.custTok, 'phone-cust-1'))!.status, 'ACTIVE', 'a late "decline" or another tab does not cut it');
+    assert.equal((await post(t, `/calls/${c.callId}/connected`, { token: p.custTok, body: { device: 'phone-cust-1', via: 'RELAY' } })).status, 200);
+    assert.equal((await post(t, `/calls/${c.callId}/connected`, { token: p.otherTok, body: { device: 'phone-x-1', via: 'DIRECT' } })).status, 404);
+    const log = (await get<{ connected: boolean; via: string | null }[]>(t, '/admin/support/calls', { token: p.adminTok })).body.data![0]!;
+    assert.deepEqual([log.connected, log.via], [true, 'RELAY']);
+    // the customer's page is gone without a word: 41 s later nobody is kept waiting, and he can call again
+    const live = (calls as unknown as { live: Map<string, { seen: Map<number, number> }> }).live.get(c.callId)!;
+    live.seen.set(p.custId, Date.now() - 41_000);
+    await wait(5600);
+    assert.equal((await t.db('calls').where({ call_uuid: c.callId }).first('end_reason')).end_reason, 'FAILED');
+    assert.equal(await now(p.adminTok, 'tab-admin-1'), null);
+    assert.equal((await post(t, `/chats/${conv.id}/call`, { token: p.custTok, body: { device: 'phone-cust-1' } })).status, 200);
+  });
 });

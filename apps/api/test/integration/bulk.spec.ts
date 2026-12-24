@@ -4,6 +4,8 @@ import type { BulkAdminView, BulkView, ListParse } from '@fb/shared-types';
 import { get, post, put, type TestApp, createTestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, issueToken, setSetting } from '../helpers/fixtures';
+import { PaymentsService } from '../../src/modules/payments/payments.service';
+import { QueueService } from '../../src/modules/jobs/queue.service';
 import { BulkService } from '../../src/modules/bulk/bulk.service';
 
 const ymd = (days: number): string => new Date(Date.now() + 5.5 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
@@ -22,6 +24,9 @@ describe('big orders (P11d)', () => {
   });
   const set = (k: string, v: string) => setSetting(t.db, () => t.cache.delPrefix(''), k, v);
   const bal = async (id: number): Promise<string> => String((await t.db('wallets').where({ user_id: id }).first('balance')).balance);
+
+  /** money on its way back (online, by hand), as "METHOD amount STATUS" */
+  const back = async (no: string): Promise<string[]> => ((await t.db('bulk_refunds as f').join('bulk_requests as r', 'r.id', 'f.request_id').where('r.bulk_number', no).orderBy('f.id').select('f.*')) as { method: string; amount: string; status: string }[]).map((x) => `${x.method} ${x.amount} ${x.status}`);
 
   /** `percent` 100 = all of it first; the advance has its own tests (BULK-09…) */
   async function world(percent = 100) {
@@ -142,22 +147,23 @@ describe('big orders (P11d)', () => {
     await w.quote(a, { discount: '0' }); // version 2: 4850
     await svc.captured(`${a}-1`, 'cf-old', 480000);
     assert.equal(await st(a), 'QUOTED', 'the old price does not settle the new one');
-    assert.equal(await bal(w.c.id), '4800.00');
+    assert.deepEqual(await back(a), ['ONLINE 4800.00 PENDING']);
     await svc.captured(`${a}-2`, 'cf-short', 100);
     assert.equal(await st(a), 'QUOTED');
-    assert.equal(await bal(w.c.id), '4801.00');
+    assert.equal((await back(a)).at(-1), 'ONLINE 1.00 PENDING');
     for (let i = 0; i < 2; i++) await svc.captured(`${a}-2`, 'cf-ok', 485500);
     assert.equal(await st(a), 'PAID');
-    assert.equal(await bal(w.c.id), '4806.00', '₹5 too much came back, once');
+    assert.deepEqual((await back(a)).slice(2), ['ONLINE 5.00 PENDING'], '₹5 too much goes back, once');
     for (let i = 0; i < 2; i++) await svc.captured(`${a}-2`, 'cf-again', 485000);
-    assert.equal(await bal(w.c.id), '9656.00', 'a second payment came back whole, once');
+    assert.deepEqual((await back(a)).slice(3), ['ONLINE 4850.00 PENDING'], 'a second payment goes back whole, once');
     assert.equal(String((await t.db('bulk_requests').where({ bulk_number: a }).first('amount_paid')).amount_paid), '4850.00');
     const b = (await w.create()).body.data!.number;
     await w.quote(b);
     assert.equal((await post(t, `/bulk-requests/${b}/cancel`, { token: w.ct })).status, 200);
     await svc.captured(`${b}-1`, 'cf-late', 480000);
     assert.equal(await st(b), 'CANCELLED');
-    assert.equal(await bal(w.c.id), '14456.00');
+    assert.deepEqual(await back(b), ['ONLINE 4800.00 PENDING']);
+    assert.equal(await bal(w.c.id), '0.00', 'nothing went to the wallet');
   });
 
   test('BULK-07 cash by hand needs payments.verify, money back needs payments.refund; part refunds and a cancel never return more than was paid', async () => {
@@ -169,19 +175,20 @@ describe('big orders (P11d)', () => {
     assert.equal((await hand(w.ot, 9)).status, 409);
     assert.equal((await hand(w.ot)).body.data!.status, 'PAID');
     assert.equal((await hand(w.ot)).status, 409, 'once');
-    const back = (token: string, amount: string) => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/refund`, { token, body: { amount, reason: 'पत्तल कम आए' } });
-    assert.equal((await back(w.st, '10')).status, 403);
-    assert.equal((await back(w.ot, '4800.01')).status, 422);
-    assert.equal((await back(w.ot, '0')).status, 422);
-    assert.equal((await back(w.ot, '300')).status, 200);
-    assert.equal(await bal(w.c.id), '300.00');
+    const part = (token: string, amount: string) => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/refund`, { token, body: { amount, reason: 'पत्तल कम आए' } });
+    assert.equal((await part(w.st, '10')).status, 403);
+    assert.equal((await part(w.ot, '4800.01')).status, 422);
+    assert.equal((await part(w.ot, '0')).status, 422);
+    assert.equal((await part(w.ot, '300')).status, 200);
+    assert.deepEqual(await back(no), ['MANUAL 300.00 PENDING']);
     const cancel = (token: string) => post(t, `/admin/bulk-requests/${no}/cancel`, { token, body: { reason: 'शादी टल गई' } });
     assert.equal((await cancel(w.st)).status, 403, 'a paid one gives money back');
-    assert.equal(await bal(w.c.id), '300.00');
+    assert.equal((await back(no)).length, 1);
     const both = await Promise.all([cancel(w.ot), cancel(w.ot)]);
     assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
-    assert.equal(await bal(w.c.id), '4800.00', 'exactly what he paid');
-    assert.equal((await back(w.ot, '1')).status, 409);
+    assert.deepEqual(await back(no), ['MANUAL 300.00 PENDING', 'MANUAL 4500.00 PENDING'], 'exactly what he paid, by hand as it came');
+    assert.equal(await bal(w.c.id), '0.00');
+    assert.equal((await part(w.ot, '1')).status, 409);
     const free = (await w.create()).body.data!.number;
     assert.equal((await post(t, `/admin/bulk-requests/${free}/cancel`, { token: w.st, body: { reason: 'गलती से' } })).status, 200, 'unpaid: bulk.manage is enough');
     const audits = (await t.db('audit_logs').where({ entity: 'bulk_request' }).select('action')).map((a: { action: string }) => a.action);
@@ -245,7 +252,7 @@ describe('big orders (P11d)', () => {
     assert.deepEqual([paid.length, /1440\.00.*3360\.00/.test(JSON.stringify(paid)), /₹3360\.00 मिल गए/.test(JSON.stringify(paid))], [2, true, true]);
   });
 
-  test('BULK-10 online advance and rest: each reference settles only its own part; repeats, wrong part, too little → wallet', async () => {
+  test('BULK-10 online advance and rest: each reference settles only its own part; repeats, wrong part, too little → back', async () => {
     const w = await world(30);
     const svc = t.app.get(BulkService) as unknown as { captured: (ref: string, id: string | null, paise: number | null) => Promise<void> };
     const no = (await w.create()).body.data!.number;
@@ -255,15 +262,15 @@ describe('big orders (P11d)', () => {
     };
     await w.quote(no, { advance: '1000' });
     await svc.captured(`${no}-1B`, 'cf-1', 380000);
-    assert.deepEqual([await row(), await bal(w.c.id)], ['QUOTED 0.00', '3800.00'], 'the rest before the advance');
+    assert.deepEqual([await row(), (await back(no)).at(-1)], ['QUOTED 0.00', 'ONLINE 3800.00 PENDING'], 'the rest before the advance');
     for (let i = 0; i < 2; i++) await svc.captured(`${no}-1`, 'cf-2', 100000);
-    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 1000.00', '3800.00']);
+    assert.deepEqual([await row(), (await back(no)).at(-1)], ['PAID 1000.00', 'ONLINE 3800.00 PENDING']);
     await svc.captured(`${no}-1`, 'cf-3', 100000);
-    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 1000.00', '4800.00'], 'a second advance does not count as part of the rest');
+    assert.deepEqual([await row(), (await back(no)).at(-1)], ['PAID 1000.00', 'ONLINE 1000.00 PENDING'], 'a second advance does not count as part of the rest');
     await svc.captured(`${no}-1B`, 'cf-4', 379999);
-    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 1000.00', '8599.99']);
+    assert.deepEqual([await row(), (await back(no)).at(-1)], ['PAID 1000.00', 'ONLINE 3799.99 PENDING']);
     for (const id of [null, null]) await svc.captured(`${no}-1B`, id, 380100);
-    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 4800.00', '8600.99'], 'settled once, ₹1 too much came back');
+    assert.deepEqual([await row(), (await back(no)).at(-1)], ['PAID 4800.00', 'WALLET 1.00 SENT'], 'settled once; ₹1 too much, and no way back without the gateway’s id → wallet');
   });
 
   test('BULK-11 the rest in cash is taken down by payments.verify; the day before he is told what to keep ready; cancel gives back only what came', async () => {
@@ -283,6 +290,79 @@ describe('big orders (P11d)', () => {
     await w.quote(b);
     await post(t, `/admin/bulk-requests/${b}/paid-by-hand`, { token: w.ot, body: { version: 1, part: 'ADVANCE', reference: 'cash' } });
     assert.equal((await post(t, `/admin/bulk-requests/${b}/cancel`, { token: w.ot, body: { reason: 'शादी टल गई' } })).status, 200);
-    assert.equal(await bal(w.c.id), '1440.00');
+    assert.deepEqual(await back(b), ['MANUAL 1440.00 PENDING']);
+  });
+
+  test('BULK-12 money goes back the way it came: the last first, each to its source; the gateway is asked with one key; refused → by hand; UTR closes it; a day late → alert', async () => {
+    const w = await world(30);
+    const svc = t.app.get(BulkService) as unknown as { captured: (ref: string, id: string | null, paise: number | null) => Promise<void>; sweep: () => Promise<number> };
+    const queue = t.app.get(QueueService);
+    const asked: string[] = [];
+    let refuse = true;
+    const pay = t.app.get(PaymentsService) as unknown as { externalRefund: (ref: string, id: string, paise: number, key: string) => Promise<string> };
+    pay.externalRefund = async (ref, id, paise, key) => {
+      asked.push(`${ref.slice(-2)} ${id} ${paise} ${key}`);
+      if (refuse) throw new Error('no');
+      return 'rfOK';
+    };
+    const work = async (): Promise<void> => {
+      await t.db('jobs').whereNull('done_at').update({ run_after: t.db.raw('NOW()') });
+      await queue.work(5);
+    };
+    const no = (await w.create()).body.data!.number;
+    await w.quote(no, { advance: '1000' });
+    await svc.captured(`${no}-1`, 'cf-adv', 100000);
+    await post(t, `/admin/bulk-requests/${no}/paid-by-hand`, { token: w.ot, body: { version: 1, part: 'BALANCE', reference: 'nakad' } });
+    const give = (amount: string) => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/refund`, { token: w.ot, body: { amount, reason: 'पत्तल कम' } });
+    assert.equal((await give('800')).status, 200);
+    assert.deepEqual(await back(no), ['MANUAL 800.00 PENDING'], 'from the cash part first');
+    assert.equal((await post(t, `/admin/bulk-requests/${no}/cancel`, { token: w.ot, body: { reason: 'शादी टल गई' } })).status, 200);
+    assert.deepEqual(await back(no), ['MANUAL 800.00 PENDING', 'MANUAL 3000.00 PENDING', 'ONLINE 1000.00 PENDING']);
+    const said = JSON.stringify(await t.db('notifications').where({ user_id: w.c.id, type: 'bulk.cancelled' }).select('body'));
+    assert.match(said, /3000\.00 आपको सीधे/);
+    assert.match(said, /1000\.00 उसी खाते में/);
+    for (let i = 0; i < 6; i++) await work();
+    assert.equal((await back(no))[2], 'ONLINE 1000.00 FAILED');
+    assert.equal(asked.length, 5);
+    assert.equal(new Set(asked).size, 1, 'always the same key');
+    assert.match(asked[0]!, /^-1 cf-adv 100000 b\d+$/);
+    let v = (await get<BulkView>(t, `/bulk-requests/${no}`, { token: w.ct })).body.data!;
+    assert.deepEqual(v.refunds.map((x) => [x.method, x.status]), [['MANUAL', 'PENDING'], ['MANUAL', 'PENDING'], ['ONLINE', 'FAILED']]);
+    const [h1, h2, on] = v.refunds.map((x) => x.id);
+    const act = (id: number, what: string, token = w.ot, body: unknown = {}) => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/refunds/${id}/${what}`, { token, body });
+    assert.equal((await act(h1!, 'sent', w.st, { reference: 'UTR 1' })).status, 403, 'a supervisor gives no money back');
+    assert.equal((await act(h1!, 'sent')).status, 400, 'the number is a must');
+    assert.equal((await act(h1!, 'retry')).status, 409);
+    assert.equal((await act(999_999, 'sent', w.ot, { reference: 'UTR 1' })).status, 404);
+    refuse = false;
+    assert.equal((await act(on!, 'retry')).status, 200);
+    assert.equal((await act(on!, 'sent', w.ot, { reference: 'UTR 9' })).status, 409, 'it is going by itself');
+    await work();
+    assert.equal((await back(no))[2], 'ONLINE 1000.00 SENT');
+    const two = await Promise.all([act(h1!, 'sent', w.ot, { reference: 'UTR 77' }), act(h1!, 'sent', w.ot, { reference: 'UTR 78' })]);
+    assert.deepEqual(two.map((x) => x.status).sort(), [200, 409], 'written down once');
+    assert.equal((await post(t, '/users/me/delete', { token: w.ct, body: {} })).status, 422, 'his money is still on the way');
+    assert.equal(await svc.sweep(), 0);
+    await t.db('bulk_refunds').update({ created_at: t.db.raw('NOW() - INTERVAL 25 HOUR') });
+    assert.equal(await svc.sweep(), 1);
+    assert.equal(await svc.sweep(), 0, 'once');
+    await act(h2!, 'sent', w.ot, { reference: 'UTR 79' });
+    v = (await get<BulkView>(t, `/bulk-requests/${no}`, { token: w.ct })).body.data!;
+    assert.deepEqual(v.refunds.map((x) => x.status), ['SENT', 'SENT', 'SENT']);
+    assert.equal(v.refunds.reduce((n, x) => n + Number(x.amount), 0), 4800, 'all of it');
+    assert.equal(await bal(w.c.id), '0.00');
+  });
+
+  test('BULK-13 paid from the wallet → back to the wallet at once; an older wallet refund counts', async () => {
+    const w = await world();
+    await t.db('wallets').where({ user_id: w.c.id }).update({ balance: '5000.00' });
+    const no = (await w.create()).body.data!.number;
+    await w.quote(no);
+    await post(t, `/bulk-requests/${no}/pay`, { token: w.ct, body: { method: 'WALLET', version: 1, part: 'ADVANCE' } });
+    await t.db('bulk_requests').where({ bulk_number: no }).update({ refunded_amount: '100.00' }); // given back before the table existed
+    assert.equal((await post(t, `/admin/bulk-requests/${no}/cancel`, { token: w.ot, body: { reason: 'शादी टल गई' } })).status, 200);
+    assert.deepEqual(await back(no), ['WALLET 4700.00 SENT']);
+    assert.equal(await bal(w.c.id), '4900.00');
+    assert.deepEqual((await get<BulkView>(t, `/bulk-requests/${no}`, { token: w.ct })).body.data!.refunds.map((x) => x.amount), ['100.00', '4700.00']);
   });
 });

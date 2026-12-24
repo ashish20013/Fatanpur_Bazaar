@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { SupportMessage, SupportThreadRow } from '@fb/shared-types';
+import { chatTime } from '@fb/shared-types/dist/chat-time';
 import { api, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
 import { startCall } from '../../services/callBus';
@@ -101,10 +102,11 @@ export default function AdminSupportScreen(): React.JSX.Element {
           <Btn label={open.status === 'OPEN' ? 'Close' : 'Reopen'} tone="secondary" onPress={() => void update({ status: open.status === 'OPEN' ? 'CLOSED' : 'OPEN' })} />
         </View>
         <View style={{ gap: space[2] }}>
+          {/* owner 24 Dec: the customer on the right, customer care on the left — the same as he sees it */}
           {open.messages.map((m) => (
-            <View key={m.id} style={[styles.bubble, m.side === 'STAFF' ? styles.me : styles.them]}>
-              <Text style={[styles.body, m.side === 'STAFF' && { color: colors.white }]}>{m.body}</Text>
-              <Text style={[styles.meta, m.side === 'STAFF' && { color: 'rgba(255,255,255,0.8)' }]}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {when(m.createdAt)}{m.mine ? (m.read ? ' ✓✓ read' : m.delivered ? ' ✓✓' : ' ✓') : ''}</Text>
+            <View key={m.id} style={[styles.bubble, m.side === 'USER' ? styles.right : styles.left]}>
+              <Text style={[styles.meta, { marginTop: 0 }, m.side === 'USER' && { color: 'rgba(255,255,255,0.85)' }]}>{m.side === 'STAFF' ? (m.senderName ?? 'Customer care') : (open.userName ?? 'Customer')} · {chatTime(m.createdAt, 'en')}{m.mine ? (m.read ? ' ✓✓ read' : m.delivered ? ' ✓✓' : ' ✓') : ''}</Text>
+              <Text style={[styles.body, m.side === 'USER' && { color: colors.white }]}>{m.body}</Text>
             </View>
           ))}
         </View>
@@ -145,7 +147,7 @@ const styles = StyleSheet.create({
   body: { fontSize: t.base, color: colors.ink },
   meta: { fontSize: 12, color: colors.ink3, marginTop: 2 },
   bubble: { maxWidth: '85%', borderRadius: radius.lg, paddingHorizontal: space[3], paddingVertical: space[2] },
-  them: { alignSelf: 'flex-start', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  me: { alignSelf: 'flex-end', backgroundColor: colors.g700 },
+  left: { alignSelf: 'flex-start', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  right: { alignSelf: 'flex-end', backgroundColor: colors.g700 },
   input: { minHeight: 56, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: space[3], fontSize: t.md, color: colors.ink, backgroundColor: colors.card },
 });

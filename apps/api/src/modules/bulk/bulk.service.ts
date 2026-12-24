@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { BulkAdminView, BulkItemView, BulkListRow, BulkStatus, BulkView } from '@fb/shared-types';
+import type { BulkAdminView, BulkItemView, BulkListRow, BulkRefund, BulkStatus, BulkView } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -14,6 +14,7 @@ import { CatalogService } from '../catalog/catalog.service';
 import { unitLabel } from '../catalog/product-mapper';
 import { EscalationsService } from '../escalations/escalations.service';
 import { CronService } from '../jobs/cron.service';
+import { QueueService } from '../jobs/queue.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PaymentsService } from '../payments/payments.service';
 import { SettingsService } from '../settings/settings.service';
@@ -22,6 +23,9 @@ import { WalletService } from '../wallet/wallet.service';
 type Row = Record<string, unknown>;
 export const BULK_PREFIX = 'BK-';
 const MAX_OPEN = 3;
+const REFUND_JOB = 'bulk.refund';
+const REFUND_TRIES = 5;
+type Back = { method: BulkRefund['method']; amount: number }[];
 export interface BulkInput {
   occasion: 'WEDDING' | 'PUJA' | 'PARTY' | 'OTHER';
   needDate: string;
@@ -55,7 +59,7 @@ const clean = (s: string | undefined): string | null =>
  * The customer's list is kept as he sent it; every price list staff send is a new version, and he always pays one exact
  * version (wallet, online, or cash/bank taken down by staff): the advance first (P11f, C171: status PAID), all the rest at delivery —
  * "Delivered" is not possible while anything is due. It never enters the rider pool and never touches the
- * shop's stock: such goods are bought for the day. All money that goes back goes to his wallet.
+ * shop's stock: such goods are bought for the day. Money goes back the way it came (C174, owner 24 Dec): `bulk_refunds`.
  */
 @Injectable()
 export class BulkService implements OnModuleInit {
@@ -70,10 +74,12 @@ export class BulkService implements OnModuleInit {
     private readonly catalog: CatalogService,
     private readonly escalations: EscalationsService,
     private readonly cron: CronService,
+    private readonly queue: QueueService,
   ) {}
 
   onModuleInit(): void {
     this.payments.registerExternal(BULK_PREFIX, (ref, id, amt) => this.captured(ref, id, amt));
+    this.queue.register(REFUND_JOB, (p) => this.sendRefund(Number(p.refundId)));
     this.cron.register({ name: 'bulk:sweep', schedule: { everyMinutes: 5 }, run: async () => `${await this.sweep()} alerts` });
   }
 
@@ -213,7 +219,7 @@ export class BulkService implements OnModuleInit {
 
   /**
    * Cashfree said paid. The exact part of the price list that is on the table → settled (anything above goes back). An old
-   * price list, a cancelled request, a second payment or too little → all of it goes to his wallet and nothing else moves.
+   * price list, a cancelled request, a second payment or too little → all of it goes back to his account and nothing else moves.
    */
   private async captured(ref: string, gatewayPaymentId: string | null, amountPaise: number | null): Promise<void> {
     const p = readPayRef(ref);
@@ -228,14 +234,125 @@ export class BulkService implements OnModuleInit {
       const want = p.part === 'ADVANCE' ? (r.status === 'QUOTED' ? advancePaise(r) : 0) : r.status === 'PAID' ? duePaise(r) : 0;
       if (want > 0 && Number(r.quote_version) === p.version && got >= want) {
         await this.settle(trx, r, p.part, want, 'ONLINE', { gatewayId: gatewayPaymentId });
-        if (got > want) await this.wallet.credit(trx, Number(r.customer_id), got - want, 'ORDER_REFUND', p.no, 'बड़ा ऑर्डर: ज़्यादा आया पैसा वापस');
+        if (got > want) await this.strayBack(trx, r, got - want, ref, gatewayPaymentId, 'ज़्यादा आया पैसा');
         return 'ok';
       }
-      await this.wallet.credit(trx, Number(r.customer_id), got, 'ORDER_REFUND', p.no, 'बड़ा ऑर्डर: पैसा वापस');
+      await this.strayBack(trx, r, got, ref, gatewayPaymentId, 'इस ऑर्डर में नहीं लगा');
       return Number(r.customer_id);
     });
     if (r === 'ok') await this.paidNotice(p.no, p.part);
-    else if (r) await this.tell(r, p.no, 'bulk.refunded', 'पैसा आपके वॉलेट में', `${p.no}: ₹${fromPaise(got)} इस ऑर्डर में नहीं लगे (दाम बदल गया, या पैसा पहले आ चुका) — पूरा पैसा आपके वॉलेट में है।`);
+    else if (r) await this.tell(r, p.no, 'bulk.refunded', 'पैसा वापस भेजा जा रहा है', `${p.no}: ₹${fromPaise(got)} इस ऑर्डर में नहीं लगे (दाम बदल गया, या पैसा पहले आ चुका) — पूरा पैसा ${gatewayPaymentId ? BACK_HI.ONLINE : BACK_HI.WALLET}`);
+  }
+
+  // ── money back (C174) ──
+  /** An online payment that settled nothing: the same way back. Without the gateway's id there is no way back → wallet. */
+  private async strayBack(trx: Knex.Transaction, r: Row, amount: number, ref: string, gatewayPaymentId: string | null, why: string): Promise<void> {
+    if (gatewayPaymentId) await this.queueRefund(trx, r, { part: null, method: 'ONLINE', amount, gatewayRef: ref, gatewayPaymentId, reason: why });
+    else await this.queueRefund(trx, r, { part: null, method: 'WALLET', amount, reason: why });
+  }
+
+  /** `amount` of what he paid goes back the way it came: the last money first, each part to its own source. */
+  private async giveBack(trx: Knex.Transaction, r: Row, amount: number, reason: string, actorId: number): Promise<Back> {
+    const paid = toPaise(String(r.amount_paid));
+    const advance = r.balance_paid_at ? Math.min(paid, advancePaise(r)) : paid;
+    const done = (await trx('bulk_refunds').where({ request_id: r.id }).whereNotNull('part').select('part', 'amount')) as Row[];
+    const back = (part: BulkPart): number => done.filter((x) => x.part === part).reduce((n, x) => n + toPaise(String(x.amount)), 0);
+    // given back before this table existed (always to the wallet)
+    let old = toPaise(String(r.refunded_amount)) - back('ADVANCE') - back('BALANCE');
+    const no = String(r.bulk_number);
+    const v = Number(r.quote_version);
+    const out: Back = [];
+    for (const [part, had, method, id] of [
+      ['BALANCE', paid - advance, r.balance_method, r.balance_gateway_id],
+      ['ADVANCE', advance, r.pay_method, r.gateway_payment_id],
+    ] as [BulkPart, number, BulkRefund['method'], string | null][]) {
+      const free = had - back(part);
+      const take0 = Math.min(old, free);
+      old -= take0;
+      const take = Math.min(amount, free - take0);
+      if (take <= 0) continue;
+      amount -= take;
+      // online without the gateway's id cannot go back by itself: a person sends it
+      const how = method === 'ONLINE' && !id ? 'MANUAL' : method;
+      await this.queueRefund(trx, r, { part, method: how, amount: take, gatewayRef: how === 'ONLINE' ? payRef(no, v, part) : null, gatewayPaymentId: how === 'ONLINE' ? id : null, reason, actorId });
+      out.push({ method: how, amount: take });
+    }
+    if (amount !== 0) throw new Error(`bulk refund does not add up: ${no}`); // never say "returned" about money that has no source
+    return out;
+  }
+
+  private async queueRefund(trx: Knex.Transaction, r: Row, x: { part: BulkPart | null; method: BulkRefund['method']; amount: number; gatewayRef?: string | null; gatewayPaymentId?: string | null; reason: string; actorId?: number }): Promise<void> {
+    const wallet = x.method === 'WALLET';
+    const [id] = await trx('bulk_refunds').insert({ request_id: r.id, part: x.part, method: x.method, amount: fromPaise(x.amount), status: wallet ? 'SENT' : 'PENDING', gateway_ref: x.gatewayRef ?? null, gateway_payment_id: x.gatewayPaymentId ?? null, reason: clean(x.reason), created_by: x.actorId ?? null, sent_at: wallet ? trx.fn.now() : null });
+    if (wallet) await this.wallet.credit(trx, Number(r.customer_id), x.amount, 'ORDER_REFUND', String(r.bulk_number), 'बड़ा ऑर्डर: पैसा वापस', x.actorId);
+    else if (x.method === 'ONLINE') await this.queue.push(REFUND_JOB, { refundId: id }, { trx, priority: 2, maxAttempts: REFUND_TRIES });
+  }
+
+  /** After the transaction: start the online ones now, and tell the people who must send the rest by hand. */
+  private async afterBack(no: string, back: Back): Promise<void> {
+    if (back.some((x) => x.method === 'ONLINE')) this.queue.drainSoon();
+    const hand = back.filter((x) => x.method === 'MANUAL').reduce((n, x) => n + x.amount, 0);
+    if (hand > 0) await this.refundAlert(no, 'hand', '⚠️ बड़े ऑर्डर का पैसा लौटाना है', `${no}: ₹${fromPaise(hand)} ग्राहक को बैंक/UPI से भेजें, फिर ऑर्डर में नंबर (UTR) लिखें`);
+  }
+  private async refundAlert(no: string, key: string, title: string, body: string): Promise<void> {
+    await this.notify.sendToPermission('payments.refund', { type: 'bulk.refund_due', title, body, linkUrl: `/admin/bulk?no=${no}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `bulk:refund:${key}:${no}:${istDate()}` }).catch((e) => Log.warn('bulk.notify_failed', { err: String(e) }));
+  }
+
+  /** Job: one online refund. The row's id is the gateway's key, so a repeat after a lost answer cannot pay twice. */
+  private async sendRefund(id: number): Promise<void> {
+    const x = (await this.db('bulk_refunds').where({ id }).first()) as Row | undefined;
+    if (!x || x.method !== 'ONLINE' || x.status !== 'PENDING') return;
+    try {
+      const ref = await this.payments.externalRefund(String(x.gateway_ref), String(x.gateway_payment_id), toPaise(String(x.amount)), `b${id}`);
+      await this.db('bulk_refunds').where({ id, status: 'PENDING' }).update({ status: 'SENT', reference: ref.slice(0, 80), sent_at: this.db.fn.now() });
+    } catch (e) {
+      const tries = Number(x.tries) + 1;
+      await this.db('bulk_refunds').where({ id }).update({ tries, ...(tries >= REFUND_TRIES ? { status: 'FAILED' } : {}) });
+      if (tries < REFUND_TRIES) throw e; // the queue comes again
+      Log.error('bulk.refund_failed', { id, err: String(e) });
+      const r = (await this.db('bulk_requests').where({ id: x.request_id }).first('bulk_number')) as Row;
+      await this.refundAlert(String(r.bulk_number), `failed-${id}`, '⚠️ ऑनलाइन पैसा वापस नहीं गया', `${String(r.bulk_number)}: ₹${String(x.amount)} — Cashfree ने नहीं लिया। ऑर्डर खोलकर दोबारा भेजें, या बैंक से भेजें`);
+    }
+  }
+
+  /** Staff sent it from the bank and write the reference down (cash / bank payments, or an online one the gateway refused). */
+  async refundSent(no: string, refundId: number, reference: string, actor: AuthUser, ip: string): Promise<BulkAdminView> {
+    const x = await this.refundRow(no, refundId, async (trx, x) => {
+      if (!((x.method === 'MANUAL' && x.status === 'PENDING') || x.status === 'FAILED')) throw conflict('यह पैसा पहले ही भेजा जा चुका है, या अपने-आप जा रहा है', undefined, 'This money was already sent, or is going by itself');
+      await trx('bulk_refunds').where({ id: refundId }).update({ status: 'SENT', method: 'MANUAL', reference: clean(reference), sent_by: actor.id, sent_at: trx.fn.now() });
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'bulk.refund_sent', entityType: 'bulk_request', entityId: Number(x.request_id), after: { refundId, amount: x.amount, reference }, ip }, trx);
+    });
+    await this.tell(x.customerId, no, 'bulk.refund_sent', 'पैसा वापस भेज दिया', `${no}: ₹${String(x.amount)} आपको भेज दिए गए। नंबर: ${clean(reference)}`);
+    return this.adminOne(no);
+  }
+
+  async refundRetry(no: string, refundId: number, actor: AuthUser, ip: string): Promise<BulkAdminView> {
+    await this.refundRow(no, refundId, async (trx, x) => {
+      if (x.method !== 'ONLINE' || x.status !== 'FAILED') throw conflict('इसे दोबारा भेजने की ज़रूरत नहीं', undefined, 'There is nothing to send again');
+      await trx('bulk_refunds').where({ id: refundId }).update({ status: 'PENDING', tries: 0 });
+      await this.queue.push(REFUND_JOB, { refundId }, { trx, priority: 2, maxAttempts: REFUND_TRIES });
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'bulk.refund_retry', entityType: 'bulk_request', entityId: Number(x.request_id), after: { refundId, amount: x.amount }, ip }, trx);
+    });
+    this.queue.drainSoon();
+    return this.adminOne(no);
+  }
+
+  private refundRow(no: string, id: number, fn: (trx: Knex.Transaction, x: Row) => Promise<void>): Promise<Row & { customerId: number }> {
+    return this.db.transaction(async (trx) => {
+      const r = (await trx('bulk_requests').where({ bulk_number: no }).first('id', 'customer_id')) as Row | undefined;
+      const x = r ? ((await trx('bulk_refunds').where({ id, request_id: r.id }).forUpdate().first()) as Row | undefined) : undefined;
+      if (!r || !x) throw notFound();
+      await fn(trx, x);
+      return { ...x, customerId: Number(r.customer_id) };
+    });
+  }
+
+  private async refunds(r: Row): Promise<BulkRefund[]> {
+    const rows = (await this.db('bulk_refunds').where({ request_id: r.id }).orderBy('id')) as Row[];
+    const out = rows.map((x) => ({ id: Number(x.id), amount: String(x.amount), method: x.method as BulkRefund['method'], status: x.status as BulkRefund['status'], reference: x.method === 'ONLINE' ? null : ((x.reference as string | null) ?? null), at: iso(x.sent_at ?? x.created_at)! }));
+    const old = toPaise(String(r.refunded_amount)) - rows.filter((x) => x.part).reduce((n, x) => n + toPaise(String(x.amount)), 0);
+    if (old > 0) out.unshift({ id: 0, amount: fromPaise(old), method: 'WALLET', status: 'SENT', reference: null, at: iso(r.updated_at)! });
+    return out;
   }
 
   async cancelByCustomer(u: AuthUser, no: string): Promise<BulkView> {
@@ -368,16 +485,18 @@ export class BulkService implements OnModuleInit {
     const r = await this.db.transaction(async (trx) => {
       const r = await this.locked(trx, no, ['NEW', 'CONTACTED', 'QUOTED', 'PAID']);
       const left = toPaise(String(r.amount_paid)) - toPaise(String(r.refunded_amount));
+      let back: Back = [];
       if (left > 0) {
         this.mayRefund(actor);
-        await this.wallet.credit(trx, Number(r.customer_id), left, 'ORDER_REFUND', no, 'बड़ा ऑर्डर रद्द: पैसा वापस', actor.id);
+        back = await this.giveBack(trx, r, left, reason, actor.id);
       }
       await trx('bulk_requests').where({ id: r.id }).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: actor.role, cancel_reason: clean(reason), refunded_amount: r.amount_paid });
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'bulk.cancel', entityType: 'bulk_request', entityId: Number(r.id), before: { status: r.status }, after: { refunded: fromPaise(left) }, reason, ip }, trx);
-      return { ...r, left };
+      return { ...r, back };
     });
     await this.escalations.resolve('BULK_CONTACT', Number((r as Row).id), 'CANCELLED', actor.id);
-    await this.tell(Number((r as Row).customer_id), no, 'bulk.cancelled', 'बड़ा ऑर्डर रद्द', `${no}: ${reason}${r.left > 0 ? ` · ₹${fromPaise(r.left)} आपके वॉलेट में लौटा दिए` : ''}`);
+    await this.tell(Number((r as Row).customer_id), no, 'bulk.cancelled', 'बड़ा ऑर्डर रद्द', `${no}: ${reason}${backText(r.back)}`);
+    await this.afterBack(no, r.back);
     return this.adminOne(no);
   }
 
@@ -389,12 +508,13 @@ export class BulkService implements OnModuleInit {
       const r = await this.locked(trx, no, ['PAID', 'DONE']);
       const left = toPaise(String(r.amount_paid)) - toPaise(String(r.refunded_amount));
       if (amount <= 0 || amount > left) throw rule(`ज़्यादा से ज़्यादा ₹${fromPaise(left)} लौटा सकते हैं`, `At most ₹${fromPaise(left)} can go back`, 'amount');
-      await this.wallet.credit(trx, Number(r.customer_id), amount, 'ORDER_REFUND', no, 'बड़ा ऑर्डर: कुछ पैसा वापस', actor.id);
+      const back = await this.giveBack(trx, r, amount, b.reason, actor.id);
       await trx('bulk_requests').where({ id: r.id }).update({ refunded_amount: fromPaise(toPaise(String(r.refunded_amount)) + amount) });
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'bulk.refund_part', entityType: 'bulk_request', entityId: Number(r.id), before: { refunded: r.refunded_amount }, after: { amount: fromPaise(amount) }, reason: b.reason, ip }, trx);
-      return r;
+      return { ...r, back };
     });
-    await this.tell(Number(r.customer_id), no, 'bulk.refunded', 'पैसा आपके वॉलेट में', `${no}: ₹${fromPaise(amount)} वापस — ${b.reason}`);
+    await this.tell(Number((r as Row).customer_id), no, 'bulk.refunded', 'कुछ पैसा वापस', `${no}: ${b.reason}${backText(r.back)}`);
+    await this.afterBack(no, r.back);
     return this.adminOne(no);
   }
 
@@ -460,6 +580,12 @@ export class BulkService implements OnModuleInit {
     await once('overdue_alert_at', (await paid().whereNull('overdue_alert_at').where('delivery_date', '<', today).limit(200)) as Row[], async (r) => {
       await alert(r, 'overdue', '⚠️ बड़ा ऑर्डर पूरा नहीं हुआ', `${String(r.bulk_number)} — डिलीवरी ${dateOnly(r.delivery_date)} की थी। पहुँच गया तो "Delivered" करें, वरना ग्राहक से बात करें`);
     });
+    // C174 — money that a person must send: a day is enough
+    for (const x of (await this.db('bulk_refunds as f').join('bulk_requests as r', 'r.id', 'f.request_id').where({ 'f.status': 'PENDING', 'f.method': 'MANUAL' }).whereNull('f.late_alert_at').where('f.created_at', '<', this.db.raw('NOW() - INTERVAL 24 HOUR')).limit(200).select('f.id', 'f.amount', 'r.bulk_number')) as Row[]) {
+      if (!(await this.db('bulk_refunds').where({ id: x.id }).whereNull('late_alert_at').update({ late_alert_at: this.db.fn.now() }))) continue;
+      n++;
+      await this.refundAlert(String(x.bulk_number), `late-${String(x.id)}`, '⚠️ 24 घंटे से पैसा नहीं लौटा', `${String(x.bulk_number)}: ग्राहक के ₹${String(x.amount)} अभी भेजने बाकी हैं`);
+    }
     return n;
   }
 
@@ -482,7 +608,7 @@ export class BulkService implements OnModuleInit {
 
   private async view(r: Row): Promise<BulkView> {
     const version = Number(r.quote_version);
-    const [items, ready, hours] = await Promise.all([this.items(Number(r.id), version), this.payments.gatewayReady(), this.settings.int('bulk_contact_hours', 6)]);
+    const [items, ready, hours, refunds] = await Promise.all([this.items(Number(r.id), version), this.payments.gatewayReady(), this.settings.int('bulk_contact_hours', 6), this.refunds(r)]);
     const expired = r.status === 'QUOTED' && Boolean(r.valid_until) && new Date(String(r.valid_until)).getTime() < Date.now();
     const row = listRow(r);
     const payPart = r.status === 'QUOTED' && !expired ? ('ADVANCE' as const) : r.status === 'PAID' && Number(row.due) > 0 ? ('BALANCE' as const) : null;
@@ -501,6 +627,7 @@ export class BulkService implements OnModuleInit {
       payMethod: (r.pay_method as BulkView['payMethod']) ?? null,
       amountPaid: String(r.amount_paid),
       refunded: String(r.refunded_amount),
+      refunds,
       cancelReason: (r.cancel_reason as string | null) ?? null,
       balanceMethod: (r.balance_method as BulkView['balanceMethod']) ?? null,
       payPart,
@@ -512,6 +639,12 @@ export class BulkService implements OnModuleInit {
   }
 }
 
+const BACK_HI: Record<BulkRefund['method'], string> = {
+  ONLINE: 'उसी खाते में लौटेगा जिससे दिया था (UPI/कार्ड/बैंक, 3–7 दिन)।',
+  MANUAL: 'आपको सीधे बैंक/UPI से भेजा जाएगा — कस्टमर केयर आपसे बात करेगा।',
+  WALLET: 'आपके वॉलेट में लौट आया।',
+};
+const backText = (back: Back): string => back.map((x) => ` · ₹${fromPaise(x.amount)} ${BACK_HI[x.method]}`).join('');
 /** Prices sent before P11f have no advance: all of it first. */
 const advancePaise = (r: Row): number => toPaise(String(r.advance_amount ?? r.final_total ?? '0'));
 /** Still to come for an accepted order. Money given back does not change what the goods cost. */

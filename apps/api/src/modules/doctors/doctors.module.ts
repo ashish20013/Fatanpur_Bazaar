@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
+import { CallDevice } from '../chat/call.controller';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { notFound } from '../../common/errors';
@@ -137,8 +138,8 @@ export class ConsultationsController {
   @Post('consultations/:no/call')
   @HttpCode(200)
   @RateLimit({ bucket: 'call_start', by: 'user', limit: 10, windowSec: 600 })
-  call(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.consults.call(u, consultNo(no));
+  call(@Param('no') no: string, @Body(new ZodPipe(z.object({ device: CallDevice }).nullish())) b: { device?: string } | null | undefined, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.consults.call(u, consultNo(no), b?.device ?? null);
   }
 
   @Get('consultations/:no/prescription')

@@ -114,6 +114,12 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     await tap(s, row[0]);
     await tap(s, 'Delivered');
     check(await vis(s, 'Marked delivered'), 'admin: delivered');
+    // C174: money goes back the way it came
+    await s.getByLabel('Reason', { exact: true }).fill('पत्तल कम आए');
+    await s.getByLabel('Amount', { exact: true }).last().fill('100');
+    await tap(s, 'Give back');
+    check(await vis(s, 'Money back') && (await vis(s, 'To his wallet')), 'admin: ₹100 back to where it came from');
+    check(sql(`SELECT balance FROM wallets WHERE user_id=${cid}`) === '2250.00', 'wallet 2150 → 2250');
     const odd = [...errors, ...staff.errors];
     check(odd.length === 0, `no page errors ${odd.slice(0, 2).join(' | ')}`);
   } catch (e) {
