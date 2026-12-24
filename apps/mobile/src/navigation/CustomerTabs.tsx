@@ -94,9 +94,9 @@ export type CustomerStackParamList = {
   DoctorBook: { id: number };
   Consultation: { number: string };
   MyConsultations: undefined;
-  ListShop: undefined;
+  ListShop: { photo?: number } | undefined;
   // v2 P11d — weddings and pujas
-  BulkOrder: undefined;
+  BulkOrder: { photo?: number } | undefined;
   MyBulkOrders: undefined;
   BulkDetail: { number: string };
   RideBook: undefined;

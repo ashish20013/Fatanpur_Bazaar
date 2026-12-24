@@ -15,6 +15,14 @@ export const NativeModules = {
     },
     stop: (): void => undefined,
   },
+  // v2 P11e — __FB_READ__ = lines with boxes, or { code: 'WAIT' }; unset = nothing readable
+  FbReader: {
+    read: async (): Promise<unknown> => {
+      const v = (globalThis as { __FB_READ__?: unknown }).__FB_READ__ ?? [];
+      if (!Array.isArray(v)) throw v;
+      return v;
+    },
+  },
   FbSpeech: {
     available: async (): Promise<boolean> => (globalThis as { __FB_SPEECH__?: unknown }).__FB_SPEECH__ !== undefined,
     start: async (): Promise<string> => {

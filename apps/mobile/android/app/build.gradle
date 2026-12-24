@@ -146,6 +146,8 @@ dependencies {
     implementation 'com.google.firebase:firebase-messaging'
     // v2 P8c — Google Play Install Referrer: the friend's invite code after an install from /r/CODE (free, Google)
     implementation 'com.android.installreferrer:installreferrer:2.2'
+    // v2 P11e — reads a photo of a list on the phone (free, Google; the Hindi model itself comes from Play services)
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.2'
     // Draws the site's own Tabler icon paths and the coloured category art.
 }
 

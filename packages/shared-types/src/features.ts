@@ -141,6 +141,13 @@ export const FEATURES = [
     hintEn: 'The customer sends a list and a date; you talk to him, send a final price, he pays it all first. Panel: Big orders. Works without the "list shopping" switch.',
   },
   {
+    key: 'list_photo',
+    defaultOn: false,
+    labelHi: 'पर्ची की फ़ोटो से लिस्ट',
+    labelEn: 'List from a photo',
+    hintEn: 'On the list and big-order screens. The Android app reads a clear photo on the phone itself; other photos go to customer care (panel: List photos), who write the list for him. Needs list shopping or big orders.',
+  },
+  {
     key: 'other_bazaar',
     defaultOn: false,
     labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',

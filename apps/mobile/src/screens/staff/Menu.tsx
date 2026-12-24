@@ -39,6 +39,8 @@ interface StaffLink {
 }
 
 const LINKS: StaffLink[] = [
+  // v2 P11e — photos of written lists
+  { route: 'AdminListPhotos', label: 'List photos', icon: 'photo', group: 'Sales', perm: 'support.manage' },
   // v2 P11d — weddings and pujas
   { route: 'AdminBulk', label: 'Big orders', icon: 'gift', group: 'Sales', perm: 'bulk.manage' },
   // v2 P9c (C155) — escalation record + chart

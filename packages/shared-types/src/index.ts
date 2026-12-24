@@ -13,3 +13,4 @@ export * from './settings-registry';
 export * from './offers';
 export * from './list-cart';
 export * from './voice-guide';
+export * from './photo-list';

@@ -9,6 +9,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { bulk as nsBulk } from '@/lib/i18n/ns/bulk';
 import { AddressForm, type AddressDefaults } from './AddressForm';
 import { ListShop } from './ListShop';
+import type { PhotoMode } from './PhotoList';
 import { buttonClass } from './ui';
 
 const KEY = 'fb_bulk';
@@ -17,7 +18,7 @@ const EMPTY: Draft = { rows: null, details: false, occasion: null, date: '', peo
 const OCCASIONS: BulkOccasion[] = ['WEDDING', 'PUJA', 'PARTY', 'OTHER'];
 
 /** v2 P11d (C169, A47) — list → check → when and where → send. The draft survives the trip to the login page (this tab only). */
-export function BulkForm({ lang, signedIn, addresses, defaults, voiceOn, guideOn, minDate }: { lang: Lang; signedIn: boolean; addresses: AddressView[]; defaults: AddressDefaults; voiceOn: boolean; guideOn: boolean; minDate: string }): React.ReactNode {
+export function BulkForm({ lang, signedIn, addresses, defaults, voiceOn, guideOn, minDate, photo }: { lang: Lang; signedIn: boolean; addresses: AddressView[]; defaults: AddressDefaults; voiceOn: boolean; guideOn: boolean; minDate: string; photo: PhotoMode | null }): React.ReactNode {
   const t = pickNs(lang, { b: nsBulk }).b;
   const router = useRouter();
   const [d, setD] = useState<Draft>(EMPTY);
@@ -48,7 +49,7 @@ export function BulkForm({ lang, signedIn, addresses, defaults, voiceOn, guideOn
 
   if (!ready) return null;
   if (!d.details || !d.rows)
-    return <ListShop key="list" lang={lang} voiceOn={voiceOn} guideOn={guideOn} bulk={{ rows: d.rows, onRows: (rows) => set({ rows }), onNext: () => set({ details: true }) }} />;
+    return <ListShop key="list" lang={lang} voiceOn={voiceOn} guideOn={guideOn} photo={photo} bulk={{ rows: d.rows, onRows: (rows) => set({ rows }), onNext: () => set({ details: true }) }} />;
 
   const rows = d.rows;
   const sum = chosen(rows);

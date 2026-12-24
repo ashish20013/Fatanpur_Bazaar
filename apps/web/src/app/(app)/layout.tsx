@@ -53,8 +53,10 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: '/admin/payments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
     // v2 P8b — Refer & earn funnel (A43)
     { href: '/admin/referrals', label: 'Refer & earn', icon: 'user-plus', group: 'Sales', perm: 'customers.manage' },
+    // v2 P11e — photos of written lists
+    { href: `${b}/list-photos`, label: 'List photos', icon: 'photo', group: 'Sales', perm: 'support.manage' },
     // v2 P8a — complaints after delivery (A42)
-    { href: '/admin/complaints', label: 'Complaints', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
+    { href: `${b}/complaints`, label: 'Complaints', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
     // v2 P7b — shops and riders to pay (A41)
     { href: '/admin/payouts', label: 'Partner payouts', icon: 'wallet', group: 'Sales', perm: 'payouts.manage' },
     // v2 P2.5a (A31) — times when cash on delivery is off

@@ -14,6 +14,7 @@ import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { listen, type Listening } from '@/lib/speech';
 import { GuideBar } from './GuideBar';
 import { Icon } from './icons';
+import { PhotoList, type PhotoMode } from './PhotoList';
 import { ProductVisual } from './ProductVisual';
 import { buttonClass } from './ui';
 
@@ -25,7 +26,7 @@ export interface BulkMode {
 }
 
 /** v2 P11b (C167, A45) — say or write a list → check what was understood → cart. Nothing goes in before the button. */
-export function ListShop({ lang, voiceOn, guideOn, bulk }: { lang: Lang; voiceOn: boolean; guideOn: boolean; bulk?: BulkMode }): React.ReactNode {
+export function ListShop({ lang, voiceOn, guideOn, bulk, photo }: { lang: Lang; voiceOn: boolean; guideOn: boolean; bulk?: BulkMode; photo?: PhotoMode | null }): React.ReactNode {
   const { t, v, b } = pickNs(lang, { t: nsListShop, v: nsVoiceGuide, b: nsBulk });
   const router = useRouter();
   const [text, setText] = useState('');
@@ -44,6 +45,17 @@ export function ListShop({ lang, voiceOn, guideOn, bulk }: { lang: Lang; voiceOn
   useEffect(() => bulk?.onRows(rows), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = (o: ListOption): string => (lang === 'hi' ? (o.nameHi ?? o.name) : o.name);
   const patch = (i: number, r: ListRow): void => setRows((rs) => rs && rs.map((x, k) => (k === i ? r : x)));
+
+  // v2 P11e — a list customer care wrote joins what is already here; nothing he had is lost
+  function fromPhoto(s: string): void {
+    setText((x) => (x.trim() && !x.includes(s) ? `${x.trim()}\n${s}` : s).slice(0, 1000));
+  }
+  // opened from the notification while a checked list is kept: back to the box, where the photo's list goes in
+  useEffect(() => {
+    if (!photo?.id || !rows) return;
+    setText(rows.filter((r) => !r.skip).map((r) => r.asked).join('\n'));
+    setRows(null);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function speak(): void {
     setNote(null);
@@ -138,6 +150,7 @@ export function ListShop({ lang, voiceOn, guideOn, bulk }: { lang: Lang; voiceOn
         </button>
         {note ? <p role="alert" className="text-base font-semibold text-danger">{note}</p> : null}
         {voiceOn ? <p className="text-sm text-ink-3">{t.voiceNote}</p> : null}
+        {photo ? <PhotoList lang={lang} bulk={Boolean(bulk)} mode={photo} onText={fromPhoto} /> : null}
       </div>
     );
 

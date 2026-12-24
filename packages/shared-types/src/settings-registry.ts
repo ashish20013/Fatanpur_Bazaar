@@ -204,6 +204,8 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   support_hours_label: S('communication', 'string', 'चैट: जवाब का समय', 'Chat: answering hours', { max: 80 }),
   support_retention_days: S('communication', 'int', 'चैट: इतने दिन पुराने संदेश हटें', 'Chat: delete messages older than (days)', { min: 30, max: 3650 }),
   chat_offline_send_enabled: S('communication', 'bool', 'चैट: सामने वाला ऑफ़लाइन हो तब भी भेजें', 'Chat: allow sending while the other side is offline', { helpHi: 'बंद = सिर्फ़ ऑनलाइन होने पर चैट/कॉल (मालिक 19 Dec)', helpEn: 'Off = chat/call only while online (owner, 19 Dec)' }),
+  list_photo_minutes: S('communication', 'int', 'पर्ची की फ़ोटो का जवाब इतने मिनट में (फिर अलर्ट)', 'Answer a list photo within (minutes) — then an alert', { min: 5, max: 1440 }),
+  list_photo_days: S('communication', 'int', 'पर्ची की फ़ोटो इतने दिन बाद हटें', 'Delete list photos after (days)', { min: 1, max: 365 }),
   presence_timeout_sec: S('communication', 'int', 'ऑनलाइन: आख़िरी संकेत के बाद कितने सेकंड', 'Online: seconds since the last sign of life', { min: 30, max: 600 }),
   call_max_seconds: S('communication', 'int', 'कॉल: अधिकतम लंबाई (सेकंड)', 'Voice call: maximum length (seconds)', { min: 30, max: 1800 }),
   doctor_call_max_seconds: S('communication', 'int', 'डॉक्टर वीडियो कॉल: अधिकतम लंबाई (सेकंड)', 'Doctor video call: maximum length (seconds)', { min: 60, max: 1800 }),

@@ -157,7 +157,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
     // Galat dashboard — apne ghar bhej do (ADMIN → /admin, rider → /delivery …)
     const url = req.nextUrl.clone();
     // Notifications to everybody who holds a permission carry the /admin link; a supervisor has the same page under /supervisor.
-    const shared = role === 'SUPERVISOR' ? /^\/admin(\/(?:bulk|customers|delivery|escalations|inventory|orders|rates|reports|ride-sos|ride-vehicles|rides|support|villages)(?:\/.*)?)$/.exec(url.pathname) : null;
+    const shared = role === 'SUPERVISOR' ? /^\/admin(\/(?:bulk|complaints|customers|delivery|escalations|inventory|list-photos|orders|rates|reports|ride-sos|ride-vehicles|rides|support|villages)(?:\/.*)?)$/.exec(url.pathname) : null;
     url.pathname = shared ? `/supervisor${shared[1]}` : ROLE_HOME[role];
     if (!shared) url.search = '';
     response = NextResponse.redirect(url);

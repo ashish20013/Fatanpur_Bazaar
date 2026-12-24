@@ -30,7 +30,7 @@ let draft = empty();
 const OCCASIONS: BulkOccasion[] = ['WEDDING', 'PUJA', 'PARTY', 'OTHER'];
 
 /** v2 P11d (C169, A47) — list → check → when and where → send; same steps and words as the website's /bada-order. */
-export default function BulkOrderScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'BulkOrder'>): React.JSX.Element {
+export default function BulkOrderScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'BulkOrder'>): React.JSX.Element {
   const { lang } = useLang();
   const l = lang === 'en' ? 'en' : 'hi';
   const d = bulkDict[l];
@@ -63,6 +63,7 @@ export default function BulkOrderScreen({ navigation }: NativeStackScreenProps<C
     return (
       <ListShopView
         navigation={navigation}
+        photo={route.params?.photo ?? null}
         bulk={{
           draft: f.list,
           onDraft: (list) => set({ list }),

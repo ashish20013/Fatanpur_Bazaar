@@ -13,6 +13,7 @@ import { useAuth } from '../../store/auth';
 import { useCart } from '../../store/cart';
 import { useLang, useName } from '../../store/lang';
 import { useSettings } from '../../store/settings';
+import { PhotoList } from '../../components/PhotoList';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { bulkDict } from '../../i18n/bulk';
@@ -46,11 +47,11 @@ function Photo({ o }: { o: ListOption }): React.JSX.Element {
 }
 
 /** v2 P11b (C167, A45) — say or write a list → check → cart; same steps and words as the website's /list. */
-export default function ListShopScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'ListShop'>): React.JSX.Element {
-  return <ListShopView navigation={navigation} />;
+export default function ListShopScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'ListShop'>): React.JSX.Element {
+  return <ListShopView navigation={navigation} photo={route.params?.photo ?? null} />;
 }
 
-export function ListShopView({ navigation, bulk }: { navigation: Pick<NativeStackScreenProps<CustomerStackParamList>['navigation'], 'navigate'>; bulk?: BulkMode }): React.JSX.Element {
+export function ListShopView({ navigation, bulk, photo }: { navigation: Pick<NativeStackScreenProps<CustomerStackParamList>['navigation'], 'navigate'>; bulk?: BulkMode; photo: number | null }): React.JSX.Element {
   const { lang } = useLang();
   const l = lang === 'en' ? 'en' : 'hi';
   const d = listShopDict[l];
@@ -58,7 +59,7 @@ export function ListShopView({ navigation, bulk }: { navigation: Pick<NativeStac
   const pick = useName();
   const { status } = useAuth();
   const { addMany } = useCart();
-  const { listVoiceOn } = useSettings();
+  const { listVoiceOn, photoOn } = useSettings();
   const [text, setText] = useState((bulk?.draft ?? draft).text);
   const [rows, setRows] = useState<ListRow[] | null>((bulk?.draft ?? draft).rows);
   const [open, setOpen] = useState<number | null>(null);
@@ -81,6 +82,18 @@ export function ListShopView({ navigation, bulk }: { navigation: Pick<NativeStac
   }, []);
   const name = (o: ListOption): string => pick(o.name, o.nameHi);
   const patch = (i: number, r: ListRow): void => setRows((rs) => rs && rs.map((x, k) => (k === i ? r : x)));
+
+  // v2 P11e — a list read from a photo joins what is already here; nothing he had is lost
+  const fromPhoto = (s: string): void => {
+    setText((x) => (x.trim() && !x.includes(s) ? `${x.trim()}\n${s}` : s).slice(0, 1000));
+  };
+  // opened from the notification while the check screen is up: back to the box, where the photo's list goes in
+  useEffect(() => {
+    if (!photo || !rows) return;
+    setText(rows.filter((r) => !r.skip).map((r) => r.asked).join('\n'));
+    setRows(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photo]);
 
   const speak = async (): Promise<void> => {
     setNote(null);
@@ -171,6 +184,7 @@ export function ListShopView({ navigation, bulk }: { navigation: Pick<NativeStac
         <Button label={d.show} size="lg" loading={busy} disabled={hearing !== null || text.trim().length < 2} onPress={() => void show()} />
         {note ? <Text style={styles.err}>{note}</Text> : null}
         {listVoiceOn ? <Text style={styles.small}>{d.voiceNote}</Text> : null}
+        {photoOn ? <PhotoList lang={l} bulk={Boolean(bulk)} openId={photo} onText={fromPhoto} onLogin={() => navigation.navigate('Phone')} /> : null}
       </ScrollView>
     );
 

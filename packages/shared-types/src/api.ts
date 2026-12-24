@@ -1243,3 +1243,20 @@ export interface BulkAdminView extends BulkView {
   lat: string | null;
   lng: string | null;
 }
+
+/** v2 P11e (A46) — a photo of a written list, answered by customer care. */
+export interface ListPhotoView {
+  id: number;
+  status: 'NEW' | 'READY' | 'CLOSED';
+  bulk: boolean;
+  /** what customer care read off it */
+  text: string | null;
+  /** why it could not be read */
+  reason: string | null;
+  createdAt: string;
+  /** ten-minute link for this viewer; null once the picture is deleted */
+  photoUrl: string | null;
+  /** staff only */
+  userId?: number;
+  userName?: string | null;
+}

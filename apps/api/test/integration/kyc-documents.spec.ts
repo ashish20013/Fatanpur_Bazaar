@@ -67,7 +67,9 @@ describe('KYC documents (P7c-2)', () => {
     const at = (await issueToken(t.app, admin)).accessToken;
     const list = await get<KycDocument[]>(t, `/admin/partners/${appId}/documents`, { token: at });
     assert.equal(list.body.data!.length, 1);
-    assert.equal((await fetch(`${t.baseUrl}${list.body.data![0]!.fileUrl}`, { headers: { authorization: `Bearer ${at}` } })).status, 200);
+    const pic = await fetch(`${t.baseUrl}${list.body.data![0]!.fileUrl}`, { headers: { authorization: `Bearer ${at}` } });
+    assert.equal(pic.status, 200);
+    assert.equal(Buffer.from(await pic.arrayBuffer()).subarray(0, 3).toString('hex'), 'ffd8ff', 'a real picture, not a Buffer written as JSON');
     assert.ok(await t.db('audit_logs').where({ action: 'kyc.view', actor_id: admin.id }).first('id'), 'who looked is recorded');
     assert.equal((await post(t, `/admin/kyc-documents/${doc.id}/review`, { token: at, body: { status: 'REJECTED' } })).status, 400, 'reason needed');
     assert.equal((await post(t, `/admin/kyc-documents/${doc.id}/review`, { token: at, body: { status: 'REJECTED', note: 'photo dhundhli hai' } })).status, 200);

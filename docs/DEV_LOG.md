@@ -17,6 +17,23 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 18:25 IST — P11e parchi ki photo se list — website + app + panel
+Kya maanga gaya: "Next" → P11e.
+Kya kiya (C170, A46): app parchi ki photo phone par hi padhti hai aur list ke dabbe me likhti hai; grahak sudhaar kar wahi jaanch → cart. Na padh paaye, ya website ho, to photo customer care ko;
+woh list likhkar bhejti hai, notification se wahi dabba bhar kar khulta hai. Bade order me bhi. Panel: "List photos" (admin, aur `support.manage` wala supervisor).
+**Purana bug mila + theek:** server har private file (dawai ka parcha, KYC, shikayat ki photo, gaadi ke kaagaz) ko photo ki jagah JSON text bhejta tha — kisi ko dikhti nahi thi. Code 4 Oct ke
+pehle commit se aisa hai; purane test sirf status 200 dekhte the. Ab `TransformInterceptor` asli file bhejta hai, KYC + shikayat + list ke test bytes jaanchte hain. Live par jaanch nahi ki.
+Aur: `support.manage` wale supervisor ka "Complaints" menu dashboard par le jaata tha — ab uska page hai.
+Files: api list-photos.*, transform.interceptor, users (account delete) · shared-types photo-list, api, features, settings · web PhotoList, photo-mode, ListPhotosAdmin, ListShop, BulkForm, proxy ·
+mobile PhotoList, reader, ReaderModule.kt, AdminListPhotos, ListShop, BulkOrder, openLink · harness flow-photo · docs.
+DB: 063 additive (1 table, 3 setting).
+Test: unit 219/219 · int 273/273 (naye LPH-01…03) · shared-types 73/73 · lint/tsc 0 error · Kotlin compile OK · E2E 12/12 · home JS 159.8 KB · web photo 37/37 (320 + 1280 px, supervisor 360 px) ·
+harness photo 16/16, list 15/15, bulk 18/18, returns 6/6, escalations 5/5, voice 22/22 (ek baar 5 s ka wait chhoot gaya, uske baad teen baar poora pass) · 761 API path 0 galat.
+NAHI hua: asli phone par asli parchi (ML Kit yahan nahi chalta; harness me padhai nakli hai) — hath ki likhai kitni sahi padhi jaati hai, pata nahi. App ke staff screen me photo khud dikhna bhi phone par dekhna hai.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: Features → "List from a photo" ON (list ya bade order ke saath); naya APK; Play Data safety me text reader (ML Kit) likhna.
+Baaki / agla kadam: P12 (hardening).
+
 ## 2026-12-24 17:30 IST — P11d bada order (shaadi / puja) — website + app + panel
 Kya maanga gaya: "next" → P11d.
 Kya kiya (C169, A47): grahak list (bolkar/likhkar) + mauka + tareekh + pata bhejta hai → staff baat karke pakka daam bhejta hai → poora bhugtan (wallet / online / haath se darj) →

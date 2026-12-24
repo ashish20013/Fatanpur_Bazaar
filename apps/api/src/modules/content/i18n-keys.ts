@@ -2645,6 +2645,90 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "भुगतान मिल गया",
     "en": "Payment received"
   },
+  "photoList.title": {
+    "hi": "पर्ची की फ़ोटो से",
+    "en": "From a photo of your list"
+  },
+  "photoList.camera": {
+    "hi": "पर्ची की फ़ोटो खींचें",
+    "en": "Take a photo of the list"
+  },
+  "photoList.gallery": {
+    "hi": "फ़ोन से फ़ोटो चुनें",
+    "en": "Choose a photo"
+  },
+  "photoList.pick": {
+    "hi": "पर्ची की फ़ोटो भेजें",
+    "en": "Send a photo of the list"
+  },
+  "photoList.tip": {
+    "hi": "पर्ची सीधी रखें, रोशनी में, एक लाइन में एक सामान।",
+    "en": "Keep the paper straight, in good light, one item on a line."
+  },
+  "photoList.login": {
+    "hi": "फ़ोटो भेजने के लिए लॉगिन करें",
+    "en": "Log in to send a photo"
+  },
+  "photoList.reading": {
+    "hi": "पर्ची पढ़ रहे हैं…",
+    "en": "Reading the list…"
+  },
+  "photoList.readOk": {
+    "hi": "जो पढ़ पाए, ऊपर लिख दिया है। हाथ की लिखाई में गलती हो सकती है — जाँचकर ठीक कर लें।",
+    "en": "What we could read is written above. Handwriting is often misread — please check and correct it."
+  },
+  "photoList.readNone": {
+    "hi": "फ़ोन यह पर्ची नहीं पढ़ पाया। फ़ोटो हमें भेज दें, हम लिख देंगे।",
+    "en": "Your phone could not read this. Send us the photo and we will write it."
+  },
+  "photoList.readWait": {
+    "hi": "पढ़ने वाला हिस्सा अभी फ़ोन में डाउनलोड हो रहा है। थोड़ी देर में फिर करें, या फ़ोटो हमें भेज दें।",
+    "en": "The reader is still being downloaded to your phone. Try again in a while, or send us the photo."
+  },
+  "photoList.sendAnyway": {
+    "hi": "ठीक से नहीं पढ़ा? फ़ोटो हमें भेजें",
+    "en": "Not read well? Send us the photo"
+  },
+  "photoList.send": {
+    "hi": "फ़ोटो भेजें",
+    "en": "Send the photo"
+  },
+  "photoList.sending": {
+    "hi": "भेज रहे हैं…",
+    "en": "Sending…"
+  },
+  "photoList.sent": {
+    "hi": "फ़ोटो मिल गई। लिस्ट तैयार होते ही सूचना आएगी।",
+    "en": "We have your photo. You will be told when the list is ready."
+  },
+  "photoList.denied": {
+    "hi": "कैमरे की अनुमति नहीं मिली — फ़ोन से फ़ोटो चुनें, या सेटिंग में कैमरा चालू करें।",
+    "en": "No camera permission — choose a photo, or turn the camera on in the settings."
+  },
+  "photoList.waiting": {
+    "hi": "आपकी पर्ची पढ़ी जा रही है",
+    "en": "We are reading your list"
+  },
+  "photoList.ready": {
+    "hi": "आपकी लिस्ट तैयार है",
+    "en": "Your list is ready"
+  },
+  "photoList.open": {
+    "hi": "लिस्ट खोलें",
+    "en": "Open the list"
+  },
+  "photoList.opened": {
+    "hi": "हमने पर्ची से यह लिखा है — जाँच लें, फिर \"सामान देखें\" दबाएं।",
+    "en": "This is what we read on your list — check it, then press “Show the items”."
+  },
+  "photoList.closed": {
+    "hi": "पर्ची नहीं पढ़ी जा सकी",
+    "en": "The list could not be read"
+  },
+  "photoList.gone": {
+    "hi": "यह लिस्ट अब नहीं है।",
+    "en": "This list is no longer there."
+  },
   "plans.title": {
     "hi": "साप्ताहिक / मासिक प्लान",
     "en": "Weekly / monthly plans"

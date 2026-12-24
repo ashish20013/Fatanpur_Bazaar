@@ -1,4 +1,4 @@
-import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common';
+import { Injectable, type CallHandler, type ExecutionContext, type NestInterceptor, StreamableFile } from '@nestjs/common';
 import { map, type Observable } from 'rxjs';
 
 /** Marker for paginated results so the envelope gets `meta`. */
@@ -22,7 +22,8 @@ export class TransformInterceptor implements NestInterceptor {
     if (ctx.getType() !== 'http') return next.handle();
     return next.handle().pipe(
       map((value: unknown) => {
-        if (value instanceof RawResponse) return value.body;
+        // the framework would write a bare Buffer out as JSON ({"type":"Buffer",…}); a file must leave as its own bytes
+        if (value instanceof RawResponse) return Buffer.isBuffer(value.body) ? new StreamableFile(value.body) : value.body;
         if (value instanceof PagedResult) {
           return { ok: true, data: value.items, meta: { page: value.page, perPage: value.perPage, total: value.total, hasMore: value.page * value.perPage < value.total } };
         }

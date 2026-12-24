@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { OptionalAuth, Public, RateLimit } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { MAX_CHARS } from '../../domain/list-parser';
+import { AdminListPhotosController, ListPhotoFileController, ListPhotosController } from './list-photos.controller';
+import { ListPhotosService } from './list-photos.service';
 import { ShoppingService } from './shopping.service';
 
 const ParseSchema = z.object({ text: z.string().trim().min(2).max(MAX_CHARS), bulk: z.boolean().optional() }).strict();
@@ -22,5 +24,5 @@ export class ShoppingController {
   }
 }
 
-@Module({ controllers: [ShoppingController], providers: [ShoppingService], exports: [ShoppingService] })
+@Module({ controllers: [ShoppingController, ListPhotosController, AdminListPhotosController, ListPhotoFileController], providers: [ShoppingService, ListPhotosService], exports: [ShoppingService, ListPhotosService] })
 export class ShoppingModule {}

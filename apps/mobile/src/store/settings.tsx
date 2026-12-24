@@ -66,6 +66,10 @@ export interface PublicSettings {
   listVoiceOn: boolean;
   /** v2 P11c */
   guideOn: boolean;
+  /** v2 P11e */
+  photoOn: boolean;
+  photoMinutes: number;
+  photoDays: number;
   /** v2 P11d */
   bulkOn: boolean;
   bulkMinDays: number;
@@ -123,6 +127,9 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   listOn: false,
   listVoiceOn: false,
   guideOn: false,
+  photoOn: false,
+  photoMinutes: 30,
+  photoDays: 30,
   bulkOn: false,
   bulkMinDays: 1,
   bulkContactHours: 6,
@@ -185,6 +192,9 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     listOn: isFeatureOn(raw, 'list_shopping'),
     listVoiceOn: raw.list_voice_enabled !== '0',
     guideOn: isFeatureOn(raw, 'voice_guide'),
+    photoOn: isFeatureOn(raw, 'list_photo'),
+    photoMinutes: Number(raw.list_photo_minutes) || 30,
+    photoDays: Number(raw.list_photo_days) || 30,
     bulkOn: isFeatureOn(raw, 'bulk_order'),
     bulkMinDays: Math.max(0, Number(raw.bulk_min_days ?? 1) || 0),
     bulkContactHours: Number(raw.bulk_contact_hours ?? 6) || 6,

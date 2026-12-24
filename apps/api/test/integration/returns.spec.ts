@@ -94,7 +94,9 @@ describe('returns / damage (P8a)', () => {
     assert.equal((await complain(s.custTok, s.no, data, await photo())).status, 409, 'one per order');
     const q = await get<ComplaintView[]>(t, '/admin/complaints', { token: s.adminTok });
     assert.equal(q.body.data!.length, 1);
-    assert.equal((await fetch(`${t.baseUrl}${q.body.data![0]!.photoUrl}`, { headers: { authorization: `Bearer ${s.adminTok}` } })).status, 200);
+    const pic = await fetch(`${t.baseUrl}${q.body.data![0]!.photoUrl}`, { headers: { authorization: `Bearer ${s.adminTok}` } });
+    assert.equal(pic.status, 200);
+    assert.equal(Buffer.from(await pic.arrayBuffer()).subarray(0, 3).toString('hex'), 'ffd8ff', 'a real picture, not a Buffer written as JSON');
     assert.equal((await post(t, `/admin/complaints/${c.body.data!.id}/resolve`, { token: s.adminTok, body: { action: 'REFUND', amount: '150.00' } })).status, 422, 'more than claimed');
     const r = await post<ComplaintView>(t, `/admin/complaints/${c.body.data!.id}/resolve`, { token: s.adminTok, body: { action: 'REFUND', note: 'photo saaf hai' } });
     assert.equal(r.status, 200, JSON.stringify(r.body));

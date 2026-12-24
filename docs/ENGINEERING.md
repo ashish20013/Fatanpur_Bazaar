@@ -551,3 +551,8 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 
 ## P11a — smart shelf (C166)
 `domain/shelf.ts` (score, bina DB) · `modules/shelf` (raat ka cron `shelf:nightly`, `GET /users/me/shelf`, `/admin/shelf`) · migration `059_smart_shelf.sql` · web `(public)/page.tsx` `myShelf()` · app `Home.tsx` `loadShelf`.
+
+## P11e — parchi ki photo (C170)
+Server `modules/shopping/list-photos.{service,controller}.ts` (migration 063) · web `PhotoList`, `lib/photo-mode.ts`, `admin/ListPhotosAdmin` · app `PhotoList`, `services/reader.ts`, `ReaderModule.kt`, `AdminListPhotos`.
+Browser photo ko bhejne se pehle 1800 px tak chhota karta hai (dheema net). Manifest ka `ocr_devanagari` model ko install ke saath mangata hai.
+**File bhejne ka niyam:** controller `new RawResponse(buffer)` de; `TransformInterceptor` use `StreamableFile` banata hai. Seedha Buffer lautaya to framework use JSON likh deta hai — 24 Dec tak parcha, KYC, shikayat aur gaadi ke kaagaz isi wajah se nahi khulte the. Test me sirf status nahi, bytes bhi jaancho.

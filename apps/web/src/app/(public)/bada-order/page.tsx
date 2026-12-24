@@ -9,6 +9,7 @@ import { Breadcrumbs } from '@/components/list';
 import { pickNs } from '@/lib/i18n/pick';
 import { bulk as nsBulk } from '@/lib/i18n/ns/bulk';
 import { breadcrumbLd, buildMetadata } from '@/lib/seo';
+import { photoMode } from '@/lib/photo-mode';
 import { getShell } from '@/lib/shell';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export function generateMetadata(): Metadata {
 }
 
 /** v2 P11d (C169, A47) — big orders (flag `bulk_order`). Anyone can make the list; sending it needs a login. */
-export default async function Page(): Promise<ReactNode> {
+export default async function Page({ searchParams }: { searchParams: Promise<{ photo?: string }> }): Promise<ReactNode> {
   const s = await getShell();
   const raw = s.settings.raw;
   if (!isFeatureOn(raw, 'bulk_order')) notFound();
@@ -54,6 +55,7 @@ export default async function Page(): Promise<ReactNode> {
         voiceOn={raw.list_voice_enabled !== '0'}
         guideOn={isFeatureOn(raw, 'voice_guide')}
         minDate={minDate}
+        photo={photoMode(raw, Boolean(s.me), (await searchParams).photo)}
       />
     </div>
   );

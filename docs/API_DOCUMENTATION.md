@@ -121,6 +121,11 @@ warna stock 0 hote hi Google index churn hota hai.
 | GET | `/admin/bulk-requests?status`, `/:no` | `bulk.manage` |
 | POST/PUT | `/admin/bulk-requests/:no/contacted` · `quote` (PUT) · `delivery` (PUT) · `done` · `cancel` | `bulk.manage`; paid ko cancel → `payments.refund` bhi |
 | POST | `/admin/bulk-requests/:no/paid-by-hand` · `/refund` | + `payments.verify` · + `payments.refund` |
+| POST | `/list-photos` | multipart `photo` (≤8 MB), `bulk=1?` → `ListPhotoView`; flag `list_photo`; login; 10/din, max 3 NEW (P11e) |
+| GET | `/list-photos/mine` · `/list-photos/:id` | apni hi (dusre ki 404); `text` = customer care ne jo padha |
+| GET | `/files/lists/:token` | 10 min, usi login ka link; staff ka dekhna audit |
+| GET | `/admin/list-photos?status=NEW\|READY\|CLOSED` | `support.manage` |
+| POST | `/admin/list-photos/:id/reply` `{text}` · `/close` `{reason}` | ek hi baar (dusri baar 409); grahak ko notification |
 | POST | `/orders` | + `expected? {total, wallet}` — bolkar "हाँ" wale COD order ki rakam; badli ho to 422, order nahi (P11c) |
 | PATCH | `/cart/items/:id` | `{quantity}` |
 | DELETE | `/cart/items/:id` | |

@@ -1415,6 +1415,12 @@ On-device OCR (ML Kit text recognition, Devanagari) → wahi parser (A45) → su
 Confidence kam → "admin se madad" → photo private upload (A21) → helpdesk chat me admin cart bana ke bheje
 ```
 
+**Bana (P11e, C170) — `shared-types/photo-list.ts`, `ReaderModule.kt`, `modules/shopping/list-photos.*`:**
+App: photo → phone par hi padhai (ML Kit Devanagari, Play services se) → `joinRows()` (ek unchai ke tukde ek line, baayen se daayen; "1." hata; 40 line / 1000 akshar) →
+list ke dabbe me → grahak sudhaare → wahi A45 ki jaanch → cart. Phone na padh paaye (NONE) ya hissa abhi download ho raha ho (WAIT) → photo customer care ko.
+Website par padhai nahi: hamesha customer care. `list_photos`: NEW → READY (text) / CLOSED (wajah). Ek grahak ki max 3 NEW, din me 10. `list_photo_minutes` (30) baad ek alert.
+`list_photo_days` (30) baad ya account band hone ki raat photo + text delete.
+
 ### A47 — Shaadi/puja bulk order
 
 ```

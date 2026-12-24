@@ -278,6 +278,7 @@ export class UsersService {
       await trx('auth_sessions').where({ user_id: userId }).whereNull('revoked_at').update({ revoked_at: trx.fn.now(), revoke_reason: 'account_deleted' });
       await trx('device_tokens').where({ user_id: userId }).delete();
       await trx('user_shelf').where({ user_id: userId }).delete();
+      await trx('list_photos').where({ user_id: userId, status: 'NEW' }).update({ status: 'CLOSED', handled_at: trx.fn.now() }); // the pictures go tonight (list-photos:purge)
       // P11d — open big orders are closed; the place and name go, the money record stays
       await trx('bulk_requests').where({ customer_id: userId }).whereIn('status', ['NEW', 'CONTACTED', 'QUOTED']).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'CUSTOMER', cancel_reason: 'खाता बंद किया' });
       await trx('bulk_requests').where({ customer_id: userId }).update({ ship_name: '-', ship_phone: '-', ship_line1: '-', ship_landmark: null, ship_lat: null, ship_lng: null, note: null });
