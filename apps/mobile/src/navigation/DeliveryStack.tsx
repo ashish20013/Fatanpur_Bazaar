@@ -4,7 +4,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
-import { useRiderDict } from '../store/lang';
+import { useLang, useRiderDict } from '../store/lang';
+import { rideVehiclesDict } from '../i18n/rideVehicles';
 
 import DashboardScreen from '../screens/delivery/Dashboard';
 import AssignedOrdersScreen from '../screens/delivery/AssignedOrders';
@@ -18,6 +19,7 @@ import LiveLocationScreen from '../screens/delivery/LiveLocation';
 import CompleteDeliveryScreen from '../screens/delivery/CompleteDelivery';
 import HistoryScreen from '../screens/delivery/History';
 import EarningsScreen from '../screens/delivery/Earnings';
+import RideVehiclesScreen from '../screens/delivery/RideVehicles';
 
 export type DeliveryStackParamList = {
   Tabs: undefined;
@@ -29,6 +31,7 @@ export type DeliveryStackParamList = {
   StartDelivery: { assignmentId: number };
   LiveLocation: { assignmentId: number; orderNumber: string };
   CompleteDelivery: { assignmentId: number; orderNumber: string };
+  RideVehicles: undefined;
 };
 export type DeliveryTabParamList = {
   Dashboard: undefined;
@@ -68,6 +71,7 @@ function Tabs(): React.JSX.Element {
 /** Everything a DELIVERY_BOY can reach. Mounted only when role === DELIVERY_BOY. */
 export function DeliveryNavigator(): React.JSX.Element {
   const en = useRiderDict(); // C28 — rider panel Hindi by default
+  const { staffLang } = useLang();
   return (
     <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.ink, headerTitleStyle: { fontSize: 16 } }}>
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
@@ -78,6 +82,7 @@ export function DeliveryNavigator(): React.JSX.Element {
       <Stack.Screen name="RiderChat" component={RiderChatScreen} options={{ title: en.support.talkCustomer }} />
       <Stack.Screen name="StartDelivery" component={StartDeliveryScreen} options={{ title: en.delivery.startDelivery }} />
       <Stack.Screen name="LiveLocation" component={LiveLocationScreen} options={{ title: en.tracking.title }} />
+      <Stack.Screen name="RideVehicles" component={RideVehiclesScreen} options={{ title: rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title }} />
       <Stack.Screen name="CompleteDelivery" component={CompleteDeliveryScreen} options={{ title: en.delivery.complete }} />
     </Stack.Navigator>
   );

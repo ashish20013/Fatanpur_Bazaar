@@ -1684,6 +1684,22 @@ app Home: link ? chip → Linking.openURL(link.url)
 url sirf GLOBAL_ADMIN badle (settings registry globalOnly, pattern ^(|https://\S+)$)
 ```
 
+### A68 — Sawari gaadi taiyar hai? + kanooni jaanch (P10a, C162)
+
+```
+need(kind) = settings ride_docs_<kind> (comma list, sirf jaane-pehchane kaagaz)
+ready(v) = v.status = APPROVED ∧ ∀k ∈ need(v.kind): ∃ doc(kind=k, ACCEPTED, expires_on IS NULL ∨ expires_on ≥ aaj IST)
+missing(v) = need ke woh k jinka aisa doc nahi · expiringSoon = taiyar kaagaz jinki tareekh ≤ aaj + ride_doc_warn_days
+add vehicle: role DELIVERY_BOY ∧ flag rides warna 404 · reg_no = upper, space/-/. hata kar, Indian format ya BH · unique · ≤ 3 gaadi · seats bike 1 / auto ≤ 6 / taxi ≤ 8
+add doc: apni gaadi warna 404 · INSURANCE/LICENCE/PERMIT/FITNESS/PUC → expires_on zaroori ∧ ≥ aaj · ≤ 5 MB, photo/PDF (bytes se), photo re-encode · ≤ 20 per gaadi
+review: rides.verify · reject/remove = wajah ≥ 3 akshar (rider ko dikhti) · audit
+file: signed token (10 min, viewer id) → rider khud ∨ rides.verify ∨ owner · attachment, no-store · audit
+feature_rides_enabled 0→1: ride_legal_checks me valid_until ≥ aaj wala row ho warna 422 (enable guard)
+legal check add: sirf GLOBAL_ADMIN · checked_on ≤ aaj · valid_until ≥ aaj aur ≥ checked_on
+cron 09:05 roz: ACCEPTED kaagaz jinki tareekh kal se aaj+warn ke beech → rider ko (warn / khatam, dedupe) + reviewers ko ek · legal record warn ke andar → owner
+```
+
+
 
 
 

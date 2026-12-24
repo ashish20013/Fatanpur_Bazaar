@@ -63,6 +63,9 @@ export interface PublicSettings {
   schoolsOn: boolean;
   /** v2 P9d-1 — doctor consultation inside the app: needs both `doctor` and `doctor_app` (a Play objection turns off only the app) */
   doctorAppOn: boolean;
+  /** v2 P10a — rides vertical (rider vehicles; booking needs rides_app too) */
+  ridesOn: boolean;
+  ridesAppOn: boolean;
   /** v2 P9d-2 — length of one consultation slot (min) */
   doctorSlotMinutes: number;
   /** v2 P9e — the owner's "another bazaar" link (switch on + https), else null */
@@ -105,6 +108,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   partnerApplyOn: false,
   schoolsOn: false,
   doctorAppOn: false,
+  ridesOn: false,
+  ridesAppOn: false,
   otherBazaar: null,
   doctorSlotMinutes: 15,
   shopStripOn: true,
@@ -156,6 +161,8 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
     schoolsOn: isFeatureOn(raw, 'schools'),
     doctorAppOn: isFeatureOn(raw, 'doctor') && isFeatureOn(raw, 'doctor_app'),
+    ridesOn: isFeatureOn(raw, 'rides'),
+    ridesAppOn: isFeatureOn(raw, 'rides') && isFeatureOn(raw, 'rides_app'),
     doctorSlotMinutes: Number(raw.doctor_slot_minutes ?? 15) || 15,
     otherBazaar: otherBazaarLink(raw),
     shopStripOn: s('shop_strip_enabled', '1') !== '0',

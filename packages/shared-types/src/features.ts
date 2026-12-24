@@ -99,6 +99,20 @@ export const FEATURES = [
     hintEn: 'The same inside the Android app. Separate so a Google Play health-policy objection can switch off only the app. Needs "Doctor consultation (website)" on too.',
   },
   {
+    key: 'rides',
+    defaultOn: false,
+    labelHi: 'सवारी — बाइक / ऑटो / टैक्सी (वेबसाइट)',
+    labelEn: 'Rides — bike / auto / taxi (website)',
+    hintEn: 'Riders add their ride vehicle + papers, someone with rides.verify checks them. Needs a current legal-check record (Admin → Ride vehicles → Legal check) before it can be switched on. Customers book only vehicle types switched on in Settings → Rides with a fare above 0.',
+  },
+  {
+    key: 'rides_app',
+    defaultOn: false,
+    labelHi: 'सवारी (ऐप)',
+    labelEn: 'Rides (Android app)',
+    hintEn: 'Ride booking inside the Android app. Separate so the app can stay off while the website runs. Needs "Rides (website)" on too.',
+  },
+  {
     key: 'other_bazaar',
     defaultOn: false,
     labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',

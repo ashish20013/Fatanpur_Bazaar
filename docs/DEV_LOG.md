@@ -17,6 +17,24 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 10:30 IST — P10 design + P10a sawari gaadi, kaagaz, kanooni jaanch
+Kya maanga gaya: "next" → P10. Pehle design note (`docs/design/P10.md`), owner ke 4 jawab (C161): bike + auto + taxi, kiraya booking par fix,
+drop kahin bhi (max km), commission admin tay kare / khaali 0%.
+Kya kiya (C162, A68): rider apni sawari gaadi + kaagaz daalta hai (private files, expiry); `rides.verify` jaanchta hai; server "taiyar" batata hai
+(manzoor + zaroori kaagaz theek + tareekh baaki); roz expiry yaad; owner ka kanooni jaanch record — bina iske `rides` switch on nahi hota
+(settings me generic enable guard). Website + app (rider + admin), Hindi/English rider, English admin.
+Files: api migration 055, modules/rides (service + module), settings.service (enable guard), app.module, tests ride-vehicles.spec + unit/helper
+counts · shared-types api/features/permissions/settings-registry + tests · web delivery/vehicles, admin+supervisor ride-vehicles, RideVehicles,
+RideVehiclesAdmin, ns rideVehicles, layout nav · mobile RideVehicles, AdminRideVehicles, Dashboard, DeliveryStack, StaffStack, Menu, settings
+store, i18n · harness flow-ride-vehicles(-admin).cjs · docs.
+DB: 055 additive (3 table, 12 setting, 1 permission).
+Test: API lint 0 error · unit 161/161 · int 237/237 (RV-01..03) · shared-types 61/61 · web lint OK, home JS 159.8 KB (hard 160) · web E2E mobile
+12/12 · web scratch (owner record → switch, rider 360 px add + 3 kaagaz, admin accept/approve, "taiyar", h-scroll nahi) 15/15 functional ·
+harness rider 9/9, admin 6/6 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: kuch nahi abhi (switch band). Chalu karne se pehle: Legal check record + Settings → Rides me rate/switch.
+Baaki / agla kadam: P10b — quote (doori → fix kiraya) + book + pay + rider ko ghanti + pehla jeete + OTP se shuru + poora + cancel/refund + escalation.
+
 ## 2026-12-24 01:35 IST — P9e Dusre bazaar ka link — P9 poora
 Kya maanga gaya: "Next" → P9e.
 Kya kiya (C160, A67): switch `other_bazaar` (OFF) + owner-only https link + button text (hi/en); website patti me link → `/dusra-bazaar`

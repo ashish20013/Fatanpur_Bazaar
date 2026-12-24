@@ -130,6 +130,15 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     other_bazaar_url: '',
     other_bazaar_name_hi: 'दूसरे बाज़ार से खरीदें',
     other_bazaar_name_en: 'Shop at another bazaar',
+    // v2 P10 — rides ship off
+    feature_rides_enabled: '0',
+    feature_rides_app_enabled: '0',
+    ride_bike_enabled: '0',
+    ride_auto_enabled: '0',
+    ride_taxi_enabled: '0',
+    ride_rate_bike_per_km: '8.00',
+    ride_rate_auto_per_km: '0.00',
+    ride_rate_taxi_per_km: '0.00',
   };
   for (const [key, value] of Object.entries(changes)) {
     await db('settings').where({ key }).update({ value });

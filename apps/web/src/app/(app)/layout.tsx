@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic';
  * ⚠️ These menus are UX only — a hidden link is not security.
  * The real gate is the API guards (JwtAuth → Roles → Permissions → Ownership).
  */
-function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
+function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false): StaffLink[] {
   const has = (p: Permission): boolean => me.role === 'ADMIN' || me.permissions.includes(p);
   const r = dict(lang).staff;
   if (me.role === 'DELIVERY_BOY') {
@@ -35,6 +35,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
       { href: '/delivery/assignments', label: r.navMyDeliveries, icon: 'truck-delivery', group: r.navGroupDeliveries },
       { href: '/delivery/history', label: r.navHistory, icon: 'history', group: r.navGroupDeliveries },
       { href: '/delivery/earnings', label: r.navEarnings, icon: 'wallet', group: r.navGroupDeliveries },
+      // v2 P10a — ride vehicle + papers (flag `rides`)
+      ...(ridesOn ? [{ href: '/delivery/vehicles', label: lang === 'en' ? 'Ride vehicle' : 'सवारी गाड़ी', icon: 'motorbike', group: r.navGroupDeliveries }] : []),
       // v2 P6a — customer care chat (no phone numbers anywhere)
       ...(chatOn ? [{ href: '/delivery/help', label: r.navHelp, icon: 'message', group: r.navGroupDeliveries }] : []),
     ];
@@ -82,6 +84,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean): StaffLink[] {
     { href: '/admin/testimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
     { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
     { href: '/supervisor/riders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders' },
+    // v2 P10a — ride vehicles, papers, the owner's legal check
+    { href: `${b}/ride-vehicles`, label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
     { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
     { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
     { href: '/admin/consultations', label: 'Doctor consultations', icon: 'calendar', group: 'Sales', perm: 'doctors.verify' },
@@ -147,7 +151,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         <PresencePing />
         {isFeatureOn(staffRaw, 'support_chat') && isFeatureOn(staffRaw, 'voice_call') ? <CallSlot lang={slang} /> : null}
         <StaffNav
-          links={staffLinks(me, slang, isFeatureOn(staffRaw, 'support_chat'))}
+          links={staffLinks(me, slang, isFeatureOn(staffRaw, 'support_chat'), isFeatureOn(staffRaw, 'rides'))}
           title={title}
           who={`${me.name ?? ''} · ${me.phone}`}
           langToggle={<StaffLangToggle lang={slang} title={st.staff.langToggle} />}

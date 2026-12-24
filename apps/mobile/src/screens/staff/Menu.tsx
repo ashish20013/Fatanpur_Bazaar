@@ -76,6 +76,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
   { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
   { route: 'AdminDoctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
+  { route: 'AdminRideVehicles', label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
   { route: 'AdminRiders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders', hideForAdmin: true },
 
   { route: 'Reports', label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },

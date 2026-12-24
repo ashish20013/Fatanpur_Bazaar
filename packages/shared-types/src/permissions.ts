@@ -34,6 +34,7 @@ export const PERMISSIONS = [
   { code: 'permissions.manage', group: 'staff', dangerous: true, labelHi: 'अनुमति देना/लेना', labelEn: 'Grant / revoke permissions' },
   { code: 'partners.review', group: 'staff', dangerous: true, labelHi: 'सेलर/वर्कर/राइडर आवेदन मंज़ूर करना', labelEn: 'Approve seller / worker / rider applications' },
   { code: 'doctors.verify', group: 'staff', dangerous: true, labelHi: 'डॉक्टर का रजिस्ट्रेशन जाँचना और फ़ीस बदलना', labelEn: 'Verify doctors (registration number) and change their fee' },
+  { code: 'rides.verify', group: 'staff', dangerous: true, labelHi: 'सवारी गाड़ियाँ और उनके काग़ज़ जाँचना', labelEn: 'Check ride vehicles and their papers' },
   { code: 'payments.view', group: 'payments', dangerous: false, labelHi: 'भुगतान देखना', labelEn: 'View payments' },
   { code: 'payments.verify', group: 'payments', dangerous: true, labelHi: 'UPI भुगतान जाँचना', labelEn: 'Verify UPI payments' },
   { code: 'payments.refund', group: 'payments', dangerous: true, labelHi: 'रिफंड', labelEn: 'Issue refunds' },

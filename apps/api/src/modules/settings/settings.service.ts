@@ -79,6 +79,15 @@ export function needsConfirm(key: string): boolean {
 
 @Injectable()
 export class SettingsService {
+  /**
+   * v2 P10a (C162) — a switch that may only go ON when something else is true (rides: a current legal-check record).
+   * Modules register a check; `update()` runs it before anything is written. Returns the Hindi reason to refuse, or null.
+   */
+  private readonly enableGuards = new Map<string, () => Promise<string | null>>();
+  registerEnableGuard(key: string, check: () => Promise<string | null>): void {
+    this.enableGuards.set(key, check);
+  }
+
   constructor(
     @Inject(KNEX) private readonly db: Knex,
     @Inject(CACHE) private readonly cache: ICacheProvider,
@@ -210,6 +219,13 @@ export class SettingsService {
       // and break payments on the next unrelated settings change.
       before[key] = row.value;
       after[key] = SECRET_KEYS.has(key) ? sealSetting(value) : value;
+    }
+    for (const [key, value] of Object.entries(after)) {
+      const guard = this.enableGuards.get(key);
+      if (guard && value === '1' && map.get(key)?.value !== '1') {
+        const why = await guard();
+        if (why) throw new SettingError(why);
+      }
     }
     // v2 P2.6 — risky keys (COD, gateway mode/keys, maintenance, number privacy…) need an explicit "yes".
     // Checked on the server so the website, the app and any script all have to ask first.

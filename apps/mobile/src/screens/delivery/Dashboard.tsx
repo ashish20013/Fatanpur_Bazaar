@@ -15,7 +15,8 @@ import { useScrollBottomPad } from '../../navigation/useScrollPad';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { useAuth } from '../../store/auth';
 import { Icon } from '../../components/Icon';
-import { useRiderDict } from '../../store/lang';
+import { useLang, useRiderDict } from '../../store/lang';
+import { rideVehiclesDict } from '../../i18n/rideVehicles';
 import { LangToggle } from '../../components/LangToggle';
 import { Button } from '../../components/Button';
 import { useSettings } from '../../store/settings';
@@ -40,6 +41,7 @@ interface Earnings {
 export default function DeliveryDashboardScreen({ navigation }: Props): React.JSX.Element {
   const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const settings = useSettings();
+  const { staffLang } = useLang();
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
   const bottomPad = useScrollBottomPad();
@@ -161,6 +163,12 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       {settings.supportChatOn ? (
         <View style={{ marginBottom: space[3] }}>
           <Button label={en.support.title} variant="secondary" onPress={() => navigation.navigate('Help')} />
+        </View>
+      ) : null}
+      {/* v2 P10a — ride vehicle + papers (flag `rides`) */}
+      {settings.ridesOn ? (
+        <View style={{ marginBottom: space[3] }}>
+          <Button label={rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title} variant="secondary" onPress={() => navigation.navigate('RideVehicles')} />
         </View>
       ) : null}
       <View style={styles.dutyCard}>

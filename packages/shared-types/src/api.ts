@@ -1008,3 +1008,54 @@ export interface ListingView {
   reason?: string | null;
   createdAt?: string;
 }
+
+// ── v2 P10a (C161, C162): ride vehicles + papers ──
+export const RIDE_VEHICLE_KINDS = ['BIKE', 'AUTO', 'TAXI'] as const;
+export type RideVehicleKind = (typeof RIDE_VEHICLE_KINDS)[number];
+export const RIDE_DOC_KINDS = ['RC', 'INSURANCE', 'LICENCE', 'PERMIT', 'FITNESS', 'PUC', 'OTHER'] as const;
+export type RideDocKind = (typeof RIDE_DOC_KINDS)[number];
+/** Papers that must carry an expiry date (RC and OTHER may not). */
+export const RIDE_DOCS_WITH_EXPIRY: readonly RideDocKind[] = ['INSURANCE', 'LICENCE', 'PERMIT', 'FITNESS', 'PUC'];
+
+export interface RideVehicleDoc {
+  id: number;
+  kind: RideDocKind;
+  docNo: string | null;
+  /** YYYY-MM-DD (IST calendar day), null when the paper has no expiry */
+  expiresOn: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  reviewNote: string | null;
+  createdAt: string;
+  /** 10-minute signed link for this viewer */
+  fileUrl: string;
+}
+
+export interface RideVehicle {
+  id: number;
+  kind: RideVehicleKind;
+  regNo: string;
+  model: string;
+  colour: string | null;
+  seats: number;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
+  reviewNote: string | null;
+  docs: RideVehicleDoc[];
+  /** Server's verdict: approved + every required paper accepted and in date */
+  ready: boolean;
+  /** Required papers not accepted or out of date */
+  missing: RideDocKind[];
+  /** Accepted papers that run out within the warning days */
+  expiringSoon: { kind: RideDocKind; expiresOn: string }[];
+  /** Admin list only */
+  riderName?: string;
+  riderId?: number;
+}
+
+export interface RideLegalCheck {
+  id: number;
+  checkedOn: string;
+  validUntil: string;
+  summary: string;
+  byName: string | null;
+  createdAt: string;
+}

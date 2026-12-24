@@ -498,3 +498,14 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `app/dusra-bazaar/page.tsx` (redirect or 404) · `SiteBand` link · `(public)/layout.tsx` · `robots.ts` | |
 | App | `store/settings.tsx` `otherBazaar` · Home chip (`Linking.openURL`) | |
 | Test | `test/integration/other-bazaar.spec.ts` OB-01/02 · harness `flow-other-bazaar.cjs` | |
+
+## P10a — Ride vehicles, papers, legal check (C161, C162, A68)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `055_ride_vehicles.sql` (`ride_vehicles`, `ride_vehicle_docs`, `ride_legal_checks`, settings, `rides.verify`) | additive, never hard-deleted |
+| Shared | `api.ts` ride types + kinds · `features.ts` flags `rides`, `rides_app` · settings-registry group `rides` · permission `rides.verify` (41) | |
+| API | `modules/rides/ride-vehicles.service.ts` (readiness verdict, private papers, legal check, daily expiry alerts) · `rides.module.ts` (rider / admin / legal / file controllers) · `settings.service.ts` `registerEnableGuard` (a switch that needs something true first) | |
+| Web | `/delivery/vehicles` (`components/delivery/RideVehicles.tsx`, i18n `ns/rideVehicles.ts`) · `/admin/ride-vehicles` + `/supervisor/ride-vehicles` (`components/admin/RideVehiclesAdmin.tsx`) · nav | |
+| App | `screens/delivery/RideVehicles.tsx` (+ dashboard button, stack) · `screens/staff/AdminRideVehicles.tsx` (+ menu) · `i18n/rideVehicles.ts` · settings `ridesOn` / `ridesAppOn` | |
+| Test | `test/integration/ride-vehicles.spec.ts` RV-01..03 · harness `flow-ride-vehicles.cjs` (rider), `flow-ride-vehicles-admin.cjs` | |

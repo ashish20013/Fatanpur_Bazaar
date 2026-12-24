@@ -699,7 +699,17 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET | `/consultations/:no/prescription` | patient or that doctor only (admin 404) · `null` until written |
 | PUT | `/doctor/consultations/:no/prescription` | that doctor · `{diagnosis, medicines[≤15]{name, dose, when, days, note?}, investigations?, advice?, followUpDays?, noRestrictedDrugs: true}` · after the time; locked `rx_edit_hours` after completion |
 
+### Ride vehicles + legal check (v2 P10a, C162)
 
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/rider/ride-vehicles` | DELIVERY_BOY + flag `rides` (else 404) · own vehicles, papers (10-min links), `ready`, `missing`, `expiringSoon` |
+| POST | `/rider/ride-vehicles` | `{kind: BIKE\|AUTO\|TAXI, regNo, model, colour?, seats}` · number cleaned + unique · ≤ 3 |
+| POST | `/rider/ride-vehicles/:id/docs` | multipart `kind, docNo?, expiresOn?, file` (photo/PDF ≤ 5 MB) · expiry required for INSURANCE/LICENCE/PERMIT/FITNESS/PUC |
+| GET | `/admin/ride-vehicles?status=` | `rides.verify` · with rider name |
+| POST | `/admin/ride-vehicles/:id/review` | `{status: APPROVED\|REJECTED\|ARCHIVED, note?}` (note required unless approving) |
+| POST | `/admin/ride-vehicles/docs/:id/review` | `{status: ACCEPTED\|REJECTED, note?}` |
+| GET / POST | `/admin/ride-legal-checks` | read: `rides.verify` · add: global admin only `{checkedOn, validUntil, summary}` |
+| GET | `/files/ride-doc/:token` | the paper (attachment) — owner rider or reviewer, link bound to the viewer |
 
-
-
+`PUT /admin/settings` with `feature_rides_enabled: '1'` → 422 until a current legal check exists.

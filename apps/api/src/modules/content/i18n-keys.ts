@@ -2673,6 +2673,158 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "दबाने पर YouTube से चलेगा (इंटरनेट डेटा लगेगा)",
     "en": "Plays from YouTube when tapped (uses mobile data)"
   },
+  "rideVehicles.title": {
+    "hi": "मेरी सवारी गाड़ी",
+    "en": "My ride vehicle"
+  },
+  "rideVehicles.intro": {
+    "hi": "बाइक, ऑटो या टैक्सी से सवारी ले जाने के लिए गाड़ी और उसके काग़ज़ डालें। जाँच के बाद ही सवारी मिलेगी।",
+    "en": "To carry riders on a bike, auto or taxi, add the vehicle and its papers. You get rides only after they are checked."
+  },
+  "rideVehicles.nav": {
+    "hi": "सवारी गाड़ी",
+    "en": "Ride vehicle"
+  },
+  "rideVehicles.kind.BIKE": {
+    "hi": "बाइक",
+    "en": "Bike"
+  },
+  "rideVehicles.kind.AUTO": {
+    "hi": "ऑटो",
+    "en": "Auto"
+  },
+  "rideVehicles.kind.TAXI": {
+    "hi": "टैक्सी",
+    "en": "Taxi"
+  },
+  "rideVehicles.doc.RC": {
+    "hi": "RC (गाड़ी का रजिस्ट्रेशन)",
+    "en": "RC (registration)"
+  },
+  "rideVehicles.doc.INSURANCE": {
+    "hi": "बीमा",
+    "en": "Insurance"
+  },
+  "rideVehicles.doc.LICENCE": {
+    "hi": "ड्राइविंग लाइसेंस",
+    "en": "Driving licence"
+  },
+  "rideVehicles.doc.PERMIT": {
+    "hi": "परमिट",
+    "en": "Permit"
+  },
+  "rideVehicles.doc.FITNESS": {
+    "hi": "फ़िटनेस",
+    "en": "Fitness"
+  },
+  "rideVehicles.doc.PUC": {
+    "hi": "प्रदूषण (PUC)",
+    "en": "Pollution (PUC)"
+  },
+  "rideVehicles.doc.OTHER": {
+    "hi": "दूसरा",
+    "en": "Other"
+  },
+  "rideVehicles.add": {
+    "hi": "गाड़ी जोड़ें",
+    "en": "Add vehicle"
+  },
+  "rideVehicles.regNo": {
+    "hi": "गाड़ी नंबर",
+    "en": "Vehicle number"
+  },
+  "rideVehicles.model": {
+    "hi": "गाड़ी का नाम / मॉडल",
+    "en": "Vehicle name / model"
+  },
+  "rideVehicles.colour": {
+    "hi": "रंग",
+    "en": "Colour"
+  },
+  "rideVehicles.seats": {
+    "hi": "कितनी सवारी बैठेंगी",
+    "en": "Passengers it carries"
+  },
+  "rideVehicles.save": {
+    "hi": "सेव करें",
+    "en": "Save"
+  },
+  "rideVehicles.none": {
+    "hi": "अभी कोई गाड़ी नहीं जोड़ी।",
+    "en": "No vehicle added yet."
+  },
+  "rideVehicles.status.PENDING": {
+    "hi": "जाँच बाकी",
+    "en": "Waiting for check"
+  },
+  "rideVehicles.status.APPROVED": {
+    "hi": "मंज़ूर",
+    "en": "Approved"
+  },
+  "rideVehicles.status.REJECTED": {
+    "hi": "मंज़ूर नहीं",
+    "en": "Not approved"
+  },
+  "rideVehicles.status.ARCHIVED": {
+    "hi": "हटाई गई",
+    "en": "Removed"
+  },
+  "rideVehicles.docStatus.PENDING": {
+    "hi": "जाँच बाकी",
+    "en": "Waiting for check"
+  },
+  "rideVehicles.docStatus.ACCEPTED": {
+    "hi": "ठीक",
+    "en": "OK"
+  },
+  "rideVehicles.docStatus.REJECTED": {
+    "hi": "दोबारा डालें",
+    "en": "Upload again"
+  },
+  "rideVehicles.ready": {
+    "hi": "सवारी के लिए तैयार",
+    "en": "Ready for rides"
+  },
+  "rideVehicles.waitApproval": {
+    "hi": "काग़ज़ ठीक हैं — गाड़ी की मंज़ूरी बाकी है।",
+    "en": "Papers are fine — the vehicle approval is pending."
+  },
+  "rideVehicles.addDoc": {
+    "hi": "काग़ज़ डालें",
+    "en": "Upload a paper"
+  },
+  "rideVehicles.docKind": {
+    "hi": "कौन सा काग़ज़",
+    "en": "Which paper"
+  },
+  "rideVehicles.docNo": {
+    "hi": "काग़ज़ का नंबर (अगर हो)",
+    "en": "Paper number (if any)"
+  },
+  "rideVehicles.expiresOn": {
+    "hi": "कब तक मान्य",
+    "en": "Valid until"
+  },
+  "rideVehicles.pickFile": {
+    "hi": "फ़ोटो या PDF चुनें",
+    "en": "Choose a photo or PDF"
+  },
+  "rideVehicles.upTypes": {
+    "hi": "सिर्फ़ फ़ोटो (JPG/PNG/WebP) या PDF",
+    "en": "Only photos (JPG/PNG/WebP) or PDF"
+  },
+  "rideVehicles.upTooBig": {
+    "hi": "फ़ाइल 5 MB से छोटी हो",
+    "en": "The file must be under 5 MB"
+  },
+  "rideVehicles.sent": {
+    "hi": "भेज दिया — जाँच के बाद बताएँगे।",
+    "en": "Sent — we will tell you after the check."
+  },
+  "rideVehicles.view": {
+    "hi": "देखें",
+    "en": "View"
+  },
   "schools.title": {
     "hi": "स्कूल और कोचिंग",
     "en": "Schools & coaching"
