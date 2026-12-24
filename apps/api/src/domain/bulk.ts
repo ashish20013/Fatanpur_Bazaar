@@ -25,12 +25,16 @@ export function quoteTotal(lines: readonly { quantity: number; price: string }[]
   return { ok: true, total: before - off };
 }
 
+/** P11f — the part asked for first: whole rupees, never more than the price, never nothing. */
+export const advanceOf = (totalPaise: number, percent: number): number => Math.min(totalPaise, Math.max(100, Math.ceil((totalPaise * percent) / 10_000) * 100));
+
+export type BulkPart = 'ADVANCE' | 'BALANCE';
 /**
- * The payment reference carries the price list it pays for ("BK-20261224-0003-2"): a payment page left open on an old
- * price can then never settle a newer one.
+ * The payment reference carries the price list it pays for and which part ("BK-20261224-0003-2", the rest: "…-2B"): a
+ * payment page left open on an old price can then never settle a newer one, and an advance never counts as the rest.
  */
-export const payRef = (no: string, version: number): string => `${no}-${version}`;
-export function readPayRef(ref: string): { no: string; version: number } | null {
-  const m = /^(BK-\d{8}-\d{4,6})-(\d{1,4})$/.exec(ref);
-  return m ? { no: m[1]!, version: Number(m[2]) } : null;
+export const payRef = (no: string, version: number, part: BulkPart = 'ADVANCE'): string => `${no}-${version}${part === 'BALANCE' ? 'B' : ''}`;
+export function readPayRef(ref: string): { no: string; version: number; part: BulkPart } | null {
+  const m = /^(BK-\d{8}-\d{4,6})-(\d{1,4})(B?)$/.exec(ref);
+  return m ? { no: m[1]!, version: Number(m[2]), part: m[3] ? 'BALANCE' : 'ADVANCE' } : null;
 }

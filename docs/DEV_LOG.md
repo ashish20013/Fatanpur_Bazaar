@@ -17,6 +17,20 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 19:02 IST — P11f bade order me advance + button wale order me rakam ki jaanch
+Kya maanga gaya: "bade order me advance lena hai aur delivery time par baaki poora"; "button wale order me bhi yahi ho — haan"; aur "Next" (→ P12).
+Kya kiya (C171): daam bhejte samay advance (default 30%, panel se; staff alag bhi likh sake) → grahak advance deta hai → delivery par baaki poora (wallet / online / nakad darj) → tabhi "Delivered" khulta hai.
+Aam order: daam badal gaya ho to button order nahi banata, nayi rakam dikhata hai. Phone par yeh sandesh ab button ke theek upar hai (pehle page me bahut neeche tha).
+Files: api domain/bulk, modules/bulk, orders (expected.voice) · shared-types api, settings · web BulkDetail, BulkAdmin, BulkScreen, mera/bada-order, Checkout, ns/bulk · mobile BulkDetail, MyBulkOrders, AdminBulk, Checkout, gateway, i18n/bulk · harness flow-bulk, flow-amount (naya), mocks · docs.
+DB: 064 additive (5 column, 1 setting).
+Test: unit 220/220 · int 276/276 (naye BULK-09…11) · shared-types 73/73 · lint/tsc 0 error · E2E 12/12 · home JS 159.8 KB · web bada order 49/49, rakam 8/8 (320 + 1280 px) ·
+harness bulk 23/23, amount 5/5, voice 22/22, list 15/15, photo 16/16 · 761 API path 0 galat.
+Voice test pehle kabhi-kabhi atakta tha: nakli sunna 0 ms me khatam hota tha; ab 400 ms — uske baad teen baar poora pass. App me galti nahi thi.
+Mila (P12 me theek hoga): ek IP se 5 min me 300 request ki seema — ek hi mobile network ke kai grahak ek IP share karte hain.
+NAHI hua: asli Cashfree se advance/baaki, asli phone.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Baaki / agla kadam: P12.
+
 ## 2026-12-24 18:25 IST — P11e parchi ki photo se list — website + app + panel
 Kya maanga gaya: "Next" → P11e.
 Kya kiya (C170, A46): app parchi ki photo phone par hi padhti hai aur list ke dabbe me likhti hai; grahak sudhaar kar wahi jaanch → cart. Na padh paaye, ya website ho, to photo customer care ko;

@@ -23,8 +23,10 @@ describe('big orders (P11d)', () => {
   const set = (k: string, v: string) => setSetting(t.db, () => t.cache.delPrefix(''), k, v);
   const bal = async (id: number): Promise<string> => String((await t.db('wallets').where({ user_id: id }).first('balance')).balance);
 
-  async function world() {
+  /** `percent` 100 = all of it first; the advance has its own tests (BULK-09…) */
+  async function world(percent = 100) {
     await set('feature_bulk_order_enabled', '1');
+    await set('bulk_advance_percent', String(percent));
     const cat = await createCategory(t.db);
     const mk = (name: string, o: Record<string, unknown> = {}) => createProduct(t.db, cat.id, { name, price: '25.00', mrp: '25.00', stockQty: 5, ...o });
     const aloo = await mk('Aloo');
@@ -64,7 +66,7 @@ describe('big orders (P11d)', () => {
     const other = await createCustomer(t.db);
     const xt = (await issueToken(t.app, other)).accessToken;
     assert.equal((await w.create({}, xt)).status, 404, 'somebody else’s address');
-    for (const p of ['', '/pay', '/check', '/cancel']) assert.equal((p ? await post(t, `/bulk-requests/${v.number}${p}`, { token: xt, body: p === '/pay' ? { method: 'WALLET', version: 1 } : {} }) : await get(t, `/bulk-requests/${v.number}`, { token: xt })).status, 404, `other customer ${p}`);
+    for (const p of ['', '/pay', '/check', '/cancel']) assert.equal((p ? await post(t, `/bulk-requests/${v.number}${p}`, { token: xt, body: p === '/pay' ? { method: 'WALLET', version: 1, part: 'ADVANCE' } : {} }) : await get(t, `/bulk-requests/${v.number}`, { token: xt })).status, 404, `other customer ${p}`);
     assert.equal((await get(t, '/admin/bulk-requests', { token: w.ct })).status, 403, 'a customer in the panel');
     assert.equal((await w.create()).status, 201);
   });
@@ -91,7 +93,7 @@ describe('big orders (P11d)', () => {
   test('BULK-04 supervisor talks, prices; he pays the exact price list once from the wallet; a newer price needs a new yes; delivered', async () => {
     const w = await world();
     const no = (await w.create()).body.data!.number;
-    const pay = (version: number) => post<BulkView>(t, `/bulk-requests/${no}/pay`, { token: w.ct, body: { method: 'WALLET', version } });
+    const pay = (version: number) => post<BulkView>(t, `/bulk-requests/${no}/pay`, { token: w.ct, body: { method: 'WALLET', version, part: 'ADVANCE' } });
     await t.db('wallets').where({ user_id: w.c.id }).update({ balance: '10000.00' });
     assert.equal((await pay(1)).status, 409, 'no price yet');
     assert.equal((await post<BulkAdminView>(t, `/admin/bulk-requests/${no}/contacted`, { token: w.st })).body.data!.staffName, 'Sup');
@@ -121,7 +123,7 @@ describe('big orders (P11d)', () => {
     const w = await world();
     const no = (await w.create()).body.data!.number;
     await w.quote(no);
-    const pay = () => post(t, `/bulk-requests/${no}/pay`, { token: w.ct, body: { method: 'WALLET', version: 1 } });
+    const pay = () => post(t, `/bulk-requests/${no}/pay`, { token: w.ct, body: { method: 'WALLET', version: 1, part: 'ADVANCE' } });
     assert.equal((await pay()).status, 422, 'empty wallet');
     assert.equal((await t.db('bulk_requests').where({ bulk_number: no }).first('status')).status, 'QUOTED');
     await t.db('wallets').where({ user_id: w.c.id }).update({ balance: '9000.00' });
@@ -162,7 +164,7 @@ describe('big orders (P11d)', () => {
     const w = await world();
     const no = (await w.create()).body.data!.number;
     await w.quote(no);
-    const hand = (token: string, version = 1) => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/paid-by-hand`, { token, body: { version, reference: 'UTR 12345' } });
+    const hand = (token: string, version = 1) => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/paid-by-hand`, { token, body: { version, part: 'ADVANCE', reference: 'UTR 12345' } });
     assert.equal((await hand(w.st)).status, 403, 'a supervisor may not take money down');
     assert.equal((await hand(w.ot, 9)).status, 409);
     assert.equal((await hand(w.ot)).body.data!.status, 'PAID');
@@ -199,7 +201,7 @@ describe('big orders (P11d)', () => {
     await post(t, `/admin/bulk-requests/${no}/contacted`, { token: w.st });
     assert.deepEqual([(await esc()).open_slot, (await esc()).resolution], [null, 'CONTACTED']);
     await w.quote(no, { deliveryDate: ymd(1) });
-    await post(t, `/admin/bulk-requests/${no}/paid-by-hand`, { token: w.ot, body: { version: 1, reference: 'cash' } });
+    await post(t, `/admin/bulk-requests/${no}/paid-by-hand`, { token: w.ot, body: { version: 1, part: 'ADVANCE', reference: 'cash' } });
     assert.equal(await svc.sweep(), 1, 'tomorrow');
     await t.db('bulk_requests').where({ bulk_number: no }).update({ delivery_date: ymd(-1) });
     assert.equal(await svc.sweep(), 1, 'overdue');
@@ -209,5 +211,78 @@ describe('big orders (P11d)', () => {
     assert.equal((await post(t, '/users/me/delete', { token: w.ct, body: {} })).status < 300, true);
     const row = await t.db('bulk_requests').where({ bulk_number: no }).first('ship_name', 'ship_phone', 'amount_paid');
     assert.deepEqual([row.ship_name, row.ship_phone, String(row.amount_paid)], ['-', '-', '4800.00'], 'the person goes, the money record stays');
+  });
+
+  test('BULK-09 advance first, all the rest at delivery: a second tap never takes the rest; not delivered while money is due; paying the rest works with the feature off', async () => {
+    const w = await world(30);
+    const no = (await w.create()).body.data!.number;
+    const pay = (part: string, version = 1) => post<BulkView>(t, `/bulk-requests/${no}/pay`, { token: w.ct, body: { method: 'WALLET', version, part } });
+    await t.db('wallets').where({ user_id: w.c.id }).update({ balance: '10000.00' });
+    const q = (await w.quote(no)).body.data!;
+    assert.deepEqual([q.finalTotal, q.advance, q.due, q.payPart, q.payAmount], ['4800.00', '1440.00', '0.00', 'ADVANCE', '1440.00']);
+    for (const advance of ['0', '4800.01']) assert.equal((await w.quote(no, { advance })).status, 422, advance);
+    assert.equal((await pay('BALANCE')).status, 409, 'the advance comes first');
+    assert.equal((await post(t, `/bulk-requests/${no}/pay`, { token: w.ct, body: { method: 'WALLET', version: 1 } })).status, 400, 'which part must be said');
+    const taps = await Promise.all([pay('ADVANCE'), pay('ADVANCE'), pay('ADVANCE')]);
+    assert.deepEqual(taps.map((r) => r.status).sort(), [200, 409, 409]);
+    assert.equal(await bal(w.c.id), '8560.00');
+    let v = (await get<BulkView>(t, `/bulk-requests/${no}`, { token: w.ct })).body.data!;
+    assert.deepEqual([v.status, v.amountPaid, v.due, v.payPart, v.payAmount, v.canCancel], ['PAID', '1440.00', '3360.00', 'BALANCE', '3360.00', false]);
+    const done = () => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/done`, { token: w.st });
+    const early = await done();
+    assert.equal(early.status, 422);
+    assert.match(early.body.error!.message, /3360\.00/);
+    await set('feature_bulk_order_enabled', '0');
+    assert.equal((await pay('BALANCE', 2)).status, 409, 'another price list');
+    const rest = await Promise.all([pay('BALANCE'), pay('BALANCE')]);
+    assert.deepEqual(rest.map((r) => r.status).sort(), [200, 409]);
+    assert.equal(await bal(w.c.id), '5200.00', 'exactly 4800 in two parts');
+    v = (await get<BulkView>(t, `/bulk-requests/${no}`, { token: w.ct })).body.data!;
+    assert.deepEqual([v.amountPaid, v.due, v.canPay, v.balanceMethod], ['4800.00', '0.00', false, 'WALLET']);
+    assert.equal((await done()).body.data!.status, 'DONE');
+    assert.equal((await pay('BALANCE')).status, 409);
+    const paid = await t.db('notifications').where({ user_id: w.c.id, type: 'bulk.paid' }).select('body');
+    assert.deepEqual([paid.length, /1440\.00.*3360\.00/.test(JSON.stringify(paid)), /₹3360\.00 मिल गए/.test(JSON.stringify(paid))], [2, true, true]);
+  });
+
+  test('BULK-10 online advance and rest: each reference settles only its own part; repeats, wrong part, too little → wallet', async () => {
+    const w = await world(30);
+    const svc = t.app.get(BulkService) as unknown as { captured: (ref: string, id: string | null, paise: number | null) => Promise<void> };
+    const no = (await w.create()).body.data!.number;
+    const row = async (): Promise<string> => {
+      const r = await t.db('bulk_requests').where({ bulk_number: no }).first('status', 'amount_paid');
+      return `${r.status} ${r.amount_paid}`;
+    };
+    await w.quote(no, { advance: '1000' });
+    await svc.captured(`${no}-1B`, 'cf-1', 380000);
+    assert.deepEqual([await row(), await bal(w.c.id)], ['QUOTED 0.00', '3800.00'], 'the rest before the advance');
+    for (let i = 0; i < 2; i++) await svc.captured(`${no}-1`, 'cf-2', 100000);
+    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 1000.00', '3800.00']);
+    await svc.captured(`${no}-1`, 'cf-3', 100000);
+    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 1000.00', '4800.00'], 'a second advance does not count as part of the rest');
+    await svc.captured(`${no}-1B`, 'cf-4', 379999);
+    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 1000.00', '8599.99']);
+    for (const id of [null, null]) await svc.captured(`${no}-1B`, id, 380100);
+    assert.deepEqual([await row(), await bal(w.c.id)], ['PAID 4800.00', '8600.99'], 'settled once, ₹1 too much came back');
+  });
+
+  test('BULK-11 the rest in cash is taken down by payments.verify; the day before he is told what to keep ready; cancel gives back only what came', async () => {
+    const w = await world(30);
+    const no = (await w.create()).body.data!.number;
+    await w.quote(no, { deliveryDate: ymd(1) });
+    const hand = (token: string, part: string) => post<BulkAdminView>(t, `/admin/bulk-requests/${no}/paid-by-hand`, { token, body: { version: 1, part, reference: 'Sup ko nakad' } });
+    assert.equal((await hand(w.ot, 'BALANCE')).status, 409);
+    assert.equal((await hand(w.ot, 'ADVANCE')).body.data!.due, '3360.00');
+    await t.app.get(BulkService).sweep();
+    assert.match(JSON.stringify(await t.db('notifications').where({ user_id: w.c.id, type: 'bulk.balance_due' })), /3360\.00/);
+    assert.equal((await hand(w.st, 'BALANCE')).status, 403);
+    const v = (await hand(w.ot, 'BALANCE')).body.data!;
+    assert.deepEqual([v.due, v.amountPaid, v.balanceReference], ['0.00', '4800.00', 'Sup ko nakad']);
+    assert.equal((await hand(w.ot, 'BALANCE')).status, 409);
+    const b = (await w.create()).body.data!.number;
+    await w.quote(b);
+    await post(t, `/admin/bulk-requests/${b}/paid-by-hand`, { token: w.ot, body: { version: 1, part: 'ADVANCE', reference: 'cash' } });
+    assert.equal((await post(t, `/admin/bulk-requests/${b}/cancel`, { token: w.ot, body: { reason: 'शादी टल गई' } })).status, 200);
+    assert.equal(await bal(w.c.id), '1440.00');
   });
 });

@@ -28,10 +28,11 @@ export default async function Page(): Promise<ReactNode> {
                   <span className="text-body font-semibold text-ink">
                     {t.occasions[c.occasion]} · {formatDate(c.deliveryDate ?? c.needDate, lang)}
                   </span>
-                  <Badge tone={BULK_TONE[c.status] ?? 'muted'}>{t.status[c.status]}</Badge>
+                  <Badge tone={BULK_TONE[c.status] ?? 'muted'}>{Number(c.due) > 0 ? t.advanceIn : t.status[c.status]}</Badge>
                 </span>
                 <span className="block text-base tabular-nums text-ink-2">
                   {c.number} · {c.finalTotal ? rupees(c.finalTotal) : `${t.est} ${rupees(c.estTotal)}`}
+                  {Number(c.due) > 0 ? ` · ${t.dueNow} ${rupees(c.due)}` : ''}
                 </span>
               </Link>
             </li>

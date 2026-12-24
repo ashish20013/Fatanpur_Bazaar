@@ -10,7 +10,7 @@ import { Field, Notice, inputCls, textareaCls } from './form-kit';
 
 type Line = { name: string; pack: string; quantity: string; price: string };
 const paise = (s: string): number => Math.round((Number(s) || 0) * 100);
-const LABEL: Record<string, string> = { NEW: 'New', CONTACTED: 'Talked', QUOTED: 'Price sent', PAID: 'Paid', DONE: 'Delivered', CANCELLED: 'Cancelled' };
+const LABEL: Record<string, string> = { NEW: 'New', CONTACTED: 'Talked', QUOTED: 'Price sent', PAID: 'Accepted', DONE: 'Delivered', CANCELLED: 'Cancelled' };
 
 /** v2 P11d (C169) — one big order for staff: talk, price it, take money down, deliver, give money back. The total is the server's. */
 export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial: BulkAdminView; canVerify: boolean; canRefund: boolean; canChat: boolean }): React.ReactNode {
@@ -19,6 +19,8 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
   const [lines, setLines] = useState<Line[]>(r.items.map((i) => ({ name: i.name, pack: i.pack ?? '', quantity: String(i.quantity), price: i.price ?? '' })));
   const [fee, setFee] = useState(r.deliveryFee);
   const [discount, setDiscount] = useState(r.discount);
+  // empty = the panel's percent; kept only when somebody typed it
+  const [advance, setAdvance] = useState('');
   const [date, setDate] = useState(r.deliveryDate ?? r.needDate);
   const [time, setTime] = useState(r.deliveryTime ?? '');
   const [note, setNote] = useState(r.quoteNote ?? '');
@@ -30,6 +32,7 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
     run(key, async () => setR(await call<BulkAdminView>(path, { method, body })), done);
   const line = (i: number, p: Partial<Line>): void => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...p } : l)));
   const total = lines.reduce((s, l) => s + paise(l.price) * (Number(l.quantity) || 0), 0) + paise(fee) - paise(discount);
+  const due = Number(r.due) > 0;
   const open = ['NEW', 'CONTACTED', 'QUOTED'].includes(r.status);
   const priced = lines.length > 0 && lines.every((l) => l.name.trim() && Number(l.quantity) > 0 && l.price.trim() !== '' && Number(l.price) >= 0);
   const left = (paise(r.amountPaid) - paise(r.refunded)) / 100;
@@ -62,7 +65,8 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
         {Number(r.amountPaid) > 0 ? (
           <p className="font-semibold tabular-nums">
             Paid ₹{r.amountPaid} ({r.payMethod}
-            {r.payReference ? ` · ${r.payReference}` : ''}){Number(r.refunded) > 0 ? ` · given back ₹${r.refunded}` : ''}
+            {r.payReference ? ` · ${r.payReference}` : ''}
+            {r.balanceMethod ? `; the rest ${r.balanceMethod}${r.balanceReference ? ` · ${r.balanceReference}` : ''}` : ''}){due ? ` · still due ₹${r.due}` : ''}{Number(r.refunded) > 0 ? ` · given back ₹${r.refunded}` : ''}
           </p>
         ) : null}
         {r.cancelReason ? <p className="text-danger">{r.cancelReason}</p> : null}
@@ -127,6 +131,9 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
             <Field label="Discount (₹)">
               <input className={inputCls} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value.replace(/[^\d.]/g, ''))} />
             </Field>
+            <Field label="Advance (₹) — empty: the usual percent. The rest is taken at delivery">
+              <input className={inputCls} inputMode="decimal" placeholder={r.quoteVersion && r.advance ? `last time ${r.advance}` : 'automatic'} value={advance} onChange={(e) => setAdvance(e.target.value.replace(/[^\d.]/g, ''))} />
+            </Field>
             <Field label="Delivery date">
               <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
@@ -147,7 +154,7 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
               void act(
                 'quote',
                 `/admin/bulk-requests/${r.number}/quote`,
-                { lines: lines.map((l) => ({ name: l.name.trim(), pack: l.pack.trim() || undefined, quantity: Number(l.quantity), price: l.price })), deliveryFee: fee || '0', discount: discount || '0', deliveryDate: date, deliveryTime: time.trim() || undefined, note: note.trim() || undefined },
+                { lines: lines.map((l) => ({ name: l.name.trim(), pack: l.pack.trim() || undefined, quantity: Number(l.quantity), price: l.price })), deliveryFee: fee || '0', discount: discount || '0', advance: advance || undefined, deliveryDate: date, deliveryTime: time.trim() || undefined, note: note.trim() || undefined },
                 'Price sent to the customer',
                 'PUT',
               )
@@ -169,18 +176,28 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
               </li>
             ))}
           </ul>
-          {r.finalTotal ? <p className="pt-1 text-lg font-bold tabular-nums">Total ₹{r.finalTotal}</p> : null}
+          {r.finalTotal ? (
+            <p className="pt-1 text-lg font-bold tabular-nums">
+              Total ₹{r.finalTotal}
+              {r.advance !== r.finalTotal ? ` · advance ₹${r.advance}` : ''}
+            </p>
+          ) : null}
         </section>
       )}
 
-      {r.status === 'QUOTED' && canVerify ? (
+      {r.status === 'QUOTED' && r.finalTotal ? (
+        <p className="fb-card p-3 text-base font-semibold tabular-nums">
+          With him: advance ₹{r.advance} now, ₹{((paise(r.finalTotal) - paise(r.advance ?? '0')) / 100).toFixed(2)} at delivery
+        </p>
+      ) : null}
+      {r.payPart && canVerify ? (
         <section className="fb-card space-y-2 p-4">
-          <h2 className="text-lg font-semibold">He paid in cash or by bank</h2>
-          <Field label={`Who took ₹${r.finalTotal} / UTR (the whole amount only)`}>
+          <h2 className="text-lg font-semibold">{r.payPart === 'ADVANCE' ? 'He paid the advance in cash or by bank' : 'He paid the rest in cash or by bank'}</h2>
+          <Field label={`Who took ₹${r.payAmount} / UTR (exactly this amount)`}>
             <input className={inputCls} maxLength={80} value={reference} onChange={(e) => setReference(e.target.value)} />
           </Field>
-          <button type="button" className={buttonClass('primary', 'md')} disabled={busy !== null || reference.trim().length < 3} onClick={() => void act('paid', `/admin/bulk-requests/${r.number}/paid-by-hand`, { version: r.quoteVersion, reference: reference.trim() }, 'Payment recorded')}>
-            Record ₹{r.finalTotal} received
+          <button type="button" className={buttonClass('primary', 'md')} disabled={busy !== null || reference.trim().length < 3} onClick={() => void act('paid', `/admin/bulk-requests/${r.number}/paid-by-hand`, { version: r.quoteVersion, part: r.payPart, reference: reference.trim() }, 'Payment recorded').then(() => setReference(''))}>
+            Record ₹{r.payAmount} received
           </button>
         </section>
       ) : null}
@@ -190,7 +207,8 @@ export function BulkAdmin({ initial, canVerify, canRefund, canChat }: { initial:
           <h2 className="text-lg font-semibold">
             Delivery {r.deliveryDate} {r.deliveryTime ?? ''}
           </h2>
-          <button type="button" className={buttonClass('primary', 'md')} disabled={busy !== null} onClick={() => void act('done', `/admin/bulk-requests/${r.number}/done`, {}, 'Marked delivered')}>
+          {due ? <p className="text-base font-semibold text-warn">Take ₹{r.due} at delivery. He can also pay it from his phone{canVerify ? '' : '; cash is recorded by somebody who may verify payments'}. “Delivered” opens after that.</p> : null}
+          <button type="button" className={buttonClass('primary', 'md')} disabled={busy !== null || due} onClick={() => void act('done', `/admin/bulk-requests/${r.number}/done`, {}, 'Marked delivered')}>
             Delivered
           </button>
         </section>

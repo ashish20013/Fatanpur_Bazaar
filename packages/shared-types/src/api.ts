@@ -402,7 +402,7 @@ export interface PlaceOrderRequest extends QuoteRequest {
   note?: string;
   slot?: { date: string; start: string };
   /** v2 P11c — the cash and wallet amounts he was told aloud; the order is refused if either has changed */
-  expected?: { total: MoneyString; wallet: MoneyString };
+  expected?: { total: MoneyString; wallet: MoneyString; voice?: boolean };
 }
 export interface UpiDetails {
   vpa: string;
@@ -1208,6 +1208,10 @@ export interface BulkListRow {
   /** from our own prices, without what we do not carry */
   estTotal: MoneyString;
   finalTotal: MoneyString | null;
+  /** paid first; the rest at delivery (P11f) */
+  advance: MoneyString | null;
+  /** still to come after the advance; '0.00' otherwise */
+  due: MoneyString;
   deliveryDate: string | null;
   deliveryTime: string | null;
   createdAt: string;
@@ -1229,9 +1233,13 @@ export interface BulkView extends BulkListRow {
   contactHours: number;
   ship: { name: string; village: string | null; line1: string; landmark: string | null };
   payMethod: 'WALLET' | 'ONLINE' | 'MANUAL' | null;
+  balanceMethod: 'WALLET' | 'ONLINE' | 'MANUAL' | null;
   amountPaid: MoneyString;
   refunded: MoneyString;
   cancelReason: string | null;
+  /** what he can pay now, and how much */
+  payPart: 'ADVANCE' | 'BALANCE' | null;
+  payAmount: MoneyString | null;
   canPay: boolean;
   onlineOpen: boolean;
   canCancel: boolean;
@@ -1240,6 +1248,7 @@ export interface BulkAdminView extends BulkView {
   asked: BulkItemView[];
   customerId: number;
   payReference: string | null;
+  balanceReference: string | null;
   lat: string | null;
   lng: string | null;
 }

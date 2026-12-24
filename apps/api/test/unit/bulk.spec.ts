@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { estimate, payRef, quoteTotal, readPayRef } from '../../src/domain/bulk';
+import { advanceOf, estimate, payRef, quoteTotal, readPayRef } from '../../src/domain/bulk';
 
 describe('bulk order money (A47)', () => {
   test('estimate: integer paise, goods we do not carry count as nothing', () => {
@@ -17,7 +17,15 @@ describe('bulk order money (A47)', () => {
     assert.deepEqual(quoteTotal([{ quantity: 100_000, price: '9999999.99' }], '0', '0'), { ok: false, why: 'TOO_BIG' });
   });
   test('payment reference carries the price list it pays for', () => {
-    assert.deepEqual(readPayRef(payRef('BK-20261224-0003', 2)), { no: 'BK-20261224-0003', version: 2 });
-    for (const bad of ['BK-20261224-0003', 'BK-20261224-0003-', 'RD-20261224-0003-1', 'BK-20261224-0003-2x', '']) assert.equal(readPayRef(bad), null, bad);
+    assert.deepEqual(readPayRef(payRef('BK-20261224-0003', 2)), { no: 'BK-20261224-0003', version: 2, part: 'ADVANCE' });
+    assert.deepEqual(readPayRef(payRef('BK-20261224-0003', 2, 'BALANCE')), { no: 'BK-20261224-0003', version: 2, part: 'BALANCE' });
+    for (const bad of ['BK-20261224-0003', 'BK-20261224-0003-', 'RD-20261224-0003-1', 'BK-20261224-0003-2x', 'BK-20261224-0003-2BB', 'BK-20261224-0003-B', '']) assert.equal(readPayRef(bad), null, bad);
+  });
+  test('advance: whole rupees up, at least ₹1, never above the price', () => {
+    assert.equal(advanceOf(480_000, 30), 144_000);
+    assert.equal(advanceOf(99_999, 30), 30_000);
+    assert.equal(advanceOf(150, 1), 100);
+    assert.equal(advanceOf(50, 30), 50);
+    assert.equal(advanceOf(99_999, 100), 99_999);
   });
 });

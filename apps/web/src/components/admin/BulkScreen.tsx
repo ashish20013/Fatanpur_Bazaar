@@ -5,7 +5,7 @@ import { authed, getMe } from '@/lib/data';
 import { BulkAdmin } from './BulkAdmin';
 
 const STATUSES = ['NEW', 'CONTACTED', 'QUOTED', 'PAID', 'DONE', 'CANCELLED'] as const;
-export const BULK_LABEL: Record<string, string> = { NEW: 'New', CONTACTED: 'Talked', QUOTED: 'Price sent', PAID: 'Paid', DONE: 'Delivered', CANCELLED: 'Cancelled' };
+export const BULK_LABEL: Record<string, string> = { NEW: 'New', CONTACTED: 'Talked', QUOTED: 'Price sent', PAID: 'Accepted', DONE: 'Delivered', CANCELLED: 'Cancelled' };
 export const OCCASION: Record<string, string> = { WEDDING: 'Wedding', PUJA: 'Puja', PARTY: 'Party', OTHER: 'Other' };
 
 /** v2 P11d (C169) — admin and supervisor share this. API gate: bulk.manage. */
@@ -18,7 +18,7 @@ export async function BulkScreen({ base, sp }: { base: '/admin/bulk' | '/supervi
         <Link href={`${base}?status=${r.status}`} className="inline-flex min-h-11 items-center text-base font-semibold text-em-700">
           ← Big orders
         </Link>
-        <BulkAdmin key={`${r.number}-${r.status}-${r.quoteVersion}`} initial={r} canVerify={can('payments.verify')} canRefund={can('payments.refund')} canChat={can('support.manage')} />
+        <BulkAdmin key={`${r.number}-${r.status}-${r.quoteVersion}-${r.due}`} initial={r} canVerify={can('payments.verify')} canRefund={can('payments.refund')} canChat={can('support.manage')} />
       </div>
     );
   }
@@ -46,7 +46,7 @@ export async function BulkScreen({ base, sp }: { base: '/admin/bulk' | '/supervi
                     {c.number} · {OCCASION[c.occasion]}
                     {c.people ? ` · ${c.people} people` : ''}
                   </span>
-                  <span className="tabular-nums">{c.finalTotal ? `₹${c.finalTotal}` : `about ₹${c.estTotal}`}</span>
+                  <span className="tabular-nums">{c.finalTotal ? `₹${c.finalTotal}` : `about ₹${c.estTotal}`}{Number(c.due) > 0 ? ` · due ₹${c.due}` : ''}</span>
                 </span>
                 <span className="block text-base text-ink-2">
                   {c.customerName ?? 'Customer'} · {c.village ?? '—'} · {c.deliveryDate ? `delivery ${c.deliveryDate} ${c.deliveryTime ?? ''}` : `needed ${c.needDate}`}

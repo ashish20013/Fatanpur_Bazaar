@@ -41,7 +41,7 @@ export default function MyBulkOrdersScreen({ navigation }: NativeStackScreenProp
             <Text style={[styles.name, { flex: 1 }]}>
               {d.occasions[r.occasion]} · {longDay(r.deliveryDate ?? r.needDate, l)}
             </Text>
-            <Text style={styles.status}>{d.status[r.status]}</Text>
+            <Text style={styles.status}>{Number(r.due) > 0 ? `${d.advanceIn} · ${d.dueNow} ₹${r.due}` : d.status[r.status]}</Text>
           </View>
           <Text style={styles.text}>
             {r.number} · {r.finalTotal ? `₹${r.finalTotal}` : `${d.est} ₹${r.estTotal}`}

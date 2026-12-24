@@ -12,7 +12,7 @@ import { useAuth } from '../../store/auth';
 import { colors, font, space, type as t } from '../../theme/tokens';
 
 const STATUSES: BulkStatus[] = ['NEW', 'CONTACTED', 'QUOTED', 'PAID', 'DONE', 'CANCELLED'];
-const LABEL: Record<BulkStatus, string> = { NEW: 'New', CONTACTED: 'Talked', QUOTED: 'Price sent', PAID: 'Paid', DONE: 'Delivered', CANCELLED: 'Cancelled' };
+const LABEL: Record<BulkStatus, string> = { NEW: 'New', CONTACTED: 'Talked', QUOTED: 'Price sent', PAID: 'Accepted', DONE: 'Delivered', CANCELLED: 'Cancelled' };
 type Line = { name: string; pack: string; quantity: string; price: string };
 const paise = (s: string): number => Math.round((Number(s) || 0) * 100);
 const num = (v: string): string => v.replace(/[^\d.]/g, '');
@@ -50,6 +50,7 @@ export default function AdminBulkScreen({ route, navigation }: NativeStackScreen
             <Row label={r.number} value={r.finalTotal ? `₹${r.finalTotal}` : `about ₹${r.estTotal}`} strong />
             <Row label={r.customerName ?? 'Customer'} value={r.village ?? '—'} />
             <Row label={r.occasion} value={r.deliveryDate ? `delivery ${r.deliveryDate}` : `needed ${r.needDate}`} />
+            {Number(r.due) > 0 ? <Row label="Due at delivery" value={`₹${r.due}`} strong /> : null}
             {r.late ? <Pill text="Nobody has talked to him yet" tone="danger" /> : null}
           </Card>
         </Pressable>
@@ -64,12 +65,12 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
   const { busy, err, ok, setErr, run } = useAdminAction();
   const [r, setR] = useState<BulkAdminView | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
-  const [f, setF] = useState({ fee: '0', discount: '0', date: '', time: '', note: '', msg: '', reason: '', reference: '', amount: '' });
+  const [f, setF] = useState({ fee: '0', discount: '0', advance: '', date: '', time: '', note: '', msg: '', reason: '', reference: '', amount: '' });
   const set = (p: Partial<typeof f>): void => setF((x) => ({ ...x, ...p }));
   const show = useCallback((v: BulkAdminView): void => {
     setR(v);
     setLines(v.items.map((i) => ({ name: i.name, pack: i.pack ?? '', quantity: String(i.quantity), price: i.price ?? '' })));
-    setF({ fee: v.deliveryFee, discount: v.discount, date: v.deliveryDate ?? v.needDate, time: v.deliveryTime ?? '', note: v.quoteNote ?? '', msg: '', reason: '', reference: '', amount: '' });
+    setF({ fee: v.deliveryFee, discount: v.discount, advance: '', date: v.deliveryDate ?? v.needDate, time: v.deliveryTime ?? '', note: v.quoteNote ?? '', msg: '', reason: '', reference: '', amount: '' });
   }, []);
   useEffect(() => {
     api.get<BulkAdminView>(`/admin/bulk-requests/${no}`).then(show, (e: unknown) => setErr(errText(e, true)));
@@ -85,6 +86,7 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
   const line = (i: number, p: Partial<Line>): void => setLines((ls) => ls.map((x, k) => (k === i ? { ...x, ...p } : x)));
   const total = lines.reduce((s, x) => s + paise(x.price) * (Number(x.quantity) || 0), 0) + paise(f.fee) - paise(f.discount);
   const priced = lines.length > 0 && lines.every((x) => x.name.trim() && Number(x.quantity) > 0 && x.price.trim() !== '');
+  const due = Number(r.due) > 0;
   const open = ['NEW', 'CONTACTED', 'QUOTED'].includes(r.status);
   const left = (paise(r.amountPaid) - paise(r.refunded)) / 100;
   const why = f.reason.trim().length >= 3;
@@ -98,7 +100,8 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
         <Text style={styles.text}>{[r.ship.name, r.ship.line1, r.ship.landmark, r.ship.village].filter(Boolean).join(', ')}</Text>
         {r.lat && r.lng ? <Btn label="Open his pin on the map" tone="secondary" onPress={() => void Linking.openURL(`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`)} /> : null}
         {r.note ? <Text style={styles.text}>“{r.note}”</Text> : null}
-        {Number(r.amountPaid) > 0 ? <Row label="Paid" value={`₹${r.amountPaid} (${r.payMethod}${r.payReference ? ` · ${r.payReference}` : ''})`} strong /> : null}
+        {Number(r.amountPaid) > 0 ? <Row label="Paid" value={`₹${r.amountPaid} (${r.payMethod}${r.payReference ? ` · ${r.payReference}` : ''}${r.balanceMethod ? `; the rest ${r.balanceMethod}${r.balanceReference ? ` · ${r.balanceReference}` : ''}` : ''})`} strong /> : null}
+        {due ? <Row label="Still due" value={`₹${r.due}`} strong /> : null}
         {Number(r.refunded) > 0 ? <Row label="Given back" value={`₹${r.refunded}`} /> : null}
         {r.cancelReason ? <Text style={styles.bad}>{r.cancelReason}</Text> : null}
         <Text style={styles.head}>His own list</Text>
@@ -146,6 +149,9 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
           <Field label="Discount (₹)">
             <TextField label="Discount" keyboardType="decimal-pad" value={f.discount} onChangeText={(v) => set({ discount: num(v) })} />
           </Field>
+          <Field label="Advance (₹) — empty: the usual percent. The rest is taken at delivery">
+            <TextField label="Advance" placeholder={r.quoteVersion && r.advance ? `last time ${r.advance}` : 'automatic'} keyboardType="decimal-pad" value={f.advance} onChangeText={(v) => set({ advance: num(v) })} />
+          </Field>
           <Field label={`Delivery date: ${f.date}`}>
             <DayPicker value={f.date} min={istDay()} lang="en" onChange={(date) => set({ date })} />
           </Field>
@@ -161,7 +167,7 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
             label="Send the price"
             busy={busy === 'quote'}
             disabled={!priced || !f.date}
-            onPress={() => act('quote', `/admin/bulk-requests/${no}/quote`, { lines: lines.map((x) => ({ name: x.name.trim(), pack: x.pack.trim() || undefined, quantity: Number(x.quantity), price: x.price })), deliveryFee: f.fee || '0', discount: f.discount || '0', deliveryDate: f.date, deliveryTime: f.time.trim() || undefined, note: f.note.trim() || undefined }, 'Price sent to the customer', true)}
+            onPress={() => act('quote', `/admin/bulk-requests/${no}/quote`, { lines: lines.map((x) => ({ name: x.name.trim(), pack: x.pack.trim() || undefined, quantity: Number(x.quantity), price: x.price })), deliveryFee: f.fee || '0', discount: f.discount || '0', advance: f.advance || undefined, deliveryDate: f.date, deliveryTime: f.time.trim() || undefined, note: f.note.trim() || undefined }, 'Price sent to the customer', true)}
           />
         </Card>
       ) : (
@@ -171,14 +177,16 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
             <Row key={k} label={`${i.name} · ${i.quantity} × ${i.pack ?? ''} ₹${i.price ?? '—'}`} value={`₹${i.lineTotal ?? '—'}`} />
           ))}
           {r.finalTotal ? <Row label="Total" value={`₹${r.finalTotal}`} strong /> : null}
+          {r.advance && r.advance !== r.finalTotal ? <Row label="Advance" value={`₹${r.advance}`} /> : null}
         </Card>
       )}
-      {r.status === 'QUOTED' && can('payments.verify') ? (
+      {r.status === 'QUOTED' && r.finalTotal ? <Row label="With him: advance now / at delivery" value={`₹${r.advance} / ₹${((paise(r.finalTotal) - paise(r.advance ?? '0')) / 100).toFixed(2)}`} strong /> : null}
+      {r.payPart && can('payments.verify') ? (
         <Card>
-          <Field label={`He paid in cash or by bank: who took ₹${r.finalTotal} / UTR (the whole amount only)`}>
+          <Field label={`He paid ${r.payPart === 'ADVANCE' ? 'the advance' : 'the rest'} in cash or by bank: who took ₹${r.payAmount} / UTR (exactly this amount)`}>
             <TextField label="Reference" value={f.reference} onChangeText={(v) => set({ reference: v.slice(0, 80) })} />
           </Field>
-          <Btn label={`Record ₹${r.finalTotal} received`} busy={busy === 'paid'} disabled={f.reference.trim().length < 3} onPress={() => act('paid', `/admin/bulk-requests/${no}/paid-by-hand`, { version: r.quoteVersion, reference: f.reference.trim() }, 'Payment recorded')} />
+          <Btn label={`Record ₹${r.payAmount} received`} busy={busy === 'paid'} disabled={f.reference.trim().length < 3} onPress={() => act('paid', `/admin/bulk-requests/${no}/paid-by-hand`, { version: r.quoteVersion, part: r.payPart, reference: f.reference.trim() }, 'Payment recorded')} />
         </Card>
       ) : null}
       {r.status === 'PAID' ? (
@@ -186,7 +194,8 @@ function One({ no, onBack }: { no: string; onBack: () => void }): React.JSX.Elem
           <Text style={styles.head}>
             Delivery {r.deliveryDate} {r.deliveryTime ?? ''}
           </Text>
-          <Btn label="Delivered" busy={busy === 'done'} onPress={() => act('done', `/admin/bulk-requests/${no}/done`, {}, 'Marked delivered')} />
+          {due ? <Text style={styles.text}>Take ₹{r.due} at delivery. He can also pay it from his phone{can('payments.verify') ? '' : '; cash is recorded by somebody who may verify payments'}. “Delivered” opens after that.</Text> : null}
+          <Btn label="Delivered" disabled={due} busy={busy === 'done'} onPress={() => act('done', `/admin/bulk-requests/${no}/done`, {}, 'Marked delivered')} />
         </Card>
       ) : null}
       {r.status !== 'CANCELLED' && (r.status !== 'DONE' || (can('payments.refund') && left > 0)) ? (

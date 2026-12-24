@@ -134,6 +134,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   free_delivery_above: S('order', 'decimal', 'इससे ऊपर डिलीवरी मुफ़्त (₹)', 'Free delivery above (₹)', { min: 0, max: 100000 }),
   bulk_contact_hours: S('order', 'int', 'बड़े ऑर्डर पर इतने घंटे में ग्राहक से बात (फिर अलर्ट)', 'Contact the customer about a big order within (hours) — then an alert', { min: 1, max: 72 }),
   bulk_min_days: S('order', 'int', 'बड़ा ऑर्डर कम से कम इतने दिन पहले', 'A big order needs at least this many days', { min: 0, max: 60 }),
+  bulk_advance_percent: S('order', 'int', 'बड़े ऑर्डर में एडवांस (दाम का %) — बाकी डिलीवरी पर। 100 = पूरा पहले', 'Big order: advance (% of the price) — the rest at delivery. 100 = all of it first', { min: 1, max: 100 }),
   bulk_quote_days: S('order', 'int', 'बड़े ऑर्डर का दाम इतने दिन पक्का', 'A big order price stays valid for (days)', { min: 1, max: 30 }),
   voice_order_enabled: S('order', 'bool', 'COD ऑर्डर बोलकर "हाँ" से पक्का हो सके', 'Cash orders can be confirmed by saying "yes"', { helpEn: 'Needs the feature "Spoken help". Online payment is never made by voice.' }),
   default_eta_minutes: S('order', 'int', 'डिलीवरी का सामान्य समय (मिनट)', 'Default delivery time (min)', { min: 10, max: 1440 }),

@@ -422,8 +422,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Big order for a wedding / puja"
   },
   "bulk.lead": {
-    "hi": "पूरी लिस्ट बोलें या लिखें। हम बात करके पक्का दाम भेजेंगे, आप भुगतान करेंगे, और तय दिन सामान घर पहुँचेगा।",
-    "en": "Say or write the whole list. We talk to you and send a final price, you pay, and the goods come home on the day."
+    "hi": "पूरी लिस्ट बोलें या लिखें। हम बात करके पक्का दाम भेजेंगे, आप एडवांस देंगे, और तय दिन सामान घर पहुँचेगा।",
+    "en": "Say or write the whole list. We talk to you and send a final price, you pay an advance, and the goods come home on the day."
   },
   "bulk.listNone": {
     "hi": "यह हमारी दुकान में नहीं दिखा — फिर भी लिस्ट में जाएगा, इसका दाम हम बताएंगे।",
@@ -546,8 +546,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "We are working out your final price."
   },
   "bulk.what.QUOTED": {
-    "hi": "नीचे दाम देखें। ठीक हो तो भुगतान करें।",
-    "en": "See the price below. If it is fine, pay."
+    "hi": "नीचे दाम देखें। ठीक हो तो एडवांस दें।",
+    "en": "See the price below. If it is fine, pay the advance."
   },
   "bulk.what.PAID": {
     "hi": "पैसा मिल गया। तय दिन सामान पहुँच जाएगा।",
@@ -560,6 +560,22 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "bulk.what.CANCELLED": {
     "hi": "यह ऑर्डर रद्द है।",
     "en": "This order is cancelled."
+  },
+  "bulk.advanceIn": {
+    "hi": "एडवांस मिल गया",
+    "en": "Advance received"
+  },
+  "bulk.advance": {
+    "hi": "अभी एडवांस",
+    "en": "Advance now"
+  },
+  "bulk.rest": {
+    "hi": "डिलीवरी पर बाकी",
+    "en": "At delivery"
+  },
+  "bulk.dueNow": {
+    "hi": "बाकी देने हैं",
+    "en": "Still to pay"
   },
   "bulk.yourList": {
     "hi": "आपकी लिस्ट",

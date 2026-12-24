@@ -31,8 +31,8 @@ export interface PlaceInput extends QuoteInput {
   prescriptionId?: number;
   note?: string;
   slot?: { date: string; start: string };
-  /** v2 P11c — the cash and wallet amounts the customer said "yes" to */
-  expected?: { total: string; wallet: string };
+  /** v2 P11c / P11f (C171) — the total and wallet amounts on his screen when he said "yes" or pressed the button */
+  expected?: { total: string; wallet: string; voice?: boolean };
 }
 
 /** A14 — idempotent, transaction-safe order placement. */
@@ -142,8 +142,8 @@ export class OrderPlacementService {
         throw new AppError('BUSINESS_RULE', { reason: 'पहले नक्शे पर अपनी जगह देखकर "इसी जगह डिलीवरी" पर टिक करें', reasonEn: 'Check your location on the map and tick "Deliver here" first' }, { field: 'locationConfirmed' });
       }
 
-      // v2 P11c — a spoken "yes" was said to exact amounts, for a cash order. With a full wallet the cash total is 0 at any price, so both are compared.
-      if (input.expected && (input.paymentMethod !== 'COD' || fromPaise(q.out.grandTotal) !== input.expected.total || fromPaise(q.out.walletUsed) !== input.expected.wallet)) {
+      // v2 P11c, P11f — he agreed to exact amounts; anything else needs a new yes. With a full wallet the total is 0 at any price, so both are compared. A spoken yes is for cash only.
+      if (input.expected && ((input.expected.voice && input.paymentMethod !== 'COD') || fromPaise(q.out.grandTotal) !== input.expected.total || fromPaise(q.out.walletUsed) !== input.expected.wallet)) {
         throw new AppError('BUSINESS_RULE', { reason: 'कुल रकम बदल गई है — नई रकम देखकर दोबारा पक्का करें', reasonEn: 'The total has changed — please check it and confirm again' }, { field: 'expected' });
       }
 

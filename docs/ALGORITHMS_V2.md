@@ -1434,6 +1434,10 @@ Kul = Σ(ginti × daam) + delivery − chhoot, integer paise; 0 ya usse kam, ya 
 captured(): sahi version + poori rakam → PAID (zyada wapas); baaki sab → poora wallet me; ek payment id ek hi baar (`external_payments_seen`).
 Sweep 5 min: NEW > `bulk_contact_hours` → escalation `BULK_CONTACT`; delivery se 1 din pehle; tareekh nikal gayi. Har alert ek baar.
 
+**Badla (P11f, C171, owner 24 Dec):** poora pehle nahi — **advance pehle, baaki poora delivery par.** `advanceOf()` = kul × `bulk_advance_percent` (30), poore rupaye me upar, ₹1…kul; staff har daam me alag advance likh sake.
+Advance aaya → status PAID (panel me "Accepted"); `due = final_total − amount_paid`. Bhugtan me `part: ADVANCE | BALANCE` zaroori (do baar dabane se baaki paisa nahi katta). Online reference: advance `BK-…-<v>`, baaki `BK-…-<v>B`.
+Baaki: wallet / online / haath se darj (`payments.verify`). **due > 0 → "Delivered" 422.** Delivery se ek din pehle grahak ko baaki rakam ki soochna. Cancel → jo aaya wahi poora wallet me.
+
 ### A48 — Doctor consultation (P9, P6 ke baad)
 
 ```

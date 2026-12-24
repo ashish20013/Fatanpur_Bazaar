@@ -13,7 +13,7 @@ import { openBulkPayment } from '../../services/gateway';
 import { useLang } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
-/** v2 P11d (C169) — one big order: where it stands, the price list, pay all of it, cancel before paying. */
+/** v2 P11d (C169) — one big order: where it stands, the price list, the advance, then the rest at delivery (P11f), cancel before paying. */
 export default function BulkDetailScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'BulkDetail'>): React.JSX.Element {
   const { lang } = useLang();
   const l = lang === 'en' ? 'en' : 'hi';
@@ -57,7 +57,8 @@ export default function BulkDetailScreen({ route, navigation }: NativeStackScree
     }
   };
   if (!c) return err ? <ErrorState message={err} onRetry={() => { setErr(null); void load(); }} /> : <ListRowSkeleton />;
-  const total = c.finalTotal ?? '0.00';
+  const amount = c.payAmount ?? '0.00';
+  const due = Number(c.due) > 0;
   const line = (label: string, value: string, strong = false): React.JSX.Element => (
     <View style={styles.between}>
       <Text style={strong ? styles.total : styles.text}>{label}</Text>
@@ -68,10 +69,10 @@ export default function BulkDetailScreen({ route, navigation }: NativeStackScree
     <ScrollView style={styles.screen} contentContainerStyle={styles.body}>
       <View style={styles.between}>
         <Text style={styles.h1}>{c.number}</Text>
-        <Text style={styles.status}>{d.status[c.status]}</Text>
+        <Text style={styles.status}>{due ? d.advanceIn : d.status[c.status]}</Text>
       </View>
       <View style={styles.card}>
-        <Text style={styles.name}>{d.what[c.status]}</Text>
+        <Text style={styles.name}>{due ? d.advanceWhat(c.due) : d.what[c.status]}</Text>
         {c.status === 'NEW' ? <Text style={styles.status}>{d.soon(c.contactHours)}</Text> : null}
         <Text style={styles.text}>
           {d.occasions[c.occasion]}
@@ -98,6 +99,13 @@ export default function BulkDetailScreen({ route, navigation }: NativeStackScree
         {Number(c.deliveryFee) > 0 ? line(d.fee, `₹${c.deliveryFee}`) : null}
         {Number(c.discount) > 0 ? line(d.discount, `−₹${c.discount}`) : null}
         {line(c.finalTotal ? d.total : d.est, `₹${c.finalTotal ?? c.estTotal}`, true)}
+        {c.status === 'QUOTED' && c.advance && c.finalTotal && c.advance !== c.finalTotal ? (
+          <>
+            {line(d.advance, `₹${c.advance}`, true)}
+            {line(d.rest, `₹${(Number(c.finalTotal) - Number(c.advance)).toFixed(2)}`)}
+          </>
+        ) : null}
+        {due ? line(d.dueNow, `₹${c.due}`, true) : null}
         {c.finalTotal ? null : <Text style={styles.text}>{d.estNote}</Text>}
         {c.quoteNote ? <Text style={styles.text}>{c.quoteNote}</Text> : null}
       </View>
@@ -107,11 +115,11 @@ export default function BulkDetailScreen({ route, navigation }: NativeStackScree
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {c.canPay ? (
         <>
-          {c.validUntil ? <Text style={styles.text}>{d.validTill(longDay(istDay((Date.parse(c.validUntil) - Date.now()) / 86_400_000), l))}</Text> : null}
-          {c.onlineOpen ? <Button label={d.payOnline(total)} size="lg" loading={busy} onPress={() => void run(() => openBulkPayment(c.number, c.quoteVersion))} /> : null}
+          {c.payPart === 'ADVANCE' && c.validUntil ? <Text style={styles.text}>{d.validTill(longDay(istDay((Date.parse(c.validUntil) - Date.now()) / 86_400_000), l))}</Text> : null}
+          {c.onlineOpen ? <Button label={d.payOnline(amount)} size="lg" loading={busy} onPress={() => void run(() => openBulkPayment(c.number, c.quoteVersion, c.payPart ?? 'ADVANCE'))} /> : null}
           {c.onlineOpen ? <Button label={d.checkPay} variant="ghost" disabled={busy} onPress={() => void load()} /> : null}
-          {Number(balance) >= Number(total) ? (
-            <Button label={d.payWallet(total)} size="lg" variant={c.onlineOpen ? 'secondary' : 'primary'} loading={busy} onPress={() => void run(() => api.post<BulkView>(`/bulk-requests/${c.number}/pay`, { method: 'WALLET', version: c.quoteVersion }))} />
+          {Number(balance) >= Number(amount) ? (
+            <Button label={d.payWallet(amount)} size="lg" variant={c.onlineOpen ? 'secondary' : 'primary'} loading={busy} onPress={() => void run(() => api.post<BulkView>(`/bulk-requests/${c.number}/pay`, { method: 'WALLET', version: c.quoteVersion, part: c.payPart }))} />
           ) : Number(balance) > 0 ? (
             <Text style={styles.text}>{d.walletShort(balance)}</Text>
           ) : null}

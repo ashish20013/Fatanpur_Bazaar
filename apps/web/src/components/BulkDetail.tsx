@@ -12,7 +12,7 @@ import { Badge, buttonClass } from './ui';
 
 export const BULK_TONE: Record<string, 'ok' | 'warn' | 'danger' | 'muted' | 'info'> = { NEW: 'info', CONTACTED: 'info', QUOTED: 'warn', PAID: 'ok', DONE: 'ok', CANCELLED: 'danger' };
 
-/** v2 P11d (C169) — one big order for the customer: where it stands, the price list, pay all of it, cancel before paying. */
+/** v2 P11d (C169) — one big order for the customer: where it stands, the price list, the advance, then the rest at delivery (P11f), cancel before paying. */
 export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; initial: BulkView; balance: string; check: boolean }): React.ReactNode {
   const t = pickNs(lang, { b: nsBulk }).b;
   const router = useRouter();
@@ -38,20 +38,21 @@ export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; init
   };
   const recheck = (): Promise<void> => run(() => call<BulkView>(`/bulk-requests/${initial.number}/check`, { method: 'POST', body: {} }));
   useEffect(() => {
-    if (check && initial.status === 'QUOTED') void recheck();
+    if (check && initial.canPay) void recheck();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const total = c.finalTotal ?? '0.00';
-  const enough = Number(balance) >= Number(total);
+  const amount = c.payAmount ?? '0.00';
+  const enough = Number(balance) >= Number(amount);
+  const due = Number(c.due) > 0;
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold tabular-nums">{c.number}</h1>
-        <Badge tone={BULK_TONE[c.status] ?? 'muted'}>{t.status[c.status]}</Badge>
+        <Badge tone={BULK_TONE[c.status] ?? 'muted'}>{due ? t.advanceIn : t.status[c.status]}</Badge>
       </div>
       <div className="fb-card space-y-1 p-4">
-        <p className="text-body font-semibold">{t.what[c.status]}</p>
+        <p className="text-body font-semibold">{due ? t.advanceWhat(c.due) : t.what[c.status]}</p>
         {c.status === 'NEW' ? <p className="text-base text-em-700">{t.soon(c.contactHours)}</p> : null}
         <p className="text-base text-ink-2">
           {t.occasions[c.occasion]}
@@ -94,6 +95,24 @@ export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; init
             <dt>{c.finalTotal ? t.total : t.est}</dt>
             <dd className="fb-price">₹{c.finalTotal ?? c.estTotal}</dd>
           </div>
+          {c.status === 'QUOTED' && c.advance && c.finalTotal && c.advance !== c.finalTotal ? (
+            <>
+              <div className="flex justify-between font-semibold text-em-700">
+                <dt>{t.advance}</dt>
+                <dd className="tabular-nums">₹{c.advance}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>{t.rest}</dt>
+                <dd className="tabular-nums">₹{(Number(c.finalTotal) - Number(c.advance)).toFixed(2)}</dd>
+              </div>
+            </>
+          ) : null}
+          {due ? (
+            <div className="flex justify-between font-semibold text-warn">
+              <dt>{t.dueNow}</dt>
+              <dd className="tabular-nums">₹{c.due}</dd>
+            </div>
+          ) : null}
         </dl>
         {c.finalTotal ? null : <p className="text-base text-ink-3">{t.estNote}</p>}
         {c.quoteNote ? <p className="mt-2 text-base">{c.quoteNote}</p> : null}
@@ -104,7 +123,7 @@ export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; init
       {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
       {c.canPay ? (
         <div className="space-y-2">
-          {c.validUntil ? <p className="text-base text-ink-2">{t.validTill(day(new Date(Date.parse(c.validUntil) + 5.5 * 3_600_000).toISOString().slice(0, 10)))}</p> : null}
+          {c.payPart === 'ADVANCE' && c.validUntil ? <p className="text-base text-ink-2">{t.validTill(day(new Date(Date.parse(c.validUntil) + 5.5 * 3_600_000).toISOString().slice(0, 10)))}</p> : null}
           {c.onlineOpen ? (
             <>
               <button
@@ -113,12 +132,12 @@ export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; init
                 className={buttonClass('primary', 'lg', true)}
                 onClick={() =>
                   void run(async () => {
-                    const s = await call<{ paymentSessionId: string; mode: string }>(`/bulk-requests/${c.number}/pay`, { method: 'POST', body: { method: 'ONLINE', version: c.quoteVersion } });
+                    const s = await call<{ paymentSessionId: string; mode: string }>(`/bulk-requests/${c.number}/pay`, { method: 'POST', body: { method: 'ONLINE', version: c.quoteVersion, part: c.payPart } });
                     router.push(`/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(c.number)}`);
                   })
                 }
               >
-                {t.payOnline(total)}
+                {t.payOnline(amount)}
               </button>
               <button type="button" disabled={busy} className={buttonClass('ghost', 'md', true)} onClick={() => void recheck()}>
                 {t.checkPay}
@@ -126,8 +145,8 @@ export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; init
             </>
           ) : null}
           {enough ? (
-            <button type="button" disabled={busy} className={buttonClass(c.onlineOpen ? 'secondary' : 'primary', 'lg', true)} onClick={() => void run(() => call<BulkView>(`/bulk-requests/${c.number}/pay`, { method: 'POST', body: { method: 'WALLET', version: c.quoteVersion } }))}>
-              {t.payWallet(total)}
+            <button type="button" disabled={busy} className={buttonClass(c.onlineOpen ? 'secondary' : 'primary', 'lg', true)} onClick={() => void run(() => call<BulkView>(`/bulk-requests/${c.number}/pay`, { method: 'POST', body: { method: 'WALLET', version: c.quoteVersion, part: c.payPart } }))}>
+              {t.payWallet(amount)}
             </button>
           ) : Number(balance) > 0 ? (
             <p className="text-base text-ink-2">{t.walletShort(balance)}</p>

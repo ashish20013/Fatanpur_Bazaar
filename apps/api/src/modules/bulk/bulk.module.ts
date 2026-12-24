@@ -26,18 +26,20 @@ const CreateSchema = z
     others: z.array(z.object({ name: z.string().trim().min(2).max(160), quantity: qty }).strict()).max(60),
   })
   .strict();
-const PaySchema = z.object({ method: z.enum(['WALLET', 'ONLINE']), version: z.number().int().positive() }).strict();
+const part = z.enum(['ADVANCE', 'BALANCE']);
+const PaySchema = z.object({ method: z.enum(['WALLET', 'ONLINE']), version: z.number().int().positive(), part }).strict();
 const QuoteSchema = z
   .object({
     lines: z.array(z.object({ name: z.string().trim().min(1).max(160), pack: z.string().trim().max(60).optional(), quantity: qty, price: money }).strict()).min(1).max(120),
     deliveryFee: money,
     discount: money,
+    advance: money.optional(),
     deliveryDate: ymd,
     deliveryTime: z.string().trim().max(40).optional(),
     note: z.string().trim().max(500).optional(),
   })
   .strict();
-const ByHandSchema = z.object({ version: z.number().int().positive(), reference: z.string().trim().min(3).max(80) }).strict();
+const ByHandSchema = z.object({ version: z.number().int().positive(), part, reference: z.string().trim().min(3).max(80) }).strict();
 const MoveSchema = z.object({ deliveryDate: ymd, deliveryTime: z.string().trim().max(40).optional(), reason: z.string().trim().min(3).max(255) }).strict();
 const ReasonSchema = z.object({ reason: z.string().trim().min(3).max(255) }).strict();
 const RefundSchema = z.object({ amount: money, reason: z.string().trim().min(3).max(255) }).strict();

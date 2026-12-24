@@ -96,7 +96,7 @@ describe('orders', () => {
     const old = await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '220.00', wallet: '0.00' } });
     assert.equal(old.status, 422);
     assert.match(old.body.error?.message ?? '', /रकम बदल गई/);
-    const upi = await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '240.00', wallet: '0.00' }, paymentMethod: 'UPI' });
+    const upi = await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '240.00', wallet: '0.00', voice: true }, paymentMethod: 'UPI' });
     assert.equal(upi.status >= 400, true);
     assert.equal((await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '240', wallet: '0.00' } })).status, 400);
     assert.equal(await count(), 0);

@@ -26,6 +26,7 @@ export const NativeModules = {
   FbSpeech: {
     available: async (): Promise<boolean> => (globalThis as { __FB_SPEECH__?: unknown }).__FB_SPEECH__ !== undefined,
     start: async (): Promise<string> => {
+      await new Promise((r) => setTimeout(r, 400)); // nobody answers in no time; the "speak now" text must be there to see
       const s = (globalThis as { __FB_SPEECH__?: string | { code: string } }).__FB_SPEECH__;
       await new Promise((r) => setTimeout(r, 400));
       if (typeof s === 'string') return s;

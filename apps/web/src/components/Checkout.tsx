@@ -170,7 +170,8 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
           slot: slot ? { date: slot.date, start: slot.start } : undefined,
           slotId: !slot && quote?.slots ? quote.slots.selectedId : undefined,
           locationConfirmed: needsHere ? hereFor === addressId : undefined,
-          expected: spoken,
+          // v2 P11f (C171) — the button too means the amounts on the screen: a changed price needs a new yes
+          expected: spoken ?? { total: quote.grandTotal, wallet: quote.walletUsed },
         },
       });
       if (!slot) publishCart({ items: [], itemsTotal: '0.00', itemCount: 0, needsPrescription: false, warnings: [] });
@@ -188,7 +189,8 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
       return null;
     } catch (e) {
       setPlaceErr(errText(e, lang));
-      if (spoken || (e instanceof ClientError && e.code === 'OUT_OF_SERVICE_AREA')) void refreshQuote();
+      if (e instanceof ClientError && e.code === 'BUSINESS_RULE') router.refresh(); // the prices in the list on the left too
+      if (spoken || (e instanceof ClientError && (e.code === 'OUT_OF_SERVICE_AREA' || e.code === 'BUSINESS_RULE'))) void refreshQuote();
       setPlacing(false);
       return errText(e, lang);
     }
@@ -446,7 +448,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               <Icon name="receipt" size={20} className="text-au-600" /> {t.bag.title}
             </h2>
             {summary}
-            {placeErr ? <p className="mt-3 rounded-lg bg-[#fdf3f2] px-3 py-2 text-base font-semibold text-danger">{placeErr}</p> : null}
+            {placeErr ? <p className="mt-3 hidden rounded-lg bg-[#fdf3f2] px-3 py-2 text-base font-semibold text-danger lg:block">{placeErr}</p> : null}
             {!hereOk && !adding ? <p className="mt-3 text-base text-ink-2">{t.checkout.deliverHereNeed}</p> : null}
             {voiceOk ? (
               <div className="mt-4">
@@ -454,7 +456,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
                   lang={lang}
                   ask={t.v.ask(lines.length, pay, (lang === 'hi' ? (current?.villageNameHi ?? current?.villageName) : current?.villageName) ?? '')}
                   disabled={!canPlace}
-                  onYes={() => place(quote ? { total: quote.grandTotal, wallet: quote.walletUsed } : undefined)}
+                  onYes={() => place(quote ? { total: quote.grandTotal, wallet: quote.walletUsed, voice: true } : undefined)}
                 />
               </div>
             ) : null}
@@ -467,6 +469,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
 
       {/* Phone: the total + place button stay under the thumb. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 shadow-3 backdrop-blur lg:hidden">
+        {placeErr ? <p role="alert" className="mx-auto mb-2 max-w-2xl text-base font-semibold text-danger">{placeErr}</p> : null}
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm text-ink-3">{t.cart.grandTotal}</p>

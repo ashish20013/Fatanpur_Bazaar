@@ -196,7 +196,8 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           slot: serviceSlotItem?.slotDate && serviceSlotItem.slotStart ? { date: serviceSlotItem.slotDate, start: serviceSlotItem.slotStart } : undefined,
           slotId: orderType !== 'SERVICE' && quote?.slots ? quote.slots.selectedId : undefined,
           locationConfirmed: needsHere ? hereFor === addressId : undefined,
-          expected: spoken,
+          // v2 P11f (C171) — the button too means the amounts on the screen: a changed price needs a new yes
+          expected: spoken ?? { total: quote.grandTotal, wallet: quote.walletUsed },
         },
         { 'X-Idempotency-Key': idemKey.current },
       );
@@ -213,7 +214,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       return null;
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError('UNKNOWN', 0, hi.common.somethingWrong);
-      if (spoken) await runQuote(); // the spoken total may be old: show today's
+      if (spoken || err.code === 'BUSINESS_RULE') await runQuote(); // the total he agreed to may be old: show today's
       setQuoteError(err);
       idemKey.current = newIdempotencyKey(); // a real new attempt needs a fresh key (A14)
       return err.messageHi;
@@ -458,7 +459,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           <VoiceOrder
             ask={v.ask(items.length, pay, (l === 'hi' ? (selected?.villageNameHi ?? selected?.villageName) : selected?.villageName) ?? '')}
             disabled={!quote || quoting || placing || !hereOk}
-            onYes={() => place(quote ? { total: quote.grandTotal, wallet: quote.walletUsed } : undefined)}
+            onYes={() => place(quote ? { total: quote.grandTotal, wallet: quote.walletUsed, voice: true } : undefined)}
           />
         </View>
       ) : null}

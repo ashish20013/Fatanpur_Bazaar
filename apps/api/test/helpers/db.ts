@@ -155,6 +155,7 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     list_voice_enabled: '1',
     feature_voice_guide_enabled: '0',
     feature_bulk_order_enabled: '0',
+    bulk_advance_percent: '30',
     feature_list_photo_enabled: '0',
     list_photo_minutes: '30',
     list_photo_days: '30',
