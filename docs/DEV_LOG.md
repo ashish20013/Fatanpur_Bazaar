@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 23:40 IST — P12c (2) har panel ki Hindi guide
+Kya maanga gaya: "Next" → Hindi guide.
+Kya kiya: `docs/guides/` me 8 guide (global admin, admin, supervisor, customer care, dukaandar, rider, karigar, doctor) + PDF banane ka tool `tools/guides/make-pdf.py`. Button ke naam chalti screen aur code se milaye gaye.
+Theek kiya: rider panel me "रिडर के पास कैश" → "राइडर के पास कैश" (website + app).
+DB: koi migration nahi.
+Test: unit 223/223 · lint/tsc web, app, api 0 error · PDF aankh se dekhi. Integration/E2E dobara nahi chalaye (sirf ek shabd badla).
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: PDF apne logon ko bhejna.
+Baaki / agla kadam: Play Store ki taiyari (P12d).
+
 ## 2026-12-24 23:21 IST — P12c (1) sevaayein bhi category, har category ka apna registration
 Kya maanga gaya: home ke text link (list, shaadi-puja, school, bhav) photo ke saath category, rail, menu aur footer me; seller / rider / worker / doctor registration bhi category ke andar.
 Kya kiya: C177 — 9 seva category (photo ke saath), rail/home/menu/footer, `/judein`, har category page par uska registration, website + app + admin.

@@ -5386,7 +5386,7 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Collect cash"
   },
   "staff.codInHand": {
-    "hi": "रिडर के पास कैश",
+    "hi": "राइडर के पास कैश",
     "en": "Cash with rider"
   },
   "staff.onOff": {

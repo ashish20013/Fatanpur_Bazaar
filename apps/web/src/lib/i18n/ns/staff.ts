@@ -239,7 +239,7 @@ const hi = {
   refund: 'रिफंड',
   convertCod: 'कैश ऑन डिलीवरी में बदलें',
   settleCod: 'कैश जमा लें',
-  codInHand: 'रिडर के पास कैश',
+  codInHand: 'राइडर के पास कैश',
   onOff: 'चालू/बंद',
   on: 'चालू',
   off: 'बंद',

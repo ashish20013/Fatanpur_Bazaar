@@ -582,3 +582,6 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - Website: `CategoryTiles`, `JoinCard` / `FeatureJoin`, `/judein`, `Footer`, `ProfileSheet`. `/mera/partner?role=&category=` = ek hi form.
 - App: `services/rail.ts` (`useRail`, `openCategory`, `openJoin`), `components/CategoryTiles`, `components/JoinCard` (`JoinLinks`), `screens/customer/Join`. Menu = Profile tab.
 - Photo dobara banani ho: `node tools/category-art/make.cjs`.
+
+## Panel guides
+`docs/guides/*.md` (Hindi) → PDF: `python3 tools/guides/make-pdf.py <folder>`. Screen ka button badlo to guide bhi badlo.
