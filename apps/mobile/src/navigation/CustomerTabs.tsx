@@ -32,6 +32,9 @@ import DoctorsScreen from '../screens/customer/Doctors';
 import DoctorBookScreen from '../screens/customer/DoctorBook';
 import ConsultationScreen from '../screens/customer/Consultation';
 import MyConsultationsScreen from '../screens/customer/MyConsultations';
+import RideBookScreen from '../screens/customer/RideBook';
+import RideDetailScreen from '../screens/customer/RideDetail';
+import MyRidesScreen from '../screens/customer/MyRides';
 import SchoolScreen from '../screens/customer/School';
 import SchoolAddScreen from '../screens/customer/SchoolAdd';
 import EnquiryScreen from '../screens/customer/Enquiry';
@@ -87,6 +90,9 @@ export type CustomerStackParamList = {
   DoctorBook: { id: number };
   Consultation: { number: string };
   MyConsultations: undefined;
+  RideBook: undefined;
+  RideDetail: { number: string };
+  MyRides: undefined;
   Chats: undefined;
   Chat: { id: number };
 };
@@ -205,6 +211,9 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="DoctorBook" component={DoctorBookScreen} options={{ title: '' }} />
         <Stack.Screen name="Consultation" component={ConsultationScreen} options={{ title: '' }} />
         <Stack.Screen name="MyConsultations" component={MyConsultationsScreen} options={{ title: '' }} />
+        <Stack.Screen name="RideBook" component={RideBookScreen} options={{ title: '' }} />
+        <Stack.Screen name="RideDetail" component={RideDetailScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyRides" component={MyRidesScreen} options={{ title: '' }} />
         <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
         <Stack.Screen name="Shop" component={ShopScreen} options={{ title: '' }} />

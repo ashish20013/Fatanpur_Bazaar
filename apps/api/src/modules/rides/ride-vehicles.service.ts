@@ -120,6 +120,40 @@ export class RideVehiclesService implements OnModuleInit {
     return out;
   }
 
+  /**
+   * P10b — on-duty, active riders whose vehicle of this kind is ready right now (same rule as `ready` above).
+   * Returns one ready vehicle per rider (the oldest).
+   */
+  async readyRiders(kind: RideVehicleKind, riderId?: number, conn: Knex | Knex.Transaction = this.db): Promise<{ riderId: number; vehicleId: number }[]> {
+    const q = conn('ride_vehicles as v')
+      .join('users as u', 'u.id', 'v.rider_id')
+      .join('staff_profiles as s', 's.user_id', 'u.id')
+      .where({ 'v.kind': kind, 'v.status': 'APPROVED', 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.is_available': 1 })
+      .orderBy('v.id', 'asc')
+      .select('v.id', 'v.rider_id');
+    if (riderId) q.where('v.rider_id', riderId);
+    const rows = (await q) as { id: number; rider_id: number }[];
+    if (!rows.length) return [];
+    const need = await this.requiredDocs(kind);
+    const today = istDate();
+    const docs = (await conn('ride_vehicle_docs')
+      .whereIn('vehicle_id', rows.map((r) => r.id))
+      .where('status', 'ACCEPTED')
+      .where((w) => w.whereNull('expires_on').orWhere('expires_on', '>=', today))
+      .select('vehicle_id', 'kind')) as { vehicle_id: number; kind: RideDocKind }[];
+    const out: { riderId: number; vehicleId: number }[] = [];
+    const seen = new Set<number>();
+    for (const r of rows) {
+      if (seen.has(Number(r.rider_id))) continue;
+      const have = new Set(docs.filter((d) => Number(d.vehicle_id) === Number(r.id)).map((d) => d.kind));
+      if (need.every((k) => have.has(k))) {
+        out.push({ riderId: Number(r.rider_id), vehicleId: Number(r.id) });
+        seen.add(Number(r.rider_id));
+      }
+    }
+    return out;
+  }
+
   // ── rider ──
   async mine(user: AuthUser): Promise<RideVehicle[]> {
     await this.riderGate(user);

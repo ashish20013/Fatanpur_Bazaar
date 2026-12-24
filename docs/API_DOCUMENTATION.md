@@ -713,3 +713,17 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET | `/files/ride-doc/:token` | the paper (attachment) — owner rider or reviewer, link bound to the viewer |
 
 `PUT /admin/settings` with `feature_rides_enabled: '1'` → 422 until a current legal check exists.
+
+### Rides (v2 P10b, C163)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/rides/options` | public · `{on, kinds[{kind, ratePerKm}], minFare, maxKm, cancelFee}` |
+| POST | `/rides/quote` | public, rate-limited · `{kind, pickup{lat,lng,label,villageId?}, drop{lat,lng,label}}` → `RideQuote` (fare, exact metres, ROAD/STRAIGHT, ridersOnline) |
+| POST | `/rides` | login · quote body + `pickupFixId?, payMethod WALLET\|ONLINE, quotedFare, note?` → `RideView` · 409 fare changed / no rider / a ride already open |
+| GET | `/rides/mine`, `/rides/:no` | own only (404 otherwise) |
+| POST | `/rides/:no/pay?client=web\|app`, `/rides/:no/check`, `/rides/:no/cancel` | Cashfree session (RD-…) · reconcile · cancel `{reason?}` (fee after a rider took it) |
+| GET | `/rider/rides` | DELIVERY_BOY + flag · `{offers, active, history, ready[], onDuty}` |
+| POST | `/rider/rides/:no/accept · arrived · start {otp} · complete · give-back {reason}` | first to accept wins; start needs the customer's code |
+| GET | `/admin/rides?status=&page=` · `/admin/rides/:no/riders` | `rides.verify` |
+| POST | `/admin/rides/:no/assign {riderId}` · `/admin/rides/:no/cancel {reason}` | assign a ready free rider · cancel = full refund |

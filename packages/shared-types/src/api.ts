@@ -520,6 +520,9 @@ export interface ServerToClientEvents {
   /** A pool order was taken (claimed, assigned, or no longer claimable) — remove it from every rider's list. */
   'pool.order.gone': (e: { orderNumber: string; by: string | null }) => void;
   'notification.new': (e: { id: number; title: string; body: string; linkUrl: string | null }) => void;
+  /** v2 P10b — a ride waiting for riders (to riders who can take it) / a ride's status changed (both sides) */
+  'ride.offer': (e: { rideNumber: string }) => void;
+  'ride.update': (e: { rideNumber: string; status: string }) => void;
 }
 export interface ClientToServerEvents {
   'delivery.location': (p: LocationPing) => void;
@@ -1057,5 +1060,66 @@ export interface RideLegalCheck {
   validUntil: string;
   summary: string;
   byName: string | null;
+  createdAt: string;
+}
+
+// ── v2 P10b (C163): ride booking ──
+export type RideStatus = 'PENDING_PAYMENT' | 'SEARCHING' | 'ACCEPTED' | 'ARRIVED' | 'STARTED' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+export interface RideQuote {
+  kind: RideVehicleKind;
+  /** metres used for the fare (road, or straight × detour factor) — the exact value, never rounded */
+  distanceM: number;
+  straightM: number;
+  distanceKind: 'ROAD' | 'STRAIGHT';
+  ratePerKm: string;
+  minFare: string;
+  fare: string;
+  /** on-duty riders with a ready vehicle of this kind right now */
+  ridersOnline: number;
+}
+export interface RideOptionsView {
+  on: boolean;
+  kinds: { kind: RideVehicleKind; ratePerKm: string }[];
+  minFare: string;
+  maxKm: number;
+  cancelFee: string;
+}
+export interface RideView {
+  rideNumber: string;
+  status: RideStatus;
+  kind: RideVehicleKind;
+  pickup: { lat: string; lng: string; label: string };
+  drop: { lat: string; lng: string; label: string };
+  distanceM: number;
+  distanceKind: 'ROAD' | 'STRAIGHT';
+  fare: string;
+  payMethod: 'WALLET' | 'ONLINE';
+  amountPaid: string;
+  refunded: string;
+  /** customer only, while the rider has not started */
+  otp?: string;
+  rider?: { name: string; vehicleNo: string; vehicleModel: string; colour: string | null } | null;
+  createdAt: string;
+  acceptedAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  canCancel: boolean;
+  /** fee if the customer cancels now */
+  cancelFeeNow: string;
+}
+export interface RiderRideView {
+  rideNumber: string;
+  status: RideStatus;
+  kind: RideVehicleKind;
+  pickup: { lat: string; lng: string; label: string };
+  drop: { lat: string; lng: string; label: string };
+  distanceM: number;
+  distanceKind: 'ROAD' | 'STRAIGHT';
+  earning: string;
+  /** after accepting only */
+  customerName?: string | null;
+  note?: string | null;
   createdAt: string;
 }

@@ -9,7 +9,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { DevApiWarning } from '@/components/DevApiWarning';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { AutoLocate } from '@/components/AutoLocate';
-import { isFeatureOn, otherBazaarLink, type RateBoardSummary } from '@fb/shared-types';
+import { isFeatureOn, otherBazaarLink, rideKindsOn, type RateBoardSummary } from '@fb/shared-types';
 import { safeApi } from '@/lib/api';
 import { getShell, staffHome } from '@/lib/shell';
 import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
@@ -57,7 +57,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       >
         {children}
       </main>
-      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} rates={rates} schools={isFeatureOn(raw, 'schools')} otherBazaar={otherBazaarLink(raw)} />
+      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} rates={rates} schools={isFeatureOn(raw, 'schools')} otherBazaar={otherBazaarLink(raw)} rides={rideKindsOn(raw).length > 0} />
       <Footer lang={s.lang} credit={s.settings.credit} />
       <BagBar lang={s.lang} initial={s.cart} />
       {/* <CallStrip lang={s.lang} supportPhone={s.settings.supportPhone} playStoreUrl={s.settings.playStoreUrl} /> */}

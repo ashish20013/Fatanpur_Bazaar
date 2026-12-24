@@ -20,6 +20,7 @@ import CompleteDeliveryScreen from '../screens/delivery/CompleteDelivery';
 import HistoryScreen from '../screens/delivery/History';
 import EarningsScreen from '../screens/delivery/Earnings';
 import RideVehiclesScreen from '../screens/delivery/RideVehicles';
+import RidesScreen from '../screens/delivery/Rides';
 
 export type DeliveryStackParamList = {
   Tabs: undefined;
@@ -32,6 +33,7 @@ export type DeliveryStackParamList = {
   LiveLocation: { assignmentId: number; orderNumber: string };
   CompleteDelivery: { assignmentId: number; orderNumber: string };
   RideVehicles: undefined;
+  Rides: undefined;
 };
 export type DeliveryTabParamList = {
   Dashboard: undefined;
@@ -82,6 +84,7 @@ export function DeliveryNavigator(): React.JSX.Element {
       <Stack.Screen name="RiderChat" component={RiderChatScreen} options={{ title: en.support.talkCustomer }} />
       <Stack.Screen name="StartDelivery" component={StartDeliveryScreen} options={{ title: en.delivery.startDelivery }} />
       <Stack.Screen name="LiveLocation" component={LiveLocationScreen} options={{ title: en.tracking.title }} />
+      <Stack.Screen name="Rides" component={RidesScreen} options={{ title: staffLang === 'en' ? 'Rides' : 'सवारी' }} />
       <Stack.Screen name="RideVehicles" component={RideVehiclesScreen} options={{ title: rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title }} />
       <Stack.Screen name="CompleteDelivery" component={CompleteDeliveryScreen} options={{ title: en.delivery.complete }} />
     </Stack.Navigator>

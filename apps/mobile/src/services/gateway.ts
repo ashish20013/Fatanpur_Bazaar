@@ -28,3 +28,9 @@ export async function openConsultPayment(consultNumber: string): Promise<void> {
   const s = await api.post<{ paymentSessionId: string; mode: string }>(`/consultations/${consultNumber}/pay?client=app`, {});
   await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(consultNumber)}`);
 }
+
+/** v2 P10b — the same checkout for a ride (RD-…): the server makes the session from the fixed fare. */
+export async function openRidePayment(rideNumber: string): Promise<void> {
+  const s = await api.post<{ paymentSessionId: string; mode: string }>(`/rides/${rideNumber}/pay?client=app`, {});
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(rideNumber)}`);
+}

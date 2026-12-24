@@ -2825,6 +2825,254 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "देखें",
     "en": "View"
   },
+  "rides.title": {
+    "hi": "सवारी बुक करें",
+    "en": "Book a ride"
+  },
+  "rides.intro": {
+    "hi": "बाइक, ऑटो या टैक्सी — किराया पहले ही पक्का, पैसा पहले।",
+    "en": "Bike, auto or taxi — the fare is fixed up front, paid first."
+  },
+  "rides.off": {
+    "hi": "अभी सवारी बुकिंग चालू नहीं है।",
+    "en": "Ride booking is not on right now."
+  },
+  "rides.kind.BIKE": {
+    "hi": "बाइक",
+    "en": "Bike"
+  },
+  "rides.kind.AUTO": {
+    "hi": "ऑटो",
+    "en": "Auto"
+  },
+  "rides.kind.TAXI": {
+    "hi": "टैक्सी",
+    "en": "Taxi"
+  },
+  "rides.pickup": {
+    "hi": "कहाँ से",
+    "en": "From"
+  },
+  "rides.pickupSaved": {
+    "hi": "मेरे पते से",
+    "en": "My address"
+  },
+  "rides.pickupOther": {
+    "hi": "दूसरी जगह (नक्शे पर)",
+    "en": "Another place (on the map)"
+  },
+  "rides.pickupPick": {
+    "hi": "पिकअप की जगह चुनें",
+    "en": "Choose the pickup place"
+  },
+  "rides.pickupChange": {
+    "hi": "पिकअप की जगह बदलें",
+    "en": "Change the pickup place"
+  },
+  "rides.pickupDone": {
+    "hi": "पिकअप की जगह लग गई",
+    "en": "Pickup place set"
+  },
+  "rides.pickupName": {
+    "hi": "पिकअप की पहचान (जैसे मंदिर के पास वाला घर)",
+    "en": "Pickup landmark (like the house near the temple)"
+  },
+  "rides.drop": {
+    "hi": "कहाँ जाना है",
+    "en": "Where to"
+  },
+  "rides.dropPick": {
+    "hi": "नक्शे पर जगह चुनें",
+    "en": "Choose the place on the map"
+  },
+  "rides.dropChange": {
+    "hi": "जगह बदलें",
+    "en": "Change place"
+  },
+  "rides.dropDone": {
+    "hi": "छोड़ने की जगह लग गई",
+    "en": "Drop place set"
+  },
+  "rides.dropName": {
+    "hi": "उस जगह का नाम (जैसे रानीगंज बस अड्डा)",
+    "en": "Name of that place (like Raniganj bus stand)"
+  },
+  "rides.note": {
+    "hi": "राइडर के लिए कुछ (अगर हो)",
+    "en": "Anything for the rider (optional)"
+  },
+  "rides.getFare": {
+    "hi": "किराया देखें",
+    "en": "See the fare"
+  },
+  "rides.fare": {
+    "hi": "किराया",
+    "en": "Fare"
+  },
+  "rides.straight": {
+    "hi": "सीधी रेखा का अनुमान — सड़क का रास्ता नहीं मिला",
+    "en": "Straight-line estimate — road route unavailable"
+  },
+  "rides.noRiders": {
+    "hi": "अभी कोई राइडर ड्यूटी पर नहीं है — थोड़ी देर बाद देखें।",
+    "en": "No rider is on duty right now — check again a little later."
+  },
+  "rides.payOnline": {
+    "hi": "ऑनलाइन (UPI / कार्ड)",
+    "en": "Online (UPI / card)"
+  },
+  "rides.login": {
+    "hi": "बुक करने के लिए लॉगिन करें",
+    "en": "Log in to book"
+  },
+  "rides.mine": {
+    "hi": "मेरी सवारियाँ",
+    "en": "My rides"
+  },
+  "rides.noneMine": {
+    "hi": "अभी कोई सवारी नहीं।",
+    "en": "No rides yet."
+  },
+  "rides.status.PENDING_PAYMENT": {
+    "hi": "भुगतान बाकी",
+    "en": "Payment due"
+  },
+  "rides.status.SEARCHING": {
+    "hi": "राइडर ढूँढ रहे हैं",
+    "en": "Finding a rider"
+  },
+  "rides.status.ACCEPTED": {
+    "hi": "राइडर आ रहे हैं",
+    "en": "Rider on the way"
+  },
+  "rides.status.ARRIVED": {
+    "hi": "राइडर पहुँच गए",
+    "en": "Rider has arrived"
+  },
+  "rides.status.STARTED": {
+    "hi": "सवारी चल रही है",
+    "en": "Ride in progress"
+  },
+  "rides.status.COMPLETED": {
+    "hi": "सवारी पूरी",
+    "en": "Ride complete"
+  },
+  "rides.status.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "rides.status.EXPIRED": {
+    "hi": "भुगतान नहीं हुआ",
+    "en": "Not paid"
+  },
+  "rides.code": {
+    "hi": "राइडर को यह कोड बताएं (सवारी शुरू होने पर)",
+    "en": "Tell the rider this code (when the ride starts)"
+  },
+  "rides.rider": {
+    "hi": "राइडर",
+    "en": "Rider"
+  },
+  "rides.vehicle": {
+    "hi": "गाड़ी",
+    "en": "Vehicle"
+  },
+  "rides.cancel": {
+    "hi": "सवारी रद्द करें",
+    "en": "Cancel ride"
+  },
+  "rides.cancelFree": {
+    "hi": "अभी रद्द करने पर पूरा पैसा वॉलेट में लौटेगा।",
+    "en": "Cancelling now returns all the money to your wallet."
+  },
+  "rides.cancelSure": {
+    "hi": "हाँ, रद्द करें",
+    "en": "Yes, cancel"
+  },
+  "rides.payNow": {
+    "hi": "अब भुगतान करें",
+    "en": "Pay now"
+  },
+  "rides.back": {
+    "hi": "वापस",
+    "en": "Back"
+  },
+  "rides.board": {
+    "hi": "सवारी",
+    "en": "Rides"
+  },
+  "rides.notReady": {
+    "hi": "सवारी लेने के लिए पहले अपनी गाड़ी और काग़ज़ जाँच करवाएँ।",
+    "en": "Get your vehicle and its papers checked before taking rides."
+  },
+  "rides.goVehicles": {
+    "hi": "मेरी सवारी गाड़ी",
+    "en": "My ride vehicle"
+  },
+  "rides.offDuty": {
+    "hi": "सवारी देखने के लिए ड्यूटी चालू करें (डैशबोर्ड पर)।",
+    "en": "Turn duty on (on the dashboard) to see rides."
+  },
+  "rides.offers": {
+    "hi": "नई सवारियाँ",
+    "en": "New rides"
+  },
+  "rides.noOffers": {
+    "hi": "अभी कोई नई सवारी नहीं।",
+    "en": "No new rides right now."
+  },
+  "rides.take": {
+    "hi": "यह सवारी लूँ",
+    "en": "Take this ride"
+  },
+  "rides.current": {
+    "hi": "चल रही सवारी",
+    "en": "Current ride"
+  },
+  "rides.customer": {
+    "hi": "ग्राहक",
+    "en": "Customer"
+  },
+  "rides.openMap": {
+    "hi": "नक्शे में",
+    "en": "On map"
+  },
+  "rides.arrived": {
+    "hi": "मैं पहुँच गया",
+    "en": "I have arrived"
+  },
+  "rides.otp": {
+    "hi": "ग्राहक का कोड (4 अंक)",
+    "en": "Customer’s code (4 digits)"
+  },
+  "rides.start": {
+    "hi": "सवारी शुरू",
+    "en": "Start ride"
+  },
+  "rides.finish": {
+    "hi": "सवारी पूरी",
+    "en": "Ride complete"
+  },
+  "rides.giveBack": {
+    "hi": "नहीं जा पाऊँगा",
+    "en": "I can’t go"
+  },
+  "rides.giveBackReason": {
+    "hi": "वजह लिखें",
+    "en": "Write the reason"
+  },
+  "rides.history": {
+    "hi": "पिछली सवारियाँ",
+    "en": "Past rides"
+  },
+  "rides.taken": {
+    "hi": "सवारी आपकी — पिकअप पर पहुँचें।",
+    "en": "The ride is yours — reach the pickup."
+  },
+  "rides.done": {
+    "hi": "सवारी पूरी — कमाई वॉलेट में।",
+    "en": "Ride complete — earnings in your wallet."
+  },
   "schools.title": {
     "hi": "स्कूल और कोचिंग",
     "en": "Schools & coaching"

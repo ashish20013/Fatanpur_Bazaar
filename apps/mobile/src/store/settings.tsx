@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { api } from '../services/api';
-import { isFeatureOn, otherBazaarLink } from '@fb/shared-types';
+import { isFeatureOn, otherBazaarLink, rideKindsOn } from '@fb/shared-types';
 
 /**
  * The shop's own settings, read from the API — the same `/content/settings` the website reads in
@@ -66,6 +66,8 @@ export interface PublicSettings {
   /** v2 P10a — rides vertical (rider vehicles; booking needs rides_app too) */
   ridesOn: boolean;
   ridesAppOn: boolean;
+  /** v2 P10b — kinds a customer can book in the app now */
+  rideKinds: ('BIKE' | 'AUTO' | 'TAXI')[];
   /** v2 P9d-2 — length of one consultation slot (min) */
   doctorSlotMinutes: number;
   /** v2 P9e — the owner's "another bazaar" link (switch on + https), else null */
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   doctorAppOn: false,
   ridesOn: false,
   ridesAppOn: false,
+  rideKinds: [],
   otherBazaar: null,
   doctorSlotMinutes: 15,
   shopStripOn: true,
@@ -163,6 +166,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     doctorAppOn: isFeatureOn(raw, 'doctor') && isFeatureOn(raw, 'doctor_app'),
     ridesOn: isFeatureOn(raw, 'rides'),
     ridesAppOn: isFeatureOn(raw, 'rides') && isFeatureOn(raw, 'rides_app'),
+    rideKinds: isFeatureOn(raw, 'rides_app') ? rideKindsOn(raw) : [],
     doctorSlotMinutes: Number(raw.doctor_slot_minutes ?? 15) || 15,
     otherBazaar: otherBazaarLink(raw),
     shopStripOn: s('shop_strip_enabled', '1') !== '0',

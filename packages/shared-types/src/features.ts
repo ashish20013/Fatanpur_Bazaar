@@ -159,3 +159,13 @@ export function otherBazaarLink(settings: Readonly<Record<string, string | null 
   const nameEn = (settings.other_bazaar_name_en ?? '').trim() || 'Shop at another bazaar';
   return { url, nameHi: nameHi.slice(0, 40), nameEn: nameEn.slice(0, 40) };
 }
+
+/** v2 P10b (C163): vehicle kinds a customer can book now — switch `rides` on, the kind switched on, its fare > 0. */
+export function rideKindsOn(settings: Readonly<Record<string, string | null | undefined>>): ('BIKE' | 'AUTO' | 'TAXI')[] {
+  if (!isFeatureOn(settings, 'rides')) return [];
+  return (['BIKE', 'AUTO', 'TAXI'] as const).filter((k) => {
+    const on = settings[`ride_${k.toLowerCase()}_enabled`];
+    const rate = Number(settings[`ride_rate_${k.toLowerCase()}_per_km`] ?? 0);
+    return (on === '1' || on === 'true') && Number.isFinite(rate) && rate > 0;
+  });
+}

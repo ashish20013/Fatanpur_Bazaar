@@ -36,7 +36,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
       { href: '/delivery/history', label: r.navHistory, icon: 'history', group: r.navGroupDeliveries },
       { href: '/delivery/earnings', label: r.navEarnings, icon: 'wallet', group: r.navGroupDeliveries },
       // v2 P10a — ride vehicle + papers (flag `rides`)
-      ...(ridesOn ? [{ href: '/delivery/vehicles', label: lang === 'en' ? 'Ride vehicle' : 'सवारी गाड़ी', icon: 'motorbike', group: r.navGroupDeliveries }] : []),
+      ...(ridesOn ? [{ href: '/delivery/rides', label: lang === 'en' ? 'Rides' : 'सवारी', icon: 'motorbike', group: r.navGroupDeliveries }, { href: '/delivery/vehicles', label: lang === 'en' ? 'Ride vehicle' : 'सवारी गाड़ी', icon: 'file-text', group: r.navGroupDeliveries }] : []),
       // v2 P6a — customer care chat (no phone numbers anywhere)
       ...(chatOn ? [{ href: '/delivery/help', label: r.navHelp, icon: 'message', group: r.navGroupDeliveries }] : []),
     ];
@@ -85,6 +85,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
     { href: '/supervisor/riders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders' },
     // v2 P10a — ride vehicles, papers, the owner's legal check
+    { href: `${b}/rides`, label: 'Rides', icon: 'motorbike', group: 'Sales', perm: 'rides.verify' },
     { href: `${b}/ride-vehicles`, label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
     { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
     { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },

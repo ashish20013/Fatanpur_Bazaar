@@ -139,6 +139,13 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     ride_rate_bike_per_km: '8.00',
     ride_rate_auto_per_km: '0.00',
     ride_rate_taxi_per_km: '0.00',
+    ride_min_fare: '20.00',
+    ride_detour_factor: '1.30',
+    ride_max_km: '40',
+    ride_accept_minutes: '5',
+    ride_cancel_fee: '0.00',
+    ride_commission_pct: '0',
+    ride_pay_minutes: '15',
   };
   for (const [key, value] of Object.entries(changes)) {
     await db('settings').where({ key }).update({ value });

@@ -509,3 +509,14 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `/delivery/vehicles` (`components/delivery/RideVehicles.tsx`, i18n `ns/rideVehicles.ts`) · `/admin/ride-vehicles` + `/supervisor/ride-vehicles` (`components/admin/RideVehiclesAdmin.tsx`) · nav | |
 | App | `screens/delivery/RideVehicles.tsx` (+ dashboard button, stack) · `screens/staff/AdminRideVehicles.tsx` (+ menu) · `i18n/rideVehicles.ts` · settings `ridesOn` / `ridesAppOn` | |
 | Test | `test/integration/ride-vehicles.spec.ts` RV-01..03 · harness `flow-ride-vehicles.cjs` (rider), `flow-ride-vehicles-admin.cjs` | |
+
+## P10b — Ride booking (C163, A69)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `056_rides.sql` (`rides`, `ride_number_seq`, 7 settings) | additive |
+| Shared | `api.ts` RideQuote / RideView / RiderRideView / RideOptionsView, socket events `ride.offer` / `ride.update` · `features.ts` `rideKindsOn()` · settings-registry | |
+| API | `modules/rides/rides.service.ts` (quote, book, Cashfree `RD-`, offer, accept, arrived, start, complete, give back, cancel, admin assign/cancel, sweep + escalation) · `ride-vehicles.service.ts` `readyRiders()` · controllers in `rides.module.ts` · escalation sweep knows RIDE · gateway events | |
+| Web | `/sawari` (`RideBook`), `/mera/rides(/[no])` (`RideDetail`), `/delivery/rides` (`RiderRides`), `/admin/rides` + `/supervisor/rides` (`RidesAdmin`), SiteBand link, account link, pay pages RD-, i18n `ns/rides.ts` | |
+| App | `RideBook`, `RideDetail`, `MyRides` (customer), `delivery/Rides`, `staff/AdminRides`, gateway `openRidePayment`, Home chip, Profile link, dashboard button, i18n `rides.ts` | |
+| Test | `test/integration/rides.spec.ts` RD-01..04 · harness `flow-ride-book.cjs`, `flow-ride-rider.cjs`, `flow-rides-admin.cjs` | |

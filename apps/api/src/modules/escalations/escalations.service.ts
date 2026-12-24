@@ -97,6 +97,13 @@ export class EscalationsService implements OnModuleInit {
       if (a) return { how: 'ACCEPTED', at: a.accepted_at ?? a.offered_at };
       return null;
     }
+    if (e.kind === 'RIDE') {
+      const r = await this.db('rides').where({ id: e.ref_id }).first('status', 'accepted_at', 'cancelled_at', 'updated_at');
+      if (!r) return { how: 'GONE', at: null };
+      if (r.status === 'SEARCHING') return null;
+      if (['CANCELLED', 'EXPIRED'].includes(String(r.status))) return { how: 'CANCELLED', at: r.cancelled_at ?? r.updated_at };
+      return { how: 'ACCEPTED', at: r.accepted_at ?? r.updated_at };
+    }
     return null;
   }
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ridesDict } from '../../i18n/rides';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -211,7 +212,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </View>
       ) : null}
 
-      {rates.length || settings.schoolsOn || settings.otherBazaar ? (
+      {rates.length || settings.schoolsOn || settings.otherBazaar || settings.rideKinds.length ? (
         <View style={styles.rates}>
           {rates.length ? <Text style={styles.ratesHead}>{ratesDict[lang === 'en' ? 'en' : 'hi'].rates}</Text> : null}
           <View style={styles.ratesRow}>
@@ -225,6 +226,13 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
               <Pressable accessibilityRole="link" onPress={() => navigation.navigate('Schools')} style={styles.chip}>
                 <Icon name="article" size={13} color={colors.g700} />
                 <Text style={styles.chipText}>{schoolsDict[lang === 'en' ? 'en' : 'hi'].title}</Text>
+              </Pressable>
+            ) : null}
+            {settings.rideKinds.length ? (
+              // v2 P10b — bike / auto / taxi booking (rides + rides_app on, a kind with a fare)
+              <Pressable accessibilityRole="button" onPress={() => navigation.navigate('RideBook')} style={styles.chip}>
+                <Icon name="motorbike" size={13} color={colors.g700} />
+                <Text style={styles.chipText}>{ridesDict[lang === 'en' ? 'en' : 'hi'].title}</Text>
               </Pressable>
             ) : null}
             {settings.otherBazaar ? (

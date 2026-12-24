@@ -53,7 +53,7 @@ export function acquireFix(p: FixPolicyClient): Promise<AcquireResult> {
 }
 
 /** Send the chosen reading to the server (DEVICE_FIX). Returns its id, or null when the server would not use it. */
-export async function registerFix(f: GeoFix & { at: number }, purpose: 'ADDRESS' | 'STORE' = 'ADDRESS'): Promise<number | null> {
+export async function registerFix(f: GeoFix & { at: number }, purpose: 'ADDRESS' | 'STORE' | 'OTHER' = 'ADDRESS'): Promise<number | null> {
   try {
     const r = await call<{ usable: boolean; fixId?: number }>('/location/fixes', { method: 'POST', body: { lat: f.lat, lng: f.lng, accuracyM: f.accuracyM, capturedAt: Math.round(f.at), platform: 'WEB', purpose } });
     return r.usable && r.fixId ? r.fixId : null;

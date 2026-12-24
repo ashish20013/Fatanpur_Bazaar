@@ -20,6 +20,7 @@ export function SiteBand({
   rates = [],
   schools = false,
   otherBazaar = null,
+  rides = false,
 }: {
   lang: Lang;
   shops: ShopCard[];
@@ -32,11 +33,13 @@ export function SiteBand({
   schools?: boolean;
   /** v2 P9e — the owner's "another bazaar" link (switch on + https link), else null */
   otherBazaar?: { nameHi: string; nameEn: string } | null;
+  /** v2 P10b — bike / auto / taxi booking is on */
+  rides?: boolean;
 }): ReactNode {
   const t = pickNs(lang, { shops: nsShops }).shops;
   const name = (s: ShopCard): string => (lang === 'hi' ? (s.nameHi ?? s.name) : s.name);
   const showStrip = stripOn && shops.length > 0;
-  if (!showStrip && !testimonials.length && !social.length && !rates.length && !schools && !otherBazaar) return null;
+  if (!showStrip && !testimonials.length && !social.length && !rates.length && !schools && !otherBazaar && !rides) return null;
   // Short lists stand still (a 2-item marquee only looks broken); long ones loop seamlessly.
   const moving = shops.length >= 4;
   const chip = (s: ShopCard, hidden: boolean): ReactNode => (
@@ -92,8 +95,13 @@ export function SiteBand({
             </ul>
           </div>
         ) : null}
-        {schools || otherBazaar ? (
+        {schools || otherBazaar || rides ? (
           <div className="flex flex-wrap items-center gap-x-6">
+            {rides ? (
+              <Link href="/sawari" className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">
+                {lang === 'en' ? 'Book a ride' : 'सवारी बुक करें'}
+              </Link>
+            ) : null}
             {schools ? (
               <Link href="/school" className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">
                 {t.schools}

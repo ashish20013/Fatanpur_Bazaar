@@ -45,7 +45,7 @@ export function acquireFix(p: { readings: number; timeoutMs: number; maxAgeMs: n
 }
 
 /** DEVICE_FIX to the server. Returns its id, or null when the server would not use it. */
-export async function registerFix(r: DeviceReading, purpose: 'ADDRESS' | 'STORE' = 'ADDRESS'): Promise<number | null> {
+export async function registerFix(r: DeviceReading, purpose: 'ADDRESS' | 'STORE' | 'OTHER' = 'ADDRESS'): Promise<number | null> {
   try {
     const res = await api.post<{ usable: boolean; fixId?: number }>('/location/fixes', {
       lat: r.lat,

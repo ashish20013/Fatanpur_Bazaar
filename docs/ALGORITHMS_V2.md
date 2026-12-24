@@ -1699,6 +1699,29 @@ legal check add: sirf GLOBAL_ADMIN · checked_on ≤ aaj · valid_until ≥ aaj 
 cron 09:05 roz: ACCEPTED kaagaz jinki tareekh kal se aaj+warn ke beech → rider ko (warn / khatam, dedupe) + reviewers ko ek · legal record warn ke andar → owner
 ```
 
+### A69 — Sawari: kiraya, booking, rider, cancel, escalation (P10b, C163)
+
+```
+quote(kind, pickup, drop): flag rides ∧ ride_<kind>_enabled ∧ rate > 0 warna 422 · dono point India (A52) · pickup serviceable (A8 check: gaon ya zone)
+  r = route(pickup, drop) · seedhi < 200 m → 422
+  distanceM = r.ROAD ? roadM : round(straightM × clamp(ride_detour_factor, 1, 3)) · > ride_max_km × 1000 → 422
+  fare_paise = max(min_fare, ceil(distanceM × rate_paise / 1000 / 100) × 100) · ridersOnline = readyRiders(kind).length
+book: quote dobara · quotedFare ≠ fare → 409 (naya kiraya) · ridersOnline = 0 → 409 · customer ki khuli sawari → 409
+  pickup pin = decidePin (GPS_CONFIRMED / MAP_PIN, fix id) · share = fare − percentOf(fare, clamp(ride_commission_pct, 0, 50))
+  RD-YYYYMMDD-NNNN · otp = 4 ank (crypto) · WALLET → debit + SEARCHING (+ offer) · ONLINE → PENDING_PAYMENT (Cashfree RD-)
+captured: PENDING_PAYMENT ∧ got ≥ fare → SEARCHING (+ zyada wapas) + offer · warna sab wallet me wapas (dupe payment id ignore)
+offer: readyRiders(kind) − (ACCEPTED/ARRIVED/STARTED wale riders) → push ring + socket ride.offer
+accept (rider): FOR UPDATE · SEARCHING warna 409 · duty on · us tarah ki gaadi taiyar · khud khaali → ACCEPTED (rider, gaadi) · escalation resolve
+arrived: ACCEPTED → ARRIVED · start(otp): ACCEPTED/ARRIVED ∧ otp == ride_otp warna 422 (rate limit 10/10 min) → STARTED
+complete: STARTED → COMPLETED + credit(rider, share, RIDER_EARNING)
+giveBack (rider, wajah): ACCEPTED/ARRIVED → SEARCHING (rider hata, searching_since = abhi, escalation dobara ho sakta) + offer
+cancel (customer): PENDING_PAYMENT → CANCELLED · SEARCHING → poora wapas · ACCEPTED/ARRIVED → fee = min(ride_cancel_fee, paid) rider ko, baaki wapas · STARTED+ → 409
+admin: assign(rider taiyar ∧ khaali ∧ SEARCHING) · cancel(wajah) → poora wapas · list (rides.verify)
+sweep (har minute): PENDING_PAYMENT > ride_pay_minutes → EXPIRED · SEARCHING > ride_accept_minutes ∧ escalated_at NULL → escalated_at, escalation RIDE open, rides.verify ko alert, ek baar aur ghanti
+customer view: otp sirf SEARCHING/ACCEPTED/ARRIVED · rider sirf lene ke baad · cancelFeeNow · rider view: customer naam sirf apni sawari me
+```
+
+
 
 
 

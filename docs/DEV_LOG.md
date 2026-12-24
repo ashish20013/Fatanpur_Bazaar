@@ -17,6 +17,24 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 13:10 IST — P10b sawari ki booking — website + app
+Kya maanga gaya: "Next" → P10b.
+Kya kiya (C163, A69): kiraya ka quote (sadak / seedhi × 1.3, km round nahi, upar ke rupaye tak) → booking (fix kiraya, pehle paisa — wallet ya
+Cashfree RD-) → sirf taiyar-gaadi wale khaali riders ko ghanti → pehla jeete → "पहुँच गया" → 4 ank ka code → shuru → poori → kamai wallet me;
+rider shuru se pehle wapas de sakta hai; customer cancel (fee sirf rider lene ke baad, rider ko); 5 min me koi na le → admin escalation
+(ek baar, chart me), admin rider de ya poora paisa lautaye. Koi rider ड्यूटी par na ho to booking hi nahi. Website: /sawari, /mera/rides,
+/delivery/rides, /admin/rides; app: RideBook, RideDetail, MyRides, rider Rides, AdminRides.
+Files: api migration 056, rides.service + rides.module, ride-vehicles.service (readyRiders), escalations (RIDE sweep), tracking gateway events,
+tests rides.spec + helper baseline · shared-types api/features/settings-registry · web 9 naye page/component + SiteBand/mera/layout/pay pages/i18n ·
+mobile 5 screens + gateway/stacks/menu/Home/Profile/settings/i18n · harness 3 flows · docs.
+DB: 056 additive (2 table, 7 setting).
+Test: API lint 0 error · unit 161/161 · int 241/241 (RD-01..04) · shared-types 61/61 · web lint OK, home JS 159.8 KB (hard 160) · web E2E mobile 12/12 ·
+web scratch (360 px: home link, saved pickup, map drop, kiraya, wallet booking, rider ne liya, पहुँच गया, galat code mana, sahi code, poori,
+customer har step dekhta, admin list) 16/16 functional + rider kamai DB se ₹20 sahi · harness customer 11/11, rider 8/8, admin 5/5 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: chalu karne ke liye Legal check + Features "सवारी" + Settings → सवारी me rate/switch (pehle staging par).
+Baaki / agla kadam: P10c — sawari par live location (customer rider ko dekhe), rider ↔ customer chat/call sirf sawari ke dauran, SOS, admin chart.
+
 ## 2026-12-24 10:30 IST — P10 design + P10a sawari gaadi, kaagaz, kanooni jaanch
 Kya maanga gaya: "next" → P10. Pehle design note (`docs/design/P10.md`), owner ke 4 jawab (C161): bike + auto + taxi, kiraya booking par fix,
 drop kahin bhi (max km), commission admin tay kare / khaali 0%.

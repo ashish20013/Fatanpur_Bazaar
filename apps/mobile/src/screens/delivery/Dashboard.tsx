@@ -167,7 +167,8 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       ) : null}
       {/* v2 P10a — ride vehicle + papers (flag `rides`) */}
       {settings.ridesOn ? (
-        <View style={{ marginBottom: space[3] }}>
+        <View style={{ marginBottom: space[3], gap: space[2] }}>
+          <Button label={staffLang === 'en' ? 'Rides' : 'सवारी'} onPress={() => navigation.navigate('Rides')} />
           <Button label={rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title} variant="secondary" onPress={() => navigation.navigate('RideVehicles')} />
         </View>
       ) : null}

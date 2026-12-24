@@ -1,10 +1,13 @@
 import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { PaymentsModule } from '../payments/payments.module';
+import { TrackingModule } from '../tracking/tracking.module';
+import { RidesService } from './rides.service';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { RIDE_DOC_KINDS, RIDE_VEHICLE_KINDS } from '@fb/shared-types';
-import { AppError } from '../../common/errors';
-import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
+import { AppError, notFound } from '../../common/errors';
+import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { RawResponse } from '../../common/interceptors/transform.interceptor';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
@@ -117,5 +120,167 @@ export class RideDocFileController {
   }
 }
 
-@Module({ controllers: [RiderVehiclesController, AdminRideVehiclesController, AdminRideLegalController, RideDocFileController], providers: [RideVehiclesService], exports: [RideVehiclesService] })
+// ── v2 P10b: booking ──
+const rideNo = (s: string): string => {
+  if (!/^RD-\d{8}-\d{4,6}$/.test(s)) throw notFound();
+  return s;
+};
+const Point = z.object({ lat: z.number().finite(), lng: z.number().finite(), label: z.string().trim().min(2).max(200) }).strict();
+const QuoteSchema = z.object({ kind: z.enum(RIDE_VEHICLE_KINDS), pickup: Point.extend({ villageId: z.number().int().positive().nullable().optional() }).strict(), drop: Point }).strict();
+const BookSchema = QuoteSchema.extend({
+  pickupFixId: z.number().int().positive().nullable().optional(),
+  payMethod: z.enum(['WALLET', 'ONLINE']),
+  quotedFare: z.string().regex(/^\d{1,6}(\.\d{1,2})?$/),
+  note: z.string().trim().max(200).optional(),
+}).strict();
+const ClientQuery = z.object({ client: z.enum(['web', 'app']).default('web') });
+const CancelSchema = z.object({ reason: z.string().trim().max(255).optional() }).strict();
+const ReasonSchema = z.object({ reason: z.string().trim().min(3).max(255) }).strict();
+const OtpSchema = z.object({ otp: z.string().regex(/^\d{4}$/) }).strict();
+const AssignSchema = z.object({ riderId: z.number().int().positive() }).strict();
+const RidesListQuery = z.object({ status: z.enum(['PENDING_PAYMENT', 'SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED', 'COMPLETED', 'CANCELLED', 'EXPIRED']).optional(), page: z.coerce.number().int().min(1).max(10_000).default(1) });
+
+/** Public: which rides can be booked + a fare quote (no login; pickup must be in our area). */
+@Controller('rides')
+export class RidesPublicController {
+  constructor(private readonly svc: RidesService) {}
+
+  @Public()
+  @Get('options')
+  options(): Promise<unknown> {
+    return this.svc.options();
+  }
+
+  @Public()
+  @Post('quote')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'ride_quote', by: 'ip', limit: 60, windowSec: 600 })
+  quote(@Body(new ZodPipe(QuoteSchema)) b: z.infer<typeof QuoteSchema>): Promise<unknown> {
+    return this.svc.quote(b);
+  }
+}
+
+/** The customer's own rides (any logged-in person; ownership in the service → 404). */
+@Controller('rides')
+export class RidesCustomerController {
+  constructor(private readonly svc: RidesService) {}
+
+  @Post()
+  @HttpCode(201)
+  @RateLimit({ bucket: 'ride_book', by: 'user', limit: 10, windowSec: 600 })
+  book(@Body(new ZodPipe(BookSchema)) b: z.infer<typeof BookSchema>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.book(u, b);
+  }
+
+  @Get('mine')
+  mine(@CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.mine(u);
+  }
+
+  @Get(':no')
+  one(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.one(u, rideNo(no));
+  }
+
+  @Post(':no/pay')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'ride_pay', by: 'user', limit: 20, windowSec: 600 })
+  pay(@Param('no') no: string, @Query(new ZodPipe(ClientQuery)) q: z.infer<typeof ClientQuery>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.pay(u, rideNo(no), q.client);
+  }
+
+  @Post(':no/check')
+  @HttpCode(200)
+  check(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.check(u, rideNo(no));
+  }
+
+  @Post(':no/cancel')
+  @HttpCode(200)
+  cancel(@Param('no') no: string, @Body(new ZodPipe(CancelSchema)) b: z.infer<typeof CancelSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.svc.cancelByCustomer(u, rideNo(no), b.reason, clientIp(req));
+  }
+}
+
+/** The rider's ride board: offers, the one he is on, history (DELIVERY_BOY + flag; else 404). */
+@Controller('rider/rides')
+@Roles('DELIVERY_BOY')
+export class RiderRidesController {
+  constructor(private readonly svc: RidesService) {}
+
+  @Get()
+  board(@CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.riderBoard(u);
+  }
+
+  @Post(':no/accept')
+  @HttpCode(200)
+  accept(@Param('no') no: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.svc.accept(u, rideNo(no), clientIp(req));
+  }
+
+  @Post(':no/arrived')
+  @HttpCode(200)
+  arrived(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.arrived(u, rideNo(no));
+  }
+
+  @Post(':no/start')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'ride_otp', by: 'user', limit: 10, windowSec: 600 })
+  start(@Param('no') no: string, @Body(new ZodPipe(OtpSchema)) b: z.infer<typeof OtpSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.svc.start(u, rideNo(no), b.otp, clientIp(req));
+  }
+
+  @Post(':no/complete')
+  @HttpCode(200)
+  complete(@Param('no') no: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.svc.complete(u, rideNo(no), clientIp(req));
+  }
+
+  @Post(':no/give-back')
+  @HttpCode(200)
+  giveBack(@Param('no') no: string, @Body(new ZodPipe(ReasonSchema)) b: z.infer<typeof ReasonSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.svc.giveBack(u, rideNo(no), b.reason, clientIp(req));
+  }
+}
+
+/** Admin / supervisor (rides.verify): every ride, hand a waiting one to a rider, or cancel with a full refund. */
+@Controller('admin/rides')
+@Roles('ADMIN', 'SUPERVISOR')
+@RequirePermission('rides.verify')
+export class AdminRidesController {
+  constructor(private readonly svc: RidesService) {}
+
+  @Get()
+  list(@Query(new ZodPipe(RidesListQuery)) q: z.infer<typeof RidesListQuery>): Promise<unknown> {
+    return this.svc.adminList(q);
+  }
+
+  @Get(':no/riders')
+  riders(@Param('no') no: string): Promise<unknown> {
+    return this.svc.assignable(rideNo(no));
+  }
+
+  @Post(':no/assign')
+  @HttpCode(200)
+  async assign(@Param('no') no: string, @Body(new ZodPipe(AssignSchema)) b: z.infer<typeof AssignSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.svc.adminAssign(rideNo(no), b.riderId, u, clientIp(req));
+    return { ok: true };
+  }
+
+  @Post(':no/cancel')
+  @HttpCode(200)
+  async cancel(@Param('no') no: string, @Body(new ZodPipe(ReasonSchema)) b: z.infer<typeof ReasonSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.svc.adminCancel(rideNo(no), b.reason, u, clientIp(req));
+    return { ok: true };
+  }
+}
+
+@Module({
+  imports: [PaymentsModule, TrackingModule],
+  controllers: [RiderVehiclesController, AdminRideVehiclesController, AdminRideLegalController, RideDocFileController, RidesPublicController, RidesCustomerController, RiderRidesController, AdminRidesController],
+  providers: [RideVehiclesService, RidesService],
+  exports: [RideVehiclesService, RidesService],
+})
 export class RidesModule {}

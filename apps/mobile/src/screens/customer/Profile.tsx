@@ -21,6 +21,7 @@ import { useLang, useSite, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { CONFIG } from '../../config';
 import { consultDict } from '../../i18n/consult';
+import { ridesDict } from '../../i18n/rides';
 import { APP_VERSION } from '../../constants';
 
 type Props = CompositeScreenProps<
@@ -469,6 +470,8 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         ...(settings.supportChatOn ? [{ label: hi.support.chats, route: 'Chats' as const, icon: 'message' }] : []),
         // v2 P9d-2 — doctor consultations (doctor + doctor_app on)
         ...(settings.doctorAppOn ? [{ label: consultDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyConsultations' as const, icon: 'stethoscope' }] : []),
+        // v2 P10b — rides
+        ...(settings.ridesAppOn ? [{ label: ridesDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyRides' as const, icon: 'motorbike' }] : []),
         ...(settings.plansOn ? [{ label: hi.plans.mine, route: 'MyPlans' as const, icon: 'calendar' }, { label: hi.plans.seePlans, route: 'Plans' as const, icon: 'basket' }] : []),
         // { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
         { label: site.account.notifications, route: 'Notifications' as const, icon: 'bell' },
