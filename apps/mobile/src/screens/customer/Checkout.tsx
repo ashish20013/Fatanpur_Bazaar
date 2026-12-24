@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { PaymentMethod, PlaceOrderResponse, QuoteResponse } from '@fb/shared-types';
+import { checkoutStep, paySentence, spokenMoney, type PlaceOrderRequest, type PaymentMethod, type PlaceOrderResponse, type QuoteResponse } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError, newIdempotencyKey } from '../../services/api';
 import { openGatewayPayment } from '../../services/gateway';
@@ -14,6 +14,10 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { GuideBar } from '../../components/GuideBar';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
+import { VoiceOrder } from '../../components/VoiceOrder';
+import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
 import { useT } from '../../store/lang';
 
@@ -50,6 +54,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const hi = useT();
   const { lang } = useLang();
   const { cart, clear } = useCart();
+  const { voiceOrderOn } = useSettings();
   const [mode, setMode] = useState<'form' | 'add-address'>('form');
   const [addresses, setAddresses] = useState<AddressRow[] | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
@@ -170,9 +175,10 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const needsHere = Boolean(selected && selected.lat !== null && selected.lng !== null);
   const hereOk = !needsHere || hereFor === addressId;
 
-  const place = async (): Promise<void> => {
-    if (!addressId || !quote || !hereOk) return;
-    if (quote.needsPrescription && !prescriptionId) return;
+  /** `spoken` = the amounts he said "yes" to (v2 P11c). Gives back what went wrong, or null. */
+  const place = async (spoken?: PlaceOrderRequest['expected']): Promise<string | null> => {
+    if (!addressId || !quote || !hereOk) return hi.checkout.deliverHereNeed;
+    if (quote.needsPrescription && !prescriptionId) return hi.checkout.prescriptionRequired;
     setPlacing(true);
     try {
       const res = await api.post<PlaceOrderResponse>(
@@ -190,6 +196,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           slot: serviceSlotItem?.slotDate && serviceSlotItem.slotStart ? { date: serviceSlotItem.slotDate, start: serviceSlotItem.slotStart } : undefined,
           slotId: orderType !== 'SERVICE' && quote?.slots ? quote.slots.selectedId : undefined,
           locationConfirmed: needsHere ? hereFor === addressId : undefined,
+          expected: spoken,
         },
         { 'X-Idempotency-Key': idemKey.current },
       );
@@ -201,11 +208,15 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
         await openGatewayPayment(res.orderNumber).catch(() => undefined);
         navigation.replace('OrderTracking', { orderNumber: res.orderNumber });
       } else {
-        navigation.replace('OrderTracking', { orderNumber: res.orderNumber });
+        navigation.replace('OrderTracking', { orderNumber: res.orderNumber, say: Boolean(spoken) });
       }
+      return null;
     } catch (e) {
-      setQuoteError(e instanceof ApiError ? e : new ApiError('UNKNOWN', 0, hi.common.somethingWrong));
+      const err = e instanceof ApiError ? e : new ApiError('UNKNOWN', 0, hi.common.somethingWrong);
+      if (spoken) await runQuote(); // the spoken total may be old: show today's
+      setQuoteError(err);
       idemKey.current = newIdempotencyKey(); // a real new attempt needs a fresh key (A14)
+      return err.messageHi;
     } finally {
       setPlacing(false);
     }
@@ -250,8 +261,17 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
     }
   };
 
+  // v2 P11c — one sentence for whatever is missing now; a spoken yes only for cash, and never where a paper is still due
+  const l = lang === 'en' ? 'en' : 'hi';
+  const v = voiceGuideDict[l];
+  const pay = paySentence(quote, l, v);
+  const voiceOk = voiceOrderOn && orderType === 'DELIVERY' && method === 'COD' && !codBlock && !quote?.needsPrescription;
+  const step = checkoutStep({ hasAddress: addresses === null || Boolean(selected), serviceable: !isOutOfArea && (selected?.isServiceable ?? true), hereOk, quoted: Boolean(quote), rxMissing: Boolean(quote?.needsPrescription && !prescriptionId), cod: method === 'COD' });
+  const guide = step === 'READY' ? (voiceOk ? v.readyVoice : v.ready)(pay) : step === 'READY_ONLINE' ? v.readyOnline(spokenMoney(quote?.grandTotal ?? '0', l)) : step === 'WAIT' && quoteError ? quoteError.messageHi : v.step[step];
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
+      <GuideBar text={guide} step={step} />
       <Text style={styles.section}>{hi.checkout.deliverTo}</Text>
       {addressError ? (
         <Pressable style={styles.addBox} onPress={() => void loadAddresses()}>
@@ -433,6 +453,15 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
 
       <View style={{ height: space[4] }} />
       {!hereOk ? <Text style={styles.hereNeed}>{hi.checkout.deliverHereNeed}</Text> : null}
+      {voiceOk ? (
+        <View style={{ marginBottom: space[3] }}>
+          <VoiceOrder
+            ask={v.ask(items.length, pay, (l === 'hi' ? (selected?.villageNameHi ?? selected?.villageName) : selected?.villageName) ?? '')}
+            disabled={!quote || quoting || placing || !hereOk}
+            onYes={() => place(quote ? { total: quote.grandTotal, wallet: quote.walletUsed } : undefined)}
+          />
+        </View>
+      ) : null}
       <Button
         label={placing ? hi.checkout.placing : hi.checkout.placeOrder}
         onPress={() => void place()}

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { chosen, pickRow, setRowQty, startRows, undecided, type ListOption, type ListParse, type ListRow } from '@fb/shared-types';
+import { chosen, pickRow, setRowQty, spokenMoney, startRows, undecided, type ListOption, type ListParse, type ListRow } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { cancelListening, listen, stopListening, type SpeechProblem } from '../../services/speech';
@@ -13,6 +13,8 @@ import { useAuth } from '../../store/auth';
 import { useCart } from '../../store/cart';
 import { useLang, useName } from '../../store/lang';
 import { useSettings } from '../../store/settings';
+import { GuideBar } from '../../components/GuideBar';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { listShopDict } from '../../i18n/listShop';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
@@ -109,11 +111,23 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
     }
   };
 
+  // v2 P11c — read back what was understood, so somebody who does not read can still check it
+  const v = voiceGuideDict[l];
+  const missing = (rows ?? []).filter((r) => !r.options.length).length;
+  const readBack = [
+    sum.count ? v.listCheck((rows ?? []).flatMap((r) => (r.pick === null ? [] : [v.listItem(name(r.options[r.pick]!), r.qty, r.options[r.pick]!.pack)])).join('। '), spokenMoney(sum.total, l)) : '',
+    waiting ? v.listLeft(waiting) : '',
+    missing ? v.listMissing(missing) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   if (!rows)
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.h1}>{d.title}</Text>
         <Text style={styles.text}>{d.intro}</Text>
+        {hearing === null ? <GuideBar text={v.list} step="write" /> : null}
         <Text style={styles.label}>{d.field}</Text>
         <TextInput accessibilityLabel={d.field} multiline maxLength={1000} value={text} onChangeText={setText} style={styles.input} textAlignVertical="top" />
         <Text style={styles.muted}>{d.example}</Text>
@@ -140,6 +154,7 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
         <Text style={styles.h1}>{d.check}</Text>
         <Button label={d.edit} variant="ghost" fullWidth={false} onPress={() => setRows(null)} />
       </View>
+      <GuideBar text={readBack} step="check" />
       {rows.map((r, i) => {
         const o = r.pick === null ? null : r.options[r.pick]!;
         const choosing = r.options.length > 0 && (open === i || (r.pick === null && !r.skip));

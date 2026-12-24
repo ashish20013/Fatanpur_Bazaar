@@ -9,7 +9,9 @@ import { useSettings } from '../../store/settings';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
-import { useSite } from '../../store/lang';
+import { GuideBar } from '../../components/GuideBar';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
+import { useLang, useSite } from '../../store/lang';
 
 const PHONE_RE = /^[6-9]\d{9}$/;
 
@@ -24,6 +26,7 @@ const PHONE_RE = /^[6-9]\d{9}$/;
  */
 export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Phone'>): React.JSX.Element {
   const site = useSite();
+  const { lang } = useLang();
   const { sendOtp } = useAuth();
   const settings = useSettings();
   const [phone, setPhone] = useState('');
@@ -62,6 +65,7 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
           <Text style={styles.title}>{site.auth.login}</Text>
           {/* The line the website leads with: no password, and where the code will arrive. */}
           <Text style={styles.lead}>{site.auth.lead}</Text>
+          <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].phone} style={{ marginBottom: space[4] }} />
 
           <Text style={styles.label}>{site.auth.phone}</Text>
           {/* +91 is shown as a fixed prefix, as on the website — the box takes ten digits only,

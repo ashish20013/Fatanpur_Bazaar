@@ -1403,6 +1403,11 @@ Boliyan: jitna device recognizer samjhe (seema) — synonyms admin se badhte rah
 SURE = ek saaf jeet; ASK = kai barabar, stock khatam, ya maang se bahut bada pack; NONE = nahi mila. Milte-julte naam (fuzzy) sirf 5+ akshar par.
 Pack: exact → gunak (2 kilo = 2 × 1 kilo) → paas wala (`approx`). Jaanch screen ke niyam `shared-types/list-cart.ts` me (web + app ek hi).
 
+**Bana (P11c, C168) — `shared-types/voice-guide.ts` (web + app ek hi):** `askYesNo` = bolo → POORA bol chuke tab suno → YES / NO / UNSURE (ek baar dobara).
+`hearYesNo`: NO ka ek bhi shabd → NO; YES tabhi jab har shabd jawab ka ho (≤6). `paySentence`: wallet ka hissa hamesha bola jaata hai.
+`checkoutStep`: ADDRESS → AREA → WAIT → HERE → PRESCRIPTION → READY, har kadam ka ek vaakya.
+Order par `expected {total, wallet}` ≠ transaction wala quote, ya COD nahi → 422, kuch nahi banta.
+
 ### A46 — Photo-to-cart
 
 ```

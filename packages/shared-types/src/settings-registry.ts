@@ -132,6 +132,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   min_order: S('order', 'decimal', 'कम से कम ऑर्डर (₹)', 'Minimum order (₹)', { min: 0, max: 100000, helpHi: 'गाँव/इलाके का नियम इसके ऊपर जीतता है', helpEn: 'A village/locality rule wins over this' }),
   delivery_fee: S('order', 'decimal', 'डिलीवरी शुल्क (₹)', 'Delivery fee (₹)', { min: 0, max: 10000 }),
   free_delivery_above: S('order', 'decimal', 'इससे ऊपर डिलीवरी मुफ़्त (₹)', 'Free delivery above (₹)', { min: 0, max: 100000 }),
+  voice_order_enabled: S('order', 'bool', 'COD ऑर्डर बोलकर "हाँ" से पक्का हो सके', 'Cash orders can be confirmed by saying "yes"', { helpEn: 'Needs the feature "Spoken help". Online payment is never made by voice.' }),
   default_eta_minutes: S('order', 'int', 'डिलीवरी का सामान्य समय (मिनट)', 'Default delivery time (min)', { min: 10, max: 1440 }),
   delivery_window_label: S('order', 'string', 'हेडर में डिलीवरी का वादा', 'Delivery promise in the header', { max: 60 }),
   delivery_timer_minutes: S('order', 'int', 'ऑर्डर टाइमर (मिनट)', 'Order timer (min)', { min: 5, max: 600 }),

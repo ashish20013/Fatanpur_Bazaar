@@ -39,6 +39,7 @@ const QuoteSchema = z.object({
 const PlaceSchema = QuoteSchema.extend({
   prescriptionId: z.number().int().positive().optional(),
   note: z.string().trim().max(500).optional(),
+  expected: z.object({ total: z.string().regex(/^\d{1,8}\.\d{2}$/), wallet: z.string().regex(/^\d{1,8}\.\d{2}$/) }).optional(),
   slot: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), start: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

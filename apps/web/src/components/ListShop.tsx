@@ -3,20 +3,22 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { chosen, pickRow, setRowQty, startRows, undecided, type BulkAddResult, type ListOption, type ListParse, type ListRow } from '@fb/shared-types';
+import { chosen, pickRow, setRowQty, spokenMoney, startRows, undecided, type BulkAddResult, type ListOption, type ListParse, type ListRow } from '@fb/shared-types';
 import { publishCart } from '@/lib/cart-bus';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { listShop as nsListShop } from '@/lib/i18n/ns/listShop';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { listen, type Listening } from '@/lib/speech';
+import { GuideBar } from './GuideBar';
 import { Icon } from './icons';
 import { ProductVisual } from './ProductVisual';
 import { buttonClass } from './ui';
 
 /** v2 P11b (C167, A45) — say or write a list → check what was understood → cart. Nothing goes in before the button. */
-export function ListShop({ lang, voiceOn }: { lang: Lang; voiceOn: boolean }): React.ReactNode {
-  const t = pickNs(lang, { t: nsListShop }).t;
+export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: boolean; guideOn: boolean }): React.ReactNode {
+  const { t, v } = pickNs(lang, { t: nsListShop, v: nsVoiceGuide });
   const router = useRouter();
   const [text, setText] = useState('');
   const [rows, setRows] = useState<ListRow[] | null>(null);
@@ -86,9 +88,21 @@ export function ListShop({ lang, voiceOn }: { lang: Lang; voiceOn: boolean }): R
     }
   }
 
+  // v2 P11c — read back what was understood, so somebody who does not read can still check it
+  const missing = (rows ?? []).filter((r) => !r.options.length).length;
+  const readBack = [
+    sum.count ? v.listCheck((rows ?? []).flatMap((r) => (r.pick === null ? [] : [v.listItem(name(r.options[r.pick]!), r.qty, r.options[r.pick]!.pack)])).join('। '), spokenMoney(sum.total, lang)) : '',
+    waiting ? v.listLeft(waiting) : '',
+    missing ? v.listMissing(missing) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const guide = guideOn ? <GuideBar lang={lang} text={rows ? readBack : v.list} step={rows ? 'check' : 'write'} words={v} /> : null;
+
   if (!rows)
     return (
       <div className="space-y-3">
+        {hearing === null ? guide : null}
         <p className="text-base text-ink-2">{t.intro}</p>
         <label className="block text-base font-semibold">
           {t.field}
@@ -120,6 +134,7 @@ export function ListShop({ lang, voiceOn }: { lang: Lang; voiceOn: boolean }): R
 
   return (
     <div className="space-y-3">
+      {guide}
       <div className="flex items-center justify-between gap-2">
         <h2 ref={top} tabIndex={-1} className="text-lg font-bold outline-none">
           {t.check}

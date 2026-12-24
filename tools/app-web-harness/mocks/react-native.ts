@@ -4,6 +4,17 @@ import { NativeModules as WebNativeModules } from 'react-native-web/dist/index.j
 // The phone's speech recognition: a flow sets globalThis.__FB_SPEECH__ to the words, or to { code } for a problem.
 export const NativeModules = {
   ...WebNativeModules,
+  // v2 P11c — what the app says is kept in __FB_SAID__; __FB_VOICE__ = 'NONE' plays a phone without a Hindi voice
+  FbVoice: {
+    say: async (text: string): Promise<string> => {
+      const g = globalThis as { __FB_SAID__?: string[]; __FB_VOICE__?: string };
+      (g.__FB_SAID__ ??= []).push(text);
+      if (g.__FB_VOICE__) return g.__FB_VOICE__;
+      await new Promise((r) => setTimeout(r, 300));
+      return 'DONE';
+    },
+    stop: (): void => undefined,
+  },
   FbSpeech: {
     available: async (): Promise<boolean> => (globalThis as { __FB_SPEECH__?: unknown }).__FB_SPEECH__ !== undefined,
     start: async (): Promise<string> => {

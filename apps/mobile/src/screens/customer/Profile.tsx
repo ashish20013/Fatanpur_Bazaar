@@ -1,6 +1,6 @@
 import { ContactButtons } from '../../components/ContactButtons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -9,6 +9,8 @@ import type { CustomerStackParamList, CustomerTabParamList } from '../../navigat
 import { useAuth } from '../../store/auth';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { api, ApiError } from '../../services/api';
+import { getAutoSay, setAutoSay } from '../../services/storage';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { syncLang } from '../../services/langSync';
 import { AddressForm, type AddressFormValue } from '../../components/AddressForm';
 import { Button } from '../../components/Button';
@@ -234,8 +236,30 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
     })();
   };
 
+  const [autoSay, setAutoSayOn] = useState(false);
+  useEffect(() => void getAutoSay().then(setAutoSayOn), []);
+  const v = voiceGuideDict[lang === 'en' ? 'en' : 'hi'];
   const languageRow = (
     <>
+      {/* v2 P11c — kept on this phone, so a guest has it too */}
+      {settings.guideOn ? (
+        <View style={styles.linkRow}>
+          <Icon name="speakerphone" size={20} color={colors.em700} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.linkRowText}>{v.auto}</Text>
+            <Text style={styles.statLabel}>{v.settingHelp}</Text>
+          </View>
+          <Switch
+            value={autoSay}
+            onValueChange={(on) => {
+              setAutoSayOn(on);
+              void setAutoSay(on);
+            }}
+            accessibilityLabel={v.auto}
+            trackColor={{ true: colors.g500, false: colors.line }}
+          />
+        </View>
+      ) : null}
       <Text style={styles.section}>{site.account.language}</Text>
       <View style={styles.langRow}>
         {(['hi', 'en'] as const).map((l) => (

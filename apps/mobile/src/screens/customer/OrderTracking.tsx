@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { ChatListItem, OrderDetail, TrackingSnapshot } from '@fb/shared-types';
+import { ORDER_STATUS_LABEL_EN, spokenMoney, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { onAlert, onSocketEvent } from '../../services/socket';
@@ -15,6 +15,8 @@ import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
+import { GuideBar } from '../../components/GuideBar';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { useLang, useName, useT } from '../../store/lang';
 import { ComplaintBox } from '../../components/ComplaintBox';
 
@@ -23,7 +25,7 @@ const STALE_MS = 90_000;
 export default function OrderTrackingScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'OrderTracking'>): React.JSX.Element {
   const pick = useName();
   const hi = useT();
-  const { orderNumber } = route.params;
+  const { orderNumber, say = false } = route.params;
   const { refresh: refreshCart } = useCart();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [tracking, setTracking] = useState<TrackingSnapshot | null>(null);
@@ -175,8 +177,24 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
     }
   };
 
+  // v2 P11c — the delivery code itself is never spoken: people standing around would hear it
+  const l = lang === 'en' ? 'en' : 'hi';
+  const v = voiceGuideDict[l];
+  const over = ['DELIVERED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'].includes(order.status);
+  const due = order.finalGrandTotal ?? order.grandTotal;
+  const spoken = [
+    say && !over ? v.placed : '',
+    v.order(l === 'hi' ? order.statusLabelHi : ORDER_STATUS_LABEL_EN[order.status]),
+    Number(order.walletUsed) > 0 && (!over || order.status === 'DELIVERED') ? v.paidWallet(spokenMoney(order.walletUsed, l)) : '',
+    Number(due) > 0 ? (order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING' && !over ? v.payCashAll : v.orderTotal)(spokenMoney(due, l)) : '',
+    ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(order.status) && order.orderType !== 'SERVICE' ? v.code : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
+      <GuideBar text={spoken} step={order.status} now={say} style={{ marginBottom: space[3] }} />
       {order.paymentMethod === 'UPI' && order.upi && order.paymentStatus === 'PENDING' ? (
         <View style={styles.upiCard}>
           <UpiPayment orderNumber={orderNumber} upi={order.upi} onClaimed={() => void reload()} />

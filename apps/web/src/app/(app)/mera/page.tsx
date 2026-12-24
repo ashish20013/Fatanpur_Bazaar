@@ -8,6 +8,8 @@ import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
 import { pickNs } from '@/lib/i18n/pick';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
+import { GuideSwitch } from '@/components/GuideSwitch';
 import { plans as nsPlans } from '@/lib/i18n/ns/plans';
 import { consult as nsConsult } from '@/lib/i18n/ns/consult';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
@@ -29,6 +31,7 @@ export default async function MeraPage(): Promise<ReactNode> {
   const list = Array.isArray(orders) ? orders : (orders.items ?? []);
   // v2 P2.1 — the doorway to the partner form; hidden while the owner keeps the feature OFF.
   const canApply = user.role === 'CUSTOMER' && isFeatureOn(settings.raw, 'partner_apply');
+  const tv = pickNs(lang, { v: nsVoiceGuide }).v; // v2 P11c
   const showReferral = isFeatureOn(settings.raw, 'referral');
   const showPlans = isFeatureOn(settings.raw, 'plans'); // v2 P5d
   const tp = pickNs(lang, { plans: nsPlans }).plans;
@@ -51,6 +54,8 @@ export default async function MeraPage(): Promise<ReactNode> {
           </Link>
         ) : null}
       </div>
+
+      {isFeatureOn(settings.raw, 'voice_guide') ? <GuideSwitch label={tv.auto} help={tv.settingHelp} /> : null}
 
       {canApply ? (
         <Link href="/mera/partner" className="fb-card flex items-center gap-3 p-3 no-underline">

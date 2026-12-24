@@ -25,6 +25,8 @@ import { useSettings } from '../../store/settings';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useName, useSite } from '../../store/lang';
 import { ratesDict } from '../../i18n/rates';
+import { GuideBar } from '../../components/GuideBar';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { listShopDict } from '../../i18n/listShop';
 import { schoolsDict } from '../../i18n/schools';
 
@@ -183,6 +185,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         }}
       />
 
+      <GuideBar text={settings.listOn ? voiceGuideDict[lang === 'en' ? 'en' : 'hi'].homeList : voiceGuideDict[lang === 'en' ? 'en' : 'hi'].home} style={styles.guide} />
       {settings.listOn ? (
         // v2 P11b (A45) — say or write the whole list
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ListShop')} style={styles.listEntry}>
@@ -383,6 +386,7 @@ function Row({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   section: { paddingHorizontal: space[4] },
+  guide: { marginHorizontal: space[4], marginTop: space[2] },
   listEntry: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, paddingHorizontal: space[4] },
   listEntryText: { flex: 1, fontSize: t.base, fontFamily: font.bodySemi, color: colors.em700 },
   rowWrap: { flexDirection: 'row', gap: GAP, marginTop: 4 },

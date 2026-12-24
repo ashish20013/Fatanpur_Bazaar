@@ -60,6 +60,7 @@ const KEYS = {
   staffMode: 'fb.staffMode', // 'customer' | 'staff' — which side a staff member last used
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
   textOverrides: 'fb.textOverrides',
+  autoSay: 'fb.autoSay', // v2 P11c — '1' = speak on every screen by itself
   staffLang: 'fb.staffLang', // rider panel language (C28) — separate from the shop's
  // owner's text overrides (A32), last copy for offline starts
 } as const;
@@ -254,4 +255,19 @@ export async function setStaffLangPref(lang: string): Promise<void> {
   } catch {
     // best effort
   }
+}
+
+/** v2 P11c — "speak on every screen by itself"; on this phone only. */
+let autoSayCache: boolean | null = null;
+export async function getAutoSay(): Promise<boolean> {
+  if (autoSayCache !== null) return autoSayCache;
+  try {
+    return (autoSayCache = (await withTimeout(AsyncStorage.getItem(KEYS.autoSay), 1500)) === '1');
+  } catch {
+    return false;
+  }
+}
+export async function setAutoSay(on: boolean): Promise<void> {
+  autoSayCache = on;
+  await AsyncStorage.setItem(KEYS.autoSay, on ? '1' : '0').catch(() => undefined);
 }

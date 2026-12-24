@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 16:43 IST — P11c hands-free: phone bolkar raasta bataye, COD order bolkar "हाँ" — website + app
+Kya maanga gaya: "next" → P11c.
+Kya kiya (C168, A45): "सुनें" button home, login, OTP, list, cart, checkout, order par; "हर पेज पर अपने-आप बोलें" switch (Mera khata + button ke paas, phone par yaad) ·
+checkout par "बोलकर ऑर्डर करें": poora hisaab bola + dikhaya, phir haan/nahi · server `expected {total, wallet}` se match kiye bina order nahi.
+Test me mili + theek (paisa): poora bhugtan wallet se ho to "kul" hamesha 0, isliye daam badalne par bhi order ban gaya aur wallet se zyada kata. Ab wallet ki rakam boli bhi jaati hai aur server par match bhi hoti hai.
+Header ke mic ki screen ab tap par load hoti hai (home JS 160.3 → 159.8 KB).
+Files: shared-types voice-guide, api, features, settings · api orders controller + placement · web GuideBar, GuideSwitch, VoiceOrder, VoiceSearch, lib/say, 7 page ·
+mobile VoiceModule.kt, GuideBar, VoiceOrder, services/voice, 8 screen · harness flow-voice + FbVoice mock · docs.
+DB: 061 additive (2 setting).
+Test: unit 216/216 · int 262/262 (naya VOICE-01) · shared-types 69/69 · lint/tsc 0 error · E2E 12/12 · web voice 42/42 + page error 0 (320 + 1280 px) ·
+harness voice 22/22, list 15/15, shelf 5/5, slots 6/6, rides-admin 5/5 · Kotlin compile OK · 724 API path 0 galat · flag OFF → button gayab (home, login, cart).
+NAHI hua: asli phone ki Hindi awaaz + asli mic, APK (test me nakli awaaz/mic).
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: Features → "Spoken help" ON; naya APK phone par sun kar dekhna.
+Baaki / agla kadam: P11d (bada order: shaadi / puja). Dhyan: button se kiye aam order me abhi `expected` nahi jaata (purana vyavhaar) — owner se poochhna.
+
 ## 2026-12-24 15:52 IST — P11b list bolkar/likh kar cart — website + app
 Kya maanga gaya: "next" → P11b (grahak list bole ya likhe → jaanch screen → uske "haan" par hi cart).
 Kya kiya (C167, A45): server parser (Hindi, Hinglish, English; aadha/sawa/dedh, kilo/gram/packet/darjan) · jaanch screen (badlo, hatao, ginti, "इनमें से कौन सा?") ·

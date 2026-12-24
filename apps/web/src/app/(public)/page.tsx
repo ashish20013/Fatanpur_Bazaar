@@ -13,6 +13,8 @@ import { isFeatureOn, type ShelfView } from '@fb/shared-types';
 import { dict } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { listShop as nsListShop } from '@/lib/i18n/ns/listShop';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
+import { GuideBar } from '@/components/GuideBar';
 import { buildMetadata, itemListLd } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
 import { authed, getMe, getSettings } from '@/lib/data';
@@ -41,6 +43,7 @@ async function myShelf(): Promise<ShelfView['items']> {
 export default async function HomePage(): Promise<ReactNode> {
   const [s, shelf] = await Promise.all([getShell(), myShelf()]);
   const { lang, home, settings, cart, villages } = s;
+  const tv = pickNs(lang, { v: nsVoiceGuide }).v;
   const t = dict(lang);
   const cartMap = new Map(
     (cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
@@ -61,6 +64,10 @@ export default async function HomePage(): Promise<ReactNode> {
         <BannerStrip lang={lang} banners={home.banners} seconds={settings.banner.seconds} />
       ) : null}
 
+      {isFeatureOn(settings.raw, 'voice_guide') ? (
+        // v2 P11c (A45) — the phone says how to shop here
+        <GuideBar lang={lang} text={isFeatureOn(settings.raw, 'list_shopping') ? tv.homeList : tv.home} words={{ listen: tv.listen, stop: tv.stop, auto: tv.auto, noVoice: tv.noVoice }} className="fb-container my-2" />
+      ) : null}
       {isFeatureOn(settings.raw, 'list_shopping') ? (
         // v2 P11b (A45) — say or write the whole list
         <Link href="/list" prefetch={false} className="fb-container my-2 flex min-h-12 items-center gap-2 text-base font-semibold text-em-700">

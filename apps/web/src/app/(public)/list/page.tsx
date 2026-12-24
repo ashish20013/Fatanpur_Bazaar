@@ -22,7 +22,7 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 pb-24 pt-4">
       <h1 className="text-xl font-bold">{pickNs(lang, { t: nsListShop }).t.title}</h1>
-      <ListShop lang={lang} voiceOn={s.raw.list_voice_enabled !== '0'} />
+      <ListShop lang={lang} voiceOn={s.raw.list_voice_enabled !== '0'} guideOn={isFeatureOn(s.raw, 'voice_guide')} />
     </div>
   );
 }

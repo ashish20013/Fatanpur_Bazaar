@@ -5437,6 +5437,118 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "फतनपुर बाज़ार से दूरी",
     "en": "Distance from Fatanpur Bazaar"
   },
+  "voiceGuide.listen": {
+    "hi": "सुनें",
+    "en": "Listen"
+  },
+  "voiceGuide.stop": {
+    "hi": "रोकें",
+    "en": "Stop"
+  },
+  "voiceGuide.auto": {
+    "hi": "हर पेज पर अपने-आप बोलें",
+    "en": "Speak on every page by itself"
+  },
+  "voiceGuide.settingHelp": {
+    "hi": "हर पेज पर फ़ोन बोलकर बताएगा कि अब क्या करना है।",
+    "en": "On every page the phone will say what to do next."
+  },
+  "voiceGuide.noVoice": {
+    "hi": "इस फ़ोन में हिंदी आवाज़ नहीं मिली — फ़ोन की सेटिंग में \"टेक्स्ट टू स्पीच\" में हिंदी चालू करें।",
+    "en": "No voice was found on this phone — switch one on under \"Text-to-speech\" in the phone settings."
+  },
+  "voiceGuide.home": {
+    "hi": "नमस्ते! सामान लेने के लिए नीचे श्रेणी दबाएं, या ऊपर खोज में सामान का नाम लिखें। जो चाहिए उस पर \"खरीदें\" दबाएं।",
+    "en": "Hello! To shop, tap a category below, or type the name of an item in the search box. Tap \"Buy\" on what you want."
+  },
+  "voiceGuide.homeList": {
+    "hi": "नमस्ते! सामान लेने के लिए नीचे श्रेणी दबाएं। या \"पूरी लिस्ट बोलकर या लिखकर मंगाएं\" दबाएं और जो चाहिए बोल दें।",
+    "en": "Hello! To shop, tap a category below. Or tap \"Say or write your whole list\" and just say what you need."
+  },
+  "voiceGuide.phone": {
+    "hi": "अपना 10 अंक का मोबाइल नंबर लिखें, फिर बटन दबाएं। हम उस पर एक कोड भेजेंगे।",
+    "en": "Write your 10 digit mobile number, then press the button. We will send a code to it."
+  },
+  "voiceGuide.otp": {
+    "hi": "आपके मोबाइल पर मैसेज में एक कोड आया है। वह कोड यहाँ लिखें। यह कोड किसी को न बताएं।",
+    "en": "A code has come to your mobile in a message. Write that code here. Do not tell it to anyone."
+  },
+  "voiceGuide.cartEmpty": {
+    "hi": "आपका कार्ट खाली है। पहले कुछ सामान चुनें।",
+    "en": "Your cart is empty. Choose something first."
+  },
+  "voiceGuide.step.WAIT": {
+    "hi": "थोड़ा रुकें, हिसाब लग रहा है।",
+    "en": "Please wait, the total is being worked out."
+  },
+  "voiceGuide.step.ADDRESS": {
+    "hi": "पहले अपना पता जोड़ें, जहाँ सामान पहुँचाना है।",
+    "en": "First add your address, where the goods should come."
+  },
+  "voiceGuide.step.AREA": {
+    "hi": "इस पते पर अभी डिलीवरी नहीं होती। दूसरा पता चुनें।",
+    "en": "We do not deliver to this address yet. Choose another address."
+  },
+  "voiceGuide.step.HERE": {
+    "hi": "नक्शे में निशान देखें। सामान वहीं पहुँचाना है तो \"इसी जगह डिलीवरी करें\" दबाएं।",
+    "en": "Look at the mark on the map. If the goods should come there, tap \"Deliver to this spot\"."
+  },
+  "voiceGuide.step.PRESCRIPTION": {
+    "hi": "इस दवा के लिए डॉक्टर का पर्चा चाहिए। पर्चा चुनें।",
+    "en": "This medicine needs a prescription. Choose the prescription."
+  },
+  "voiceGuide.list": {
+    "hi": "जो सामान चाहिए उसका नाम और मात्रा बोलें या लिखें। जैसे, दो किलो आलू, आधा किलो प्याज। फिर \"सामान देखें\" दबाएं।",
+    "en": "Say or write the items you need and how much. For example, two kilo potato, half kilo onion. Then press \"Show items\"."
+  },
+  "voiceGuide.placed": {
+    "hi": "आपका ऑर्डर हो गया।",
+    "en": "Your order is placed."
+  },
+  "voiceGuide.code": {
+    "hi": "सामान लेते समय राइडर को इस पेज पर लिखा 4 अंक का कोड बताएं। पहले किसी को न बताएं।",
+    "en": "When you take the goods, tell the rider the 4 digit code written on this page. Do not tell it to anyone before that."
+  },
+  "voiceGuide.voiceOrder": {
+    "hi": "बोलकर ऑर्डर करें",
+    "en": "Order by voice"
+  },
+  "voiceGuide.again": {
+    "hi": "समझ नहीं आया। पक्का करना हो तो हाँ बोलें। रोकना हो तो नहीं बोलें।",
+    "en": "That was not clear. To confirm, say yes. To stop, say no."
+  },
+  "voiceGuide.speaking": {
+    "hi": "सुनिए…",
+    "en": "Please listen…"
+  },
+  "voiceGuide.hearing": {
+    "hi": "अब बोलिए: हाँ या नहीं",
+    "en": "Now say: yes or no"
+  },
+  "voiceGuide.placing": {
+    "hi": "ऑर्डर कर रहे हैं…",
+    "en": "Placing the order…"
+  },
+  "voiceGuide.cancel": {
+    "hi": "रहने दें",
+    "en": "Leave it"
+  },
+  "voiceGuide.saidNo": {
+    "hi": "ठीक है, ऑर्डर नहीं किया।",
+    "en": "All right, nothing was ordered."
+  },
+  "voiceGuide.unsure": {
+    "hi": "जवाब समझ नहीं आया। ऑर्डर नहीं किया। नीचे का बटन दबाकर ऑर्डर कर सकते हैं।",
+    "en": "The answer was not clear. Nothing was ordered. You can order with the button below."
+  },
+  "voiceGuide.denied": {
+    "hi": "माइक की अनुमति नहीं मिली — फ़ोन की सेटिंग में माइक चालू करें, या नीचे का बटन दबाएं।",
+    "en": "No microphone permission — turn it on in the phone settings, or use the button below."
+  },
+  "voiceGuide.unsupported": {
+    "hi": "इस फ़ोन में बोलकर जवाब देना नहीं चलता — नीचे का बटन दबाएं।",
+    "en": "Answering by voice does not work on this phone — use the button below."
+  },
   "workerPanel.title": {
     "hi": "कारीगर पैनल",
     "en": "Worker panel"

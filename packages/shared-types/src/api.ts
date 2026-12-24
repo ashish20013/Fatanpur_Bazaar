@@ -401,6 +401,8 @@ export interface PlaceOrderRequest extends QuoteRequest {
   prescriptionId?: number;
   note?: string;
   slot?: { date: string; start: string };
+  /** v2 P11c — the cash and wallet amounts he was told aloud; the order is refused if either has changed */
+  expected?: { total: MoneyString; wallet: MoneyString };
 }
 export interface UpiDetails {
   vpa: string;

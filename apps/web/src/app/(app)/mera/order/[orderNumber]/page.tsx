@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { isFeatureOn, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
+import { isFeatureOn, ORDER_STATUS_LABEL_EN, spokenMoney, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
 import { DeliveryTimer } from '@/components/DeliveryTimer';
 import { Icon } from '@/components/icons';
 import { OrderActions } from '@/components/OrderActions';
@@ -11,6 +11,9 @@ import { OrderTracking } from '@/components/OrderTracking';
 import { ProductVisual } from '@/components/ProductVisual';
 import { UpiPay } from '@/components/UpiPay';
 import { GatewayPay } from '@/components/GatewayPay';
+import { GuideBar } from '@/components/GuideBar';
+import { pickNs } from '@/lib/i18n/pick';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { Badge, buttonClass } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { authed, getSettings } from '@/lib/data';
@@ -36,7 +39,7 @@ export default async function OrderDetailPage({
   searchParams,
 }: {
   params: Promise<{ orderNumber: string }>;
-  searchParams: Promise<{ placed?: string; check?: string }>;
+  searchParams: Promise<{ placed?: string; check?: string; say?: string }>;
 }): Promise<ReactNode> {
   const [{ orderNumber }, sp] = await Promise.all([params, searchParams]);
   const [lang, settings] = await Promise.all([currentLang(), getSettings()]);
@@ -63,8 +66,22 @@ export default async function OrderDetailPage({
 
   // P3a (C80) — name the shop per item only when the order has more than one shop.
   const multiShop = new Set(order.items.map((i) => i.sellerName).filter(Boolean)).size > 1;
+  // v2 P11c — the code itself is never spoken: people standing around would hear it
+  const tv = pickNs(lang, { v: nsVoiceGuide }).v;
+  const due = order.finalGrandTotal ?? order.grandTotal;
+  const cashDue = order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING' && !done && !dead;
+  const spoken = [
+    sp.placed && !dead ? tv.placed : '',
+    tv.order(lang === 'hi' ? order.statusLabelHi : ORDER_STATUS_LABEL_EN[order.status]),
+    Number(order.walletUsed) > 0 && !dead ? tv.paidWallet(spokenMoney(order.walletUsed, lang)) : '',
+    Number(due) > 0 ? (cashDue ? tv.payCashAll : tv.orderTotal)(spokenMoney(due, lang)) : '',
+    live && order.orderType !== 'SERVICE' ? tv.code : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div className="space-y-4">
+      {isFeatureOn(settings.raw, 'voice_guide') ? <GuideBar lang={lang} text={spoken} step={order.status} now={Boolean(sp.placed && sp.say)} words={{ listen: tv.listen, stop: tv.stop, auto: tv.auto, noVoice: tv.noVoice }} /> : null}
       {sp.placed && !dead ? (
         <section className="flex items-start gap-3 rounded-[22px] border border-em-200 bg-em-50 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-em-700 text-au-200">

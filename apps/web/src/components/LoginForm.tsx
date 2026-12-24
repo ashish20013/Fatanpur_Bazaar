@@ -7,7 +7,9 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { auth as nsAuth } from '@/lib/i18n/ns/auth';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { safeNext } from '@/lib/safe-next';
+import { GuideBar } from './GuideBar';
 import { Icon } from './icons';
 import { buttonClass } from './ui';
 
@@ -44,8 +46,8 @@ async function post<T>(action: string, body: Record<string, unknown>): Promise<T
   return json.data;
 }
 
-export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.ReactNode {
-  const t = pickNs(lang, { auth: nsAuth, common: nsCommon });
+export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: string; guideOn?: boolean }): React.ReactNode {
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon, v: nsVoiceGuide });
   const router = useRouter();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
@@ -188,6 +190,7 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
         <h1 className="fb-display text-3xl text-ink">{t.auth.login}</h1>
         <p className="mt-1 text-base text-ink-2">{t.auth.lead}</p>
       </div>
+      {guideOn ? <GuideBar lang={lang} text={step === 'phone' ? t.v.phone : t.v.otp} step={step} words={t.v} /> : null}
 
       {step === 'phone' ? (
         <form

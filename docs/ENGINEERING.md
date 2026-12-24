@@ -540,6 +540,9 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Slot ki ginti | `services/booking-records.service.ts` | worker aur technician alag pool |
 | API path jaanch | `python3 tools/check-api-paths.py` | app/website ka har address server par hai ya nahi |
 
+## P11c — bolkar madad + "हाँ" (C168)
+`shared-types/voice-guide.ts` (niyam) · web `lib/say.ts` (speechSynthesis), `GuideBar`, `GuideSwitch`, `VoiceOrder`, `header/VoiceSearch` (tap par load) · app `VoiceModule.kt` (`FbVoice`, TextToSpeech), `services/voice.ts`, `GuideBar`, `VoiceOrder` · shabd: web `ns/voiceGuide.ts`, app `i18n/voiceGuide.ts` (dono ek jaise rakhein) · migration `061_voice_guide.sql` · server guard `order-placement.service.ts` (`expected`).
+
 ## P11b — list se cart (C167)
 `domain/list-parser.ts` (bina DB) · `modules/shopping` (`POST /shopping/parse`) · `cart.service addMany` (`POST /cart/items/bulk`) · `shared-types/list-cart.ts` (jaanch screen ki state, dono client) · web `ListShop.tsx`, `lib/speech.ts`, `/list` · app `ListShop.tsx`, `services/speech.ts`, native `SpeechModule.kt` (`FbSpeech`) · migration `060_list_shopping.sql`. App me list module variable me rehti hai taaki login ke baad gum na ho.
 

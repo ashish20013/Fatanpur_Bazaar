@@ -84,6 +84,37 @@ describe('orders', () => {
     assert.equal(row.sold_count, 2);
   });
 
+  test('VOICE-01 a spoken yes holds for one exact cash total: another price → 422 and no order, online → 422, the right total → order', async () => {
+    const customer = await createCustomer(t.db);
+    const { accessToken } = await issueToken(t.app, customer);
+    const village = await createVillage(t.db, { isActive: true, distanceKm: 2, deliveryFee: '20.00' });
+    const addressId = await createServiceableAddress(t.db, customer.id, { villageId: village.id });
+    const p = await product({ price: '100.00', mrp: '100.00', stockQty: 10 });
+    const count = async (): Promise<number> => (await t.db('orders').where({ customer_id: customer.id })).length;
+
+    await t.db('products').where({ id: p.id }).update({ price: '110.00' }); // the shop changed it while he was listening
+    const old = await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '220.00', wallet: '0.00' } });
+    assert.equal(old.status, 422);
+    assert.match(old.body.error?.message ?? '', /रकम बदल गई/);
+    const upi = await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '240.00', wallet: '0.00' }, paymentMethod: 'UPI' });
+    assert.equal(upi.status >= 400, true);
+    assert.equal((await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '240', wallet: '0.00' } })).status, 400);
+    assert.equal(await count(), 0);
+    assert.equal((await t.db('products').where({ id: p.id }).first('stock_qty')).stock_qty, 10);
+    const ok = await placeCod(accessToken, addressId, p.id, 2, { expected: { total: '240.00', wallet: '0.00' } });
+    assert.equal(ok.status, 201);
+    assert.equal(await count(), 1);
+
+    // the wallet pays it all: the cash total stays 0.00 while the price moves, so the wallet amount is compared too
+    await t.db('wallets').where({ user_id: customer.id }).update({ balance: '500.00' });
+    const pay = { useWallet: true, expected: { total: '0.00', wallet: '240.00' } };
+    await t.db('products').where({ id: p.id }).update({ price: '130.00' });
+    assert.equal((await placeCod(accessToken, addressId, p.id, 2, pay)).status, 422);
+    assert.equal(await count(), 1);
+    await t.db('products').where({ id: p.id }).update({ price: '110.00' });
+    assert.equal((await placeCod(accessToken, addressId, p.id, 2, pay)).status, 201);
+  });
+
   test('ORD: idempotency — the same X-Idempotency-Key twice creates exactly one order', async () => {
     const customer = await createCustomer(t.db);
     const { accessToken } = await issueToken(t.app, customer);

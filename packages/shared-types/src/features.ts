@@ -127,6 +127,13 @@ export const FEATURES = [
     hintEn: '"2 kilo aloo, aadha kilo pyaaz" → the customer checks what was understood → cart. Nothing is added without his yes. Microphone: Settings → Catalog.',
   },
   {
+    key: 'voice_guide',
+    defaultOn: false,
+    labelHi: 'बोलकर मदद और बोलकर "हाँ"',
+    labelEn: 'Spoken help and a spoken "yes"',
+    hintEn: 'A "Listen" button tells the customer what to do on each screen; he can switch on automatic speaking. Cash orders can be confirmed by saying "haan" after the total is read out (Settings → Orders). The phone speaks and listens; no sound reaches our server.',
+  },
+  {
     key: 'other_bazaar',
     defaultOn: false,
     labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',

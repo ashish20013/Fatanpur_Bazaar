@@ -31,6 +31,8 @@ export interface PlaceInput extends QuoteInput {
   prescriptionId?: number;
   note?: string;
   slot?: { date: string; start: string };
+  /** v2 P11c — the cash and wallet amounts the customer said "yes" to */
+  expected?: { total: string; wallet: string };
 }
 
 /** A14 — idempotent, transaction-safe order placement. */
@@ -138,6 +140,11 @@ export class OrderPlacementService {
       // A52 / §11.3 — the customer looked at the saved pin and said "deliver HERE" for this order.
       if (input.locationConfirmed === false && q.address.latitude !== null) {
         throw new AppError('BUSINESS_RULE', { reason: 'पहले नक्शे पर अपनी जगह देखकर "इसी जगह डिलीवरी" पर टिक करें', reasonEn: 'Check your location on the map and tick "Deliver here" first' }, { field: 'locationConfirmed' });
+      }
+
+      // v2 P11c — a spoken "yes" was said to exact amounts, for a cash order. With a full wallet the cash total is 0 at any price, so both are compared.
+      if (input.expected && (input.paymentMethod !== 'COD' || fromPaise(q.out.grandTotal) !== input.expected.total || fromPaise(q.out.walletUsed) !== input.expected.wallet)) {
+        throw new AppError('BUSINESS_RULE', { reason: 'कुल रकम बदल गई है — नई रकम देखकर दोबारा पक्का करें', reasonEn: 'The total has changed — please check it and confirm again' }, { field: 'expected' });
       }
 
       // 5. prescription gate

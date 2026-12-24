@@ -12,3 +12,4 @@ export * from './geo';
 export * from './settings-registry';
 export * from './offers';
 export * from './list-cart';
+export * from './voice-guide';

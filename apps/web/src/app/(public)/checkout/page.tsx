@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import type { ProductDetail } from '@fb/shared-types';
+import { isFeatureOn, type ProductDetail } from '@fb/shared-types';
 import { Checkout, type CheckoutLine } from '@/components/Checkout';
 import { EmptyState, buttonClass } from '@/components/ui';
 import { publicApi } from '@/lib/api';
@@ -70,6 +70,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
       addresses={s.addresses}
       preferredAddressId={s.addressId}
       walletBalance={wallet.balance}
+      guideOn={isFeatureOn(s.settings.raw, 'voice_guide')}
+      voiceOrderOn={isFeatureOn(s.settings.raw, 'voice_guide') && s.settings.raw.voice_order_enabled !== '0'}
       codEnabled={s.settings.codEnabled}
       upiEnabled={s.settings.upiEnabled}
       supportPhone={s.settings.supportPhone}

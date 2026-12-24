@@ -64,7 +64,7 @@ export type CustomerStackParamList = {
   Product: { slug: string };
   Service: { slug: string };
   Checkout: undefined;
-  OrderTracking: { orderNumber: string };
+  OrderTracking: { orderNumber: string; say?: boolean };
   Wallet: undefined;
   // Prescriptions: undefined;
   // FIX H2: Notifications route

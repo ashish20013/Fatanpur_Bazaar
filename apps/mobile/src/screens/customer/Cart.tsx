@@ -12,7 +12,10 @@ import { QtyStepper } from '../../components/QtyStepper';
 import { EmptyState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useName, useSite, useT, useUnitLabel } from '../../store/lang';
+import { GuideBar } from '../../components/GuideBar';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
+import { spokenMoney } from '@fb/shared-types';
+import { useLang, useName, useSite, useT, useUnitLabel } from '../../store/lang';
 import type { AppDict } from '../../i18n/appEn';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Cart'>, NativeStackScreenProps<CustomerStackParamList>>;
@@ -32,6 +35,8 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
   const unitOf = useUnitLabel();
   const site = useSite();
   const hi = useT();
+  const { lang } = useLang();
+  const l = lang === 'en' ? 'en' : 'hi';
   const { cart, loading, refresh, setQty, removeItem } = useCart();
 
   useEffect(() => {
@@ -48,7 +53,10 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
 
   if (!cart || cart.items.length === 0) {
     return (
-      <EmptyState icon="🛒" title={hi.cart.empty} help={hi.cart.emptyHelp} actionLabel={hi.cart.browse} onAction={() => navigation.navigate('Categories')} />
+      <View style={{ flex: 1 }}>
+        <GuideBar text={voiceGuideDict[l].cartEmpty} step="empty" style={{ margin: space[4] }} />
+        <EmptyState icon="🛒" title={hi.cart.empty} help={hi.cart.emptyHelp} actionLabel={hi.cart.browse} onAction={() => navigation.navigate('Categories')} />
+      </View>
     );
   }
 
@@ -89,11 +97,14 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
           </View>
         )}
         ListHeaderComponent={
-          cart.needsPrescription ? (
-            <View style={styles.rxBanner}>
-              <Text style={styles.rxText}>💊 {hi.cart.needsPrescription}</Text>
-            </View>
-          ) : undefined
+          <>
+            <GuideBar text={voiceGuideDict[l].cart(cart.items.length, spokenMoney(cart.itemsTotal, l))} step="cart" />
+            {cart.needsPrescription ? (
+              <View style={styles.rxBanner}>
+                <Text style={styles.rxText}>💊 {hi.cart.needsPrescription}</Text>
+              </View>
+            ) : null}
+          </>
         }
       />
       <View style={styles.footer}>

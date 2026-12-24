@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { AddressView, PaymentMethod, PlaceOrderResponse, QuoteResponse, ServiceabilityResult } from '@fb/shared-types';
+import { checkoutStep, paySentence, spokenMoney, type AddressView, type PlaceOrderRequest, type PaymentMethod, type PlaceOrderResponse, type QuoteResponse, type ServiceabilityResult } from '@fb/shared-types';
 import { publishCart } from '@/lib/cart-bus';
 import { call, ClientError, errText, newIdempotencyKey, savePrefs } from '@/lib/client';
 import { rupees } from '@/lib/format';
@@ -12,6 +12,9 @@ import { area as nsArea } from '@/lib/i18n/ns/area';
 import { bag as nsBag } from '@/lib/i18n/ns/bag';
 import { cart as nsCart } from '@/lib/i18n/ns/cart';
 import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
+import { GuideBar } from './GuideBar';
+import { VoiceOrder } from './VoiceOrder';
 import { AddressForm, type AddressDefaults } from './AddressForm';
 import { PinPreview } from './PinPreview';
 import { SorryScreen } from './area';
@@ -47,6 +50,9 @@ interface Props {
   upiEnabled: boolean;
   supportPhone: string;
   defaults: AddressDefaults;
+  /** v2 P11c — spoken help / a spoken "yes" to a cash order */
+  guideOn: boolean;
+  voiceOrderOn: boolean;
   /** Service booking (not from the bag): one service + a chosen slot. */
   slot?: { date: string; start: string; label: string } | null;
 }
@@ -59,8 +65,8 @@ const addrText = (a: AddressView): string => [a.line1, a.landmark, a.villageName
  * a sticky order summary (the old page had a fixed bar that floated in mid-air on desktop).
  * Every rupee shown comes from the server quote (A12) — the client never computes totals.
  */
-export function Checkout({ lang, lines, addresses, preferredAddressId, walletBalance, codEnabled, upiEnabled, supportPhone, defaults, slot = null }: Props): React.ReactNode {
-  const t = pickNs(lang, { area: nsArea, bag: nsBag, cart: nsCart, checkout: nsCheckout });
+export function Checkout({ lang, lines, addresses, preferredAddressId, walletBalance, codEnabled, upiEnabled, supportPhone, defaults, guideOn, voiceOrderOn, slot = null }: Props): React.ReactNode {
+  const t = pickNs(lang, { area: nsArea, bag: nsBag, cart: nsCart, checkout: nsCheckout, v: nsVoiceGuide });
   const router = useRouter();
   const [list, setList] = useState(addresses);
   const firstOk = (id: number | null): number | null =>
@@ -144,8 +150,9 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
     void refreshQuote();
   }, [refreshQuote]);
 
-  async function place(): Promise<void> {
-    if (!addressId || !quote) return;
+  /** `spoken` = the amounts he said "yes" to (v2 P11c). Gives back what went wrong, or null. */
+  async function place(spoken?: PlaceOrderRequest['expected']): Promise<string | null> {
+    if (!addressId || !quote) return t.checkout.deliverHereNeed;
     setPlacing(true);
     setPlaceErr(null);
     try {
@@ -163,6 +170,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
           slot: slot ? { date: slot.date, start: slot.start } : undefined,
           slotId: !slot && quote?.slots ? quote.slots.selectedId : undefined,
           locationConfirmed: needsHere ? hereFor === addressId : undefined,
+          expected: spoken,
         },
       });
       if (!slot) publishCart({ items: [], itemsTotal: '0.00', itemCount: 0, needsPrescription: false, warnings: [] });
@@ -171,16 +179,18 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
         try {
           const s = await call<{ paymentSessionId: string; mode: string }>(`/payments/gateway/session/${r.orderNumber}`, { method: 'POST', body: {} });
           router.push(`/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(r.orderNumber)}`);
-          return;
+          return null;
         } catch {
           // the order exists; its page offers "फिर से भुगतान करें"
         }
       }
-      router.push(`/mera/order/${r.orderNumber}?placed=1`);
+      router.push(`/mera/order/${r.orderNumber}?placed=1${spoken ? '&say=1' : ''}`);
+      return null;
     } catch (e) {
       setPlaceErr(errText(e, lang));
-      if (e instanceof ClientError && e.code === 'OUT_OF_SERVICE_AREA') void refreshQuote();
+      if (spoken || (e instanceof ClientError && e.code === 'OUT_OF_SERVICE_AREA')) void refreshQuote();
       setPlacing(false);
+      return errText(e, lang);
     }
   }
 
@@ -270,6 +280,11 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
 
   const needsHere = Boolean(current && current.lat !== null && current.lng !== null);
   const hereOk = !needsHere || hereFor === current?.id;
+  // v2 P11c — one sentence for whatever is missing now; a spoken yes only for cash, and never where a tick or a paper is still due
+  const pay = paySentence(quote, lang, t.v);
+  const voiceOk = voiceOrderOn && !slot && method === 'COD' && !codBlock && !quote?.needsPrescription;
+  const step = checkoutStep({ hasAddress: Boolean(current) && !adding, serviceable: Boolean(current?.isServiceable), hereOk, quoted: Boolean(quote), rxMissing: false, cod: method === 'COD' });
+  const guide = step === 'READY' ? (voiceOk ? t.v.readyVoice : t.v.ready)(pay) : step === 'READY_ONLINE' ? t.v.readyOnline(spokenMoney(quote?.grandTotal ?? '0', lang)) : step === 'WAIT' && quoteErr ? quoteErr : t.v.step[step];
   const canPlace = Boolean(quote && current?.isServiceable && !placing && !adding && hereOk);
 
   return (
@@ -288,6 +303,8 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
           <span className={stepCls(Boolean(quote))}>3</span> {t.checkout.place}
         </li>
       </ol>
+
+      {guideOn ? <GuideBar lang={lang} text={guide} step={step} words={t.v} className="mt-3" /> : null}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="space-y-5">
@@ -431,6 +448,16 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
             {summary}
             {placeErr ? <p className="mt-3 rounded-lg bg-[#fdf3f2] px-3 py-2 text-base font-semibold text-danger">{placeErr}</p> : null}
             {!hereOk && !adding ? <p className="mt-3 text-base text-ink-2">{t.checkout.deliverHereNeed}</p> : null}
+            {voiceOk ? (
+              <div className="mt-4">
+                <VoiceOrder
+                  lang={lang}
+                  ask={t.v.ask(lines.length, pay, (lang === 'hi' ? (current?.villageNameHi ?? current?.villageName) : current?.villageName) ?? '')}
+                  disabled={!canPlace}
+                  onYes={() => place(quote ? { total: quote.grandTotal, wallet: quote.walletUsed } : undefined)}
+                />
+              </div>
+            ) : null}
             <button type="button" disabled={!canPlace} onClick={() => void place()} className={`${buttonClass('primary', 'lg', true)} mt-4 hidden lg:inline-flex`}>
               {placing ? t.checkout.placing : t.checkout.place} <Icon name="arrow-right" size={18} />
             </button>

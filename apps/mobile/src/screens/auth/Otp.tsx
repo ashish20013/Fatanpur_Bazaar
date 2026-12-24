@@ -8,13 +8,16 @@ import { navigationRef } from '../../navigation/ref';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { colors, space, type as t } from '../../theme/tokens';
-import { useT } from '../../store/lang';
+import { GuideBar } from '../../components/GuideBar';
+import { voiceGuideDict } from '../../i18n/voiceGuide';
+import { useLang, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { clearInvite, pendingInvite, type InviteSource } from '../../services/invite';
 
 /** A3: OTP verify (+ implicit registration for a brand-new phone). Single input, paste-friendly. */
 export default function OtpScreen({ route, navigation }: NativeStackScreenProps<AuthStackParamList, 'Otp'>): React.JSX.Element {
   const hi = useT();
+  const { lang } = useLang();
   const { phone, resendAfter } = route.params;
   const { verifyOtp, sendOtp } = useAuth();
   const [otp, setOtp] = useState('');
@@ -88,6 +91,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
       <View style={styles.content}>
         <Text style={styles.title}>{hi.auth.otpTitle}</Text>
         <Text style={styles.subtitle}>{hi.auth.otpSubtitle(phone)}</Text>
+        <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].otp} style={{ marginBottom: space[4] }} />
 
         <Input
           value={otp}
