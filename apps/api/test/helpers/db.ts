@@ -151,6 +151,8 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     feature_smart_shelf_enabled: '0',
     shelf_items: '6',
     shelf_history_days: '180',
+    feature_list_shopping_enabled: '0',
+    list_voice_enabled: '1',
   };
   for (const [key, value] of Object.entries(changes)) {
     await db('settings').where({ key }).update({ value });

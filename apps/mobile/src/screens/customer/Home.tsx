@@ -25,6 +25,7 @@ import { useSettings } from '../../store/settings';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useName, useSite } from '../../store/lang';
 import { ratesDict } from '../../i18n/rates';
+import { listShopDict } from '../../i18n/listShop';
 import { schoolsDict } from '../../i18n/schools';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Home'>, NativeStackScreenProps<CustomerStackParamList>>;
@@ -181,6 +182,14 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
           if (slug) navigation.navigate('Categories', { slug });
         }}
       />
+
+      {settings.listOn ? (
+        // v2 P11b (A45) — say or write the whole list
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ListShop')} style={styles.listEntry}>
+          <Icon name="microphone" size={20} color={colors.em700} />
+          <Text style={styles.listEntryText}>{listShopDict[lang === 'en' ? 'en' : 'hi'].entry}</Text>
+        </Pressable>
+      ) : null}
 
       {data && shelf.length ? (
         <>
@@ -374,6 +383,8 @@ function Row({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   section: { paddingHorizontal: space[4] },
+  listEntry: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, paddingHorizontal: space[4] },
+  listEntryText: { flex: 1, fontSize: t.base, fontFamily: font.bodySemi, color: colors.em700 },
   rowWrap: { flexDirection: 'row', gap: GAP, marginTop: 4 },
   cell: { flex: 1, minWidth: 0 },
   h2: { fontFamily: font.display, fontSize: t.xl, color: colors.ink, marginBottom: space[3] },

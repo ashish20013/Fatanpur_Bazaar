@@ -1,7 +1,7 @@
 import { dateOnly } from '../../common/utils/time';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { CartItemView, CartView, CartWarningCode } from '@fb/shared-types';
+import type { BulkAddResult, CartItemView, CartView, CartWarningCode } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, notFound } from '../../common/errors';
 import { fromPaise, mulQty, toPaise } from '../../common/utils/money';
@@ -152,6 +152,31 @@ export class CartService {
     );
     await this.db('carts').where({ id }).update({ updated_at: this.db.fn.now() });
     return this.view(owner);
+  }
+
+  /** Many at once (P11b). Never lowers what is already in the cart; the same item twice in the list is added together. */
+  async addMany(owner: CartOwner, items: readonly { productId: number; quantity: number; offerId?: number | null; variantId?: number | null }[]): Promise<BulkAddResult> {
+    const want = new Map<string, { productId: number; quantity: number; offerId: number | null; variantId: number | null }>();
+    for (const i of items) {
+      const k = lineKey(i.productId, i.variantId ?? null);
+      const had = want.get(k);
+      if (had) had.quantity += i.quantity;
+      else want.set(k, { productId: i.productId, quantity: i.quantity, offerId: i.offerId ?? null, variantId: i.variantId ?? null });
+    }
+    const id = await this.cartId(owner, false);
+    const have = new Map(
+      (id ? ((await this.db('cart_items').where({ cart_id: id }).select('product_id', 'variant_id', 'quantity')) as { product_id: number; variant_id: number | null; quantity: number }[]) : []).map((r) => [lineKey(Number(r.product_id), r.variant_id === null ? null : Number(r.variant_id)), Number(r.quantity)]),
+    );
+    const failed: BulkAddResult['failed'] = [];
+    for (const [k, i] of want) {
+      try {
+        await this.add(owner, { ...i, quantity: Math.max(i.quantity, have.get(k) ?? 0) });
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        failed.push({ productId: i.productId, reason: e.messageHi, reasonEn: e.messageEn });
+      }
+    }
+    return { cart: await this.view(owner), failed };
   }
 
   async setQty(owner: CartOwner, itemId: number, quantity: number): Promise<CartView> {

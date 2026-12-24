@@ -1399,6 +1399,10 @@ Confirm screen HAMESHA (galat samjha to sudhar). COD order bolkar "हाँ" se
 Boliyan: jitna device recognizer samjhe (seema) — synonyms admin se badhte rahein
 ```
 
+**Bana (P11b, C167) — `domain/list-parser.ts`:** 1000 akshar / 40 line tak. Line → saamaan ke tukde → matra + naap + naam.
+SURE = ek saaf jeet; ASK = kai barabar, stock khatam, ya maang se bahut bada pack; NONE = nahi mila. Milte-julte naam (fuzzy) sirf 5+ akshar par.
+Pack: exact → gunak (2 kilo = 2 × 1 kilo) → paas wala (`approx`). Jaanch screen ke niyam `shared-types/list-cart.ts` me (web + app ek hi).
+
 ### A46 — Photo-to-cart
 
 ```

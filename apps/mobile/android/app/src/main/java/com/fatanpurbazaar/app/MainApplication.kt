@@ -29,6 +29,7 @@ class MainApplication : Application(), ReactApplication {
                     add(DeviceBatteryPackage())
                     add(OrderAlertPackage())
                     add(InstallReferrerPackage())
+                    add(SpeechPackage())
                 },
         )
     }

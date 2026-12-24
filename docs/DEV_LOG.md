@@ -17,6 +17,21 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 15:52 IST — P11b list bolkar/likh kar cart — website + app
+Kya maanga gaya: "next" → P11b (grahak list bole ya likhe → jaanch screen → uske "haan" par hi cart).
+Kya kiya (C167, A45): server parser (Hindi, Hinglish, English; aadha/sawa/dedh, kilo/gram/packet/darjan) · jaanch screen (badlo, hatao, ginti, "इनमें से कौन सा?") ·
+ek saath cart me (`/cart/items/bulk`) · bolna phone/browser ke apne recognizer se · app me native `SpeechModule`.
+Purani galti mili + theek: app me bina photo wali sabzi par apna chitra nahi, tokri dikhti thi (`ColourArt` produce icons nahi dekhta tha).
+Files: api domain/list-parser.ts, modules/shopping, modules/cart · shared-types list-cart, api, features, settings · web ListShop, lib/speech, (public)/list, home ·
+mobile ListShop, services/speech, SpeechModule.kt, SpeechPackage.kt, Icon, Home, stores · harness flow-list + FbSpeech mock · docs.
+DB: 060 additive (2 setting).
+Test: unit 216/216 · int 261/261 · shared-types 61/61 · api/web lint + mobile tsc + eslint 0 error · home JS 159.9 KB (hard 160) · E2E 12/12 · web list 17/17 (320 + 1280 px) ·
+harness list 15/15, shelf 5/5, plans 10/10, slots 6/6, packs-customer, shops PASS · Kotlin `compileDebugKotlin` OK · flag OFF → API aur page 404, home link gayab · 724 API path 0 galat.
+NAHI hua: asli mic / asli phone par bolna (test me nakli recognizer), APK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: staging par Features → list shopping ON; naya APK phone par, Hindi me bol kar dekhna.
+Baaki / agla kadam: P11c (hands-free: bolkar guidance + COD order "हाँ").
+
 ## 2026-12-24 15:06 IST — P11a "आपके लिए" shelf — website + app + panel
 Kya maanga gaya: "next" → P11a.
 Kya kiya (C166, A44): raat ko har customer ke apne order se row; Home par categories se pehle (sirf login + flag); admin "For you row" (kitne customer, abhi banao,

@@ -120,6 +120,13 @@ export const FEATURES = [
     hintEn: 'Home page row for a signed-in customer from his own past orders (due again, often bought, bought together, season). Worked out every night. Medicines are never shown.',
   },
   {
+    key: 'list_shopping',
+    defaultOn: false,
+    labelHi: 'बोलकर / लिखकर लिस्ट से खरीदें',
+    labelEn: 'Shop from a spoken / typed list',
+    hintEn: '"2 kilo aloo, aadha kilo pyaaz" → the customer checks what was understood → cart. Nothing is added without his yes. Microphone: Settings → Catalog.',
+  },
+  {
     key: 'other_bazaar',
     defaultOn: false,
     labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',

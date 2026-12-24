@@ -37,6 +37,7 @@ import { ListingsModule } from './modules/listings/listings.module';
 import { EscalationsModule } from './modules/escalations/escalations.module';
 import { WorkersModule } from './modules/workers/workers.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
+import { ShoppingModule } from './modules/shopping/shopping.module';
 import { ShelfModule } from './modules/shelf/shelf.module';
 import { RidesModule } from './modules/rides/rides.module';
 import { ContentModule } from './modules/content/content.module';
@@ -96,6 +97,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     DoctorsModule,
     RidesModule,
     ShelfModule,
+    ShoppingModule,
     ContentModule,
     LocationModule,
     AdminModule,

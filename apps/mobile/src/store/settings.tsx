@@ -62,6 +62,8 @@ export interface PublicSettings {
   /** v2 P9b-2 — school / coaching listings */
   schoolsOn: boolean;
   shelfOn: boolean;
+  listOn: boolean;
+  listVoiceOn: boolean;
   /** v2 P9d-1 — doctor consultation inside the app: needs both `doctor` and `doctor_app` (a Play objection turns off only the app) */
   doctorAppOn: boolean;
   /** v2 P10a — rides vertical (rider vehicles; booking needs rides_app too) */
@@ -111,6 +113,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   partnerApplyOn: false,
   schoolsOn: false,
   shelfOn: false,
+  listOn: false,
+  listVoiceOn: false,
   doctorAppOn: false,
   ridesOn: false,
   ridesAppOn: false,
@@ -166,6 +170,8 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
     schoolsOn: isFeatureOn(raw, 'schools'),
     shelfOn: isFeatureOn(raw, 'smart_shelf'),
+    listOn: isFeatureOn(raw, 'list_shopping'),
+    listVoiceOn: raw.list_voice_enabled !== '0',
     doctorAppOn: isFeatureOn(raw, 'doctor') && isFeatureOn(raw, 'doctor_app'),
     ridesOn: isFeatureOn(raw, 'rides'),
     ridesAppOn: isFeatureOn(raw, 'rides') && isFeatureOn(raw, 'rides_app'),

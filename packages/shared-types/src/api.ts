@@ -1150,3 +1150,37 @@ export interface ShelfAdminView {
   computedAt: string | null;
   seasons: ShelfSeason[];
 }
+
+/** v2 P11b (C167, A45) — a spoken / typed list, read by the server. Nothing goes to the cart before the customer says so. */
+export interface ListOption {
+  productId: number;
+  variantId: number | null;
+  offerId: number | null;
+  name: string;
+  nameHi: string | null;
+  /** ready to show, same wording as the card ("5 किलो") */
+  pack: string;
+  /** price of ONE pack */
+  price: MoneyString;
+  quantity: number;
+  /** no such pack: the nearest one is offered and the screen says so */
+  approx: boolean;
+  max: number;
+  inStock: boolean;
+  image: string | null;
+  icon: string | null;
+  family: string | null;
+}
+export interface ListLine {
+  asked: string;
+  /** SURE = already picked · ASK = the customer picks one · NONE = we do not have / did not understand it */
+  match: 'SURE' | 'ASK' | 'NONE';
+  options: ListOption[];
+}
+export interface ListParse {
+  lines: ListLine[];
+}
+export interface BulkAddResult {
+  cart: CartView;
+  failed: { productId: number; reason: string; reasonEn: string }[];
+}

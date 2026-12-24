@@ -113,6 +113,8 @@ warna stock 0 hote hi Google index churn hota hai.
 |---|---|---|
 | GET | `/cart` | user ya `X-Guest-Key` |
 | POST | `/cart/items` | `{productId, quantity, slotDate?, slotStart?}` |
+| POST | `/cart/items/bulk` | `{items:[{productId, quantity, variantId?, offerId?}]}` max 40 → `{cart, failed[{productId, reason, reasonEn}]}` (P11b) |
+| POST | `/shopping/parse` | `{text}` ≤1000 → `{lines[{asked, match: SURE/ASK/NONE, options[]}]}`; public, 40/10 min; flag `list_shopping` band → 404 (P11b) |
 | PATCH | `/cart/items/:id` | `{quantity}` |
 | DELETE | `/cart/items/:id` | |
 | DELETE | `/cart` | khaali karo |

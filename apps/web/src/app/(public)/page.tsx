@@ -11,6 +11,8 @@ import { JsonLd } from '@/components/JsonLd';
 
 import { isFeatureOn, type ShelfView } from '@fb/shared-types';
 import { dict } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { listShop as nsListShop } from '@/lib/i18n/ns/listShop';
 import { buildMetadata, itemListLd } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
 import { authed, getMe, getSettings } from '@/lib/data';
@@ -57,6 +59,14 @@ export default async function HomePage(): Promise<ReactNode> {
           empty band where an advert would have been. */}
       {settings.banner.enabled && home.banners.length ? (
         <BannerStrip lang={lang} banners={home.banners} seconds={settings.banner.seconds} />
+      ) : null}
+
+      {isFeatureOn(settings.raw, 'list_shopping') ? (
+        // v2 P11b (A45) — say or write the whole list
+        <Link href="/list" prefetch={false} className="fb-container my-2 flex min-h-12 items-center gap-2 text-base font-semibold text-em-700">
+          <Icon name="microphone" size={20} />
+          {pickNs(lang, { t: nsListShop }).t.entry}
+        </Link>
       ) : null}
 
       {shelf.length ? (

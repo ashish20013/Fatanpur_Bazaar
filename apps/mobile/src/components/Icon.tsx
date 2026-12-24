@@ -74,7 +74,7 @@ export function ColourArt({
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const art = CATEGORY_ART[name] ?? PRODUCT_ART[name];
-  if (!art) return <Icon name={fallback} size={size} color={color} style={style} />;
+  if (!art) return <Icon name={PRODUCE_ICONS[name] ? name : fallback} size={size} color={color} style={style} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64" style={style}>
       {renderNodes(art, false, color)}

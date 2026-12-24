@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser, MaybeUser, OptionalAuth, Public } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -7,6 +7,8 @@ import type { AuthUser } from '../../common/types';
 import { CartService, validGuestKey, type CartOwner } from './cart.service';
 
 const AddSchema = z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000), slotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), slotStart: z.string().regex(/^\d{2}:\d{2}$/).optional(), offerId: z.number().int().positive().nullable().optional(), variantId: z.number().int().positive().nullable().optional() });
+
+const BulkSchema = z.object({ items: z.array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000), offerId: z.number().int().positive().nullable().optional(), variantId: z.number().int().positive().nullable().optional() }).strict()).min(1).max(40) }).strict();
 
 /** Owner = the verified user, else the X-Guest-Key uuid. Never a user id from the client. */
 function owner(u: AuthUser | undefined, guestKey: string | undefined): CartOwner {
@@ -38,6 +40,12 @@ export class CartController {
   @Post('items')
   add(@MaybeUser() u: AuthUser | undefined, @Headers('x-guest-key') g: string | undefined, @Body(new ZodPipe(AddSchema)) b: z.infer<typeof AddSchema>): Promise<unknown> {
     return this.cart.add(owner(u, g), b);
+  }
+  /** v2 P11b — a checked list goes in with one call; what cannot be added is named, the rest still goes in. */
+  @Post('items/bulk')
+  @HttpCode(200)
+  bulk(@MaybeUser() u: AuthUser | undefined, @Headers('x-guest-key') g: string | undefined, @Body(new ZodPipe(BulkSchema)) b: z.infer<typeof BulkSchema>): Promise<unknown> {
+    return this.cart.addMany(owner(u, g), b.items);
   }
   @Patch('items/:id')
   qty(@MaybeUser() u: AuthUser | undefined, @Headers('x-guest-key') g: string | undefined, @Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ quantity: z.number().int().min(0).max(1000) }))) b: { quantity: number }): Promise<unknown> {

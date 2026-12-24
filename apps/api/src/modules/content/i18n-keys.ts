@@ -1537,6 +1537,134 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "English me dekhein",
     "en": "हिंदी में देखें"
   },
+  "listShop.title": {
+    "hi": "लिस्ट से खरीदें",
+    "en": "Shop from a list"
+  },
+  "listShop.intro": {
+    "hi": "जो चाहिए बोलें या लिखें। पहले हम दिखाएंगे कि क्या समझे — आपके \"हाँ\" के बाद ही कार्ट में जाएगा।",
+    "en": "Say or write what you need. We first show what we understood — it goes to the cart only after your yes."
+  },
+  "listShop.entry": {
+    "hi": "पूरी लिस्ट बोलकर या लिखकर मंगाएं",
+    "en": "Say or write your whole list"
+  },
+  "listShop.field": {
+    "hi": "आपकी लिस्ट",
+    "en": "Your list"
+  },
+  "listShop.example": {
+    "hi": "जैसे: 2 किलो आलू, आधा किलो प्याज, एक पैकेट नमक",
+    "en": "e.g. 2 kg potato, half kg onion, one packet salt"
+  },
+  "listShop.speak": {
+    "hi": "बोलें",
+    "en": "Speak"
+  },
+  "listShop.speakMore": {
+    "hi": "और बोलें",
+    "en": "Speak more"
+  },
+  "listShop.listening": {
+    "hi": "सुन रहे हैं… बोलिए",
+    "en": "Listening… please speak"
+  },
+  "listShop.stop": {
+    "hi": "हो गया",
+    "en": "Done"
+  },
+  "listShop.voiceNote": {
+    "hi": "बोली को शब्दों में आपका फ़ोन बदलता है (Google की सेवा से)। हम आपकी आवाज़ नहीं रखते।",
+    "en": "Your phone turns speech into words (with Google’s service). We do not keep your voice."
+  },
+  "listShop.noVoice": {
+    "hi": "इस फ़ोन में बोलकर लिखना नहीं चलता — कृपया लिखें।",
+    "en": "Speaking does not work on this phone — please write."
+  },
+  "listShop.denied": {
+    "hi": "माइक की अनुमति नहीं मिली — फ़ोन की सेटिंग में माइक चालू करें, या लिखें।",
+    "en": "No microphone permission — turn it on in the phone settings, or write."
+  },
+  "listShop.nothingHeard": {
+    "hi": "कुछ सुनाई नहीं दिया — फिर से बोलें।",
+    "en": "Did not hear anything — please speak again."
+  },
+  "listShop.show": {
+    "hi": "सामान देखें",
+    "en": "Show the items"
+  },
+  "listShop.check": {
+    "hi": "जाँच लें",
+    "en": "Please check"
+  },
+  "listShop.choose": {
+    "hi": "इनमें से कौन सा?",
+    "en": "Which one?"
+  },
+  "listShop.change": {
+    "hi": "बदलें",
+    "en": "Change"
+  },
+  "listShop.skip": {
+    "hi": "यह नहीं चाहिए",
+    "en": "Not this"
+  },
+  "listShop.skipped": {
+    "hi": "छोड़ दिया",
+    "en": "Left out"
+  },
+  "listShop.approx": {
+    "hi": "इतने का पैकेट नहीं है — पास वाला दिखाया है",
+    "en": "No pack of that size — the nearest one is shown"
+  },
+  "listShop.out": {
+    "hi": "अभी स्टॉक में नहीं",
+    "en": "Not in stock now"
+  },
+  "listShop.none": {
+    "hi": "यह हमें नहीं मिला",
+    "en": "We could not find this"
+  },
+  "listShop.noneHelp": {
+    "hi": "दूसरे नाम से लिखें, या कस्टमर केयर से पूछें।",
+    "en": "Try another name, or ask customer care."
+  },
+  "listShop.search": {
+    "hi": "खोजें",
+    "en": "Search"
+  },
+  "listShop.less": {
+    "hi": "कम करें",
+    "en": "Less"
+  },
+  "listShop.more": {
+    "hi": "बढ़ाएं",
+    "en": "More"
+  },
+  "listShop.nothingChosen": {
+    "hi": "कोई सामान नहीं चुना",
+    "en": "Nothing chosen"
+  },
+  "listShop.added": {
+    "hi": "सामान कार्ट में डाल दिया।",
+    "en": "Added to the cart."
+  },
+  "listShop.failed": {
+    "hi": "ये कार्ट में नहीं जा सके:",
+    "en": "These could not be added:"
+  },
+  "listShop.toCart": {
+    "hi": "कार्ट देखें",
+    "en": "See the cart"
+  },
+  "listShop.edit": {
+    "hi": "लिस्ट बदलें",
+    "en": "Change the list"
+  },
+  "listShop.empty": {
+    "hi": "लिस्ट से कोई सामान समझ नहीं आया — थोड़ा अलग लिखकर देखें।",
+    "en": "No item was understood — try writing it a little differently."
+  },
   "loc.title": {
     "hi": "डिलीवरी की सही जगह",
     "en": "Exact delivery spot"

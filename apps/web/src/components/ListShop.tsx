@@ -1,0 +1,243 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { chosen, pickRow, setRowQty, startRows, undecided, type BulkAddResult, type ListOption, type ListParse, type ListRow } from '@fb/shared-types';
+import { publishCart } from '@/lib/cart-bus';
+import { call, errText } from '@/lib/client';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { listShop as nsListShop } from '@/lib/i18n/ns/listShop';
+import { listen, type Listening } from '@/lib/speech';
+import { Icon } from './icons';
+import { ProductVisual } from './ProductVisual';
+import { buttonClass } from './ui';
+
+/** v2 P11b (C167, A45) — say or write a list → check what was understood → cart. Nothing goes in before the button. */
+export function ListShop({ lang, voiceOn }: { lang: Lang; voiceOn: boolean }): React.ReactNode {
+  const t = pickNs(lang, { t: nsListShop }).t;
+  const router = useRouter();
+  const [text, setText] = useState('');
+  const [rows, setRows] = useState<ListRow[] | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [hearing, setHearing] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string[]>([]);
+  const mic = useRef<Listening | null>(null);
+  const top = useRef<HTMLHeadingElement>(null);
+  useEffect(() => () => mic.current?.abort(), []);
+  useEffect(() => {
+    if (rows) top.current?.focus();
+  }, [rows === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const name = (o: ListOption): string => (lang === 'hi' ? (o.nameHi ?? o.name) : o.name);
+  const patch = (i: number, r: ListRow): void => setRows((rs) => rs && rs.map((x, k) => (k === i ? r : x)));
+
+  function speak(): void {
+    setNote(null);
+    setHearing('');
+    mic.current = listen(lang, {
+      text: setHearing,
+      done: (s) => {
+        setHearing(null);
+        if (s) setText((x) => (x.trim() ? `${x.trim()}\n${s}` : s).slice(0, 1000));
+      },
+      problem: (p) => {
+        setHearing(null);
+        setNote(p === 'UNSUPPORTED' ? t.noVoice : p === 'DENIED' ? t.denied : t.nothingHeard);
+      },
+    });
+    if (!mic.current) setHearing(null);
+  }
+
+  async function show(): Promise<void> {
+    setBusy(true);
+    setNote(null);
+    setFailed([]);
+    try {
+      const r = await call<ListParse>('/shopping/parse', { method: 'POST', body: { text } });
+      if (r.lines.length) setRows(startRows(r.lines));
+      else setNote(t.empty);
+    } catch (e) {
+      setNote(errText(e, lang));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sum = chosen(rows ?? []);
+  const waiting = undecided(rows ?? []);
+  async function add(): Promise<void> {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await call<BulkAddResult>('/cart/items/bulk', { method: 'POST', body: { items: sum.items } });
+      publishCart(r.cart);
+      if (!r.failed.length) return router.push('/cart');
+      const names = new Map((rows ?? []).flatMap((x) => x.options.map((o) => [o.productId, name(o)] as const)));
+      setFailed(r.failed.map((f) => `${names.get(f.productId) ?? ''} — ${lang === 'hi' ? f.reason : f.reasonEn}`));
+      setNote(t.added);
+      router.refresh();
+    } catch (e) {
+      setNote(errText(e, lang));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!rows)
+    return (
+      <div className="space-y-3">
+        <p className="text-base text-ink-2">{t.intro}</p>
+        <label className="block text-base font-semibold">
+          {t.field}
+          <textarea value={text} maxLength={1000} rows={6} onChange={(e) => setText(e.target.value)} className="mt-1 w-full rounded border border-line-2 bg-card p-3 text-lg font-normal" />
+        </label>
+        <p className="text-base text-ink-3">{t.example}</p>
+        {voiceOn ? (
+          hearing === null ? (
+            <button type="button" className={buttonClass('secondary', 'lg', true)} onClick={speak}>
+              <Icon name="microphone" size={22} /> {text.trim() ? t.speakMore : t.speak}
+            </button>
+          ) : (
+            <div role="status" className="space-y-2 rounded border border-em-600 bg-card p-4 text-center">
+              <p className="text-lg font-bold text-em-700">{t.listening}</p>
+              <p className="min-h-7 text-lg" aria-live="polite">{hearing}</p>
+              <button type="button" className={buttonClass('primary', 'lg', true)} onClick={() => mic.current?.stop()}>
+                {t.stop}
+              </button>
+            </div>
+          )
+        ) : null}
+        <button type="button" className={buttonClass('primary', 'lg', true)} disabled={busy || hearing !== null || text.trim().length < 2} onClick={() => void show()}>
+          {t.show}
+        </button>
+        {note ? <p role="alert" className="text-base font-semibold text-danger">{note}</p> : null}
+        {voiceOn ? <p className="text-sm text-ink-3">{t.voiceNote}</p> : null}
+      </div>
+    );
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 ref={top} tabIndex={-1} className="text-lg font-bold outline-none">
+          {t.check}
+        </h2>
+        <button type="button" className={buttonClass('ghost', 'md')} onClick={() => setRows(null)}>
+          {t.edit}
+        </button>
+      </div>
+      <ul className="space-y-2">
+        {rows.map((r, i) => {
+          const o = r.pick === null ? null : r.options[r.pick]!;
+          const choosing = r.options.length > 0 && (open === i || (r.pick === null && !r.skip));
+          return (
+            <li key={i} className="fb-card space-y-2 p-3">
+              <p className="text-base text-ink-3">{t.youSaid(r.asked)}</p>
+              {o ? (
+                <div className="flex items-center gap-3">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg">
+                    <ProductVisual name={o.name} nameHi={o.nameHi} image={o.image} icon={o.icon} family={o.family} lang={lang} size="xs" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-lg font-semibold leading-tight">{name(o)}</p>
+                    <p className="text-base text-ink-2">
+                      {r.qty} × {o.pack} · <b className="fb-price">₹{((Math.round(Number(o.price) * 100) * r.qty) / 100).toFixed(2)}</b>
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center">
+                    <button type="button" aria-label={`${t.less} ${name(o)}`} disabled={r.qty <= 1} className="grid h-12 w-10 place-items-center text-2xl text-em-700 disabled:text-ink-3" onClick={() => patch(i, setRowQty(r, r.qty - 1))}>
+                      −
+                    </button>
+                    <span className="w-6 text-center text-lg font-bold tabular-nums">{r.qty}</span>
+                    <button type="button" aria-label={`${t.more} ${name(o)}`} disabled={r.qty >= o.max} className="grid h-12 w-10 place-items-center text-2xl text-em-700 disabled:text-ink-3" onClick={() => patch(i, setRowQty(r, r.qty + 1))}>
+                      +
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {o?.approx ? <p className="text-base font-semibold text-warn">{t.approx}</p> : null}
+              {!r.options.length ? (
+                <div>
+                  <p className="text-lg font-semibold">{t.none}</p>
+                  <p className="text-base text-ink-2">{t.noneHelp}</p>
+                </div>
+              ) : null}
+              {choosing ? (
+                <div role="group" aria-label={`${t.choose} ${r.asked}`} className="space-y-1">
+                  <p className="text-base font-semibold">{t.choose}</p>
+                  {r.options.map((x, k) => (
+                    <button
+                      key={`${x.productId}-${x.variantId ?? 0}`}
+                      type="button"
+                      disabled={!x.inStock}
+                      aria-pressed={r.pick === k}
+                      className={`flex min-h-12 w-full items-center justify-between gap-2 rounded border px-3 py-2 text-left text-base ${r.pick === k ? 'border-em-600 bg-em-50 font-bold' : 'border-line-2 bg-card'} disabled:text-ink-3`}
+                      onClick={() => {
+                        patch(i, pickRow(r, k));
+                        setOpen(null);
+                      }}
+                    >
+                      <span>
+                        {name(x)} · {x.quantity} × {x.pack}
+                      </span>
+                      <span className="shrink-0">{x.inStock ? `₹${x.price}` : t.out}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                {o && r.options.length > 1 && !choosing ? (
+                  <button type="button" className={buttonClass('ghost', 'md')} onClick={() => setOpen(i)}>
+                    {t.change}
+                  </button>
+                ) : null}
+                {o ? (
+                  <button
+                    type="button"
+                    className={buttonClass('ghost', 'md')}
+                    onClick={() => {
+                      patch(i, pickRow(r, null));
+                      setOpen(null);
+                    }}
+                  >
+                    {t.skip}
+                  </button>
+                ) : r.options.length && !choosing ? (
+                  <button type="button" className={buttonClass('ghost', 'md')} onClick={() => setOpen(i)}>
+                    {t.skipped} · {t.change}
+                  </button>
+                ) : null}
+                {!r.options.length ? (
+                  <Link href={`/khoj?q=${encodeURIComponent(r.asked.slice(0, 60))}`} prefetch={false} className={buttonClass('ghost', 'md')}>
+                    {t.search}
+                  </Link>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {waiting ? <p className="text-base font-semibold text-warn">{t.left(waiting)}</p> : null}
+      {note ? <p role="alert" className="text-base font-semibold text-ink">{note}</p> : null}
+      {failed.length ? (
+        <div className="rounded border border-danger p-3 text-base">
+          <p className="font-semibold">{t.failed}</p>
+          <ul>
+            {failed.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+          <Link href="/cart" className={buttonClass('primary', 'lg', true)}>
+            {t.toCart}
+          </Link>
+        </div>
+      ) : (
+        <button type="button" className={buttonClass('primary', 'lg', true)} disabled={busy || !sum.count} onClick={() => void add()}>
+          {sum.count ? t.add(sum.count, sum.total) : t.nothingChosen}
+        </button>
+      )}
+    </div>
+  );
+}

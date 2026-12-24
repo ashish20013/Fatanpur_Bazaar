@@ -1,5 +1,21 @@
 // react-native for the browser harness = react-native-web + small stand-ins for Android-only APIs.
 export * from 'react-native-web/dist/index.js';
+import { NativeModules as WebNativeModules } from 'react-native-web/dist/index.js';
+// The phone's speech recognition: a flow sets globalThis.__FB_SPEECH__ to the words, or to { code } for a problem.
+export const NativeModules = {
+  ...WebNativeModules,
+  FbSpeech: {
+    available: async (): Promise<boolean> => (globalThis as { __FB_SPEECH__?: unknown }).__FB_SPEECH__ !== undefined,
+    start: async (): Promise<string> => {
+      const s = (globalThis as { __FB_SPEECH__?: string | { code: string } }).__FB_SPEECH__;
+      await new Promise((r) => setTimeout(r, 400));
+      if (typeof s === 'string') return s;
+      throw s;
+    },
+    stop: (): void => undefined,
+    cancel: (): void => undefined,
+  },
+};
 export const PermissionsAndroid = {
   PERMISSIONS: new Proxy({}, { get: (_t, k) => `android.permission.${String(k)}` }) as Record<string, string>,
   RESULTS: { GRANTED: 'granted', DENIED: 'denied', NEVER_ASK_AGAIN: 'never_ask_again' },

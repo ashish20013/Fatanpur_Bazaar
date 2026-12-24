@@ -260,6 +260,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   worker_commission_pct: S('catalog', 'decimal', 'मज़दूर/कारीगर बुकिंग पर कमीशन (%)', 'Commission on worker bookings (%)', { min: 0, max: 50, helpHi: 'ख़ाली या 0 = कोई कमीशन नहीं', helpEn: 'Empty or 0 = no commission' }),
   doctor_commission_pct: S('catalog', 'decimal', 'डॉक्टर परामर्श पर कमीशन (%)', 'Commission on doctor consultations (%)', { min: 0, max: 50, helpHi: 'ख़ाली या 0 = कोई कमीशन नहीं', helpEn: 'Empty or 0 = no commission' }),
   // ── rides (v2 P10, C161) ──
+  list_voice_enabled: S('catalog', 'bool', 'लिस्ट स्क्रीन पर माइक दिखाएं', 'Show the microphone on the list screen'),
   shelf_items: S('catalog', 'int', '"आपके लिए" में कितने सामान', 'Items in the "For you" row', { min: 3, max: 12 }),
   shelf_history_days: S('catalog', 'int', '"आपके लिए": कितने दिन के ऑर्डर देखें', '"For you": days of past orders to look at', { min: 14, max: 365 }),
   ride_bike_enabled: S('rides', 'bool', 'बाइक सवारी चालू', 'Bike rides on', { globalOnly: true, helpHi: 'किराया > 0 और फ़ीचर "सवारी" चालू हो तभी ग्राहक को दिखेगा', helpEn: 'Customers see it only with a fare above 0 and the "Rides" feature on' }),

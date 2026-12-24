@@ -540,5 +540,8 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Slot ki ginti | `services/booking-records.service.ts` | worker aur technician alag pool |
 | API path jaanch | `python3 tools/check-api-paths.py` | app/website ka har address server par hai ya nahi |
 
+## P11b — list se cart (C167)
+`domain/list-parser.ts` (bina DB) · `modules/shopping` (`POST /shopping/parse`) · `cart.service addMany` (`POST /cart/items/bulk`) · `shared-types/list-cart.ts` (jaanch screen ki state, dono client) · web `ListShop.tsx`, `lib/speech.ts`, `/list` · app `ListShop.tsx`, `services/speech.ts`, native `SpeechModule.kt` (`FbSpeech`) · migration `060_list_shopping.sql`. App me list module variable me rehti hai taaki login ke baad gum na ho.
+
 ## P11a — smart shelf (C166)
 `domain/shelf.ts` (score, bina DB) · `modules/shelf` (raat ka cron `shelf:nightly`, `GET /users/me/shelf`, `/admin/shelf`) · migration `059_smart_shelf.sql` · web `(public)/page.tsx` `myShelf()` · app `Home.tsx` `loadShelf`.
