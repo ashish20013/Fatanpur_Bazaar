@@ -86,6 +86,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: '/supervisor/riders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders' },
     // v2 P10a — ride vehicles, papers, the owner's legal check
     { href: `${b}/rides`, label: 'Rides', icon: 'motorbike', group: 'Sales', perm: 'rides.verify' },
+    // v2 P10c — ride SOS: customer care sees it (rides.verify users reach it from the Rides page)
+    { href: `${b}/ride-sos`, label: 'Ride SOS', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
     { href: `${b}/ride-vehicles`, label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
     { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
     { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },

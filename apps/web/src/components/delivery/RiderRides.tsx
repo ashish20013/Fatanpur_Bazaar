@@ -8,13 +8,15 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { buttonClass } from '../ui';
+import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { RideSos } from '../RideSos';
 
 export type RiderBoard = { offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
 /** the exact DB value goes into the link (§11.7: never rounded) */
 const osm = (p: { lat: string; lng: string }): string => `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`;
 
 /** v2 P10b (C163) — the rider's ride board: offers (first to take wins), the current ride step by step, history. */
-export function RiderRides({ lang, initial }: { lang: Lang; initial: RiderBoard }): React.ReactNode {
+export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; initial: RiderBoard; chatOn?: boolean }): React.ReactNode {
   const r = pickNs(lang, { r: nsRides }).r;
   const [b, setB] = useState(initial);
   const [otp, setOtp] = useState('');
@@ -23,6 +25,24 @@ export function RiderRides({ lang, initial }: { lang: Lang; initial: RiderBoard 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const reload = (): Promise<void> => call<RiderBoard>('/rider/rides').then(setB, () => undefined);
+  const [gpsOff, setGpsOff] = useState(false);
+  const activeNo = b.active?.rideNumber ?? null;
+  // v2 P10c — share the position only while a ride is on (§11.13); one point every ~12 s, filtered again on the server
+  useEffect(() => {
+    if (!activeNo || !('geolocation' in navigator)) return;
+    let last = 0;
+    const id = navigator.geolocation.watchPosition(
+      (p) => {
+        setGpsOff(false);
+        if (Date.now() - last < 12_000) return;
+        last = Date.now();
+        void call(`/rider/rides/${activeNo}/location`, { method: 'POST', body: { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, ts: Math.round(p.timestamp) } }).catch(() => undefined);
+      },
+      () => setGpsOff(true),
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, [activeNo]);
   useEffect(() => {
     const i = setInterval(() => void reload(), 15_000);
     return () => clearInterval(i);
@@ -91,6 +111,8 @@ export function RiderRides({ lang, initial }: { lang: Lang; initial: RiderBoard 
             </a>
           </p>
           {a.note ? <p className="text-base text-ink-2">“{a.note}”</p> : null}
+          <p className={`text-sm ${gpsOff ? 'font-semibold text-danger' : 'text-ink-3'}`}>{gpsOff ? r.gpsOff : r.sharing}</p>
+          {chatOn ? <OpenOrderChat lang={lang} orderNumber={a.rideNumber} endpoint={`/chats/ride/${a.rideNumber}`} base="/delivery/chat" label={r.talkCustomer} /> : null}
           {a.status === 'ACCEPTED' ? (
             <button type="button" disabled={busy} className={buttonClass('primary', 'lg', true)} onClick={() => void act(`/rider/rides/${a.rideNumber}/arrived`, {})}>
               {r.arrived}
@@ -127,6 +149,7 @@ export function RiderRides({ lang, initial }: { lang: Lang; initial: RiderBoard 
               {r.finish}
             </button>
           ) : null}
+          <RideSos lang={lang} rideNumber={a.rideNumber} />
         </section>
       ) : (
         <section className="space-y-2" aria-labelledby="rr-new">

@@ -6,16 +6,29 @@ import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { openRidePayment } from '../../services/gateway';
 import { Button } from '../../components/Button';
+import { PinPreview } from '../../components/MapPin';
+import { RideSos } from '../../components/RideSos';
+import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
 import { ridesDict } from '../../i18n/rides';
 import { colors, font, layout, radius, space, type as t } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RideDetail'>;
 const LIVE = ['PENDING_PAYMENT', 'SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED'];
+const ON = ['ACCEPTED', 'ARRIVED', 'STARTED'];
+/** straight distance for a hint only (never stored, never used for money) */
+const km = (a: { lat: string; lng: string }, b: { lat: string; lng: string }): string => {
+  const rad = (x: number): number => (x * Math.PI) / 180;
+  const la1 = rad(Number(a.lat));
+  const la2 = rad(Number(b.lat));
+  const h = Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(rad(Number(b.lng) - Number(a.lng)) / 2) ** 2;
+  return (2 * 6371 * Math.asin(Math.sqrt(h))).toFixed(1);
+};
 
 /** v2 P10b (C163) — one ride: status, the 4-digit code, the rider, cancel with the fee shown first (same as the website). */
-export default function RideDetailScreen({ route }: Props): React.JSX.Element {
+export default function RideDetailScreen({ route, navigation }: Props): React.JSX.Element {
   const { lang } = useLang();
+  const settings = useSettings();
   const r = ridesDict[lang === 'en' ? 'en' : 'hi'];
   const no = route.params.number;
   const [v, setV] = useState<RideView | null>(null);
@@ -93,6 +106,35 @@ export default function RideDetailScreen({ route }: Props): React.JSX.Element {
               </Text>
             </View>
           ) : null}
+          {ON.includes(v.status) ? (
+            <View style={styles.card} accessibilityLiveRegion="polite">
+              <Text style={styles.strong}>{r.where}</Text>
+              {v.riderAt ? (
+                <>
+                  <Text style={v.riderAt.stale ? styles.help : styles.ok}>{v.riderAt.stale ? r.whereStale : r.whereAgo(Math.floor((Date.now() - Date.parse(v.riderAt.at)) / 60_000))}</Text>
+                  {v.status !== 'STARTED' ? <Text style={styles.body}>{r.whereFromPickup(km(v.riderAt, v.pickup))}</Text> : null}
+                  <View style={v.riderAt.stale ? { opacity: 0.5 } : undefined}>
+                    <PinPreview lat={Number(v.riderAt.lat)} lng={Number(v.riderAt.lng)} label={r.where} />
+                  </View>
+                </>
+              ) : (
+                <Text style={styles.help}>{r.whereNone}</Text>
+              )}
+              {settings.supportChatOn ? (
+                <Button
+                  label={r.talkRider}
+                  variant="secondary"
+                  onPress={() =>
+                    void run(async () => {
+                      const c = await api.post<{ id: number }>(`/chats/ride/${v.rideNumber}`, {});
+                      navigation.navigate('Chat', { id: c.id });
+                    })
+                  }
+                />
+              ) : null}
+            </View>
+          ) : null}
+          {ON.includes(v.status) ? <RideSos lang={lang === 'en' ? 'en' : 'hi'} rideNumber={v.rideNumber} /> : null}
           {v.status === 'PENDING_PAYMENT' ? <Button label={r.payNow} loading={busy} onPress={() => void run(() => openRidePayment(v.rideNumber))} /> : null}
           {v.canCancel ? (
             sure ? (
@@ -116,6 +158,7 @@ const styles = StyleSheet.create({
   h1: { fontFamily: font.bodySemi, fontSize: t.xl, color: colors.ink },
   body: { fontSize: t.body, color: colors.ink },
   help: { fontSize: t.sm, color: colors.ink3 },
+  strong: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
   ok: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ok },
   err: { fontSize: t.body, color: colors.danger },
   card: { gap: space[1], borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space[3], backgroundColor: colors.card },

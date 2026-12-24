@@ -17,6 +17,23 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 15:20 IST — P10c sawari ke dauran: live jagah, chat/call, SOS — P10 poora
+Kya maanga gaya: "next" → P10c.
+Kya kiya (C164, A70): rider ki jagah sirf sawari chalte waqt (A19 wala filter, exact value, breadcrumbs) → customer ko "राइडर कहाँ हैं" (minute
+purani, pikup se doori, naksha, 90 s se purani grey); rider ↔ customer chat + in-app call sirf us sawari ke dauran (kind RIDE); SOS (customer ya rider,
+note + jagah) → customer care + rides.verify ko turant alert, admin "Ride SOS" page, handled + audit, 112 ki saaf line. Website + app dono.
+Seema: app me jagah tabhi jaati hai jab "सवारी" screen khuli ho (foreground) — background baad me.
+Files: api migration 057, rides.service/module, chat.service/controller, tracking gateway, tests RD-05..07 · shared-types api · web RideDetail,
+RiderRides, RideSos, RideSosAdmin, admin/supervisor ride-sos pages, Rides banner, nav, OpenOrderChat, i18n · mobile RideDetail, Rides, RideSos,
+AdminRideSos, stack/menu, i18n · harness ride-book/ride-rider extended · docs.
+DB: 057 additive (4 column, 2 table, 1 column).
+Test: API lint 0 error · unit 161/161 · int 244/244 (RD-05..07) · shared-types 61/61 · web lint OK, home JS 159.8 KB (hard 160) · web E2E mobile 12/12 ·
+web scratch (booking → rider ki jagah exact DB me → customer ko live → chat khula → SOS → poori sawari → admin SOS handled) 27/27, console 0 ·
+harness customer 15/15, rider 11/11, admin 5/5 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: P10 ab staging par test ke liye taiyar (Legal check → Features "सवारी" → Settings → सवारी). Riders ko batana: sawari ke dauran "सवारी" screen khuli rakhein.
+Baaki / agla kadam: P11 (smart shelf, voice shopping, photo-to-cart, bulk order) — pehle design note · ya pehle staging par P9/P10 ki jaanch.
+
 ## 2026-12-24 13:10 IST — P10b sawari ki booking — website + app
 Kya maanga gaya: "Next" → P10b.
 Kya kiya (C163, A69): kiraya ka quote (sadak / seedhi × 1.3, km round nahi, upar ke rupaye tak) → booking (fix kiraya, pehle paisa — wallet ya

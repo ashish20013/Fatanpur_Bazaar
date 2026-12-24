@@ -18,7 +18,7 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{r.board}</h1>
-      <RiderRides lang={lang} initial={board} />
+      <RiderRides lang={lang} initial={board} chatOn={isFeatureOn(s.raw, 'support_chat')} />
     </div>
   );
 }

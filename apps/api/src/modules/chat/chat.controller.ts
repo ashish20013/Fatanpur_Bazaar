@@ -61,6 +61,15 @@ export class ChatController {
     return this.chat.openRiderChat(u, orderNo(n));
   }
 
+  /** v2 P10c — rider ↔ customer of an active ride (either side opens it). */
+  @Post('chats/ride/:rideNumber')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
+  openRide(@Param('rideNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    if (!/^RD-\d{8}-\d{4,6}$/.test(n)) throw notFound();
+    return this.chat.openRideChat(u, n);
+  }
+
   /** Customer: the rider chat of this order, if there is one. */
   @Get('chats/order/:orderNumber')
   forOrder(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {

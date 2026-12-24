@@ -1721,6 +1721,22 @@ sweep (har minute): PENDING_PAYMENT > ride_pay_minutes → EXPIRED · SEARCHING 
 customer view: otp sirf SEARCHING/ACCEPTED/ARRIVED · rider sirf lene ke baad · cancelFeeNow · rider view: customer naam sirf apni sawari me
 ```
 
+### A70 — Sawari: live jagah, chat, SOS (P10c, C164)
+
+```
+location(rider, no, {lat,lng,accuracy,ts}): DELIVERY_BOY ∧ us sawari ka rider warna 404 · status ∉ {ACCEPTED, ARRIVED, STARTED} → {accepted:false, NOT_ACTIVE}
+  India ke bahar → drop · evaluatePing(per-ride state, A19 config) → drop (TOO_OLD / DUPLICATE / THROTTLED)
+  accept → rides.last_lat/lng/accuracy/at (exact) · persist → ride_locations · socket ride.location → customer
+customer view riderAt = sirf ACTIVE ∧ last_at ≠ NULL · stale = abhi − last_at > tracking_stale_seconds
+khatam / cancel / give-back → state hata (give-back par last_* bhi NULL)
+chat: POST /chats/ride/:no → feature support_chat ∧ rides · sawari ACTIVE ∧ (customer ∨ wahi rider) warna 404
+  ukey RD:<rideId>:<riderId> · isActive = sawari ACTIVE ∧ rider_id == partner · call = voice_call ∧ active ∧ online
+sos(u, no, {note?, lat?, lng?}): customer ∨ rider warna 404 · status ∈ ACTIVE ∪ {SEARCHING} warna 409
+  ride_sos row (jagah sirf India me ho to) · audit · alert support.manage + rides.verify (push) · ops socket ride.sos
+sos list/handle: isGlobalAdmin ∨ rides.verify ∨ support.manage · handle: note ≥ 3 · pehle se handled → 409
+```
+
+
 
 
 

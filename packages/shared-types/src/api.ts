@@ -523,6 +523,7 @@ export interface ServerToClientEvents {
   /** v2 P10b — a ride waiting for riders (to riders who can take it) / a ride's status changed (both sides) */
   'ride.offer': (e: { rideNumber: string }) => void;
   'ride.update': (e: { rideNumber: string; status: string }) => void;
+  'ride.location': (e: { rideNumber: string; lat: number; lng: number; weak: boolean }) => void;
 }
 export interface ClientToServerEvents {
   'delivery.location': (p: LocationPing) => void;
@@ -1099,6 +1100,8 @@ export interface RideView {
   /** customer only, while the rider has not started */
   otp?: string;
   rider?: { name: string; vehicleNo: string; vehicleModel: string; colour: string | null } | null;
+  /** v2 P10c — the rider's last position while the ride is on (exact DB value); stale = older than the tracking limit */
+  riderAt?: { lat: string; lng: string; at: string; accuracyM: number | null; stale: boolean } | null;
   createdAt: string;
   acceptedAt: string | null;
   startedAt: string | null;

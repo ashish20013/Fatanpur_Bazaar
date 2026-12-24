@@ -6,6 +6,10 @@ import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
 import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
 import { Button } from '../../components/Button';
+import { RideSos } from '../../components/RideSos';
+import { clearWatch, watchPosition } from '../../services/geo';
+import { requestLocationPermission } from '../../services/location';
+import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
 import { ridesDict } from '../../i18n/rides';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
@@ -26,6 +30,8 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const settings = useSettings();
+  const [gpsOff, setGpsOff] = useState(false);
   const load = useCallback(async () => {
     try {
       setB(await api.get<Board>('/rider/rides'));
@@ -62,6 +68,32 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
   };
 
   const a = b?.active ?? null;
+  const activeNo = a?.rideNumber ?? null;
+  // v2 P10c — share the position only while a ride is on (§11.13), ~one point every 12 s; the server filters again
+  useEffect(() => {
+    if (!activeNo) return;
+    let id: number | null = null;
+    let last = 0;
+    let gone = false;
+    void requestLocationPermission().then((ok) => {
+      if (gone) return;
+      if (!ok) return setGpsOff(true);
+      id = watchPosition(
+        (p) => {
+          setGpsOff(false);
+          if (Date.now() - last < 12_000) return;
+          last = Date.now();
+          void api.post(`/rider/rides/${activeNo}/location`, { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? undefined, ts: Math.round(p.timestamp) }).catch(() => undefined);
+        },
+        () => setGpsOff(true),
+        { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000, distanceFilter: 10 },
+      );
+    });
+    return () => {
+      gone = true;
+      if (id !== null) clearWatch(id);
+    };
+  }, [activeNo]);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], gap: space[3] }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}>
       <Text style={styles.h1}>{r.board}</Text>
@@ -98,6 +130,19 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
           </Text>
           <Button label={`${r.openMap} — ${r.drop}`} variant="secondary" onPress={() => void Linking.openURL(geo(a.drop, a.drop.label)).catch(() => undefined)} />
           {a.note ? <Text style={styles.help}>“{a.note}”</Text> : null}
+          <Text style={gpsOff ? styles.err : styles.help}>{gpsOff ? r.gpsOff : r.sharing}</Text>
+          {settings.supportChatOn ? (
+            <Button
+              label={r.talkCustomer}
+              variant="secondary"
+              onPress={() =>
+                void api
+                  .post<{ id: number }>(`/chats/ride/${a.rideNumber}`, {})
+                  .then((c) => navigation.navigate('RiderChat', { id: c.id }))
+                  .catch((e: unknown) => setMsg({ ok: false, text: errText(e) }))
+              }
+            />
+          ) : null}
           {a.status === 'ACCEPTED' ? <Button label={r.arrived} loading={busy} onPress={() => void act(`/rider/rides/${a.rideNumber}/arrived`, {})} /> : null}
           {a.status === 'ACCEPTED' || a.status === 'ARRIVED' ? (
             <>
@@ -116,6 +161,7 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
             </>
           ) : null}
           {a.status === 'STARTED' ? <Button label={r.finish} loading={busy} onPress={() => void act(`/rider/rides/${a.rideNumber}/complete`, {}, r.done)} /> : null}
+          <RideSos lang={staffLang === 'en' ? 'en' : 'hi'} rideNumber={a.rideNumber} />
         </View>
       ) : (
         <>

@@ -162,4 +162,71 @@ describe('rides (P10b)', () => {
     assert.equal((await get(t, '/admin/rides', { token: (await issueToken(t.app, await createStaff(t.db, 'ADMIN', { globalAdmin: false }))).accessToken })).status, 403, 'needs rides.verify');
     void put;
   });
+  /** books a paid ride and has rider `a` take it */
+  async function taken(): Promise<{ s: Awaited<ReturnType<typeof setup>>; a: { id: number; token: string }; ride: RideView }> {
+    const s = await setup();
+    const a = await readyRider();
+    const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
+    const ride = (await post<RideView>(t, '/rides', { token: s.cus.token, body: { ...s.body, payMethod: 'WALLET', quotedFare: q.fare } })).body.data!;
+    assert.equal((await post(t, `/rider/rides/${ride.rideNumber}/accept`, { token: a.token })).status, 200);
+    return { s, a, ride };
+  }
+
+  test('RD-05 live position: only the rider of a ride that is on; India only; exact value to the customer; stops after the ride', async () => {
+    const { s, a, ride } = await taken();
+    const loc = (tok: string, lat: number, lng: number, ts = Date.now()) => post<{ accepted: boolean; reason?: string }>(t, `/rider/rides/${ride.rideNumber}/location`, { token: tok, body: { lat, lng, accuracy: 12, ts } });
+    const other = await readyRider();
+    assert.equal((await loc(other.token, 25.75, 81.95)).status, 404, 'not his ride');
+    assert.equal((await loc(a.token, 51.5, -0.12)).body.data!.accepted, false, 'outside India dropped');
+    assert.equal((await loc(a.token, 25.7512345, 81.9512345)).body.data!.accepted, true);
+    const v = (await get<RideView>(t, `/rides/${ride.rideNumber}`, { token: s.cus.token })).body.data!;
+    assert.equal(v.riderAt!.lat, '25.7512345', 'exact, never rounded');
+    assert.equal(v.riderAt!.stale, false);
+    assert.equal((await loc(a.token, 25.7513, 81.9513)).body.data!.reason, 'THROTTLED', 'one point per 10 s');
+    assert.ok(await t.db('ride_locations').where({ rider_id: a.id }).first('id'), 'breadcrumb kept');
+    assert.equal((await post(t, `/rider/rides/${ride.rideNumber}/start`, { token: a.token, body: { otp: ride.otp } })).status, 200);
+    assert.equal((await post(t, `/rider/rides/${ride.rideNumber}/complete`, { token: a.token })).status, 200);
+    assert.equal((await loc(a.token, 25.76, 81.96, Date.now() + 1)).body.data!.reason, 'NOT_ACTIVE', 'no tracking after the ride');
+    assert.equal((await get<RideView>(t, `/rides/${ride.rideNumber}`, { token: s.cus.token })).body.data!.riderAt, null, 'customer sees no position after the ride');
+  });
+
+  test('RD-06 chat + call only between this customer and this rider, only while the ride is on', async () => {
+    await set('feature_support_chat_enabled', '1');
+    const { s, a, ride } = await taken();
+    const stranger = (await issueToken(t.app, await createCustomer(t.db))).accessToken;
+    assert.equal((await post(t, `/chats/ride/${ride.rideNumber}`, { token: stranger })).status, 404);
+    const c1 = await post<{ id: number; kind: string }>(t, `/chats/ride/${ride.rideNumber}`, { token: s.cus.token });
+    assert.equal(c1.status, 200, JSON.stringify(c1.body));
+    assert.equal(c1.body.data!.kind, 'RIDE');
+    const c2 = await post<{ id: number }>(t, `/chats/ride/${ride.rideNumber}`, { token: a.token });
+    assert.equal(c2.body.data!.id, c1.body.data!.id, 'the same conversation from both sides');
+    assert.equal((await get(t, `/chats/${c1.body.data!.id}`, { token: stranger })).status, 404, 'stranger cannot read');
+    assert.equal((await post(t, `/rides/${ride.rideNumber}/cancel`, { token: s.cus.token, body: {} })).status, 200);
+    const after = (await get<{ canSend: boolean; blocked: string | null }>(t, `/chats/${c1.body.data!.id}`, { token: s.cus.token })).body.data!;
+    assert.equal(after.canSend, false);
+    assert.equal(after.blocked, 'ORDER_OVER', 'closed once the ride is over');
+    assert.equal((await post(t, `/chats/ride/${ride.rideNumber}`, { token: a.token })).status, 404, 'no new chat after the ride');
+  });
+
+  test('RD-07 SOS: customer or rider of the ride → alert + list for customer care; stranger 404; handled once', async () => {
+    const { s, a, ride } = await taken();
+    const stranger = (await issueToken(t.app, await createCustomer(t.db))).accessToken;
+    assert.equal((await post(t, `/rides/${ride.rideNumber}/sos`, { token: stranger, body: {} })).status, 404);
+    assert.equal((await post(t, `/rides/${ride.rideNumber}/sos`, { token: s.cus.token, body: { note: 'राइडर रास्ता बदल रहा है', lat: 25.75, lng: 81.95 } })).status, 200);
+    assert.equal((await post(t, `/rides/${ride.rideNumber}/sos`, { token: a.token, body: {} })).status, 200, 'the rider can raise one too');
+    const owner = await createStaff(t.db, 'ADMIN', { globalAdmin: true });
+    const care = await createStaff(t.db, 'ADMIN', { globalAdmin: false });
+    await grantPermission(t.db, care.id, 'support.manage', true, owner.id);
+    const ct = (await issueToken(t.app, care)).accessToken;
+    const nobody = (await issueToken(t.app, await createStaff(t.db, 'ADMIN', { globalAdmin: false }))).accessToken;
+    assert.equal((await get(t, '/admin/ride-sos', { token: nobody })).status, 403);
+    const list = (await get<{ id: number; role: string; note: string | null; point: { lat: string } | null }[]>(t, '/admin/ride-sos', { token: ct })).body.data!;
+    assert.equal(list.length, 2);
+    const mine = list.find((x) => x.role === 'CUSTOMER')!;
+    assert.equal(mine.point!.lat, '25.7500000');
+    assert.equal((await post(t, `/admin/ride-sos/${mine.id}/handle`, { token: ct, body: { note: 'ग्राहक से बात की, सब ठीक' } })).status, 200);
+    assert.equal((await post(t, `/admin/ride-sos/${mine.id}/handle`, { token: ct, body: { note: 'दोबारा' } })).status, 409);
+    assert.equal(((await get<unknown[]>(t, '/admin/ride-sos', { token: ct })).body.data!).length, 1, 'only open ones');
+    assert.ok(await t.db('audit_logs').where({ action: 'ride.sos' }).first('id'));
+  });
 });

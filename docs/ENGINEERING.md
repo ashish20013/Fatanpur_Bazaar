@@ -520,3 +520,13 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `/sawari` (`RideBook`), `/mera/rides(/[no])` (`RideDetail`), `/delivery/rides` (`RiderRides`), `/admin/rides` + `/supervisor/rides` (`RidesAdmin`), SiteBand link, account link, pay pages RD-, i18n `ns/rides.ts` | |
 | App | `RideBook`, `RideDetail`, `MyRides` (customer), `delivery/Rides`, `staff/AdminRides`, gateway `openRidePayment`, Home chip, Profile link, dashboard button, i18n `rides.ts` | |
 | Test | `test/integration/rides.spec.ts` RD-01..04 · harness `flow-ride-book.cjs`, `flow-ride-rider.cjs`, `flow-rides-admin.cjs` | |
+
+## P10c — During a ride: live position, chat / call, SOS (C164, A70)
+
+| Kya | Kahan | Kyun |
+|---|---|---|
+| DB | migration `057_ride_live_sos.sql` (rides.last_*, `ride_locations`, `ride_sos`, conversations.ride_id) | additive |
+| API | `rides.service.ts` riderLocation (A19 filter per ride), riderAt in the customer view, sos / sosList / sosHandle · `rides.module.ts` `/rider/rides/:no/location`, `/rides/:no/sos`, `AdminRideSosController` · `chat.service.ts` RIDE kind (isActive, calls, openRideChat) + `/chats/ride/:no` | |
+| Web | `RideDetail` (where the rider is, chat, SOS) · `RiderRides` (watchPosition while a ride is on, chat, SOS) · `RideSos` · `/admin/ride-sos` (`RideSosAdmin`) + Rides banner + nav · `OpenOrderChat` takes an endpoint | |
+| App | `RideDetail` + `delivery/Rides` (same) · `components/RideSos` · `staff/AdminRideSos` | |
+| Test | `rides.spec.ts` RD-05..07 · harness flows ride-book / ride-rider extended · web scratch | |

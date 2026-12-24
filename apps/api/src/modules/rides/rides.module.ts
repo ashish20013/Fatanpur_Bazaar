@@ -137,6 +137,10 @@ const ClientQuery = z.object({ client: z.enum(['web', 'app']).default('web') });
 const CancelSchema = z.object({ reason: z.string().trim().max(255).optional() }).strict();
 const ReasonSchema = z.object({ reason: z.string().trim().min(3).max(255) }).strict();
 const OtpSchema = z.object({ otp: z.string().regex(/^\d{4}$/) }).strict();
+const LocSchema = z.object({ lat: z.number().finite(), lng: z.number().finite(), accuracy: z.number().finite().min(0).max(100_000).optional(), ts: z.number().int().positive() }).strict();
+const SosSchema = z.object({ note: z.string().trim().max(255).optional(), lat: z.number().finite().optional(), lng: z.number().finite().optional() }).strict();
+const HandleSchema = z.object({ note: z.string().trim().min(3).max(255) }).strict();
+const SosQuery = z.object({ open: z.enum(['0', '1']).default('1') });
 const AssignSchema = z.object({ riderId: z.number().int().positive() }).strict();
 const RidesListQuery = z.object({ status: z.enum(['PENDING_PAYMENT', 'SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED', 'COMPLETED', 'CANCELLED', 'EXPIRED']).optional(), page: z.coerce.number().int().min(1).max(10_000).default(1) });
 
@@ -195,6 +199,14 @@ export class RidesCustomerController {
     return this.svc.check(u, rideNo(no));
   }
 
+  /** v2 P10c — customer or rider of this ride: urgent alert to customer care with the last position. */
+  @Post(':no/sos')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'ride_sos', by: 'user', limit: 5, windowSec: 600 })
+  sos(@Param('no') no: string, @Body(new ZodPipe(SosSchema)) b: z.infer<typeof SosSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.svc.sos(u, rideNo(no), b, clientIp(req));
+  }
+
   @Post(':no/cancel')
   @HttpCode(200)
   cancel(@Param('no') no: string, @Body(new ZodPipe(CancelSchema)) b: z.infer<typeof CancelSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
@@ -238,6 +250,14 @@ export class RiderRidesController {
     return this.svc.complete(u, rideNo(no), clientIp(req));
   }
 
+  /** v2 P10c — the rider's position while the ride is on (filtered like deliveries, A19). */
+  @Post(':no/location')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'ride_loc', by: 'user', limit: 40, windowSec: 60 })
+  location(@Param('no') no: string, @Body(new ZodPipe(LocSchema)) b: z.infer<typeof LocSchema>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.riderLocation(u, rideNo(no), b);
+  }
+
   @Post(':no/give-back')
   @HttpCode(200)
   giveBack(@Param('no') no: string, @Body(new ZodPipe(ReasonSchema)) b: z.infer<typeof ReasonSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
@@ -277,9 +297,33 @@ export class AdminRidesController {
   }
 }
 
+/** SOS list: customer care (support.manage) or rides.verify — whoever is on duty can act. */
+@Controller('admin/ride-sos')
+@Roles('ADMIN', 'SUPERVISOR')
+export class AdminRideSosController {
+  constructor(private readonly svc: RidesService) {}
+  private allowed(u: AuthUser): void {
+    if (!(u.isGlobalAdmin || u.permissions.has('rides.verify') || u.permissions.has('support.manage'))) throw new AppError('FORBIDDEN');
+  }
+
+  @Get()
+  list(@Query(new ZodPipe(SosQuery)) q: z.infer<typeof SosQuery>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    this.allowed(u);
+    return this.svc.sosList(q.open === '1');
+  }
+
+  @Post(':id/handle')
+  @HttpCode(200)
+  async handle(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(HandleSchema)) b: z.infer<typeof HandleSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    this.allowed(u);
+    await this.svc.sosHandle(id, b.note, u, clientIp(req));
+    return { ok: true };
+  }
+}
+
 @Module({
   imports: [PaymentsModule, TrackingModule],
-  controllers: [RiderVehiclesController, AdminRideVehiclesController, AdminRideLegalController, RideDocFileController, RidesPublicController, RidesCustomerController, RiderRidesController, AdminRidesController],
+  controllers: [RiderVehiclesController, AdminRideVehiclesController, AdminRideLegalController, RideDocFileController, RidesPublicController, RidesCustomerController, RiderRidesController, AdminRidesController, AdminRideSosController],
   providers: [RideVehiclesService, RidesService],
   exports: [RideVehiclesService, RidesService],
 })

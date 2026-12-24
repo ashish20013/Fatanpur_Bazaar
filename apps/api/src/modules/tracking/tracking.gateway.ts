@@ -272,7 +272,7 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   }
 
   /** v2 P6a — a chat event to one person (userId) or to everyone in customer care (null → `ops:support`). */
-  emitChat(userId: number | null, event: 'chat.message' | 'chat.receipt' | 'call.ring' | 'call.answer' | 'call.signal' | 'call.end' | 'seller.order' | 'worker.offer' | 'ride.offer' | 'ride.update', payload: Record<string, unknown>, exceptUserId?: number): void {
+  emitChat(userId: number | null, event: 'chat.message' | 'chat.receipt' | 'call.ring' | 'call.answer' | 'call.signal' | 'call.end' | 'seller.order' | 'worker.offer' | 'ride.offer' | 'ride.update' | 'ride.location', payload: Record<string, unknown>, exceptUserId?: number): void {
     const to = this.server?.to(userId === null ? 'ops:support' : `user:${userId}`);
     (exceptUserId ? to?.except(`user:${exceptUserId}`) : to)?.emit(event, payload);
   }

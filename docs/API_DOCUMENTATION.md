@@ -727,3 +727,14 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | POST | `/rider/rides/:no/accept · arrived · start {otp} · complete · give-back {reason}` | first to accept wins; start needs the customer's code |
 | GET | `/admin/rides?status=&page=` · `/admin/rides/:no/riders` | `rides.verify` |
 | POST | `/admin/rides/:no/assign {riderId}` · `/admin/rides/:no/cancel {reason}` | assign a ready free rider · cancel = full refund |
+
+### During a ride (v2 P10c, C164)
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/rider/rides/:no/location` | `{lat, lng, accuracy?, ts}` · that rider, ride on · `{accepted, reason?}` (A19 filter) · 40/min |
+| — | `RideView.riderAt` | `{lat, lng, at, accuracyM, stale}` while the ride is on, else null |
+| POST | `/chats/ride/:rideNumber` | customer or that rider, ride on → `ChatView` (kind RIDE); then the usual `/chats/:id/…` and `/chats/:id/call` |
+| POST | `/rides/:no/sos` | customer or rider · `{note?, lat?, lng?}` · 5 / 10 min |
+| GET | `/admin/ride-sos?open=1\|0` | `support.manage` or `rides.verify` |
+| POST | `/admin/ride-sos/:id/handle` | `{note}` — once |

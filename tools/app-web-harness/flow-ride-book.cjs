@@ -77,6 +77,16 @@ const j = async (path, { token, body } = {}) => (await fetch(API + path, { metho
     await page.waitForTimeout(11000); // the page refreshes every 10 s
     check(await page.getByText('राइडर आ रहे हैं', { exact: true }).isVisible().catch(() => false), 'page: rider on the way');
     check(await page.getByText(/UP72HB2020/).isVisible().catch(() => false), 'page: vehicle number');
+    // P10c — the rider's position (sent through the API) shows on the customer's ride page; SOS goes to customer care
+    await j(`/rider/rides/${no}/location`, { token: rt, body: { lat: 25.7471234, lng: 81.9551234, accuracy: 20, ts: Date.now() } });
+    await page.waitForTimeout(11000);
+    check(await page.getByText('राइडर कहाँ हैं', { exact: true }).isVisible().catch(() => false), 'page: where the rider is');
+    check(await page.getByText('अभी की जगह', { exact: true }).isVisible().catch(() => false), 'page: live position');
+    await page.getByText('SOS — मदद चाहिए', { exact: true }).click();
+    await page.waitForTimeout(500);
+    await page.getByText('हाँ, अभी मदद भेजें', { exact: true }).click();
+    check(await page.getByText(/मदद का संदेश कस्टमर केयर को भेज दिया/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'SOS sent');
+    check(sql(`SELECT COUNT(*) FROM ride_sos s JOIN rides r ON r.id=s.ride_id WHERE r.ride_number='${no}' AND s.raised_role='CUSTOMER' AND s.lat IS NOT NULL`) === '1', 'SOS stored with the phone position');
     sql(`UPDATE settings SET value='15.00' WHERE \`key\`='ride_cancel_fee'`);
     await page.getByText('सवारी रद्द करें', { exact: true }).click();
     await page.waitForTimeout(800);
@@ -89,6 +99,7 @@ const j = async (path, { token, body } = {}) => (await fetch(API + path, { metho
     fail++;
   } finally {
     sql(`UPDATE settings SET value='0.00' WHERE \`key\`='ride_cancel_fee'`);
+    sql(`UPDATE ride_sos SET handled_at=NOW(), handled_note='harness' WHERE handled_at IS NULL`);
     sql(`UPDATE rides SET status='CANCELLED' WHERE (customer_id=${cid} OR rider_id=${rid}) AND status NOT IN ('COMPLETED','CANCELLED','EXPIRED')`);
     sql(`UPDATE ride_vehicles SET status='ARCHIVED', reg_no=CONCAT('X', id, 'H') WHERE reg_no='UP72HB2020'`);
     set(false);

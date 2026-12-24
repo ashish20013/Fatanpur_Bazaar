@@ -8,11 +8,24 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { buttonClass } from './ui';
+import { OpenOrderChat } from './chat/OpenOrderChat';
+import { PinPreview } from './PinPreview';
+import { RideSos } from './RideSos';
 
 const LIVE = ['PENDING_PAYMENT', 'SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED'];
+const ON = ['ACCEPTED', 'ARRIVED', 'STARTED'];
+/** straight distance for a hint only (never stored, never used for money) */
+const km = (a: { lat: string; lng: string }, b: { lat: string; lng: string }): string => {
+  const R = 6371;
+  const [la1, la2] = [Number(a.lat), Number(b.lat)].map((x) => (x * Math.PI) / 180);
+  const dLa = la2! - la1!;
+  const dLo = ((Number(b.lng) - Number(a.lng)) * Math.PI) / 180;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1!) * Math.cos(la2!) * Math.sin(dLo / 2) ** 2;
+  return (2 * R * Math.asin(Math.sqrt(h))).toFixed(1);
+};
 
 /** v2 P10b (C163) — one ride for the customer: status, the 4-digit code, the rider, cancel with the fee shown first. */
-export function RideDetail({ lang, initial, check }: { lang: Lang; initial: RideView; check: boolean }): React.ReactNode {
+export function RideDetail({ lang, initial, check, chatOn = false }: { lang: Lang; initial: RideView; check: boolean; chatOn?: boolean }): React.ReactNode {
   const r = pickNs(lang, { r: nsRides }).r;
   const router = useRouter();
   const [v, setV] = useState(initial);
@@ -77,6 +90,26 @@ export function RideDetail({ lang, initial, check }: { lang: Lang; initial: Ride
           </p>
         </section>
       ) : null}
+      {ON.includes(v.status) ? (
+        <section className="space-y-2 rounded border border-line bg-card p-4" aria-labelledby="rd-where" aria-live="polite">
+          <h2 id="rd-where" className="text-lg font-bold">
+            {r.where}
+          </h2>
+          {v.riderAt ? (
+            <>
+              <p className={`text-base ${v.riderAt.stale ? 'font-semibold text-ink-3' : 'text-em-700'}`}>{v.riderAt.stale ? r.whereStale : r.whereAgo(Math.floor((Date.now() - Date.parse(v.riderAt.at)) / 60_000))}</p>
+              {v.status !== 'STARTED' ? <p className="text-base">{r.whereFromPickup(km(v.riderAt, v.pickup))}</p> : null}
+              <div className={v.riderAt.stale ? 'opacity-50 grayscale' : ''}>
+                <PinPreview lat={Number(v.riderAt.lat)} lng={Number(v.riderAt.lng)} label={r.where} />
+              </div>
+            </>
+          ) : (
+            <p className="text-base text-ink-2">{r.whereNone}</p>
+          )}
+          {chatOn ? <OpenOrderChat lang={lang} orderNumber={v.rideNumber} endpoint={`/chats/ride/${v.rideNumber}`} base="/mera/chats" label={r.talkRider} /> : null}
+        </section>
+      ) : null}
+      {ON.includes(v.status) ? <RideSos lang={lang} rideNumber={v.rideNumber} /> : null}
       {v.status === 'PENDING_PAYMENT' ? (
         <button
           type="button"

@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import type { RideView } from '@fb/shared-types';
+import { isFeatureOn, type RideView } from '@fb/shared-types';
 import { RideDetail } from '@/components/RideDetail';
 import { ApiError } from '@/lib/api';
-import { authed } from '@/lib/data';
+import { authed, getSettings } from '@/lib/data';
 import { currentLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -19,5 +19,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   }
-  return <RideDetail lang={lang} initial={v} check={sp.check === '1'} />;
+  const s = await getSettings();
+  return <RideDetail lang={lang} initial={v} check={sp.check === '1'} chatOn={isFeatureOn(s.raw, 'support_chat')} />;
 }

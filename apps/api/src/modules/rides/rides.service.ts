@@ -20,6 +20,8 @@ import { ServiceAreaService } from '../service-area/service-area.service';
 import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { WalletService } from '../wallet/wallet.service';
+import { DEFAULT_TRACK_CONFIG, evaluatePing, newTrackState, type TrackState } from '../../domain/tracking-filter';
+import { inIndia } from '../../common/utils/india';
 import { RideVehiclesService } from './ride-vehicles.service';
 
 type Row = Record<string, unknown>;
@@ -49,6 +51,9 @@ export type BookInput = QuoteInput & { pickupFixId?: number | null; payMethod: '
  */
 @Injectable()
 export class RidesService implements OnModuleInit {
+  /** v2 P10c — one filter state per ride (throttle, dedupe, sparse breadcrumbs), like A19 for deliveries */
+  private readonly track = new Map<number, TrackState>();
+
   constructor(
     @Inject(KNEX) private readonly db: Knex,
     @Inject(ENV) private readonly env: Env,
@@ -360,6 +365,7 @@ export class RidesService implements OnModuleInit {
       if (r.status !== 'STARTED') throw conflict('सवारी अभी शुरू नहीं हुई', { status: r.status }, 'The ride has not started');
       await trx('rides').where({ id: r.id }).update({ status: 'COMPLETED', completed_at: trx.fn.now() });
       await this.wallet.credit(trx, u.id, toPaise(String(r.rider_share)), 'RIDER_EARNING', no, 'सवारी की कमाई');
+      this.forget(Number(r.id));
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.complete', entityType: 'ride', entityId: no, after: { share: String(r.rider_share) }, ip }, trx);
     });
     const r = await this.row(no);
@@ -374,7 +380,8 @@ export class RidesService implements OnModuleInit {
     await this.db.transaction(async (trx) => {
       const r = await this.myActive(u, no, trx);
       if (!['ACCEPTED', 'ARRIVED'].includes(String(r.status))) throw conflict('शुरू हुई सवारी वापस नहीं हो सकती', { status: r.status }, 'A started ride cannot be given back');
-      await trx('rides').where({ id: r.id }).update({ status: 'SEARCHING', rider_id: null, vehicle_id: null, accepted_at: null, arrived_at: null, searching_since: trx.fn.now(), escalated_at: null });
+      this.forget(Number(r.id));
+      await trx('rides').where({ id: r.id }).update({ status: 'SEARCHING', rider_id: null, vehicle_id: null, accepted_at: null, arrived_at: null, searching_since: trx.fn.now(), escalated_at: null, last_lat: null, last_lng: null, last_accuracy_m: null, last_at: null });
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.give_back', entityType: 'ride', entityId: no, reason, ip }, trx);
     });
     const r = await this.row(no);
@@ -470,6 +477,7 @@ export class RidesService implements OnModuleInit {
   private async closePaid(trx: Knex.Transaction, r: Row, role: string, reason: string, actorId: number, ip: string, fee: number): Promise<void> {
     const paid = toPaise(String(r.amount_paid)) - toPaise(String(r.refunded_amount));
     const back = Math.max(0, paid - fee);
+    this.forget(Number(r.id));
     await trx('rides').where({ id: r.id }).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: role, cancel_reason: reason.slice(0, 255), refunded_amount: fromPaise(toPaise(String(r.refunded_amount)) + back), cancel_fee: fromPaise(fee) });
     if (back > 0) await this.wallet.credit(trx, Number(r.customer_id), back, 'ORDER_REFUND', String(r.ride_number), fee ? 'सवारी रद्द — शुल्क काटकर पैसा वापस' : 'सवारी रद्द — पूरा पैसा वापस', actorId);
     if (fee > 0 && r.rider_id) await this.wallet.credit(trx, Number(r.rider_id), fee, 'RIDER_EARNING', String(r.ride_number), 'सवारी रद्द होने का शुल्क');
@@ -538,6 +546,7 @@ export class RidesService implements OnModuleInit {
       refunded: String(r.refunded_amount),
       ...(['SEARCHING', 'ACCEPTED', 'ARRIVED'].includes(status) ? { otp: String(r.ride_otp) } : {}),
       rider: ACTIVE_RIDER.includes(status) || status === 'COMPLETED' ? await this.riderInfo(r) : null,
+      riderAt: ACTIVE_RIDER.includes(status) && r.last_lat !== null && r.last_at ? await this.livePoint(r) : null,
       createdAt: iso(r.created_at)!,
       acceptedAt: iso(r.accepted_at),
       startedAt: iso(r.started_at),
@@ -567,6 +576,85 @@ export class RidesService implements OnModuleInit {
   private async riderActiveView(r: Row): Promise<RiderRideView> {
     const c = (await this.db('users').where({ id: r.customer_id }).first('name')) as { name: string | null } | undefined;
     return { ...this.riderView(r, true), customerName: c?.name ?? null };
+  }
+
+  // ── v2 P10c (C164): live position, SOS ──
+  private async livePoint(r: Row): Promise<RideView['riderAt']> {
+    const staleSec = await this.settings.int('tracking_stale_seconds', 90);
+    const at = new Date(r.last_at as string);
+    return { lat: String(r.last_lat), lng: String(r.last_lng), at: at.toISOString(), accuracyM: r.last_accuracy_m === null ? null : Number(r.last_accuracy_m), stale: Date.now() - at.getTime() > staleSec * 1000 };
+  }
+
+  /**
+   * The rider's phone sends its position while the ride is on (ACCEPTED / ARRIVED / STARTED) — never before or after
+   * (§11.13). Same filter as deliveries (A19): outside India, too old, duplicate or too soon → dropped; the last good
+   * point is kept on the ride (exact, never rounded) and a sparse breadcrumb (every ~100 m / 60 s) for disputes and SOS.
+   */
+  async riderLocation(u: AuthUser, no: string, p: { lat: number; lng: number; accuracy?: number; ts: number }): Promise<{ accepted: boolean; reason?: string }> {
+    await this.riderGate(u);
+    const r = (await this.db('rides').where({ ride_number: no, rider_id: u.id }).first('id', 'status', 'customer_id')) as Row | undefined;
+    if (!r) throw notFound();
+    if (!ACTIVE_RIDER.includes(r.status as RideStatus)) return { accepted: false, reason: 'NOT_ACTIVE' };
+    if (!inIndia({ lat: p.lat, lng: p.lng })) return { accepted: false, reason: 'OUTSIDE_INDIA' };
+    const id = Number(r.id);
+    const st = this.track.get(id) ?? newTrackState();
+    this.track.set(id, st);
+    const v = evaluatePing(st, p, Date.now(), DEFAULT_TRACK_CONFIG);
+    if (!v.accept) return { accepted: false, reason: v.reason };
+    const acc = typeof p.accuracy === 'number' ? Math.min(65535, Math.max(0, Math.round(p.accuracy))) : null;
+    await this.db('rides').where({ id }).update({ last_lat: p.lat, last_lng: p.lng, last_accuracy_m: acc, last_at: this.db.fn.now() });
+    if (v.persist) await this.db('ride_locations').insert({ ride_id: id, rider_id: u.id, lat: p.lat, lng: p.lng, accuracy_m: acc, recorded_at: new Date(p.ts) });
+    this.gateway.emitChat(Number(r.customer_id), 'ride.location', { rideNumber: no, lat: p.lat, lng: p.lng, weak: v.weakSignal });
+    return { accepted: true };
+  }
+
+  private forget(rideId: number): void {
+    this.track.delete(rideId);
+  }
+
+  /** SOS — customer or rider of a ride that is on: customer care + rides.verify get an urgent alert with the last position. */
+  async sos(u: AuthUser, no: string, b: { note?: string; lat?: number; lng?: number }, ip: string): Promise<{ ok: true; id: number }> {
+    await this.gate();
+    const r = (await this.db('rides').where({ ride_number: no }).first()) as Row | undefined;
+    if (!r) throw notFound();
+    const role = Number(r.customer_id) === u.id ? 'CUSTOMER' : Number(r.rider_id) === u.id ? 'RIDER' : null;
+    if (!role) throw notFound();
+    if (!ACTIVE_RIDER.includes(r.status as RideStatus) && r.status !== 'SEARCHING') throw conflict('यह सवारी अब चल नहीं रही — कस्टमर केयर से बात करें', undefined, 'This ride is not on — talk to customer care');
+    const here = typeof b.lat === 'number' && typeof b.lng === 'number' && inIndia({ lat: b.lat, lng: b.lng }) ? { lat: b.lat, lng: b.lng } : null;
+    const [id] = await this.db('ride_sos').insert({ ride_id: r.id, raised_by: u.id, raised_role: role, note: b.note?.trim().slice(0, 255) || null, lat: here?.lat ?? null, lng: here?.lng ?? null });
+    await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.sos', entityType: 'ride', entityId: no, after: { role, sosId: Number(id) }, ip });
+    const where = here ? `${here.lat},${here.lng}` : r.last_lat !== null ? `${String(r.last_lat)},${String(r.last_lng)}` : 'जगह नहीं मिली';
+    const msg = { type: 'ride.sos', title: '🚨 सवारी SOS', body: `${no} — ${role === 'CUSTOMER' ? 'ग्राहक' : 'राइडर'} ने मदद माँगी · ${where}${b.note ? ` · ${b.note.trim().slice(0, 80)}` : ''}`, linkUrl: '/admin/rides?sos=1', channels: ['IN_APP', 'PUSH'] as ('IN_APP' | 'PUSH')[], dedupeKey: `ride:sos:${String(id)}` };
+    await this.notify.sendToPermission('support.manage', msg).catch(() => undefined);
+    await this.notify.sendToPermission('rides.verify', { ...msg, dedupeKey: `ride:sos:${String(id)}:r` }).catch(() => undefined);
+    this.gateway.emitAlert('ops:orders', 'ride.sos', { rideNumber: no, id: Number(id) });
+    return { ok: true, id: Number(id) };
+  }
+
+  async sosList(open: boolean): Promise<unknown[]> {
+    const q = this.db('ride_sos as s').join('rides as r', 'r.id', 's.ride_id').leftJoin('users as u', 'u.id', 's.raised_by').leftJoin('users as h', 'h.id', 's.handled_by').orderBy('s.id', 'desc').limit(100);
+    if (open) q.whereNull('s.handled_at');
+    const rows = (await q.select('s.*', 'r.ride_number', 'r.status as ride_status', 'r.last_lat', 'r.last_lng', 'r.last_at', 'u.name as raised_name', 'h.name as handled_name')) as Row[];
+    return rows.map((x) => ({
+      id: Number(x.id),
+      rideNumber: String(x.ride_number),
+      rideStatus: x.ride_status,
+      role: x.raised_role,
+      name: (x.raised_name as string | null) ?? null,
+      note: (x.note as string | null) ?? null,
+      at: iso(x.created_at),
+      point: x.lat !== null ? { lat: String(x.lat), lng: String(x.lng) } : null,
+      riderLast: x.last_lat !== null ? { lat: String(x.last_lat), lng: String(x.last_lng), at: iso(x.last_at) } : null,
+      handledAt: iso(x.handled_at),
+      handledBy: (x.handled_name as string | null) ?? null,
+      handledNote: (x.handled_note as string | null) ?? null,
+    }));
+  }
+
+  async sosHandle(id: number, note: string, actor: AuthUser, ip: string): Promise<void> {
+    const n = await this.db('ride_sos').where({ id }).whereNull('handled_at').update({ handled_at: this.db.fn.now(), handled_by: actor.id, handled_note: note });
+    if (!n) throw conflict('यह SOS पहले ही संभाल लिया गया', undefined, 'This SOS is already handled');
+    await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'ride.sos_handled', entityType: 'ride_sos', entityId: id, reason: note, ip });
   }
 
   /** Live nudge to both sides (pages refetch; nothing private in the payload). */

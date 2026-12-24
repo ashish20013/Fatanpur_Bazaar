@@ -8,7 +8,7 @@ import type { Lang } from '@/lib/i18n';
 import { buttonClass } from '../ui';
 
 /** v2 P6a-2 — rider ↔ customer of an active delivery: either side opens the chat (C135). There is no shop ↔ customer chat. */
-export function OpenOrderChat({ lang, orderNumber, label, base }: { lang: Lang; orderNumber: string; label: string; base: string }): React.ReactNode {
+export function OpenOrderChat({ lang, orderNumber, label, base, endpoint }: { lang: Lang; orderNumber: string; label: string; base: string; /** v2 P10c — a ride's chat (`/chats/ride/RD-…`) */ endpoint?: string }): React.ReactNode {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export function OpenOrderChat({ lang, orderNumber, label, base }: { lang: Lang; 
         onClick={() => {
           setBusy(true);
           setErr(null);
-          call<ChatView>(`/chats/order/${orderNumber}/rider`, { method: 'POST', body: {} })
+          call<ChatView>(endpoint ?? `/chats/order/${orderNumber}/rider`, { method: 'POST', body: {} })
             .then((v) => router.push(`${base}/${v.id}`))
             .catch((e: unknown) => {
               setErr(errText(e, lang));
