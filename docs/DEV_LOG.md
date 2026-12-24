@@ -17,7 +17,7 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
-## 2026-12-24 14:50 IST — P9 + P10 ki tester jaanch: 20 galtiyan mili aur theek (C165, A71)
+## 2026-12-24 14:45 IST — P9 + P10 ki tester jaanch: 20 galtiyan mili aur theek (C165, A71)
 Kya maanga gaya: "tester bankar khud test karo, bina galti, phir aage badho".
 **Sudhaar (purani entries):** P9e/P10a/P10b/P10c ke samay galat the (01:35, 10:30, 13:10, 15:20 — asal me us se pehle likhe gaye). P10c me "in-app call"
 likha tha par tab call ka test hi nahi chala tha; aaj do browser me sach me joda. P10b ki "ghanti" app band hone par bajti hi nahi.
@@ -34,7 +34,7 @@ Test: API lint 0 error · unit 162/162 · int 256/256 · shared-types 61/61 · w
 (8 role, 360 + 1280) crash 0, sideways scroll 0 · do browser live sawari (ghanti 0.2 s, call dono taraf connected) 17/17 · app harness 43 flows pass + partner flow bina error chala (usme koi check likha hi nahi) · mobile tsc + eslint OK.
 Nahi hua: asli phone/APK (ghanti channel, call, background jagah), asli Cashfree, staging.
 Kahan hai: pushed v2-p2. Staging/live: owner.
-Baaki / agla kadam: P11 design note.
+Baaki / agla kadam: P11a smart shelf (`docs/design/P11.md` likha gaya).
 
 ## 2026-12-24 15:20 IST — P10c sawari ke dauran: live jagah, chat/call, SOS — P10 poora
 Kya maanga gaya: "next" → P10c.
