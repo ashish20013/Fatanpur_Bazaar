@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { JoinRole, RootCategory } from '@fb/shared-types';
+import type { JoinRole } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { join as nsJoin } from '@/lib/i18n/ns/join';
 
 /**
- * v2 P12c (owner 24 Dec): every category and every registration, then the one line below.
+ * v2 P13 (owner 25 Dec): every registration — here and in the menu, nowhere else — then the one line below.
  *
  * One line, at the very bottom of the page.
  *
@@ -19,7 +19,7 @@ import { join as nsJoin } from '@/lib/i18n/ns/join';
  * The address is deliberately not here (the owner's decision); it still reaches Google through the
  * LocalBusiness structured data the public layout emits on every page.
  */
-export function Footer({ lang, credit, roots = [], joins = [] }: { lang: Lang; credit: { name: string; email: string }; roots?: RootCategory[]; joins?: JoinRole[] }): ReactNode {
+export function Footer({ lang, credit, joins = [] }: { lang: Lang; credit: { name: string; email: string }; joins?: JoinRole[] }): ReactNode {
   // ⚠️ The credit line is fixed ENGLISH on the owner's instruction — it never translates,
   //    in Hindi or any other language. So it is written literally here, NOT through i18n.
   const t = pickNs(lang, { join: nsJoin }).join;
@@ -29,31 +29,19 @@ export function Footer({ lang, credit, roots = [], joins = [] }: { lang: Lang; c
   const maker = credit.name?.trim() || 'ASK Infotech';
   return (
     <footer className="mt-3 bg-night text-[#e9e4d6]">
-      {roots.length || joins.length ? (
-        <div className="fb-container grid gap-5 pb-2 pt-6 md:grid-cols-[2fr_1fr]">
-          <nav aria-label={t.menuAll}>
-            <h2 className="mb-1 text-lg font-bold text-white">{t.menuAll}</h2>
-            <ul className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4">
-              {roots.filter((c) => !c.upcoming).map((c) => (
-                <li key={c.id}>
-                  <Link href={c.href ?? `/${c.slug}`} prefetch={false} className={link}>{lang === 'hi' ? (c.nameHi ?? c.name) : c.name}</Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          {joins.length ? (
-            <nav aria-label={t.title}>
-              <h2 className="mb-1 text-lg font-bold text-white">{t.title}</h2>
-              <ul>
-                {joins.map((r) => (
-                  <li key={r}>
-                    <Link href={`/judein#${r.toLowerCase()}`} prefetch={false} className={link}>{t.role[r]}</Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
-        </div>
+      {joins.length ? (
+        <nav aria-label={t.title} className="fb-container pb-2 pt-6">
+          <h2 className="mb-1 text-lg font-bold text-white">
+            <Link href="/judein" prefetch={false} className="inline-flex min-h-11 items-center text-white no-underline hover:underline">{t.title}</Link>
+          </h2>
+          <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+            {joins.map((r) => (
+              <li key={r}>
+                <Link href={`/judein#${r.toLowerCase()}`} prefetch={false} className={link}>{t.role[r]}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       ) : null}
       {/* One thin line (owner's instruction). The only reason it is not razor-thin is the sticky
           call strip pinned to the bottom of the viewport — the line has to clear it, or it hides

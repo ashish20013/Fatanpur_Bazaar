@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { DoorKey, JoinRole, PageMeta, ProductCard } from '@fb/shared-types';
 import { Breadcrumbs, Pagination } from '@/components/list';
-import { JoinCard } from '@/components/JoinCard';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductGrid } from '@/components/product';
 import { SectionHead } from '@/components/SectionHead';
@@ -60,7 +59,6 @@ export function CategoryView({
   cartMap,
   rootSlug,
   filter = { maxPrice: null, minRating: null },
-  settings = {},
   consultOn = false,
 }: {
   lang: Lang;
@@ -71,8 +69,6 @@ export function CategoryView({
   cartMap: Map<number, { itemId: number; quantity: number }>;
   rootSlug: string;
   filter?: ListFilter;
-  /** public settings: which registrations are open (JoinCard) */
-  settings?: Record<string, string | null | undefined>;
   consultOn?: boolean;
 }): ReactNode {
   const t = dict(lang);
@@ -177,8 +173,6 @@ export function CategoryView({
           </Link>
         </section>
       ) : null}
-
-      <JoinCard lang={lang} role={c.joinRole} slug={c.slug} name={nm(c)} settings={settings} />
 
       {c.introHtml ? <section className="fb-card fb-prose mt-8 p-5 text-body text-ink-2" dangerouslySetInnerHTML={{ __html: c.introHtml }} /> : null}
       <JsonLd data={[breadcrumbLd(crumbs), itemListLd(items.map((p) => ({ name: p.nameHi ?? p.name, path: `/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}` })))]} />

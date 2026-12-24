@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { FeatureJoin } from '@/components/JoinCard';
 import { Breadcrumbs } from '@/components/list';
 import { JsonLd } from '@/components/JsonLd';
 import { buttonClass } from '@/components/ui';
@@ -61,7 +60,6 @@ export default async function Page(): Promise<ReactNode> {
           </li>
         ))}
       </ul>
-      <FeatureJoin slug="doctors" />
     </div>
   );
 }

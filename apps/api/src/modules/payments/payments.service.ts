@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import QRCode from 'qrcode';
-import type { OrderStatus } from '@fb/shared-types';
+import type { GatewayTest, OrderStatus } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, isDuplicateKey, notFound } from '../../common/errors';
@@ -97,6 +97,16 @@ export class PaymentsService implements OnModuleInit {
     return this.external.find((e) => ref.startsWith(e.prefix))?.captured ?? null;
   }
 
+  /** Cashfree down or refusing is not our crash: the customer is told what to do, the log says why. */
+  private async openSession(p: CashfreeProvider, i: Parameters<CashfreeProvider['createOrder']>[0]): ReturnType<CashfreeProvider['createOrder']> {
+    try {
+      return await p.createOrder(i);
+    } catch (e) {
+      Log.error('payment.gateway_session_failed', { ref: i.orderNumber, err: String(e) });
+      throw new AppError('PAYMENT_METHOD_UNAVAILABLE', { reason: 'भुगतान का पेज अभी नहीं खुला — थोड़ी देर बाद दोबारा कोशिश करें', reasonEn: 'The payment page did not open — please try again a little later' });
+    }
+  }
+
   /** A Cashfree checkout session for an external reference (plan). Never marks anything paid. */
   async externalSession(i: { ref: string; amount: string; userId: number; returnUrl: string }): Promise<{ driver: string; mode: string; paymentSessionId: string; amount: string }> {
     const ready = await this.gatewayReady();
@@ -104,7 +114,7 @@ export class PaymentsService implements OnModuleInit {
     const provider = await this.provider();
     if (!(provider instanceof CashfreeProvider)) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
     const customer = await this.db('users').where({ id: i.userId }).first('name', 'phone');
-    const session = await provider.createOrder({
+    const session = await this.openSession(provider, {
       orderNumber: i.ref,
       amountPaise: toPaise(i.amount),
       customerId: `fb-${i.userId}`,
@@ -142,6 +152,22 @@ export class PaymentsService implements OnModuleInit {
     if (r.status !== 'SUCCESS') return false;
     await captured(ref, r.cfPaymentId, r.amountPaise);
     return true;
+  }
+
+  /** Admin → "test Cashfree": do the saved keys work, and has their server ever reached ours? Never returns a key. */
+  async gatewayTest(): Promise<GatewayTest> {
+    const s = await this.gatewayReady();
+    const last = (await this.db('webhook_events').where({ provider: 'cashfree' }).orderBy('id', 'desc').first('created_at')) as { created_at: Date } | undefined;
+    const base = { mode: s.mode === 'PROD' ? ('PROD' as const) : ('TEST' as const), enabled: s.reason !== 'gateway_disabled', webhookUrl: `${this.env.API_URL.replace(/\/$/, '')}/v1/webhooks/payment/cashfree`, lastWebhookAt: last ? last.created_at.toISOString() : null };
+    const p = await this.provider('cashfree');
+    try {
+      const code = await (p as CashfreeProvider).probe();
+      return { ...base, result: code === 404 || code === 200 ? 'OK' : code === 401 || code === 403 ? 'REFUSED' : 'ERROR' };
+    } catch (e) {
+      if (String(e).includes('not configured')) return { ...base, result: 'NO_KEYS' };
+      Log.warn('payment.gateway_test_failed', { err: String(e) });
+      return { ...base, result: 'UNREACHABLE' };
+    }
   }
 
   gatewayReady(): Promise<GatewayState> {
@@ -248,7 +274,7 @@ export class PaymentsService implements OnModuleInit {
     if (!(provider instanceof CashfreeProvider)) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
     const amount = String(order.final_grand_total ?? order.grand_total);
     const customer = await this.db('users').where({ id: userId }).first('name', 'phone');
-    const session = await provider.createOrder({
+    const session = await this.openSession(provider, {
       orderNumber,
       amountPaise: toPaise(amount),
       customerId: `fb-${userId}`,

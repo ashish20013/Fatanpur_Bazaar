@@ -91,7 +91,7 @@ export function Header({
             </Link>
             {isLoggedIn ? <PresencePing /> : null}
             {isLoggedIn && callsOn ? <CallSlot lang={lang} /> : null}
-            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} roots={roots} joins={joins} />
+            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} joins={joins} />
           </div>
         </div>
       </header>

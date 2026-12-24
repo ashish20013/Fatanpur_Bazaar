@@ -34,6 +34,7 @@ import AdminSlotsScreen from '../screens/staff/AdminSlots';
 import AdminPlansScreen from '../screens/staff/AdminPlans';
 import AdminSupportScreen from '../screens/staff/AdminSupport';
 import AdminPayoutsScreen from '../screens/staff/AdminPayouts';
+import AdminWithdrawalsScreen from '../screens/staff/AdminWithdrawals';
 import AdminComplaintsScreen from '../screens/staff/AdminComplaints';
 import AdminReferralsScreen from '../screens/staff/AdminReferrals';
 import AdminRatesScreen from '../screens/staff/AdminRates';
@@ -98,6 +99,7 @@ export type StaffStackParamList = {
   AdminPlans: undefined;
   AdminSupport: undefined;
   AdminPayouts: undefined;
+  AdminWithdrawals: undefined;
   AdminComplaints: undefined;
   AdminReferrals: undefined;
   AdminRates: undefined;
@@ -186,6 +188,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminPlans', component: AdminPlansScreen, title: 'Weekly / monthly plans' },
   { name: 'AdminSupport', component: AdminSupportScreen, title: 'Customer care' },
   { name: 'AdminPayouts', component: AdminPayoutsScreen, title: 'Partner payouts' },
+  { name: 'AdminWithdrawals', component: AdminWithdrawalsScreen, title: 'Wallet to bank' },
   { name: 'AdminComplaints', component: AdminComplaintsScreen, title: 'Complaints' },
   { name: 'AdminReferrals', component: AdminReferralsScreen, title: 'Refer & earn' },
   { name: 'AdminRates', component: AdminRatesScreen, title: "Today's rates" },

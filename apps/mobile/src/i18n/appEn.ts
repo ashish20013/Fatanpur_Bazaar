@@ -278,7 +278,7 @@ export const appEn: AppDict = {
   },
   plans: {
     title: 'Weekly / monthly plans',
-    intro: 'Vegetables, fruit, groceries — at your door on a fixed time. Free delivery, pay once, price locked. Stop any time — the rest comes back.',
+    intro: 'Vegetables, fruit, groceries — at your door on a fixed time. Free delivery, pay once, price locked. Change the items or stop any time — the rest goes to your wallet.',
     weekly: 'Weekly',
     monthly: 'Monthly',
     days: (n: number) => `${n} days`,
@@ -310,11 +310,11 @@ export const appEn: AppDict = {
     cancel: 'Stop plan',
     cancelReason: 'Why are you stopping it?',
     cancelConfirm: 'Yes, stop it',
-    cancelled: 'Plan stopped — the rest of the money comes back soon',
+    cancelled: 'Plan stopped — the rest of the money is in your wallet',
     pay: 'Pay',
     check: 'Paid? Check',
     payOff: 'Online payment is not on yet — try again a little later',
-    priceLocked: 'Price locked — stays the same even if prices change',
+    priceLocked: 'Price locked — stays the same even if prices change; what you add later costs that day\'s price',
   },
   wallet: {
     title: 'Wallet',
@@ -329,6 +329,7 @@ export const appEn: AppDict = {
       ADMIN_ADJUSTMENT: 'Admin adjustment',
       RIDER_EARNING: 'Delivery earning',
       PAYOUT: 'Paid out in cash',
+      WITHDRAWAL: 'To the bank',
     } as Record<string, string>,
   },
   prescriptions: {

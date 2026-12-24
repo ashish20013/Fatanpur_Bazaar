@@ -11,7 +11,6 @@ import { api, errText } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import { useLang } from '../../store/lang';
 import { useSettings } from '../../store/settings';
-import { JoinCard } from '../../components/JoinCard';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { ListShopView, type ListDraft } from './ListShop';
 
@@ -153,7 +152,6 @@ export default function BulkOrderScreen({ navigation, route }: NativeStackScreen
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {signedIn && !ok ? <Text style={styles.text}>{d.need}</Text> : null}
       <Button label={signedIn ? d.send : d.sendLogin} size="lg" loading={busy} disabled={signedIn && !ok} onPress={() => void send()} />
-      <JoinCard slug="bada-order" />
     </ScrollView>
   );
 }

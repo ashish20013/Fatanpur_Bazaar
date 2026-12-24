@@ -122,7 +122,7 @@ export default async function CartPage(): Promise<ReactNode> {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 shadow-3 backdrop-blur lg:hidden">
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 shadow-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm text-ink-3">{t.cart.itemsTotal}</p>

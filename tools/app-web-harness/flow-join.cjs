@@ -1,4 +1,4 @@
-// App flow (v2 P12c, C177): the services stand with the categories — home, rail, shelf list, menu — and every category has its own registration.
+// App flow (v2 P12c, P13, C183): the services stand in the rail; registration opens from the menu only; the shops line stays above the tabs.
 const { execSync } = require('node:child_process');
 const { openApp, shot } = require('./lib.cjs');
 const dir = process.argv[2];
@@ -18,18 +18,21 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
   const tap = (t) => loc(t).last().click();
   const tab = (t) => page.getByRole('tab', { name: t }).or(page.getByLabel(new RegExp(`^${t}`))).filter({ visible: true }).last().click();
   try {
-    check(await vis('और सेवाएँ'), 'home: services as picture tiles');
-    for (const n of ['लिस्ट ऑर्डर', 'शादी-पूजा', 'सवारी', 'वीडियो डॉक्टर', 'स्कूल-कोचिंग', 'रोज़ का प्लान', 'खेती के भाव', 'मंडी भाव', 'सोना-चाँदी']) check((await page.getByLabel(n, { exact: true }).count()) >= 2, `home tile + rail: ${n}`);
-    check((await page.evaluate(() => [...document.images].filter((i) => i.complete && !i.naturalWidth && /cat-/.test(i.src)).length)) === 0, 'every category picture loads');
+    check(await vis('हमारी दुकानें'), 'home: the shops line stands above the tabs');
+    check(!(await loc('और सेवाएँ').count()), 'home: no services tiles');
+    for (const n of ['लिस्ट ऑर्डर', 'शादी-पूजा', 'वीडियो डॉक्टर', 'स्कूल-कोचिंग', 'रोज़ का प्लान', 'खेती के भाव', 'मंडी भाव', 'सोना-चाँदी']) check((await page.getByLabel(n, { exact: true }).count()) >= 1, `rail: ${n}`);
+    const strip = await loc('हमारी दुकानें').first().boundingBox(); const tabs = await page.getByRole('tab').first().or(page.getByLabel(/^होम/).last()).first().boundingBox();
+    check(strip && tabs && strip.y + strip.height <= tabs.y + 1 && strip.y > 600, `shops line right above the tabs (${Math.round(strip?.y ?? 0)} / ${Math.round(tabs?.y ?? 0)})`);
     await shot(page, dir, 'join-home');
     await page.getByLabel('मंडी भाव', { exact: true }).filter({ visible: true }).last().click();
-    check(await vis(/^मंडी भाव.*(दुकान|फ़सल|काम)/), 'mandi rates: its registration at the end');
+    await page.waitForTimeout(1500);
+    check(!(await loc('दुकान रजिस्टर करें').count()), 'mandi rates: no registration card');
     await page.goBack();
     await tab('प्रोफ़ाइल');
-    check(await vis('सभी श्रेणियाँ और सेवाएँ') && await vis('हमारे साथ जुड़ें'), 'menu: categories and registrations before login');
+    check(await vis('हमारे साथ जुड़ें') && !(await loc('सभी श्रेणियाँ और सेवाएँ').count()), 'menu: registrations before login, no category list');
     await shot(page, dir, 'join-menu');
     await tap('मिस्त्री / मज़दूर रजिस्ट्रेशन');
-    check(await vis('घर की सेवाएँ'), 'registration page: categories by work, the tapped one first');
+    check(await vis('घर की सेवाएँ') && await vis('कोई और काम') && await vis('सिर्फ़ डिलीवरी का काम'), 'registration page: every kind of work, with a way in for what no category covers');
     await shot(page, dir, 'join-page');
     await tap('घर की सेवाएँ');
     check(await vis(/OTP भेजें/), 'a visitor signs in first');

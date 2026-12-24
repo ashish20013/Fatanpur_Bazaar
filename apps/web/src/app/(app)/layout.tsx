@@ -60,6 +60,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: `${b}/complaints`, label: 'Complaints', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
     // v2 P7b — shops and riders to pay (A41)
     { href: '/admin/payouts', label: 'Partner payouts', icon: 'wallet', group: 'Sales', perm: 'payouts.manage' },
+    // v2 P13 (C181) — wallet money customers want in their bank
+    { href: '/admin/withdrawals', label: 'Wallet to bank', icon: 'cash-banknote', group: 'Sales', perm: 'payments.refund', adminOnly: true },
     // v2 P2.5a (A31) — times when cash on delivery is off
     { href: '/admin/cod-windows', label: 'COD off times', icon: 'clock', group: 'Sales', adminOnly: true },
     // v2 P5d — weekly / monthly plans and their refunds
@@ -176,12 +178,13 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   }
 
   const s = await getShell();
+  const joins = JOIN_ROLES.filter((r) => joinOpen(r, s.settings.raw));
   return (
     <>
       <Header
         lang={s.lang}
         roots={s.home.rail}
-        joins={JOIN_ROLES.filter((r) => joinOpen(r, s.settings.raw) && s.home.rail.some((c) => c.joinRole === r))}
+        joins={joins}
         addressLabel={s.addressLabel}
         addressId={s.addressId}
         isLoggedIn
@@ -209,7 +212,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         </nav>
         <main id="main">{children}</main>
       </div>
-      <Footer lang={s.lang} credit={s.settings.credit} />
+      <Footer lang={s.lang} credit={s.settings.credit} joins={joins} />
       <ErrorReporter />
       <BagBar lang={s.lang} initial={s.cart} />
     </>

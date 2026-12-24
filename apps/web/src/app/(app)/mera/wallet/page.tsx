@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { WithdrawalHome } from '@fb/shared-types';
+import { BankRequest } from '@/components/BankRequest';
 import { EmptyState } from '@/components/ui';
 import { authed } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
@@ -18,9 +20,10 @@ interface Txn {
 }
 
 export default async function WalletPage(): Promise<ReactNode> {
-  const [lang, wallet] = await Promise.all([
+  const [lang, wallet, bank] = await Promise.all([
     currentLang(),
     authed<{ balance: string; items: Txn[] }>('/users/me/wallet').catch(() => ({ balance: '0.00', items: [] as Txn[] })),
+    authed<WithdrawalHome>('/users/me/wallet/withdrawals').catch(() => null),
   ]);
   const t = dict(lang);
   return (
@@ -30,6 +33,7 @@ export default async function WalletPage(): Promise<ReactNode> {
         <p className="text-base text-ink-3">{t.account.balance}</p>
         <p className="fb-price text-3xl">{rupees(wallet.balance)}</p>
       </div>
+      {bank ? <BankRequest key={bank.available + bank.items[0]?.status} lang={lang} home={bank} /> : null}
       {wallet.items.length ? (
         <ul className="divide-y divide-line rounded border border-line bg-card">
           {wallet.items.map((x) => (

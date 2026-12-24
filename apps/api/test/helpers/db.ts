@@ -117,6 +117,8 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     testimonials_enabled: '1',
     // v2 P4 — a test that switches options or goes PROD must not leak into the next
     pay_opt_upi: '1',
+    wallet_withdraw_enabled: '1',
+    wallet_withdraw_min: '10.00',
     pay_opt_card: '1',
     pay_opt_netbanking: '1',
     pay_opt_wallet: '1',

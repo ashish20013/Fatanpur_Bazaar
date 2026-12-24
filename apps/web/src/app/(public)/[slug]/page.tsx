@@ -51,5 +51,5 @@ export default async function CategoryPage({ params, searchParams }: Params): Pr
   const extra = `${maxPrice ? `&maxPrice=${maxPrice}` : ''}${minRating ? `&minRating=${minRating}` : ''}`;
   const list = await apiPaged<ProductCard>(`/catalog/products?category=${c.slug}&sort=${apiSort}&page=${page}&perPage=48${extra}`, { revalidate: 60 });
   const cartMap = new Map((s.cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
-  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} filter={{ maxPrice, minRating }} settings={s.settings.raw} consultOn={isFeatureOn(s.settings.raw, 'doctor')} />;
+  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} filter={{ maxPrice, minRating }} consultOn={isFeatureOn(s.settings.raw, 'doctor')} />;
 }

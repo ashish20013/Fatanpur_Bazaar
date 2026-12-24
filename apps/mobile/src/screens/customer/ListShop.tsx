@@ -18,7 +18,6 @@ import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { bulkDict } from '../../i18n/bulk';
 import { listShopDict } from '../../i18n/listShop';
-import { JoinCard } from '../../components/JoinCard';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 /** The list survives the trip to the login screen and back (memory only: closing the app forgets it). */
@@ -300,7 +299,6 @@ export function ListShopView({ navigation, bulk, photo }: { navigation: Pick<Nat
       ) : (
         <Button label={sum.count ? d.add(sum.count, sum.total) : d.nothingChosen} size="lg" loading={busy} disabled={!sum.count} onPress={() => void add()} />
       )}
-      <JoinCard slug="list" />
     </ScrollView>
   );
 }

@@ -83,6 +83,7 @@ export const en = {
       ADMIN_ADJUSTMENT: 'Admin adjustment',
       RIDER_EARNING: 'Delivery earning',
       PAYOUT: 'Paid out in cash',
+      WITHDRAWAL: 'To the bank',
     } as Record<string, string>,
   },
 

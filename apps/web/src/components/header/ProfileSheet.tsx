@@ -3,18 +3,16 @@
 import { ContactLinks } from '../ContactLinks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { JoinRole, RootCategory } from '@fb/shared-types';
+import type { JoinRole } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { join as nsJoin } from '@/lib/i18n/ns/join';
-import { PUBLIC_API_URL } from '@/lib/env';
-import { imageUrl } from '@/lib/format';
 import { pickNs } from '@/lib/i18n/pick';
 import { auth as nsAuth } from '@/lib/i18n/ns/auth';
 import { footer as nsFooter } from '@/lib/i18n/ns/footer';
 import { header as nsHeader } from '@/lib/i18n/ns/header';
 import { menu as nsMenu } from '@/lib/i18n/ns/menu';
 import { nav as nsNav } from '@/lib/i18n/ns/nav';
-import { ColourArt, Icon } from '../icons';
+import { Icon } from '../icons';
 import { Sheet } from '../Sheet';
 
 interface Item {
@@ -37,7 +35,6 @@ export default function ProfileSheet({
   supportPhone,
   whatsapp,
   showBlog = true,
-  roots,
   joins,
 }: {
   open: boolean;
@@ -49,7 +46,6 @@ export default function ProfileSheet({
   supportPhone: string;
   whatsapp: string;
   showBlog?: boolean;
-  roots: RootCategory[];
   joins: JoinRole[];
 }): React.ReactNode {
   const t = pickNs(lang, { auth: nsAuth, footer: nsFooter, header: nsHeader, menu: nsMenu, nav: nsNav, join: nsJoin });
@@ -149,28 +145,7 @@ export default function ProfileSheet({
               </li>
             ))}
           </ul>
-          {/* v2 P12c (owner 24 Dec): every category and service, then every registration */}
-          {roots.length ? (
-            <section aria-label={t.join.menuAll} className="mt-3 border-t border-line px-1 pt-3">
-              <p className="mb-2 px-2 text-sm font-semibold uppercase tracking-wide text-ink-3">{t.join.menuAll}</p>
-              <ul className="grid grid-cols-4 gap-x-1 gap-y-2">
-                {roots.filter((c) => !c.upcoming).map((c) => {
-                  const src = imageUrl(c.image, PUBLIC_API_URL);
-                  return (
-                    <li key={c.id}>
-                      <Link href={c.href ?? `/${c.slug}`} prefetch={false} onClick={() => setOpen(false)} className="flex flex-col items-center gap-1 rounded-lg p-1 text-center text-sm leading-tight text-ink no-underline hover:bg-paper-2">
-                        <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-xl bg-au-50 ring-1 ring-au-200">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {src ? <img src={src} alt="" width={56} height={56} loading="lazy" className="h-full w-full object-cover" /> : <ColourArt name={`cat-${c.slug}`} fallback={c.icon ?? 'basket'} size={32} />}
-                        </span>
-                        {lang === 'hi' ? (c.nameHi ?? c.name) : c.name}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null}
+          {/* v2 P13 (owner 25 Dec): every registration — the menu and the footer are its only doors */}
           {joins.length ? (
             <section aria-label={t.join.title} className="mt-3 border-t border-line pt-3">
               <p className="px-3 pb-1 text-sm font-semibold uppercase tracking-wide text-ink-3">{t.join.title}</p>

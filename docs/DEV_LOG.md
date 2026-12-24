@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-25 01:46 IST — P13 plan badalna, wallet → bank, Cashfree jaanch, registration aur dukan patti
+Kya maanga gaya: registration card sirf menu/footer me · home se sevaayein hatao · plan me beech me saaman badle, bacha paisa wallet me, wallet se bank request · Cashfree jodna · menu/footer se category hatao · grahak ki baat upar, dukaanein neeche chipki · sab jaancho.
+Kya kiya: C180–C183. Cashfree ki chaabi owner bharega (kabhi maangi nahi).
+Mila + theek: app me thaila bar lambe page ke aakhri button ("प्लान बंद करें") ko dhak leta tha · do tap par bank request deadlock (500) · Cashfree na mile to 500 → ab saaf sandesh · wallet screen par balance gehre rang par gehra tha.
+DB: migration 068 — 3 nayi table, `subscriptions.deliveries_planned`, wallet source me `WITHDRAWAL`, 2 setting. Additive. Deploy se pehle backup.
+Test: shared 86/86 · unit 223/223 · int 307/307 · E2E 24/24 (mobile + desktop) · API raaste 782/0 galat · home JS 159.9 KB, HTML 28.1 KB · website par poora flow grahak + admin (320/360/1280) · app ke 22 flow
+Nahi jaancha: asli Cashfree (sandbox se pahunch nahi; sahi signature wala nakli webhook chalaya), staging, asli phone.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: git pull + staging deploy · Cashfree ke kadam `docs/guides/01-GLOBAL-ADMIN.md` me · privacy page ka naya text.
+Baaki / agla kadam: staging par asli TEST chaabi se ek bhugtan.
+
 ## 2026-12-25 00:08 IST — P12d Play Store ki taiyari
 Kya maanga gaya: "Next" → Play Store.
 Kya kiya: `docs/play/` (Console ke jawab, listing hi/en, nayi privacy policy, icon, feature graphic) · app 2.0 (5) · seedhe link · MRP panel se hataya.

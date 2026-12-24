@@ -18,10 +18,8 @@ import { Icon } from '../../components/Icon';
 import { Money } from '../../components/Money';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ListRowSkeleton } from '../../components/Skeleton';
-import { CategoryTiles } from '../../components/CategoryTiles';
-import { JoinLinks } from '../../components/JoinCard';
+import { JoinLinks } from '../../components/JoinLinks';
 import { joinDict } from '../../i18n/join';
-import { openCategory, useRail } from '../../services/rail';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useSite, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
@@ -70,7 +68,6 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   const hi = useT();
   const settings = useSettings();
   const { lang, setLang } = useLang();
-  const rail = useRail();
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
   const isGuest = !user;
@@ -317,14 +314,8 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
     }
   };
 
-  // v2 P12c (owner 24 Dec) — the menu carries every category and every registration, for a visitor too
-  const everything = (
-    <>
-      {rail.length ? <Text style={styles.section}>{joinDict[lang === 'en' ? 'en' : 'hi'].menuAll}</Text> : null}
-      <CategoryTiles small items={rail.filter((c) => !c.upcoming)} onPress={(c) => openCategory(navigation.navigate, c)} />
-      <JoinLinks />
-    </>
-  );
+  // v2 P13 (owner 25 Dec) — every registration; this menu and the end of the home are its only doors
+  const everything = <JoinLinks />;
 
   const support = (
     <>

@@ -6,7 +6,7 @@ import { PUBLIC_API_URL } from '@/lib/env';
 import { imageUrl } from '@/lib/format';
 import { ColourArt } from './icons';
 
-/** v2 P12c — picture + name, three or more across: the services on the home page, the registrations on /judein. */
+/** v2 P12c — picture + name, three or more across: the registrations on /judein. */
 export function CategoryTiles({ lang, items, href }: { lang: Lang; items: RootCategory[]; href?: (c: RootCategory) => string }): ReactNode {
   return (
     <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">

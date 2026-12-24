@@ -861,6 +861,94 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "यह श्रेणी अभी बंद है",
     "en": "This category is currently closed"
   },
+  "cashOut.title": {
+    "hi": "पैसा बैंक में मंगाएँ",
+    "en": "Get money in your bank"
+  },
+  "cashOut.bonus": {
+    "hi": "इनाम और कैशबैक के पैसे सिर्फ़ ख़रीदारी में चलते हैं।",
+    "en": "Rewards and cashback are for shopping only."
+  },
+  "cashOut.open": {
+    "hi": "पैसा बैंक में मंगाएँ",
+    "en": "Get money in your bank"
+  },
+  "cashOut.amount": {
+    "hi": "कितना मंगाना है (₹)",
+    "en": "How much (₹)"
+  },
+  "cashOut.bank": {
+    "hi": "बैंक खाता",
+    "en": "Bank account"
+  },
+  "cashOut.upi": {
+    "hi": "UPI",
+    "en": "UPI"
+  },
+  "cashOut.holder": {
+    "hi": "खाते में नाम",
+    "en": "Name on the account"
+  },
+  "cashOut.account": {
+    "hi": "खाता नंबर",
+    "en": "Account number"
+  },
+  "cashOut.again": {
+    "hi": "खाता नंबर दोबारा",
+    "en": "Account number again"
+  },
+  "cashOut.mismatch": {
+    "hi": "दोनों खाता नंबर अलग हैं",
+    "en": "The two account numbers differ"
+  },
+  "cashOut.ifsc": {
+    "hi": "IFSC कोड",
+    "en": "IFSC code"
+  },
+  "cashOut.upiId": {
+    "hi": "UPI ID",
+    "en": "UPI ID"
+  },
+  "cashOut.send": {
+    "hi": "रिक्वेस्ट भेजें",
+    "en": "Send request"
+  },
+  "cashOut.close": {
+    "hi": "रहने दें",
+    "en": "Leave it"
+  },
+  "cashOut.held": {
+    "hi": "रिक्वेस्ट भेजते ही यह रक़म वॉलेट से अलग रख दी जाती है।",
+    "en": "The amount is set aside from your wallet as soon as you ask."
+  },
+  "cashOut.sent": {
+    "hi": "रिक्वेस्ट भेज दी — पैसा पहुँचते ही सूचना आएगी",
+    "en": "Request sent — you will be told when the money is on its way"
+  },
+  "cashOut.cancel": {
+    "hi": "रिक्वेस्ट वापस लें",
+    "en": "Take the request back"
+  },
+  "cashOut.mine": {
+    "hi": "बैंक में मंगाए पैसे",
+    "en": "Money asked for"
+  },
+  "cashOut.status.REQUESTED": {
+    "hi": "भेजना बाकी",
+    "en": "To be sent"
+  },
+  "cashOut.status.PAID": {
+    "hi": "भेज दिया",
+    "en": "Sent"
+  },
+  "cashOut.status.REJECTED": {
+    "hi": "नहीं भेजा जा सका — वॉलेट में वापस",
+    "en": "Could not be sent — back in the wallet"
+  },
+  "cashOut.status.CANCELLED": {
+    "hi": "वापस ली — वॉलेट में वापस",
+    "en": "Taken back — in the wallet"
+  },
   "checkout.codOffBecause": {
     "hi": "कैश ऑन डिलीवरी अभी नहीं",
     "en": "Cash on delivery not available now"
@@ -1793,14 +1881,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "अपनी श्रेणी चुनें — उसी का रजिस्ट्रेशन खुलेगा। हमारी टीम जाँच करके आपको सूचना देगी।",
     "en": "Pick your category — its registration opens. Our team checks it and lets you know."
   },
-  "join.menuAll": {
-    "hi": "सभी श्रेणियाँ और सेवाएँ",
-    "en": "All categories and services"
-  },
-  "join.more": {
-    "hi": "और सेवाएँ",
-    "en": "More services"
-  },
   "join.role.SELLER": {
     "hi": "दुकानदार / सेलर रजिस्ट्रेशन",
     "en": "Shop / seller registration"
@@ -1821,29 +1901,53 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "स्कूल / कोचिंग जोड़ें",
     "en": "Add a school / coaching"
   },
-  "join.cardCta.SELLER": {
+  "join.cta.SELLER": {
     "hi": "दुकान रजिस्टर करें",
     "en": "Register your shop"
   },
-  "join.cardCta.DELIVERY_BOY": {
-    "hi": "राइडर रजिस्ट्रेशन",
-    "en": "Rider registration"
+  "join.cta.DELIVERY_BOY": {
+    "hi": "राइडर रजिस्ट्रेशन करें",
+    "en": "Register as a rider"
   },
-  "join.cardCta.WORKER": {
+  "join.cta.WORKER": {
     "hi": "काम के लिए रजिस्टर करें",
     "en": "Register for work"
   },
-  "join.cardCta.DOCTOR": {
-    "hi": "डॉक्टर रजिस्ट्रेशन",
-    "en": "Doctor registration"
+  "join.cta.DOCTOR": {
+    "hi": "डॉक्टर रजिस्ट्रेशन करें",
+    "en": "Register as a doctor"
   },
-  "join.cardCta.SCHOOL": {
+  "join.cta.SCHOOL": {
+    "hi": "स्कूल / कोचिंग जोड़ें",
+    "en": "Add a school / coaching"
+  },
+  "join.other.SELLER": {
+    "hi": "कोई और दुकान, व्यापार या सेवा",
+    "en": "Another shop, business or service"
+  },
+  "join.other.DELIVERY_BOY": {
+    "hi": "सिर्फ़ डिलीवरी का काम",
+    "en": "Delivery work only"
+  },
+  "join.other.WORKER": {
+    "hi": "कोई और काम",
+    "en": "Another kind of work"
+  },
+  "join.other.DOCTOR": {
+    "hi": "सीधे फ़ॉर्म भरें",
+    "en": "Go straight to the form"
+  },
+  "join.other.SCHOOL": {
     "hi": "स्कूल / कोचिंग जोड़ें",
     "en": "Add a school / coaching"
   },
   "join.otherWork": {
     "hi": "कुछ और बनना है? सभी रजिस्ट्रेशन देखें",
     "en": "Something else? See every registration"
+  },
+  "join.mine": {
+    "hi": "मेरे आवेदन देखें",
+    "en": "See my applications"
   },
   "join.none": {
     "hi": "अभी रजिस्ट्रेशन बंद है।",
@@ -2841,13 +2945,77 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "यह लिस्ट अब नहीं है।",
     "en": "This list is no longer there."
   },
+  "planEdit.change": {
+    "hi": "सामान बदलें",
+    "en": "Change items"
+  },
+  "planEdit.lead": {
+    "hi": "जो चाहें जोड़ें, हटाएँ, घटाएँ या बढ़ाएँ।",
+    "en": "Add, remove, less or more — as you like."
+  },
+  "planEdit.leadRunning": {
+    "hi": "जो बदलेंगे वह अगली डिलीवरी से लागू होगा।",
+    "en": "Changes count from the next delivery."
+  },
+  "planEdit.add": {
+    "hi": "सामान जोड़ें — नाम लिखें",
+    "en": "Add an item — type its name"
+  },
+  "planEdit.none": {
+    "hi": "यह सामान अभी नहीं मिला",
+    "en": "Not found right now"
+  },
+  "planEdit.empty": {
+    "hi": "कम से कम एक सामान रखें",
+    "en": "Keep at least one item"
+  },
+  "planEdit.today": {
+    "hi": "आज का दाम",
+    "en": "today's price"
+  },
+  "planEdit.per": {
+    "hi": "नई एक डिलीवरी",
+    "en": "One delivery now"
+  },
+  "planEdit.online": {
+    "hi": "ऑनलाइन दें",
+    "en": "Pay online"
+  },
+  "planEdit.noFewer": {
+    "hi": "बचे पैसे में एक डिलीवरी भी नहीं होगी",
+    "en": "The money left does not cover even one delivery"
+  },
+  "planEdit.save": {
+    "hi": "बदलाव सेव करें",
+    "en": "Save changes"
+  },
+  "planEdit.close": {
+    "hi": "रहने दें",
+    "en": "Leave it"
+  },
+  "planEdit.saved": {
+    "hi": "बदल गया — अगली डिलीवरी से नया सामान आएगा",
+    "en": "Changed — the new items come from the next delivery"
+  },
+  "planEdit.payNow": {
+    "hi": "भुगतान करें",
+    "en": "Pay"
+  },
+  "planEdit.check": {
+    "hi": "भुगतान हुआ? जाँचें",
+    "en": "Paid? Check"
+  },
+  "planEdit.balance": {
+    "hi": "प्लान में बचे",
+    "en": "Left in the plan"
+  },
   "plans.title": {
     "hi": "साप्ताहिक / मासिक प्लान",
     "en": "Weekly / monthly plans"
   },
   "plans.intro": {
-    "hi": "सब्ज़ी, फल, राशन — तय समय पर घर तक। डिलीवरी मुफ़्त, पूरा पैसा पहले, कीमत पक्की। कभी भी बंद करें — बचे पैसे वापस।",
-    "en": "Vegetables, fruit, groceries — at your door on a fixed time. Free delivery, pay once, price locked. Stop any time — the rest comes back."
+    "hi": "सब्ज़ी, फल, राशन — तय समय पर घर तक। डिलीवरी मुफ़्त, पूरा पैसा पहले, कीमत पक्की। सामान कभी भी घटाएँ-बढ़ाएँ, कभी भी बंद करें — बचे पैसे आपके वॉलेट में।",
+    "en": "Vegetables, fruit, groceries — at your door on a fixed time. Free delivery, pay once, price locked. Change the items or stop any time — the rest goes to your wallet."
   },
   "plans.weekly": {
     "hi": "साप्ताहिक",
@@ -2978,12 +3146,12 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Stop plan"
   },
   "plans.cancelAsk": {
-    "hi": "प्लान बंद करना है? अगले दिन से डिलीवरी नहीं आएगी, बचे पैसे वापस मिलेंगे। वजह लिखें:",
-    "en": "Stop this plan? No delivery from the next day, the rest of the money comes back. Reason:"
+    "hi": "प्लान बंद करना है? अगले दिन से डिलीवरी नहीं आएगी, बचे पैसे आपके वॉलेट में आ जाएँगे। वजह लिखें:",
+    "en": "Stop this plan? No delivery from the next day, the rest of the money goes to your wallet. Reason:"
   },
   "plans.cancelled": {
-    "hi": "प्लान बंद हो गया — बचे पैसे जल्द वापस मिलेंगे",
-    "en": "Plan stopped — the rest of the money comes back soon"
+    "hi": "प्लान बंद हो गया — बचे पैसे आपके वॉलेट में आ गए",
+    "en": "Plan stopped — the rest of the money is in your wallet"
   },
   "plans.pay": {
     "hi": "भुगतान करें",
@@ -2998,12 +3166,12 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Online payment is not on yet — try again a little later"
   },
   "plans.priceLocked": {
-    "hi": "कीमत पक्की — बीच में दाम बदले तो भी यही रहेगी",
-    "en": "Price locked — stays the same even if prices change"
+    "hi": "कीमत पक्की — बीच में दाम बदले तो भी यही रहेगी; नया जोड़ा सामान उस दिन के दाम पर",
+    "en": "Price locked — stays the same even if prices change; what you add later costs that day's price"
   },
   "plans.outNote": {
-    "hi": "किसी दिन कोई सामान न हो तो उसके पैसे प्लान में जमा रहते हैं और अंत में वापस मिलते हैं",
-    "en": "If an item is missing on a day, its money stays in the plan and comes back at the end"
+    "hi": "किसी दिन कोई सामान न हो तो उसके पैसे प्लान में जमा रहते हैं और अंत में आपके वॉलेट में आते हैं",
+    "en": "If an item is missing on a day, its money stays in the plan and goes to your wallet at the end"
   },
   "product.addToCart": {
     "hi": "कार्ट में डालें",

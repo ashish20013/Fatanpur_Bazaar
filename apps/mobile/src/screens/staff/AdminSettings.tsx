@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type SettingGroup } from '@fb/shared-types';
+import { SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type GatewayTest, type SettingGroup } from '@fb/shared-types';
 import { useAuth } from '../../store/auth';
 import { api, ApiError, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
@@ -33,6 +33,13 @@ interface Integration {
   source: 'panel' | 'env' | 'none';
   detail: string | null;
 }
+const CF_SAYS: Record<GatewayTest['result'], string> = {
+  OK: 'Working — Cashfree accepted your keys.',
+  REFUSED: 'Cashfree refused: wrong App ID or secret, or the wrong TEST / PROD choice.',
+  NO_KEYS: 'Fill in the App ID and the Secret Key first.',
+  UNREACHABLE: 'Cashfree cannot be reached — try again later.',
+  ERROR: 'Cashfree gave an unexpected answer — try again later.',
+};
 const INT_NAMES: Record<string, string> = { otp: 'OTP / SMS', cashfree: 'Cashfree', fcm: 'Firebase (app push)', webpush: 'Web Push', maps: 'Map tiles', smtp: 'Email (SMTP, P6)', turn: 'In-app calls (TURN, P6)', settings_key: 'Settings key' };
 
 /**
@@ -44,6 +51,7 @@ export default function AdminSettingsScreen(): React.JSX.Element {
   const owner = user?.role === 'ADMIN' && user.isGlobalAdmin === true;
   const [ints, setInts] = useState<Integration[] | null>(null);
   const [rows, setRows] = useState<SettingRow[] | null>(null);
+  const [cf, setCf] = useState<GatewayTest | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const { busy, err, ok, setErr, run } = useAdminAction();
 
@@ -93,6 +101,19 @@ export default function AdminSettingsScreen(): React.JSX.Element {
             value={<Pill text={`${i.status === 'NOT_SET' ? 'Not set' : i.status === 'ON' ? 'On' : i.status === 'OFF' ? 'Off' : 'Set'}${i.source === 'env' ? ' · .env' : i.source === 'panel' ? ' · panel' : ''}`} tone={i.status === 'NOT_SET' ? 'warn' : i.status === 'OFF' ? 'muted' : 'ok'} />}
           />
         ))}
+        <Btn
+          label="Test Cashfree"
+          tone="secondary"
+          busy={busy === 'cf-test'}
+          onPress={() => void run('cf-test', async () => setCf(await api.post<GatewayTest>('/admin/payments/gateway-test', {})), 'Tested')}
+        />
+        {cf ? (
+          <Text selectable style={{ color: cf.result === 'OK' ? colors.em700 : colors.danger }}>
+            {CF_SAYS[cf.result]} {cf.mode === 'PROD' ? 'Real payments (PROD).' : 'Test mode — no real money moves.'}{cf.enabled ? '' : ' Online payment is switched off.'}
+            {`\nWebhook link for Cashfree: ${cf.webhookUrl}\n`}
+            {cf.lastWebhookAt ? `Last message from Cashfree: ${new Date(cf.lastWebhookAt).toLocaleString('en-IN')}` : 'No message from Cashfree has arrived yet.'}
+          </Text>
+        ) : null}
       </Card>
       {groups.map((g) => (
         <View key={g} style={{ gap: space[2] }}>

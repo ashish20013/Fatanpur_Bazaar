@@ -183,6 +183,13 @@ export class CashfreeProvider implements IPaymentProvider {
     return { paymentSessionId: body.payment_session_id, cfOrderId: String(body.cf_order_id ?? input.orderNumber) };
   }
 
+  /** Are the keys good? Asks for an order that does not exist: 404 = the keys were accepted, 401 / 403 = refused. */
+  async probe(): Promise<number> {
+    if (!this.appId || !this.secretKey) throw new Error('gateway keys not configured');
+    const res = await fetch(`${this.base()}/orders/fb-key-check-${Date.now()}`, { headers: this.headers(), signal: AbortSignal.timeout(15_000) });
+    return res.status;
+  }
+
   /**
    * P4 reconciliation — what Cashfree itself says about an order's payments, for when a webhook
    * never arrived (their retries ran out, our server was down). The newest SUCCESS wins.

@@ -590,3 +590,11 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - `docs/play/` — PLAY-CONSOLE.md (har form ka jawab), STORE-LISTING.md, privacy-policy.html, icon, feature graphic. Dobara banani ho: `node tools/play-art/make.cjs`.
 - Khaata band: `users.service.ts` → `eraseTraces`. **Nayi table me grahak ki jaankari rakho to yahan bhi jodo** — `account-deletion.spec.ts` (DEL-01) har text column me naam/number dhoondhta hai.
 - App me nayi permission / SDK jode to Data safety table bhi badlo.
+
+## P13 — plan badalna, wallet → bank, Cashfree jaanch, patti (C180–C183)
+- **Plan:** `plans.service.ts` (`goods()` = plan me kya aa sakta hai; `toWallet()` = bacha paisa), `plan-changes.service.ts` (quote → change → `PC-` ka bhugtan). Rakam hamesha server ki; client `extra` wapas bhejta hai, badal gayi ho to 409. `deliveries_planned` = asal kharida, `deliveries_total` = ab kitni. Website `components/plans/{PlanItems,PlanChange}`, app `components/{PlanItems,PlanChange}`.
+- **Wallet → bank:** `wallet/withdrawals.service.ts`. Wallet ki row lock hoti hai; `INSERT IGNORE INTO wallets` transaction ke **bahar** (andar do tap par deadlock). Naya inaam source jodo to `available()` me bhi.
+- **Cashfree:** `payments.service.ts` `gatewayTest()`, `openSession()`. Naya prepaid cheez jodni ho: `registerExternal(prefix, …)` + `firstSeen`.
+- **Number:** `common/utils/money-number.ts` (`PC-`, `WD-`).
+- **Patti:** website `ShopStrip` + `.fb-shops` (CSS sticky). Page ke neeche apna pay bar ho to us par `data-bottom-bar` lagao. App `components/ShopStrip`, `BagBar place="tabs|page"` (`CustomerTabs`).
+- **Registration:** sirf `ProfileSheet`, `Footer`, app `JoinLinks` → `/judein`. Page par card mat lagao.

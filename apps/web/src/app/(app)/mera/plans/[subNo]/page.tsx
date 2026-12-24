@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { isFeatureOn, type SubscriptionView } from '@fb/shared-types';
+import { PlanChange } from '@/components/plans/PlanChange';
 import { PlanActions } from '@/components/plans/PlanActions';
 import { SubSummary } from '@/components/plans/SubSummary';
 import { authed, getSettings } from '@/lib/data';
@@ -25,6 +26,7 @@ export default async function PlanDetailPage({ params, searchParams }: { params:
       <section className="fb-card p-4">
         <SubSummary lang={lang} sub={sub} />
       </section>
+      {sub.status === 'ACTIVE' ? <PlanChange key={sub.items.map((i) => `${i.productId}x${i.quantity}`).join()} lang={lang} sub={sub} autoCheck={sp.check === '1'} /> : null}
       <PlanActions lang={lang} sub={sub} autoCheck={sp.check === '1'} />
       <section className="fb-card p-4">
         <h2 className="mb-2 text-base font-bold">{t.items}</h2>

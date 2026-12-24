@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { FeatureJoin } from '@/components/JoinCard';
 import type { AddressView, RideOptionsView } from '@fb/shared-types';
 import { RideBook } from '@/components/RideBook';
 import { api } from '@/lib/api';
@@ -28,7 +27,6 @@ export default async function Page(): Promise<ReactNode> {
       <h1 className="text-xl font-bold">{r.title}</h1>
       <p className="text-base text-ink-2">{r.intro}</p>
       <RideBook lang={lang} options={opts} addresses={addresses} loggedIn={!!me} />
-      <FeatureJoin slug="sawari" />
     </div>
   );
 }

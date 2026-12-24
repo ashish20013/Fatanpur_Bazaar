@@ -32,7 +32,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/(?:admin|supervisor)\/orders/, () => ({ name: 'StaffTabs', params: { screen: 'Orders' } })],
   [/^\/(?:admin|supervisor)\/delivery/, () => ({ name: 'StaffTabs', params: { screen: 'DeliveryBoard' } })],
   [/^\/(?:admin|supervisor)\/rides\?sos/, () => ({ name: 'AdminRideSos' })],
-  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|plans|referrals|rides|sellers|escalations|audit)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
+  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|withdrawals|plans|referrals|rides|sellers|escalations|audit)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
   [/^\/(?:admin|supervisor)\/ride-vehicles/, () => ({ name: 'AdminRideVehicles' })],
 ];
 

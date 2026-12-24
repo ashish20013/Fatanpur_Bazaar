@@ -232,7 +232,8 @@ export class UsersService {
     else if (await this.db('rides').where({ customer_id: userId }).whereIn('status', ['SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED']).first('id')) blockedReason = 'आपकी एक सवारी अभी चल रही है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
     else if (await this.db('consultations').where({ patient_id: userId, status: 'CONFIRMED' }).first('id')) blockedReason = 'डॉक्टर से आपका परामर्श बुक है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
     else if (await this.db('subscriptions').where({ user_id: userId }).where((q) => q.where('status', 'ACTIVE').orWhere('refund_status', 'PENDING')).first('id')) blockedReason = 'आपका एक प्लान चल रहा है या उसका पैसा लौटाना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
-    else if (balance > 0) blockedReason = `आपके वॉलेट में ₹${balance.toFixed(2)} बचे हैं। पहले उन्हें किसी ऑर्डर में इस्तेमाल कर लें — खाता बंद होने पर वह पैसा वापस नहीं मिलेगा।`;
+    else if (await this.db('wallet_withdrawals').where({ user_id: userId, status: 'REQUESTED' }).first('id')) blockedReason = 'आपका पैसा बैंक में भेजा जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।';
+    else if (balance > 0) blockedReason = `आपके वॉलेट में ₹${balance.toFixed(2)} बचे हैं। पहले उन्हें किसी ऑर्डर में इस्तेमाल कर लें या बैंक में मंगा लें — खाता बंद होने पर वह पैसा वापस नहीं मिलेगा।`;
 
     return {
       canDelete: blockedReason === null,
@@ -337,6 +338,7 @@ export class UsersService {
     await trx('support_messages').whereIn('thread_id', trx('support_threads').where({ user_id: userId }).select('id')).delete();
     await trx('support_threads').where({ user_id: userId }).update({ last_preview: null, status: 'CLOSED' });
 
+    await trx('wallet_withdrawals').where({ user_id: userId }).update({ dest_enc: null, dest_hint: '-' });
     await trx('push_subscriptions').where({ user_id: userId }).delete();
     await trx('notifications').where({ user_id: userId }).delete();
     await trx('stock_alerts').where({ user_id: userId }).delete();

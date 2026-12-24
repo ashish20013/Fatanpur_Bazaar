@@ -17,7 +17,6 @@ import { useGridColumns } from '../../navigation/useGrid';
 import { useSettings } from '../../store/settings';
 import { Button } from '../../components/Button';
 import { CategoryTiles } from '../../components/CategoryTiles';
-import { JoinCard } from '../../components/JoinCard';
 import { openCategory, useRail } from '../../services/rail';
 
 /**
@@ -187,7 +186,6 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
         ) : products.length === 0 ? (
           <View style={{ flex: 1 }}>
             <EmptyState icon="🗂️" title={hi.categories.empty} />
-            <JoinCard slug={rootSlug} style={{ margin: space[4] }} />
           </View>
         ) : (
           <FlatList
@@ -200,11 +198,8 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
             onEndReachedThreshold={0.4}
             onEndReached={() => void loadMore()}
             ListFooterComponent={
-              // v2 P9d-2 — a doctor category: "डॉक्टर से परामर्श लें"; v2 P12c — then the registration of this category
-              <>
-                {doctorAppOn && leaf.doctorBooking ? <Button label={consultDict[lang === 'en' ? 'en' : 'hi'].title} onPress={() => navigation.navigate('Doctors')} /> : null}
-                <JoinCard slug={rootSlug} />
-              </>
+              // v2 P9d-2 — a doctor category: "डॉक्टर से परामर्श लें"
+              doctorAppOn && leaf.doctorBooking ? <Button label={consultDict[lang === 'en' ? 'en' : 'hi'].title} onPress={() => navigation.navigate('Doctors')} /> : undefined
             }
             renderItem={({ item }) => (
               <View style={{ flex: 1, marginBottom: space[3] }}>
@@ -231,7 +226,11 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
           key="list-tree"
           data={currentLevel}
           ListFooterComponent={
-            <View style={{ padding: space[4] }}>{path.length ? <JoinCard slug={path[0]!.slug} /> : <CategoryTiles items={doors} onPress={(c) => openCategory(navigation.navigate, c)} />}</View>
+            path.length ? undefined : (
+              <View style={{ padding: space[4] }}>
+                <CategoryTiles items={doors} onPress={(c) => openCategory(navigation.navigate, c)} />
+              </View>
+            )
           }
           keyExtractor={(c) => String(c.id)}
           getItemLayout={(_d, i) => ({ length: 64, offset: 64 * i, index: i })}

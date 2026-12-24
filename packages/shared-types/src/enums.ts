@@ -175,6 +175,7 @@ export const WalletTxnSource = {
   CASHBACK: 'CASHBACK',
   ADMIN_ADJUSTMENT: 'ADMIN_ADJUSTMENT',
   RIDER_EARNING: 'RIDER_EARNING',
+  WITHDRAWAL: 'WITHDRAWAL',
   PAYOUT: 'PAYOUT',
 } as const;
 export type WalletTxnSource = (typeof WalletTxnSource)[keyof typeof WalletTxnSource];
@@ -217,7 +218,7 @@ export const AreaRequestStatus = { NEW: 'NEW', NOTED: 'NOTED', CONTACTED: 'CONTA
 export type AreaRequestStatus = (typeof AreaRequestStatus)[keyof typeof AreaRequestStatus];
 
 /** DB enum for wallet_transactions.source (schema.sql). */
-export const WALLET_SOURCES = ['ORDER_PAYMENT', 'ORDER_REFUND', 'REFERRAL_REWARD', 'CASHBACK', 'ADMIN_ADJUSTMENT', 'RIDER_EARNING', 'PAYOUT'] as const;
+export const WALLET_SOURCES = ['ORDER_PAYMENT', 'ORDER_REFUND', 'REFERRAL_REWARD', 'CASHBACK', 'ADMIN_ADJUSTMENT', 'RIDER_EARNING', 'PAYOUT', 'WITHDRAWAL'] as const;
 
 /**
  * How the delivery point of an address was fixed (owner rule: location is compulsory, one of three):

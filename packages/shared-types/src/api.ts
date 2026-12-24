@@ -687,9 +687,65 @@ export interface SubscriptionView {
   refundReference: string | null;
   createdAt: string;
   cancelledAt: string | null;
-  items: { name: string; nameHi: string | null; unit: string | null; unitValue: string | null; unitPrice: string; quantity: number }[];
+  /** `productId` + the locked price; the customer may change the list while the plan runs (C180) */
+  items: { productId: number; name: string; nameHi: string | null; unit: string | null; unitValue: string | null; unitPrice: string; quantity: number }[];
+  /** money still in the plan (paid − used) */
+  balance: string;
+  /** a change that waits for its online payment */
+  pendingChange: { number: string; extra: string } | null;
   deliveries?: { orderNumber: string; status: string; placedAt: string; total: string }[];
   customer?: { id: number; name: string | null; village: string | null };
+}
+
+/** v2 P13 (C180) — what the plan would cost with this list; asked before anything is saved. */
+export interface PlanChangeQuote {
+  perDelivery: string;
+  /** deliveries still to come */
+  remaining: number;
+  balance: string;
+  /** more money needed to keep every delivery (0.00 = nothing to pay) */
+  extra: string;
+  /** instead of paying: this many deliveries with the money that is there (0 = not even one) */
+  fewer: number;
+  /** what comes back to the wallet at the end if nothing else changes */
+  leftAtEnd: string;
+  nextDate: string | null;
+  /** `today` = at today's price (new, or more of it than before) */
+  lines: { productId: number; quantity: number; unitPrice: string; today: boolean }[];
+}
+export type PlanSettle = 'NONE' | 'WALLET' | 'ONLINE' | 'FEWER';
+
+/** v2 P13 (C182) — "test Cashfree" in Settings. */
+export interface GatewayTest {
+  result: 'OK' | 'REFUSED' | 'NO_KEYS' | 'UNREACHABLE' | 'ERROR';
+  mode: 'TEST' | 'PROD';
+  enabled: boolean;
+  /** to be pasted at Cashfree → Developers → Webhooks */
+  webhookUrl: string;
+  lastWebhookAt: string | null;
+}
+
+/** v2 P13 (C181) — wallet money to the customer's bank. */
+export interface WithdrawalView {
+  number: string;
+  amount: string;
+  method: 'BANK' | 'UPI';
+  hint: string;
+  status: 'REQUESTED' | 'PAID' | 'REJECTED' | 'CANCELLED';
+  reference: string | null;
+  note: string | null;
+  createdAt: string;
+  handledAt: string | null;
+  /** staff only */
+  customer?: { id: number; name: string | null };
+  waitingHours?: number;
+}
+export interface WithdrawalHome {
+  enabled: boolean;
+  min: string;
+  /** what may go to the bank: rewards and cashback stay for shopping */
+  available: string;
+  items: WithdrawalView[];
 }
 
 /** v2 P6a/P6a-2 — chat (owner 19 Dec, C127–C133): customer care, seller ↔ customer and rider ↔ customer while the order

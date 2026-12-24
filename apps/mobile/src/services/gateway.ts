@@ -23,6 +23,12 @@ export async function openPlanPayment(subNumber: string): Promise<void> {
   await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(subNumber)}`);
 }
 
+/** v2 P13 — more goods in a running plan (PC-…): the server makes the session from the difference it worked out. */
+export async function openPlanChangePayment(changeNumber: string, subNumber: string): Promise<void> {
+  const s = await api.post<{ paymentSessionId: string; mode: string }>(`/users/me/plan-changes/${changeNumber}/pay?client=app`, {});
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(subNumber)}`);
+}
+
 /** v2 P9d-2 — the same checkout for a doctor consultation (DC-…): the server makes the session from the doctor's fee. */
 export async function openConsultPayment(consultNumber: string): Promise<void> {
   const s = await api.post<{ paymentSessionId: string; mode: string }>(`/consultations/${consultNumber}/pay?client=app`, {});

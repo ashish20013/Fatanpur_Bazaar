@@ -771,3 +771,16 @@ Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud ra
 | Release bundle (arm64, test chaabi) | bana, 26.3 MB · target 36 · 16/16 library 16 KB · photo/background-location permission nahi |
 
 **Nahi jaancha:** asli phone, owner ki chaabi se signed bundle, Play Console ke form ke asli shabd, link ka seedha khulna (SHA-256 chahiye).
+
+## P13 — plan badalna, wallet → bank, Cashfree jaanch, 2026-12-25 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 86/86 · 223/223 · 307/307 (PLAN-05…09, WD-01…04, CF-01 naye) |
+| E2E website | 24/24 (mobile + desktop) |
+| Website poora flow | home/patti/menu/footer 320, 360, 1280 · `/judein` paanchon kaam · apni list se plan → signed Cashfree sandesh se chalu → ghataya → online badhaya → kam delivery → band → wallet → bank request → admin ne bheja. Ek baaki: `/sawari` 404, kyunki sandbox me auto ka ₹/km 0 hai (sahi bartav) |
+| App (harness) | plan-change 12, withdrawals 7, join 18, call 13 aur 18 purane customer/admin flow |
+| Nakli webhook | galat signature 400, sahi 200, wahi payment dobara = ek hi baar |
+
+**Mili kamzori, theek:** do tap par deadlock · app ka thaila bar button dhakta tha · Cashfree band hone par 500.
+**Nahi jaancha:** asli Cashfree, staging, asli phone.

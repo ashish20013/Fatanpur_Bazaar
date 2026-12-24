@@ -3,7 +3,7 @@ import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } 
 import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, ShelfView, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
+import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, ShelfView, Testimonial, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { getLastVillage, setLastVillage } from '../../services/storage';
@@ -19,9 +19,7 @@ import { ProductCardSkeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { VillagePicker } from '../../components/VillagePicker';
 import { Icon } from '../../components/Icon';
-import { CategoryTiles } from '../../components/CategoryTiles';
-import { JoinLinks } from '../../components/JoinCard';
-import { joinDict } from '../../i18n/join';
+import { JoinLinks } from '../../components/JoinLinks';
 import { keepRail, openCategory, useRail } from '../../services/rail';
 import { ShopBand } from '../../components/ShopBand';
 import { useSettings } from '../../store/settings';
@@ -66,8 +64,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const [village, setVillage] = useState<{ id: number; name: string; nameHi: string | null } | null>(null);
   const [area, setArea] = useState<ServiceabilityResult | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  // v2 P3d — dukan patti, customers' words, social links
-  const [shops, setShops] = useState<ShopCard[]>([]);
+  // v2 P3d — customers' words, social links
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const settings = useSettings();
   // v2 P11a (A44) — the signed-in person's own row; worked out on the server every night
@@ -98,7 +95,6 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
       ]);
       setData(home);
       keepRail(home);
-      void api.get<ShopCard[]>('/catalog/shops').then(setShops).catch(() => setShops([]));
       void api.get<Testimonial[]>('/content/testimonials').then(setTestimonials).catch(() => setTestimonials([]));
       setVillages(vlist.villages ?? []);
       setVillage(lastVillage);
@@ -132,7 +128,6 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     navigation.navigate(p.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: p.slug });
   };
   const rail = useRail();
-  const services = rail.filter((c) => c.feature);
   const open = (c: RootCategory): void => openCategory(navigation.navigate, c);
 
   const row = (items: ProductCard[]): React.JSX.Element => (
@@ -184,13 +179,6 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
       />
 
       <GuideBar text={settings.listOn ? voiceGuideDict[lang === 'en' ? 'en' : 'hi'].homeList : voiceGuideDict[lang === 'en' ? 'en' : 'hi'].home} style={styles.guide} />
-      {services.length ? (
-        // v2 P12c (C177) — the services beside the goods: list, wedding order, rates, school, rides… (Admin → Categories)
-        <View style={[styles.section, { marginTop: space[3] }]}>
-          <Text style={styles.h2}>{joinDict[lang === 'en' ? 'en' : 'hi'].more}</Text>
-          <CategoryTiles items={services} onPress={open} />
-        </View>
-      ) : null}
 
       {data && shelf.length ? (
         <>
@@ -275,7 +263,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         </View>
       ) : null}
 
-      <ShopBand shops={shops} testimonials={testimonials} social={settings.social} stripOn={settings.shopStripOn} onShop={(s) => navigation.navigate('Shop', { slug: s.slug })} />
+      <ShopBand testimonials={testimonials} social={settings.social} />
 
       {/* v2 P12c — every registration, like the website's footer */}
       <View style={styles.section}>

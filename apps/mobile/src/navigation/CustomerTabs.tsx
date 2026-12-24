@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import type { JoinRole } from '@fb/shared-types';
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
@@ -11,6 +11,7 @@ import { useCart } from '../store/cart';
 import { useAuth } from '../store/auth';
 import { BagBar } from '../components/BagBar';
 
+import { ShopStrip } from '../components/ShopStrip';
 import HomeScreen from '../screens/customer/Home';
 import CategoriesScreen from '../screens/customer/Categories';
 import SearchScreen from '../screens/customer/Search';
@@ -139,6 +140,14 @@ function Tabs(): React.JSX.Element {
   const tabBarStyle = useTabBarStyle();
   return (
     <Tab.Navigator
+      // the bag has its own pay bar there
+      tabBar={(p) => (
+        <View>
+          <BagBar place="tabs" />
+          {p.state.routes[p.state.index]?.name === 'Cart' ? null : <ShopStrip onShop={(s) => (p.navigation.navigate as (n: string, q: object) => void)('Shop', { slug: s.slug })} />}
+          <BottomTabBar {...p} />
+        </View>
+      )}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.g700,
@@ -243,9 +252,9 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Chat" component={ChatScreen} options={{ title: '' }} />
       </Stack.Navigator>
 
-      {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows
+      {/* Mounted ONCE under the whole stack, like the website's shell does it — one bar that knows
           which screen is on top, not a copy pasted into every screen. */}
-      <BagBar />
+      <BagBar place="page" />
     </View>
   );
 }

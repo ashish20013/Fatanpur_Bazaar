@@ -1,7 +1,7 @@
 /** v2 P5d — weekly / monthly plans (customer + admin words). */
 const hi = {
   title: 'साप्ताहिक / मासिक प्लान',
-  intro: 'सब्ज़ी, फल, राशन — तय समय पर घर तक। डिलीवरी मुफ़्त, पूरा पैसा पहले, कीमत पक्की। कभी भी बंद करें — बचे पैसे वापस।',
+  intro: 'सब्ज़ी, फल, राशन — तय समय पर घर तक। डिलीवरी मुफ़्त, पूरा पैसा पहले, कीमत पक्की। सामान कभी भी घटाएँ-बढ़ाएँ, कभी भी बंद करें — बचे पैसे आपके वॉलेट में।',
   weekly: 'साप्ताहिक',
   monthly: 'मासिक',
   days: (n: number) => `${n} दिन`,
@@ -35,17 +35,17 @@ const hi = {
   items: 'हर डिलीवरी में',
   history: 'अब तक की डिलीवरी',
   cancel: 'प्लान बंद करें',
-  cancelAsk: 'प्लान बंद करना है? अगले दिन से डिलीवरी नहीं आएगी, बचे पैसे वापस मिलेंगे। वजह लिखें:',
-  cancelled: 'प्लान बंद हो गया — बचे पैसे जल्द वापस मिलेंगे',
+  cancelAsk: 'प्लान बंद करना है? अगले दिन से डिलीवरी नहीं आएगी, बचे पैसे आपके वॉलेट में आ जाएँगे। वजह लिखें:',
+  cancelled: 'प्लान बंद हो गया — बचे पैसे आपके वॉलेट में आ गए',
   pay: 'भुगतान करें',
   check: 'भुगतान हुआ? जाँचें',
   payOff: 'ऑनलाइन भुगतान अभी चालू नहीं है — थोड़ी देर बाद कोशिश करें',
-  priceLocked: 'कीमत पक्की — बीच में दाम बदले तो भी यही रहेगी',
-  outNote: 'किसी दिन कोई सामान न हो तो उसके पैसे प्लान में जमा रहते हैं और अंत में वापस मिलते हैं',
+  priceLocked: 'कीमत पक्की — बीच में दाम बदले तो भी यही रहेगी; नया जोड़ा सामान उस दिन के दाम पर',
+  outNote: 'किसी दिन कोई सामान न हो तो उसके पैसे प्लान में जमा रहते हैं और अंत में आपके वॉलेट में आते हैं',
 };
 const en: typeof hi = {
   title: 'Weekly / monthly plans',
-  intro: 'Vegetables, fruit, groceries — at your door on a fixed time. Free delivery, pay once, price locked. Stop any time — the rest comes back.',
+  intro: 'Vegetables, fruit, groceries — at your door on a fixed time. Free delivery, pay once, price locked. Change the items or stop any time — the rest goes to your wallet.',
   weekly: 'Weekly',
   monthly: 'Monthly',
   days: (n) => `${n} days`,
@@ -79,12 +79,12 @@ const en: typeof hi = {
   items: 'In every delivery',
   history: 'Deliveries so far',
   cancel: 'Stop plan',
-  cancelAsk: 'Stop this plan? No delivery from the next day, the rest of the money comes back. Reason:',
-  cancelled: 'Plan stopped — the rest of the money comes back soon',
+  cancelAsk: 'Stop this plan? No delivery from the next day, the rest of the money goes to your wallet. Reason:',
+  cancelled: 'Plan stopped — the rest of the money is in your wallet',
   pay: 'Pay',
   check: 'Paid? Check',
   payOff: 'Online payment is not on yet — try again a little later',
-  priceLocked: 'Price locked — stays the same even if prices change',
-  outNote: 'If an item is missing on a day, its money stays in the plan and comes back at the end',
+  priceLocked: 'Price locked — stays the same even if prices change; what you add later costs that day\'s price',
+  outNote: 'If an item is missing on a day, its money stays in the plan and goes to your wallet at the end',
 };
 export const plans = { hi, en };

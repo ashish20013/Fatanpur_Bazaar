@@ -11,6 +11,7 @@ import { hhmmToMinutes, istClock, istDate, istMinutes, istYmd } from '../../comm
 import type { AuthUser } from '../../common/types';
 import { SettingsService } from '../settings/settings.service';
 import { PaymentsService } from '../payments/payments.service';
+import { ComplianceService } from '../catalog/compliance.service';
 import { InventoryService } from '../catalog/inventory.service';
 import { NotificationService } from '../notifications/notification.service';
 import { AuditService } from '../audit/audit.service';
@@ -48,8 +49,9 @@ const ymdOf = (v: unknown): string => (v instanceof Date ? istDate(v) : String(v
  *  • Every morning / evening the worker makes that day's delivery as an ordinary order (rider pool, tracking,
  *    delivery OTP) — paid from the plan, delivery charge 0. Goods out of stock are not sent; their money stays
  *    in the plan and comes back at the end.
- *  • The customer can cancel any time: nothing new is made after that, and what is left of the money goes to
- *    the admin's refund queue (wallet or manual bank/UPI with a reference) — `refund_due` is the exact rest.
+ *  • The customer changes the list as he likes, before paying and while it runs (plan-changes.service, C180).
+ *  • He can cancel any time. When a plan ends, what is left goes to his wallet at once — `refund_due` says how much;
+ *    from the wallet he may ask for it in his bank (withdrawals.service, C181).
  */
 @Injectable()
 export class PlansService implements OnModuleInit {
@@ -67,6 +69,7 @@ export class PlansService implements OnModuleInit {
     private readonly location: LocationService,
     private readonly area: ServiceAreaService,
     private readonly cron: CronService,
+    private readonly compliance: ComplianceService,
   ) {}
 
   onModuleInit(): void {
@@ -191,13 +194,51 @@ export class PlansService implements OnModuleInit {
     return d.toISOString().slice(0, 10);
   }
 
-  async subscribe(userId: number, planId: number, b: { addressId: number; slot: PlanSlot; everyDays: number; startDate?: string }): Promise<SubscriptionView> {
+  /**
+   * C180 — goods a plan may carry: ordinary goods on sale now (no medicine, no licence goods, no services), at the
+   * shop's own price. `ids` = these exactly; `q` = a search.
+   */
+  async goods(f: { q?: string; ids?: number[] }): Promise<PlanItemView[]> {
+    const q = this.db('products as p')
+      .join('categories as c', 'c.id', 'p.category_id')
+      .where({ 'p.item_type': 'PRODUCT', 'p.prescription_required': 0, 'p.is_regulated': 0, 'p.is_available': 1, 'c.is_active': 1 })
+      .where('p.stock_qty', '>', 0)
+      .where('p.price', '>', 0)
+      .whereIn('c.vertical', await this.compliance.sqlVerticals())
+      .select('p.id', 'p.name', 'p.name_hi', 'p.unit', 'p.unit_value', 'p.price')
+      .select(this.db.raw('(SELECT url_sm FROM product_images im WHERE im.product_id = p.id ORDER BY im.sort_order, im.id LIMIT 1) AS img'));
+    if (f.ids) q.whereIn('p.id', f.ids.length ? f.ids : [0]);
+    else {
+      for (const w of (f.q ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 5)) {
+        const like = `%${w.replace(/[\\%_]/g, '\\$&')}%`;
+        q.where((x) => x.where('p.name', 'like', like).orWhere('p.name_hi', 'like', like).orWhere('p.search_text', 'like', like));
+      }
+      q.orderBy([{ column: 'p.is_featured', order: 'desc' }, { column: 'p.id' }]).limit(30);
+    }
+    const rows = (await q) as Record<string, unknown>[];
+    return rows.map((r) => ({ productId: Number(r.id), name: String(r.name), nameHi: (r.name_hi as string | null) ?? null, unit: (r.unit as string | null) ?? null, unitValue: r.unit_value === null ? null : String(r.unit_value), imageUrl: (r.img as string | null) ?? null, quantity: 1, unitPrice: String(r.price), available: true }));
+  }
+
+  async publicGoods(q: string): Promise<PlanItemView[]> {
+    await this.gate();
+    return this.goods({ q });
+  }
+
+  /** `items` = the customer's own list (C180); without it the plan goes as the admin made it. */
+  async subscribe(userId: number, planId: number, b: { addressId: number; slot: PlanSlot; everyDays: number; startDate?: string; items?: { productId: number; quantity: number }[] }): Promise<SubscriptionView> {
     await this.gate();
     const plan = (await this.listPlans(true)).find((p) => p.id === planId);
     if (!plan || !plan.items.length) throw notFound();
     const opt = plan.options.find((o) => o.everyDays === b.everyDays);
     if (!opt) throw rule('यह विकल्प अभी नहीं है', undefined, 'This option is not offered');
-    const missing = plan.items.filter((i) => !i.available);
+    let chosen = plan.items;
+    if (b.items) {
+      const found = new Map((await this.goods({ ids: b.items.map((i) => i.productId) })).map((g) => [g.productId, g]));
+      const gone = b.items.filter((i) => !found.has(i.productId)).length;
+      if (gone) throw rule(`${gone} सामान अभी नहीं मिल सकता — लिस्ट दोबारा देखें`, undefined, `${gone} item(s) cannot be had right now — please check the list again`);
+      chosen = b.items.map((i) => ({ ...(found.get(i.productId) as PlanItemView), quantity: i.quantity }));
+    }
+    const missing = chosen.filter((i) => !i.available);
     if (missing.length) throw rule(`अभी ये सामान नहीं है: ${missing.map((m) => m.nameHi ?? m.name).join(', ')} — थोड़ी देर बाद देखें`, undefined, `Out of stock right now: ${missing.map((m) => m.name).join(', ')}`);
     const address = await this.db('addresses').where({ id: b.addressId, user_id: userId }).whereNull('deleted_at').first();
     if (!address) throw notFound();
@@ -214,7 +255,7 @@ export class PlansService implements OnModuleInit {
     const start = b.startDate ?? tomorrow;
     if (start < tomorrow || start > PlansService.addDays(istDate(), 7)) throw rule('शुरुआत कल से अगले 7 दिन के बीच चुनें', undefined, 'Pick a start between tomorrow and 7 days from now');
 
-    const per = toPaise(plan.perDelivery);
+    const per = chosen.reduce((s, i) => s + mulQty(toPaise(i.unitPrice), i.quantity), 0);
     const total = per * opt.deliveries;
     const id = await this.db.transaction(async (trx) => {
       const ymd = istYmd();
@@ -231,6 +272,7 @@ export class PlansService implements OnModuleInit {
         address_id: address.id,
         slot: b.slot,
         deliveries_total: opt.deliveries,
+        deliveries_planned: opt.deliveries,
         every_days: opt.everyDays,
         start_date: start,
         next_date: null,
@@ -239,7 +281,7 @@ export class PlansService implements OnModuleInit {
         status: 'PENDING_PAYMENT',
       });
       await trx('subscription_items').insert(
-        plan.items.map((i) => ({ subscription_id: sid, product_id: i.productId, name: i.name, name_hi: i.nameHi, unit: i.unit, unit_value: i.unitValue, unit_price: i.unitPrice, quantity: i.quantity })),
+        chosen.map((i) => ({ subscription_id: sid, product_id: i.productId, name: i.name, name_hi: i.nameHi, unit: i.unit, unit_value: i.unitValue, unit_price: i.unitPrice, quantity: i.quantity })),
       );
       return Number(sid);
     });
@@ -278,19 +320,20 @@ export class PlansService implements OnModuleInit {
       const owed = toPaise(String(s.amount_total));
       const got = amountPaise ?? owed;
       if (got < owed) {
-        // Less than the plan costs: never start it; the money waits in the refund queue.
-        await trx('subscriptions').where({ id: s.id }).update({ amount_paid: fromPaise(got), gateway_payment_id: gatewayPaymentId, paid_at: trx.fn.now(), status: 'CANCELLED', cancelled_at: trx.fn.now(), cancel_reason: 'कम भुगतान आया', refund_due: fromPaise(got), refund_status: 'PENDING' });
+        // Less than the plan costs: never start it; the money goes to his wallet at once.
+        await trx('subscriptions').where({ id: s.id }).update({ amount_paid: fromPaise(got), gateway_payment_id: gatewayPaymentId, paid_at: trx.fn.now(), status: 'CANCELLED', cancelled_at: trx.fn.now(), cancel_reason: 'कम भुगतान आया', ...(await this.toWallet(trx, s, got)) });
         return { kind: 'short' as const, s, got };
       }
       const today = istDate();
       const start = ymdOf(s.start_date);
       const first = start > today ? start : PlansService.addDays(today, 1);
-      await trx('subscriptions').where({ id: s.id }).update({ amount_paid: fromPaise(got), gateway_payment_id: gatewayPaymentId, paid_at: trx.fn.now(), status: 'ACTIVE', next_date: first, start_date: first, refund_due: fromPaise(got - owed), refund_status: got > owed ? 'PENDING' : 'NONE' });
+      await trx('subscriptions').where({ id: s.id }).update({ amount_paid: fromPaise(owed), gateway_payment_id: gatewayPaymentId, paid_at: trx.fn.now(), status: 'ACTIVE', next_date: first, start_date: first });
+      if (got > owed) await this.wallet.credit(trx, Number(s.user_id), got - owed, 'ORDER_REFUND', subNo, 'प्लान: ज़्यादा आया पैसा वापस');
       await this.notify.send({ userId: s.user_id, type: 'plan.active', title: 'प्लान चालू हो गया', body: `${String(s.plan_name_hi)} — पहली डिलीवरी ${first.slice(8, 10)}/${first.slice(5, 7)} · ${istClock()}`, linkUrl: `/mera/plans/${subNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `plan:${subNo}:active` }, trx);
       return { kind: 'ok' as const, s, got };
     });
     if (r?.kind === 'short') {
-      await this.notify.sendToPermission('payments.refund', { type: 'refund.pending', title: '⚠️ प्लान: कम भुगतान', body: `${subNo}: ₹${fromPaise(r.got)} आया, प्लान ₹${String(r.s.amount_total)} — रिफंड करें`, linkUrl: '/admin/plans?tab=refunds', channels: ['IN_APP', 'PUSH'], dedupeKey: `plan:${subNo}:short` });
+      await this.notify.sendToPermission('payments.refund', { type: 'refund.pending', title: '⚠️ प्लान: कम भुगतान', body: `${subNo}: ₹${fromPaise(r.got)} आया, प्लान ₹${String(r.s.amount_total)} — पैसा ग्राहक के वॉलेट में लौटा दिया`, linkUrl: '/admin/plans', channels: ['IN_APP', 'PUSH'], dedupeKey: `plan:${subNo}:short` });
     }
   }
 
@@ -314,7 +357,7 @@ export class PlansService implements OnModuleInit {
 
   /**
    * Cancel — customer (own plan) or admin. Nothing new is made after this; an order already made today still
-   * goes. What is left (paid − used) goes to the refund queue.
+   * goes. What is left (paid − used) goes to his wallet at once (C180); from there he may ask for it in his bank.
    */
   async cancel(subNo: string, reason: string, actor: AuthUser, ip: string, asCustomer: boolean): Promise<SubscriptionView> {
     const r = await this.db.transaction(async (trx) => {
@@ -328,17 +371,14 @@ export class PlansService implements OnModuleInit {
         cancelled_at: trx.fn.now(),
         cancel_reason: reason.slice(0, 255),
         cancelled_by: actor.id,
-        refund_due: fromPaise(left),
-        refund_status: left > 0 ? 'PENDING' : 'NONE',
+        ...(await this.toWallet(trx, s, left)),
       });
+      await trx('subscription_changes').where({ subscription_id: s.id, status: 'PENDING_PAYMENT' }).update({ status: 'EXPIRED' });
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'plan.cancel', entityType: 'subscription', entityId: s.id, before: { status: s.status }, after: { status: 'CANCELLED', refundDue: fromPaise(left), reason }, ip }, trx);
       return { s, left };
     });
-    if (r.left > 0) {
-      await this.notify.sendToPermission('payments.refund', { type: 'refund.pending', title: 'प्लान रद्द — पैसे लौटाने हैं', body: `${subNo}: ₹${fromPaise(r.left)} लौटाने हैं · ${istClock()}`, linkUrl: '/admin/plans?tab=refunds', channels: ['IN_APP', 'PUSH'], dedupeKey: `plan:${subNo}:refund` });
-    }
     if (!asCustomer) {
-      await this.notify.send({ userId: r.s.user_id, type: 'plan.cancelled', title: 'प्लान बंद हुआ', body: `${String(r.s.plan_name_hi)} बंद किया गया${r.left > 0 ? ` — ₹${fromPaise(r.left)} वापस मिलेंगे` : ''}`, linkUrl: `/mera/plans/${subNo}`, channels: ['IN_APP', 'PUSH'] });
+      await this.notify.send({ userId: r.s.user_id, type: 'plan.cancelled', title: 'प्लान बंद हुआ', body: `${String(r.s.plan_name_hi)} बंद किया गया${r.left > 0 ? ` — ₹${fromPaise(r.left)} आपके वॉलेट में` : ''}`, linkUrl: `/mera/plans/${subNo}`, channels: ['IN_APP', 'PUSH'] });
     }
     return this.view(r.s.id);
   }
@@ -408,6 +448,14 @@ export class PlansService implements OnModuleInit {
       if (!s || s.status !== 'ACTIVE' || !next || next > today) return null;
       const items = (await trx('subscription_items').where({ subscription_id: s.id }).orderBy('product_id')) as Record<string, unknown>[];
       const a = await trx('addresses').where({ id: s.address_id }).first();
+      // Cannot happen while the books are right; if they are not, stop here rather than send goods nobody paid for.
+      const money = Math.max(0, toPaise(String(s.amount_paid)) - toPaise(String(s.amount_used)));
+      if (items.reduce((t, it) => t + mulQty(toPaise(String(it.unit_price)), Number(it.quantity)), 0) > money) {
+        await trx('subscriptions').where({ id: s.id }).update({ status: 'COMPLETED', next_date: null, ...(await this.toWallet(trx, s, money)) });
+        Log.error('plan.balance_short', { sub: String(s.sub_number) });
+        await this.notify.send({ userId: s.user_id, type: 'plan.refund', title: 'प्लान के पैसे पूरे हो गए', body: `${String(s.plan_name_hi)}: बचे ₹${fromPaise(money)} आपके वॉलेट में`, linkUrl: `/mera/plans/${s.sub_number}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `plan:${s.sub_number}:done` }, trx);
+        return null;
+      }
       const done = Number(s.deliveries_done) + 1;
       const last = done >= Number(s.deliveries_total);
       const advance = async (usedPaise: number): Promise<void> => {
@@ -418,8 +466,9 @@ export class PlansService implements OnModuleInit {
           amount_used: fromPaise(used),
           next_date: last ? null : PlansService.addDays(today, Number(s.every_days)),
           status: last ? 'COMPLETED' : 'ACTIVE',
-          ...(last ? { refund_due: fromPaise(left), refund_status: left > 0 ? 'PENDING' : 'NONE' } : {}),
+          ...(last ? await this.toWallet(trx, s, left) : {}),
         });
+        if (last && left > 0) await this.notify.send({ userId: s.user_id, type: 'plan.refund', title: 'प्लान पूरा हुआ — बचे पैसे वॉलेट में', body: `${String(s.plan_name_hi)}: ₹${fromPaise(left)} आपके वॉलेट में आ गए`, linkUrl: '/mera/wallet', channels: ['IN_APP', 'PUSH'], dedupeKey: `plan:${s.sub_number}:done` }, trx);
       };
       const orderNo = await (async () => {
         await trx.raw('INSERT INTO order_counters (ymd, seq) VALUES (?, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE seq = LAST_INSERT_ID(seq + 1)', [istYmd()]);
@@ -535,6 +584,17 @@ export class PlansService implements OnModuleInit {
     return out?.orderNo ?? null;
   }
 
+  /**
+   * C180 — money of a plan that has ended goes to the wallet by itself. Returns the columns for the caller's update.
+   * A plan that still waits in the old refund queue keeps waiting there: that sum is not paid twice.
+   */
+  private async toWallet(trx: Knex.Transaction, s: SubRow, paise: number): Promise<Record<string, unknown>> {
+    if (paise <= 0) return {};
+    await this.wallet.credit(trx, Number(s.user_id), paise, 'ORDER_REFUND', String(s.sub_number), 'प्लान के बचे पैसे');
+    if (s.refund_status === 'PENDING') return {};
+    return { refund_due: fromPaise(toPaise(String(s.refund_due)) + paise), refund_status: 'DONE', refund_method: 'WALLET', refunded_at: trx.fn.now() };
+  }
+
   /** A plan delivery that will not happen gives its value back to the plan (and to the refund if the plan has ended). */
   private async orderVoided(trx: Knex.Transaction, orderId: number): Promise<void> {
     {
@@ -550,12 +610,9 @@ export class PlansService implements OnModuleInit {
       await trx('payments').where({ order_id: o.id, method: 'PLAN' }).update({ status: 'REFUNDED', refund_amount: String(o.grand_total), refunded_at: trx.fn.now(), refund_ref: `PLAN ${String(s.sub_number)}` });
       await trx('subscriptions').where({ id: s.id }).update({
         amount_used: fromPaise(used),
-        ...(closed ? { refund_due: fromPaise(toPaise(String(s.refund_due)) + back), refund_status: s.refund_status === 'DONE' ? 'DONE' : 'PENDING' } : {}),
+        ...(closed ? await this.toWallet(trx, s, back) : {}),
       });
-      if (closed && s.refund_status === 'DONE') {
-        // Already refunded once: this amount is new money owed — say so instead of hiding it.
-        await this.notify.sendToPermission('payments.refund', { type: 'refund.pending', title: '⚠️ प्लान: और पैसे लौटाने हैं', body: `${String(s.sub_number)}: ${orderNumber} रद्द — ₹${fromPaise(back)} और लौटाने हैं`, linkUrl: '/admin/plans?tab=refunds', channels: ['IN_APP', 'PUSH'] }, trx);
-      }
+      if (closed) await this.notify.send({ userId: s.user_id, type: 'plan.refund', title: 'प्लान के पैसे वॉलेट में', body: `${orderNumber} नहीं पहुँचा — ₹${fromPaise(back)} आपके वॉलेट में लौटाए गए`, linkUrl: '/mera/wallet', channels: ['IN_APP', 'PUSH'], dedupeKey: `plan:${orderNumber}:back` }, trx);
     }
   }
 
@@ -604,8 +661,14 @@ export class PlansService implements OnModuleInit {
       refundReference: withCustomer ? ((s.refund_reference as string | null) ?? null) : null,
       createdAt: ts(s.created_at) ?? '',
       cancelledAt: ts(s.cancelled_at),
-      items: items.map((i) => ({ name: String(i.name), nameHi: (i.name_hi as string | null) ?? null, unit: (i.unit as string | null) ?? null, unitValue: i.unit_value === null ? null : String(i.unit_value), unitPrice: String(i.unit_price), quantity: Number(i.quantity) })),
+      items: items.map((i) => ({ productId: Number(i.product_id), name: String(i.name), nameHi: (i.name_hi as string | null) ?? null, unit: (i.unit as string | null) ?? null, unitValue: i.unit_value === null ? null : String(i.unit_value), unitPrice: String(i.unit_price), quantity: Number(i.quantity) })),
+      balance: fromPaise(Math.max(0, toPaise(String(s.amount_paid)) - toPaise(String(s.amount_used)))),
+      pendingChange: null,
     };
+    if (s.status === 'ACTIVE') {
+      const pc = (await this.db('subscription_changes').where({ subscription_id: id, status: 'PENDING_PAYMENT' }).orderBy('id', 'desc').first('change_number', 'extra_amount')) as { change_number: string; extra_amount: string } | undefined;
+      view.pendingChange = pc ? { number: pc.change_number, extra: String(pc.extra_amount) } : null;
+    }
     if (withDeliveries) {
       const os = (await this.db('orders').where({ subscription_id: id }).orderBy('id', 'desc').limit(60).select('order_number', 'status', 'placed_at', 'grand_total')) as Record<string, unknown>[];
       view.deliveries = os.map((o) => ({ orderNumber: String(o.order_number), status: String(o.status), placedAt: ts(o.placed_at) ?? '', total: String(o.grand_total) }));

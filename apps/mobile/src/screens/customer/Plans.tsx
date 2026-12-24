@@ -6,6 +6,8 @@ import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { openPlanPayment } from '../../services/gateway';
 import { Button } from '../../components/Button';
+import { PlanItems, asBody, perDelivery, type PlanLine } from '../../components/PlanItems';
+import { planEditDict } from '../../i18n/planEdit';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { useAuth } from '../../store/auth';
@@ -16,7 +18,6 @@ import { rupees as rs } from '../../utils/format';
 const rupees = (v: string | number | null | undefined): string => `₹${rs(v)}`;
 /** "1.000" + "kg" → "1 kg" */
 const qty = (v: string | null, u: string | null): string => `${v === null ? '' : String(Number(v))} ${u ?? ''}`.trim();
-import { JoinCard } from '../../components/JoinCard';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 
 type Address = { id: number; line1: string; villageName: string | null; villageNameHi: string | null; isDefault?: boolean };
@@ -32,7 +33,11 @@ function PlanCard({ plan, loggedIn, addressId, onBought, onLogin }: { plan: Plan
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const opt = plan.options.find((o) => o.everyDays === gap) ?? plan.options[0];
-  const unavailable = plan.items.some((i) => !i.available);
+  const d = planEditDict[en ? 'en' : 'hi'];
+  // C180 — null = the plan as it is; otherwise the customer's own list
+  const [own, setOwn] = useState<PlanLine[] | null>(null);
+  const per = own ? perDelivery(own) : Number(plan.perDelivery);
+  const unavailable = own ? !own.length : plan.items.some((i) => !i.available);
 
   const buy = async (): Promise<void> => {
     if (!loggedIn) return onLogin();
@@ -41,7 +46,7 @@ function PlanCard({ plan, loggedIn, addressId, onBought, onLogin }: { plan: Plan
     setBusy(true);
     setErr(null);
     try {
-      const sub = await api.post<SubscriptionView>(`/plans/${plan.id}/subscribe`, { addressId, slot, everyDays: opt.everyDays });
+      const sub = await api.post<SubscriptionView>(`/plans/${plan.id}/subscribe`, { addressId, slot, everyDays: opt.everyDays, items: own ? asBody(own) : undefined });
       // only open the checkout when online payment is on; otherwise the plan waits with a "pay" button
       const m = await api.get<{ gateway: boolean }>('/payments/methods').catch(() => ({ gateway: false }));
       if (m.gateway) await openPlanPayment(sub.subNumber).catch(() => undefined);
@@ -61,19 +66,20 @@ function PlanCard({ plan, loggedIn, addressId, onBought, onLogin }: { plan: Plan
       </View>
       {(en ? (plan.descriptionEn ?? plan.descriptionHi) : plan.descriptionHi) ? <Text style={styles.muted}>{en ? (plan.descriptionEn ?? plan.descriptionHi) : plan.descriptionHi}</Text> : null}
       <Text style={styles.label}>{p.items}</Text>
-      {plan.items.map((i) => (
+      {own ? <PlanItems items={own} onChange={setOwn} /> : plan.items.map((i) => (
         <Text key={i.productId} style={styles.body}>
           {en ? i.name : (i.nameHi ?? i.name)} · {qty(i.unitValue, i.unit)} × {i.quantity}{i.available ? '' : `  (${p.outOfStock})`}
         </Text>
       ))}
-      <Text style={styles.muted}>{p.perDelivery}: {rupees(plan.perDelivery)} · {p.freeDelivery}</Text>
+      <Text style={styles.muted}>{p.perDelivery}: {rupees(per)} · {p.freeDelivery}</Text>
+      <Button label={own ? d.close : d.change} variant="secondary" onPress={() => setOwn(own ? null : plan.items.filter((i) => i.available))} />
 
       <Text style={styles.label}>{p.how}</Text>
       <View style={styles.chips}>
         {plan.options.map((o) => (
           <Pressable key={o.everyDays} onPress={() => setGap(o.everyDays)} accessibilityRole="radio" aria-checked={o.everyDays === gap} style={[styles.chip, o.everyDays === gap && styles.chipOn]}>
             <Text style={styles.chipText}>{p.gap(o.everyDays)}</Text>
-            <Text style={styles.chipSub}>{p.deliveries(o.deliveries)} · {rupees(o.total)}</Text>
+            <Text style={styles.chipSub}>{p.deliveries(o.deliveries)} · {rupees(own ? per * o.deliveries : o.total)}</Text>
           </Pressable>
         ))}
       </View>
@@ -87,7 +93,7 @@ function PlanCard({ plan, loggedIn, addressId, onBought, onLogin }: { plan: Plan
       </View>
       <Text style={styles.muted}>{p.priceLocked}</Text>
       {err ? <Text style={styles.err} accessibilityRole="alert">{err}</Text> : null}
-      <Button label={loggedIn ? p.buy(rupees(opt?.total ?? '0')) : p.loginFirst} onPress={() => void buy()} loading={busy} disabled={unavailable || !opt} />
+      <Button label={loggedIn ? p.buy(rupees(own ? per * (opt?.deliveries ?? 0) : (opt?.total ?? '0'))) : p.loginFirst} onPress={() => void buy()} loading={busy} disabled={unavailable || !opt} />
     </View>
   );
 }
@@ -122,7 +128,6 @@ export default function PlansScreen({ navigation }: NativeStackScreenProps<Custo
       <Text style={styles.h}>{hi.plans.title}</Text>
       <Text style={styles.muted}>{hi.plans.intro}</Text>
       {plans.length ? plans.map((p) => <PlanCard key={p.id} plan={p} loggedIn={loggedIn} addressId={addressId} onLogin={() => navigation.navigate('Phone')} onBought={(subNo) => navigation.navigate('PlanDetail', { subNumber: subNo })} />) : <Text style={styles.body}>{hi.plans.none}</Text>}
-      <JoinCard slug="plans" />
     </ScrollView>
   );
 }

@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { FeatureJoin } from '@/components/JoinCard';
 import type { RateBoardView } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
 import { JsonLd } from '@/components/JsonLd';
@@ -87,7 +86,6 @@ export default async function Page({ params }: Params): Promise<ReactNode> {
         </ul>
       )}
       <p className="text-sm text-ink-3">{t.note}</p>
-      <FeatureJoin slug={`bhav-${b.slug}`} />
     </div>
   );
 }

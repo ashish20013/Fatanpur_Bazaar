@@ -186,6 +186,16 @@
   .fb-scroll-x::-webkit-scrollbar {
     display: none;
   }
+  /* v2 P13 — the shops' line: at the bottom of the screen until the footer arrives, above the bag bar */
+  .fb-shops {
+    position: sticky;
+    bottom: calc(env(safe-area-inset-bottom) + var(--fb-strip-h, 0px) + var(--fb-bag-h, 0px));
+    z-index: 30;
+    border-block: 1px solid var(--line);
+    background: var(--card);
+  }
+  body:has([data-bottom-bar]) .fb-shops { position: static; }
+
   /* v2 P3d — dukan patti: CSS-only right→left loop (the list is rendered twice), stops under a
      finger, mouse or keyboard focus; stands still and scrolls in its own box for reduced motion. */
   .fb-patti {

@@ -8,6 +8,7 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
+import { GatewayTestBox } from './GatewayTestBox';
 import { RelayTest } from './RelayTest';
 import { Badge, buttonClass } from '../ui';
 import { Icon } from '../icons';
@@ -194,6 +195,7 @@ export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows:
                 </div>
               );
             })}
+            {list.some((x) => x.key === 'cashfree_secret_key') ? <GatewayTestBox lang={lang} /> : null}
             {list.some((x) => x.key === 'turn_url') ? <RelayTest lang={lang} /> : null}
           </div>
         </section>

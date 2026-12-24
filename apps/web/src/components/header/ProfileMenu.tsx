@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { JoinRole, RootCategory } from '@fb/shared-types';
+import type { JoinRole } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { header as nsHeader } from '@/lib/i18n/ns/header';
@@ -26,7 +26,6 @@ export function ProfileMenu({
   supportPhone,
   whatsapp,
   showBlog = true,
-  roots = [],
   joins = [],
 }: {
   lang: Lang;
@@ -36,7 +35,6 @@ export function ProfileMenu({
   supportPhone: string;
   whatsapp: string;
   showBlog?: boolean;
-  roots?: RootCategory[];
   joins?: JoinRole[];
 }): React.ReactNode {
   const t = pickNs(lang, { header: nsHeader });
@@ -91,7 +89,6 @@ export function ProfileMenu({
           supportPhone={supportPhone}
           whatsapp={whatsapp}
           showBlog={showBlog}
-          roots={roots}
           joins={joins}
         />
       ) : null}

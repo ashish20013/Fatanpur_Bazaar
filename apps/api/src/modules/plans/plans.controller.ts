@@ -5,6 +5,7 @@ import { notFound } from '../../common/errors';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
+import { PlanChangesService } from './plan-changes.service';
 import { PlansService } from './plans.service';
 
 const SubNo = z.string().regex(/^SUB-\d{8}-\d{4,}$/);
@@ -19,11 +20,20 @@ const PlanSchema = z.object({
   sortOrder: z.number().int().min(0).max(9999).optional(),
   items: z.array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(50) })).max(40),
 });
+const ChangeNo = z.string().regex(/^PC-\d{8}-\d{4,}$/);
+/** the customer's own list: each item once, 1–50 of it */
+const OwnItems = z
+  .array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(50) }).strict())
+  .min(1)
+  .max(40)
+  .refine((x) => new Set(x.map((i) => i.productId)).size === x.length, 'each item once');
+const ChangeSchema = z.object({ items: OwnItems, settle: z.enum(['NONE', 'WALLET', 'ONLINE', 'FEWER']), extra: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/) }).strict();
 const SubscribeSchema = z.object({
   addressId: z.number().int().positive(),
   slot: z.enum(['MORNING', 'EVENING']),
   everyDays: z.number().int().min(1).max(7),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  items: OwnItems.optional(),
 });
 const CancelSchema = z.object({ reason: z.string().trim().min(2).max(255) });
 const RefundSchema = z.object({ method: z.enum(['WALLET', 'MANUAL']), reference: z.string().trim().max(120).optional() });
@@ -36,12 +46,23 @@ const no = (v: string): string => {
 /** v2 P5d — weekly / monthly plans: public list, the customer's own plans, admin plans + refunds. */
 @Controller()
 export class PlansController {
-  constructor(private readonly plans: PlansService) {}
+  constructor(
+    private readonly plans: PlansService,
+    private readonly changes: PlanChangesService,
+  ) {}
 
   @Public()
   @Get('plans')
   list(): Promise<unknown> {
     return this.plans.publicPlans();
+  }
+
+  /** C180 — what can be added to a plan (search) */
+  @Public()
+  @Get('plans/goods')
+  @RateLimit({ bucket: 'plan_goods', by: 'ip', limit: 120, windowSec: 60 })
+  goods(@Query('q') q?: string): Promise<unknown> {
+    return this.plans.publicGoods(String(q ?? '').slice(0, 60));
   }
 
   @Post('plans/:id/subscribe')
@@ -70,8 +91,31 @@ export class PlansController {
   @Post('users/me/plans/:subNo/check')
   @HttpCode(200)
   @RateLimit({ bucket: 'gateway_check', by: 'user', limit: 30, windowSec: 600 })
-  check(@Param('subNo') s: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+  async check(@Param('subNo') s: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    await this.changes.check(u.id, no(s));
     return this.plans.check(u.id, no(s));
+  }
+
+  @Post('users/me/plans/:subNo/items/quote')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'plan_quote', by: 'user', limit: 120, windowSec: 60 })
+  quote(@Param('subNo') s: string, @Body(new ZodPipe(z.object({ items: OwnItems }).strict())) b: { items: z.infer<typeof OwnItems> }, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.changes.quote(u.id, no(s), b.items);
+  }
+
+  @Post('users/me/plans/:subNo/items')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'plan_change', by: 'user', limit: 30, windowSec: 3600 })
+  change(@Param('subNo') s: string, @Body(new ZodPipe(ChangeSchema)) b: z.infer<typeof ChangeSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.changes.change(u, no(s), b, clientIp(req));
+  }
+
+  @Post('users/me/plan-changes/:number/pay')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'gateway_session', by: 'user', limit: 20, windowSec: 3600 })
+  payChange(@Param('number') n: string, @CurrentUser() u: AuthUser, @Query('client') client?: string): Promise<unknown> {
+    if (!ChangeNo.safeParse(n).success) throw notFound();
+    return this.changes.pay(u.id, n, client === 'app' ? 'app' : 'web');
   }
 
   @Post('users/me/plans/:subNo/cancel')

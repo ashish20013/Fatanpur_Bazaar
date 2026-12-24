@@ -468,7 +468,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
       </div>
 
       {/* Phone: the total + place button stay under the thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 shadow-3 backdrop-blur lg:hidden">
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 shadow-3 backdrop-blur lg:hidden">
         {placeErr ? <p role="alert" className="mx-auto mb-2 max-w-2xl text-base font-semibold text-danger">{placeErr}</p> : null}
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           <div className="min-w-0 flex-1">

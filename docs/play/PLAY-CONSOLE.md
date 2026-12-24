@@ -63,7 +63,7 @@ Encrypted in transit: **Haan** · Delete ka rasta: **Haan** · Sab data "Collect
 | Name, phone, address, user ID | Haan | Required | App functionality, account management |
 | Email | Haan | Optional | Account management |
 | Other info (aadhaar ke aakhri 4 ank, GST) | Haan | Optional (sirf aavedan) | App functionality, fraud prevention |
-| Payment info (partner ka bank khaata, UTR) | Haan | Optional | App functionality |
+| Payment info (partner ka bank khaata; wallet ka paisa bank me maangne par grahak ka khaata/UPI ID; UTR) | Haan | Optional | App functionality |
 | Purchase history | Haan | Required | App functionality |
 | Health info | **Nahi**, jab tak doctor/dawai app me OFF | — | ON karne se pehle badlo |
 | Other in-app messages (chat) | Haan | Optional | App functionality |

@@ -28,7 +28,7 @@ export function doorOpen(k: DoorKey, s: Settings, app = false): boolean {
 }
 export const categoryHref = (c: { slug: string; feature?: string | null }): string => (isDoor(c.feature) ? DOORS[c.feature] : `/${c.slug}`);
 
-/** Who can register from a category's page. */
+/** Who can register; opened from the menu and the footer only (C183). */
 export const JOIN_ROLES = ['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL'] as const;
 export type JoinRole = (typeof JOIN_ROLES)[number];
 
@@ -45,5 +45,5 @@ export function joinOpen(role: JoinRole, s: Settings, app = false): boolean {
   if (!isFeatureOn(s, 'partner_apply')) return false;
   return role !== 'DOCTOR' || doorOpen('doctor', s, app);
 }
-/** The registration page for a category (website). */
-export const joinHref = (role: JoinRole, slug: string): string => (role === 'SCHOOL' ? '/school/add' : `/mera/partner?role=${role}&category=${encodeURIComponent(slug)}`);
+/** The registration page (website), for one category or for the kind of work alone. */
+export const joinHref = (role: JoinRole, slug?: string): string => (role === 'SCHOOL' ? '/school/add' : `/mera/partner?role=${role}${slug ? `&category=${encodeURIComponent(slug)}` : ''}`);

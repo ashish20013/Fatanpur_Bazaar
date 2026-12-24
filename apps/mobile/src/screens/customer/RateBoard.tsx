@@ -8,7 +8,6 @@ import { ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { useLang } from '../../store/lang';
 import { ratesDict } from '../../i18n/rates';
-import { JoinCard } from '../../components/JoinCard';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RateBoard'>;
@@ -77,7 +76,6 @@ export default function RateBoardScreen({ route, navigation }: Props): React.JSX
         </View>
       ))}
       <Text style={styles.help}>{k.note}</Text>
-      <JoinCard slug={`bhav-${route.params.slug}`} />
     </ScrollView>
   );
 }

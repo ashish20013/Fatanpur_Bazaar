@@ -7,6 +7,7 @@ import { api, errText } from '../../services/api';
 import { openPlanPayment } from '../../services/gateway';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
+import { PlanChange } from '../../components/PlanChange';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { useT } from '../../store/lang';
@@ -35,7 +36,7 @@ export default function PlanDetailScreen({ route, navigation }: NativeStackScree
     try {
       const s = await api.get<SubscriptionView>(base);
       // back from the browser: ask our server (which asks the gateway) — never trust the app
-      setSub(s.status === 'PENDING_PAYMENT' ? await api.post<SubscriptionView>(`${base}/check`, {}).catch(() => s) : s);
+      setSub(s.status === 'PENDING_PAYMENT' || s.pendingChange ? await api.post<SubscriptionView>(`${base}/check`, {}).catch(() => s) : s);
     } catch (e) {
       setError(errText(e));
     }
@@ -89,6 +90,7 @@ export default function PlanDetailScreen({ route, navigation }: NativeStackScree
           <Button label={p.check} variant="secondary" onPress={() => void load()} />
         </View>
       ) : null}
+      {sub.status === 'ACTIVE' ? <PlanChange sub={sub} onSaved={setSub} onCheck={() => void load()} /> : null}
       <View style={styles.card}>
         <Text style={styles.label}>{p.items}</Text>
         {sub.items.map((i, n) => (

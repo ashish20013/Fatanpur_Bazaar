@@ -134,6 +134,14 @@ export class AdminPaymentsController {
     return this.payments.reconcile(no.slice(0, 40), null);
   }
 
+  @Post('payments/gateway-test')
+  @HttpCode(200)
+  @RequirePermission('settings.manage')
+  @RateLimit({ bucket: 'gateway_test', by: 'user', limit: 20, windowSec: 600 })
+  gatewayTest(): Promise<unknown> {
+    return this.payments.gatewayTest();
+  }
+
   @Post('orders/:orderNumber/convert-cod')
   @HttpCode(200)
   @RequirePermission('payments.verify')

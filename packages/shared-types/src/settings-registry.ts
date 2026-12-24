@@ -188,6 +188,8 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   cashfree_app_id: S('payment', 'string', 'Cashfree App ID', 'Cashfree App ID', { max: 200 }),
   cashfree_secret_key: S('payment', 'string', 'Cashfree Secret Key', 'Cashfree Secret Key', { secret: true, confirm: true }),
   cashfree_webhook_secret: S('payment', 'string', 'Cashfree Webhook Secret (वैकल्पिक)', 'Cashfree webhook secret (optional)', { secret: true, confirm: true, helpHi: 'खाली छोड़ें — Cashfree webhook को Secret Key से ही साइन करता है', helpEn: 'Leave empty — Cashfree signs webhooks with the Secret Key' }),
+  wallet_withdraw_enabled: S('payment', 'bool', 'वॉलेट का पैसा बैंक में मंगाना', 'Wallet money to the bank on request', { helpHi: 'इनाम और कैशबैक के पैसे बैंक में नहीं जाते', helpEn: 'Rewards and cashback cannot be cashed' }),
+  wallet_withdraw_min: S('payment', 'decimal', 'बैंक में कम से कम (₹)', 'Smallest request (₹)'),
   pay_opt_upi: S('payment', 'bool', 'ऑनलाइन: UPI (ऐप + QR)', 'Online: UPI (apps + QR)', { helpHi: 'Cashfree पेज पर UPI ऐप और QR दोनों इसी से', helpEn: 'UPI apps and QR on the Cashfree page' }),
   pay_opt_card: S('payment', 'bool', 'ऑनलाइन: डेबिट / क्रेडिट कार्ड', 'Online: debit / credit card'),
   pay_opt_netbanking: S('payment', 'bool', 'ऑनलाइन: नेटबैंकिंग', 'Online: netbanking'),

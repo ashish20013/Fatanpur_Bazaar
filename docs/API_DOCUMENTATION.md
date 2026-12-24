@@ -771,3 +771,17 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 - `GET /catalog/categories/:slug` — `joinRole`, `feature`.
 - `POST|PUT /admin/categories` — `joinRole`: `SELLER|DELIVERY_BOY|WORKER|DOCTOR|SCHOOL|NONE|null` (null = apne aap). Seva wali category: DELETE = band, parent/saaman nahi (409).
 - `POST /partners/applications` — `categorySlug` ab har role ke liye.
+
+### P13 (25 Dec 2026)
+| Route | Kaun | Kya |
+|---|---|---|
+| `GET /plans/goods?q=` | sab (120/min) | plan me jud sakne wala saaman |
+| `POST /plans/:id/subscribe` | login | naya `items?: [{productId, quantity}]` — grahak ki apni list |
+| `POST /users/me/plans/:subNo/items/quote` | apna plan | `{items}` → `{perDelivery, remaining, balance, extra, fewer, leftAtEnd, nextDate, lines[]}` |
+| `POST /users/me/plans/:subNo/items` | apna plan | `{items, settle: NONE\|WALLET\|ONLINE\|FEWER, extra}` → `{subscription, payChange}`; rakam badli ho to 409 |
+| `POST /users/me/plan-changes/:number/pay?client=` | apna | Cashfree session (`PC-…`) |
+| `GET\|POST /users/me/wallet/withdrawals` · `POST …/:no/cancel` | grahak | `{amount, dest: {method: BANK, holder, account, ifsc} \| {method: UPI, holder, upi}}` |
+| `GET /admin/withdrawals?done=1` · `GET …/:no/account` · `POST …/:no/paid {reference}` · `POST …/:no/reject {reason}` | ADMIN + `payments.refund` | khaata dekhna audit me |
+| `POST /admin/payments/gateway-test` | `settings.manage` | `{result, mode, enabled, webhookUrl, lastWebhookAt}` |
+
+`SubscriptionView`: `balance`, `pendingChange`, `items[].productId`. Wallet source `WITHDRAWAL`.

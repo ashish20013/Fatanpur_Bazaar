@@ -30,8 +30,6 @@ export default async function MeraPage(): Promise<ReactNode> {
     authed<{ balance: string }>('/users/me/wallet').catch(() => ({ balance: '0.00' })),
   ]);
   const list = Array.isArray(orders) ? orders : (orders.items ?? []);
-  // v2 P2.1 — the doorway to the partner form; hidden while the owner keeps the feature OFF.
-  const canApply = user.role === 'CUSTOMER' && isFeatureOn(settings.raw, 'partner_apply');
   const tb = pickNs(lang, { b: nsBulk }).b; // v2 P11d
   const tv = pickNs(lang, { v: nsVoiceGuide }).v; // v2 P11c
   const showReferral = isFeatureOn(settings.raw, 'referral');
@@ -58,17 +56,6 @@ export default async function MeraPage(): Promise<ReactNode> {
       </div>
 
       {isFeatureOn(settings.raw, 'voice_guide') ? <GuideSwitch label={tv.auto} help={tv.settingHelp} /> : null}
-
-      {canApply ? (
-        <Link href="/mera/partner" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="building-store" size={24} className="shrink-0 text-au-600" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{t.partner.applyCta}</span>
-            <span className="block text-base text-ink-2">{t.partner.applyCtaBody}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
 
       {isFeatureOn(settings.raw, 'doctor') ? (
         <Link href="/mera/consultations" className="fb-card flex items-center gap-3 p-3 no-underline">

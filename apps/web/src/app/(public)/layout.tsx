@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BagBar } from '@/components/BagBar';
 // import { CallStrip } from '@/components/CallStrip';
 import { Footer } from '@/components/Footer';
+import { ShopStrip } from '@/components/ShopStrip';
 import { SiteBand } from '@/components/SiteBand';
 import { getShops, getTestimonials } from '@/lib/data';
 import { Header } from '@/components/Header';
@@ -17,8 +18,7 @@ import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
 export default async function PublicLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
   const [s, shops, testimonials] = await Promise.all([getShell(), getShops(), getTestimonials()]);
   const raw = s.settings.raw;
-  // a registration shows only when it is open AND some category carries it
-  const joins = JOIN_ROLES.filter((r) => joinOpen(r, raw) && s.home.rail.some((c) => c.joinRole === r));
+  const joins = JOIN_ROLES.filter((r) => joinOpen(r, raw));
   const social = [
     { label: 'Facebook', url: raw.social_facebook_url ?? '' },
     { label: 'Instagram', url: raw.social_instagram_url ?? '' },
@@ -59,8 +59,9 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       >
         {children}
       </main>
-      <SiteBand lang={s.lang} shops={shops} testimonials={testimonials} social={social} stripOn={raw.shop_strip_enabled !== '0'} otherBazaar={otherBazaarLink(raw)} />
-      <Footer lang={s.lang} credit={s.settings.credit} roots={s.home.rail} joins={joins} />
+      <SiteBand lang={s.lang} testimonials={testimonials} social={social} otherBazaar={otherBazaarLink(raw)} />
+      {raw.shop_strip_enabled !== '0' && shops.length ? <ShopStrip lang={s.lang} shops={shops} /> : null}
+      <Footer lang={s.lang} credit={s.settings.credit} joins={joins} />
       <BagBar lang={s.lang} initial={s.cart} />
       {/* <CallStrip lang={s.lang} supportPhone={s.settings.supportPhone} playStoreUrl={s.settings.playStoreUrl} /> */}
       <JsonLd
