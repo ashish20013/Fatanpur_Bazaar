@@ -1,6 +1,7 @@
+import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import type { CartView, HomeResponse, MeResponse, VillageOption } from '@fb/shared-types';
-import { api, safeApi } from './api';
+import { api, ApiError, safeApi } from './api';
 import { accessToken, guestKey } from './session';
 
 /**
@@ -136,8 +137,17 @@ export const getMe = cache(async (): Promise<MeResponse | null> => {
 
 /** Authed GET — dashboard pages isi se data lete hain. */
 export async function authed<T>(path: string): Promise<T> {
-  const token = await accessToken();
-  return api<T>(path, { token });
+  try {
+    return await authedRaw<T>(path);
+  } catch (e) {
+    // Signed in but not allowed here (a supervisor opening a page he was not given): "not found", not a crash page.
+    if (e instanceof ApiError && e.status === 403) notFound();
+    throw e;
+  }
+}
+/** The same, for a page that explains a 403 itself. */
+export async function authedRaw<T>(path: string): Promise<T> {
+  return api<T>(path, { token: await accessToken() });
 }
 
 /** v2 P3d — shops for the dukan patti and testimonials for the band above the footer (5 min). */

@@ -117,6 +117,16 @@ export class PaymentsService implements OnModuleInit {
     return { driver: provider.name, mode: ready.mode, paymentSessionId: session.paymentSessionId, amount: i.amount };
   }
 
+  /**
+   * C165 — first time we see this gateway payment? (inside the caller's transaction). false = the same payment told
+   * again (webhook + reconcile, retries) → do nothing. No id from the gateway → true; the caller goes by status then.
+   */
+  async firstSeen(trx: Knex.Transaction, ref: string, gatewayPaymentId: string | null, amountPaise: number | null): Promise<boolean> {
+    if (!gatewayPaymentId) return true;
+    const r = (await trx.raw('INSERT IGNORE INTO external_payments_seen (gateway_payment_id, ref, amount) VALUES (?, ?, ?)', [String(gatewayPaymentId).slice(0, 64), ref, amountPaise === null ? null : fromPaise(amountPaise)])) as [{ affectedRows: number }];
+    return r[0].affectedRows === 1;
+  }
+
   /** Ask the gateway about an external reference (the customer came back before the webhook). */
   async externalReconcile(ref: string): Promise<boolean> {
     const captured = this.externalFor(ref);
@@ -472,7 +482,16 @@ export class PaymentsService implements OnModuleInit {
     // arriving together must not both record the money.
     const r = await this.db.transaction(async (trx) => {
       const o = await trx('orders').where({ order_number: orderNumber }).forUpdate().first('id', 'status', 'payment_status', 'customer_id', 'grand_total', 'final_grand_total');
-      if (!o || ['PAID', 'REFUND_PENDING', 'REFUNDED'].includes(String(o.payment_status))) return null;
+      if (!o) return null;
+      if (['PAID', 'REFUND_PENDING', 'REFUNDED'].includes(String(o.payment_status))) {
+        // C165 — the same payment told again → nothing. A DIFFERENT payment for an order already paid is the customer's
+        // extra money: it goes back whole to his wallet, once, and the order's own payment row is not touched.
+        const pay = await trx('payments').where({ order_id: o.id }).first('gateway_payment_id');
+        if (!gatewayPaymentId || !amountPaise || String(pay?.gateway_payment_id ?? '') === String(gatewayPaymentId)) return null;
+        if (!(await this.firstSeen(trx, orderNumber, gatewayPaymentId, amountPaise))) return null;
+        await this.wallet.credit(trx, Number(o.customer_id), amountPaise, 'ORDER_REFUND', orderNumber, 'दोबारा आया ऑनलाइन पैसा वापस');
+        return null;
+      }
       const owed = o.final_grand_total ?? o.grand_total;
       // The gateway says how much it actually took; that is what the shop received.
       const received = amountPaise !== null ? fromPaise(amountPaise) : owed;

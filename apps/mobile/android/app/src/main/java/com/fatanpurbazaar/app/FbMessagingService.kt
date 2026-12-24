@@ -23,7 +23,8 @@ class FbMessagingService : FirebaseMessagingService() {
         // Only the loud kinds are handled here. Everything else is an ordinary notification that
         // the system or the JS layer can show whenever the app next runs.
         // "seller_order" (v2 P7a): a shop's new order rings like a rider's. "worker_offer" (v2 P9c-2): a new job for a worker.
-        if (kind != "incoming_order" && kind != "pool" && kind != "order_unassigned" && kind != "seller_order" && kind != "worker_offer") return
+        // "ride_offer" (v2 P10b, C165): a new ride for a rider.
+        if (kind != "incoming_order" && kind != "pool" && kind != "order_unassigned" && kind != "seller_order" && kind != "worker_offer" && kind != "ride_offer") return
         val urgent = kind != "order_unassigned" && (data["priority"] ?: "HIGH") == "HIGH"
         OrderAlertModule.postIncoming(
             applicationContext,

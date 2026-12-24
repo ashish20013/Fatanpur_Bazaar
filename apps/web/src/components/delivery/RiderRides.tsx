@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RideVehicleKind, RiderRideView } from '@fb/shared-types';
+import { bell } from '@/lib/bell';
 import { call, errText } from '@/lib/client';
+import { useLive } from '@/lib/use-live';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
@@ -24,7 +26,19 @@ export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; init
   const [back, setBack] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const reload = (): Promise<void> => call<RiderBoard>('/rider/rides').then(setB, () => undefined);
+  const audio = useRef<AudioContext | null>(null);
+  const [bellOn, setBellOn] = useState(false);
+  const seen = useRef(new Set(initial.offers.map((o) => o.rideNumber)));
+  const reload = (): Promise<void> =>
+    call<RiderBoard>('/rider/rides').then(
+      (nb) => {
+        setB(nb);
+        const fresh = nb.offers.some((o) => !seen.current.has(o.rideNumber));
+        for (const o of nb.offers) seen.current.add(o.rideNumber);
+        if (fresh && audio.current) bell(audio.current);
+      },
+      () => undefined,
+    );
   const [gpsOff, setGpsOff] = useState(false);
   const activeNo = b.active?.rideNumber ?? null;
   // v2 P10c — share the position only while a ride is on (§11.13); one point every ~12 s, filtered again on the server
@@ -43,6 +57,8 @@ export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; init
     );
     return () => navigator.geolocation.clearWatch(id);
   }, [activeNo]);
+  // live: a new ride shows (and rings) at once; the 15 s poll stays as the safety net
+  useLive({ 'ride.offer': () => void reload(), 'ride.update': () => void reload() }, () => void reload());
   useEffect(() => {
     const i = setInterval(() => void reload(), 15_000);
     return () => clearInterval(i);
@@ -73,6 +89,19 @@ export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; init
         <p role={msg.ok ? 'status' : 'alert'} className={`rounded border p-3 text-base ${msg.ok ? 'border-em-600 text-em-700' : 'border-danger text-danger'}`}>
           {msg.text}
         </p>
+      ) : null}
+      {!bellOn ? (
+        <button
+          type="button"
+          className={buttonClass('secondary', 'lg', true)}
+          onClick={() => {
+            audio.current = new AudioContext(); // a browser allows sound only after a tap
+            bell(audio.current);
+            setBellOn(true);
+          }}
+        >
+          {r.bellOn}
+        </button>
       ) : null}
       {!b.ready.length ? (
         <p className="rounded border border-warn bg-card p-4 text-base">

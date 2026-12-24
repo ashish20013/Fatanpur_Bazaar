@@ -74,7 +74,7 @@ export function ComplaintBox({ lang, orderNumber, items, policy }: { lang: Lang;
     }
   }
 
-  const closes = new Date(w.closesAt!).toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' });
+  const closes = new Date(w.closesAt!).toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   return (
     <section className="fb-card space-y-3 p-4" aria-labelledby="cmp-t">
       <h2 id="cmp-t" className="text-lg font-bold">{t.title}</h2>

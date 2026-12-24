@@ -1,4 +1,6 @@
 import {
+  getInitialNotification,
+  onNotificationOpenedApp,
   AuthorizationStatus,
   getMessaging,
   getToken,
@@ -78,15 +80,31 @@ export async function deactivateDeviceToken(): Promise<void> {
   }
 }
 
+/** Work somebody loses if he does not notice it (same list as the server's LOUD_KINDS). */
+const LOUD = new Set(['pool', 'seller_order', 'worker_offer', 'ride_offer']);
+
+/** The server sends the website path as data.link. */
+const linkOf = (data?: Record<string, unknown>): string | undefined => (typeof data?.link === 'string' ? data.link : undefined);
+
+/** A tap on a push while the app was in the background, or the tap that started the app. */
+export function onPushOpened(cb: (link: string) => void): () => void {
+  const go = (msg: { data?: Record<string, unknown> } | null): void => {
+    const link = linkOf(msg?.data);
+    if (link) cb(link);
+  };
+  void getInitialNotification(getMessaging()).then(go).catch(() => undefined);
+  return onNotificationOpenedApp(getMessaging(), go);
+}
+
 /** Foreground pushes: OS does not show a banner automatically — surface it as an in-app toast. */
 export function onForegroundMessage(cb: (title: string, body: string, linkUrl?: string) => void): () => void {
   return onMessage(getMessaging(), async (msg) => {
     const title = msg.notification?.title ?? '';
     const body = msg.notification?.body ?? '';
-    const linkUrl = (msg.data?.linkUrl as string | undefined) ?? undefined;
+    const linkUrl = linkOf(msg.data);
     // A pool order in the foreground: the OS shows no banner, so buzz the phone and surface the toast
     // loudly — a rider staring at the app should still feel a new order land.
-    if (msg.data?.kind === 'pool') Vibration.vibrate([0, 300, 150, 300]);
+    if (LOUD.has(String(msg.data?.kind ?? ''))) Vibration.vibrate([0, 300, 150, 300]);
     if (title || body) cb(title, body, linkUrl);
   });
 }

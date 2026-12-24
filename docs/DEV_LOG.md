@@ -17,6 +17,25 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 14:50 IST — P9 + P10 ki tester jaanch: 20 galtiyan mili aur theek (C165, A71)
+Kya maanga gaya: "tester bankar khud test karo, bina galti, phir aage badho".
+**Sudhaar (purani entries):** P9e/P10a/P10b/P10c ke samay galat the (01:35, 10:30, 13:10, 15:20 — asal me us se pehle likhe gaye). P10c me "in-app call"
+likha tha par tab call ka test hi nahi chala tha; aaj do browser me sach me joda. P10b ki "ghanti" app band hone par bajti hi nahi.
+Mila + theek — paisa: double tap par do sawari/do baar paisa · doosra online bhugtan purani rakam mita deta (sawari, consultation) ya chup-chaap hamare paas
+reh jaata (plan, order) · zyada aaya paisa cancel par dobara wapas.
+Sawari: ek rider do sawari · apni hi booking lena · vyast rider ginti me · switch band karte hi chalti sawari gayab · gaon ka id bhej kar door se pickup.
+Ghanti: ride_offer native me nahi, aur ride/worker/DUKAAN ki push chup channel par (app band ho to ring nahi) · website rider board bina awaaz.
+Worker: slot riders se gine jaate · cancel booking slot ghere rehti · ek worker ek samay do kaam.
+App: "सूचनाएं" hamesha khaali (galat API address) · notification tap se screen nahi khulti. Website: admin Coupons NaN% + on/off band · supervisor sawari pages 500
+crash · Delivery board React #418 · server UTC samay · offline sandesh saaf nahi · product card prefetch (home scroll 336 → 211 KB). Report: naam badla product do line.
+Naya: `tools/check-api-paths.py` (710 call × 411 route), harness flow-notify, setting `ride_pickup_village_km`.
+DB: 058 additive (1 table, 1 setting).
+Test: API lint 0 error · unit 162/162 · int 256/256 · shared-types 61/61 · web lint OK, home JS 159.9 KB (hard 160) · E2E mobile 12/12 · 265 page visits
+(8 role, 360 + 1280) crash 0, sideways scroll 0 · do browser live sawari (ghanti 0.2 s, call dono taraf connected) 17/17 · app harness 43 flows pass + partner flow bina error chala (usme koi check likha hi nahi) · mobile tsc + eslint OK.
+Nahi hua: asli phone/APK (ghanti channel, call, background jagah), asli Cashfree, staging.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Baaki / agla kadam: P11 design note.
+
 ## 2026-12-24 15:20 IST — P10c sawari ke dauran: live jagah, chat/call, SOS — P10 poora
 Kya maanga gaya: "next" → P10c.
 Kya kiya (C164, A70): rider ki jagah sirf sawari chalte waqt (A19 wala filter, exact value, breadcrumbs) → customer ko "राइडर कहाँ हैं" (minute

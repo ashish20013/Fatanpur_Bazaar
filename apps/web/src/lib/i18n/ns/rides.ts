@@ -78,6 +78,7 @@ const hi = {
   sosSend: 'हाँ, अभी मदद भेजें',
   sosSent: 'मदद का संदेश कस्टमर केयर को भेज दिया — वे तुरंत संपर्क करेंगे।',
   sos112: 'जान का ख़तरा हो तो तुरंत 112 पर कॉल करें।',
+  bellOn: '🔔 नई सवारी की घंटी चालू करें',
   sharing: 'सवारी के दौरान आपकी जगह ग्राहक को दिख रही है।',
   gpsOff: 'जगह नहीं मिल रही — फ़ोन की लोकेशन चालू करें।',
 };
@@ -157,6 +158,7 @@ const en: Widen<typeof hi> = {
   sosSend: 'Yes, send help now',
   sosSent: 'The help message went to customer care — they will reach you at once.',
   sos112: 'If life is in danger, call 112 at once.',
+  bellOn: '🔔 Turn on the bell for new rides',
   sharing: 'During the ride your position is shown to the customer.',
   gpsOff: 'Location not found — turn the phone’s location on.',
 };

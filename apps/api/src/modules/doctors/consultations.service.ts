@@ -189,17 +189,25 @@ export class ConsultationsService implements OnModuleInit {
     const r = await this.db.transaction(async (trx) => {
       const c = (await trx('consultations').where({ consult_number: no }).forUpdate().first()) as Row | undefined;
       if (!c) return null;
-      if (c.gateway_payment_id && c.gateway_payment_id === gatewayPaymentId) return null; // the same payment twice (webhook + reconcile)
+      if (c.gateway_payment_id && c.gateway_payment_id === String(gatewayPaymentId)) return null; // the same payment twice (webhook + reconcile)
+      if (!(await this.payments.firstSeen(trx, no, gatewayPaymentId, amountPaise))) return null;
       const got = amountPaise ?? 0;
+      if (c.paid_at) {
+        // C165 — already paid: the extra payment goes back whole; the consultation's own money is untouched
+        if (!gatewayPaymentId || got <= 0) return null;
+        await this.wallet.credit(trx, Number(c.patient_id), got, 'ORDER_REFUND', no, 'परामर्श: दोबारा आया पैसा वापस');
+        return 'back';
+      }
       const fee = toPaise(String(c.fee));
       if (c.status === 'PENDING_PAYMENT' && got >= fee) {
-        await trx('consultations').where({ id: c.id }).update({ status: 'CONFIRMED', amount_paid: fromPaise(got), gateway_payment_id: gatewayPaymentId, paid_at: trx.fn.now() });
+        await trx('consultations').where({ id: c.id }).update({ status: 'CONFIRMED', amount_paid: fromPaise(fee), gateway_payment_id: gatewayPaymentId, paid_at: trx.fn.now() });
         await trx('doctor_slots').where({ id: c.slot_id }).update({ status: 'BOOKED' });
+        // the extra goes back now; the consultation holds exactly the fee, so a later cancel cannot return it twice (C165)
         if (got > fee) await this.wallet.credit(trx, Number(c.patient_id), got - fee, 'ORDER_REFUND', no, 'परामर्श: ज़्यादा आया पैसा वापस');
         return 'ok';
       }
       // late (expired / cancelled) or short: nothing is booked on it — the money goes back to the patient's wallet
-      await trx('consultations').where({ id: c.id }).update({ amount_paid: fromPaise(got), gateway_payment_id: gatewayPaymentId, refunded_amount: fromPaise(got), ...(c.status === 'PENDING_PAYMENT' ? { status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'SYSTEM', cancel_reason: 'कम भुगतान आया' } : {}) });
+      await trx('consultations').where({ id: c.id }).update({ amount_paid: fromPaise(got), gateway_payment_id: gatewayPaymentId, refunded_amount: fromPaise(got), paid_at: trx.fn.now(), ...(c.status === 'PENDING_PAYMENT' ? { status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'SYSTEM', cancel_reason: 'कम भुगतान आया' } : {}) });
       if (c.status === 'PENDING_PAYMENT') await this.freeSlot(trx, c);
       await this.wallet.credit(trx, Number(c.patient_id), got, 'ORDER_REFUND', no, 'परामर्श का पैसा वापस');
       return 'back';

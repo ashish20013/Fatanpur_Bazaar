@@ -266,7 +266,15 @@ export class PlansService implements OnModuleInit {
   private async captured(subNo: string, gatewayPaymentId: string | null, amountPaise: number | null): Promise<void> {
     const r = await this.db.transaction(async (trx) => {
       const s = (await trx('subscriptions').where({ sub_number: subNo }).forUpdate().first()) as SubRow | undefined;
-      if (!s || !['PENDING_PAYMENT', 'EXPIRED'].includes(s.status)) return null; // already recorded (replay) or unknown
+      if (!s) return null;
+      const known = (s as unknown as { gateway_payment_id: string | null }).gateway_payment_id;
+      if (known && known === String(gatewayPaymentId)) return null; // the same payment told again
+      if (!(await this.payments.firstSeen(trx, subNo, gatewayPaymentId, amountPaise))) return null;
+      if (!['PENDING_PAYMENT', 'EXPIRED'].includes(s.status)) {
+        // C165 — already paid or closed: this extra payment goes back whole to the wallet, the plan's own money is untouched
+        if (gatewayPaymentId && (amountPaise ?? 0) > 0) await this.wallet.credit(trx, Number(s.user_id), amountPaise as number, 'ORDER_REFUND', subNo, 'प्लान: दोबारा आया पैसा वापस');
+        return null;
+      }
       const owed = toPaise(String(s.amount_total));
       const got = amountPaise ?? owed;
       if (got < owed) {

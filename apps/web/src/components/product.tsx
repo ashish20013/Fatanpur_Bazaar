@@ -23,6 +23,7 @@ const TIGHT_LINK = 'fb-btn-tight';
 export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; lang: Lang; priority?: boolean; inCart?: { itemId: number; quantity: number } }): React.ReactNode {
   const t = pickNs(lang, { buy: nsBuy, home: nsHome, product: nsProduct });
   const isService = p.itemType === 'SERVICE';
+  // no prefetch on cards: scrolling the home page fetched 130 pages (~270 KB) a 3G customer never opens (C165)
   const href = isService ? `/service/${p.slug}` : `/product/${p.slug}`;
   const title = lang === 'hi' ? (p.nameHi ?? p.name) : p.name;
   const sub = lang === 'hi' ? p.name.replace(/\s*\(.*\)\s*$/, '') : (p.nameHi ?? '');
@@ -33,7 +34,7 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
        * Just the picture. The discount ribbon that used to sit in this corner is gone on the
        * owner's instruction — the shop shows one honest price rather than a saving.
        */}
-      <Link href={href} className="fb-pcard-pic" tabIndex={-1} aria-hidden="true">
+      <Link prefetch={false} href={href} className="fb-pcard-pic" tabIndex={-1} aria-hidden="true">
         <div>
           <ProductVisual name={p.name} nameHi={p.nameHi} image={p.image?.urlSm ?? p.image?.url ?? null} icon={p.icon} family={p.family} lang={lang} priority={priority} />
         </div>
@@ -53,7 +54,7 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
          * that happen to be side by side.
          */}
         <div className="fb-pcard-row">
-          <Link href={href} className="fb-pcard-name">
+          <Link prefetch={false} href={href} className="fb-pcard-name">
             {title}
           </Link>
           {quote ? (
@@ -89,7 +90,7 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
             </Link>
           ) : p.variantCount ? (
             // P3b (A36, C87) — several packs: the product page has the chips; a link keeps the card script-free
-            <Link href={href} className={`${buttonClass('secondary', 'sm', true)} ${TIGHT_LINK}`}>
+            <Link prefetch={false} href={href} className={`${buttonClass('secondary', 'sm', true)} ${TIGHT_LINK}`}>
               {t.product.options(p.variantCount + 1)}
             </Link>
           ) : (

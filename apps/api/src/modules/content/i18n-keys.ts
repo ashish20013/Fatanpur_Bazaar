@@ -3073,6 +3073,58 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सवारी पूरी — कमाई वॉलेट में।",
     "en": "Ride complete — earnings in your wallet."
   },
+  "rides.where": {
+    "hi": "राइडर कहाँ हैं",
+    "en": "Where the rider is"
+  },
+  "rides.whereStale": {
+    "hi": "पुरानी जगह — अभी लाइव नहीं (नेटवर्क कमज़ोर हो सकता है)",
+    "en": "Old position — not live now (the network may be weak)"
+  },
+  "rides.whereNone": {
+    "hi": "राइडर की जगह अभी नहीं आई।",
+    "en": "The rider’s position has not come yet."
+  },
+  "rides.talkRider": {
+    "hi": "राइडर से बात करें",
+    "en": "Talk to the rider"
+  },
+  "rides.talkCustomer": {
+    "hi": "ग्राहक से बात करें",
+    "en": "Talk to the customer"
+  },
+  "rides.sos": {
+    "hi": "SOS — मदद चाहिए",
+    "en": "SOS — I need help"
+  },
+  "rides.sosNote": {
+    "hi": "क्या हुआ? (अगर लिख सकें)",
+    "en": "What happened? (if you can write)"
+  },
+  "rides.sosSend": {
+    "hi": "हाँ, अभी मदद भेजें",
+    "en": "Yes, send help now"
+  },
+  "rides.sosSent": {
+    "hi": "मदद का संदेश कस्टमर केयर को भेज दिया — वे तुरंत संपर्क करेंगे।",
+    "en": "The help message went to customer care — they will reach you at once."
+  },
+  "rides.sos112": {
+    "hi": "जान का ख़तरा हो तो तुरंत 112 पर कॉल करें।",
+    "en": "If life is in danger, call 112 at once."
+  },
+  "rides.bellOn": {
+    "hi": "🔔 नई सवारी की घंटी चालू करें",
+    "en": "🔔 Turn on the bell for new rides"
+  },
+  "rides.sharing": {
+    "hi": "सवारी के दौरान आपकी जगह ग्राहक को दिख रही है।",
+    "en": "During the ride your position is shown to the customer."
+  },
+  "rides.gpsOff": {
+    "hi": "जगह नहीं मिल रही — फ़ोन की लोकेशन चालू करें।",
+    "en": "Location not found — turn the phone’s location on."
+  },
   "schools.title": {
     "hi": "स्कूल और कोचिंग",
     "en": "Schools & coaching"

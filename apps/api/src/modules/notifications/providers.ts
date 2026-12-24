@@ -16,6 +16,13 @@ export interface INotificationProvider {
   send(target: string, msg: PushMessage): Promise<PushOutcome>;
 }
 
+/**
+ * C165 — kinds a person must HEAR with the app closed (he loses the work otherwise). When the app is in the background Android
+ * draws our notification itself and only the channel decides whether it rings, so every such kind goes out on the loud one here,
+ * in one place — a sender that forgets the channel can no longer make a silent "ring".
+ */
+export const LOUD_KINDS: ReadonlySet<string> = new Set(['pool', 'seller_order', 'worker_offer', 'ride_offer']);
+
 interface ServiceAccount {
   project_id: string;
   client_email: string;
@@ -73,8 +80,9 @@ export class FcmProvider implements INotificationProvider {
     // silent — an order he does not hear is an order he does not take. Other notifications keep the
     // normal 'orders' channel. The channel id and sound ride along in the notification's data so the
     // app (which must register the channel with the same id + sound) lights up the right one.
-    const channelId = msg.data?.channelId ?? 'orders';
-    const sound = msg.data?.sound;
+    const loud = LOUD_KINDS.has(msg.data?.kind ?? '');
+    const channelId = msg.data?.channelId ?? (loud ? 'urgent_orders' : 'orders');
+    const sound = msg.data?.sound ?? (loud ? 'order_alert' : undefined);
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${this.sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await this.accessToken()}`, 'content-type': 'application/json' },

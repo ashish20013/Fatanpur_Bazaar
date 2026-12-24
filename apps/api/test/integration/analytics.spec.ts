@@ -64,6 +64,15 @@ describe('reports: sales analytics + finance (P4b)', () => {
     assert.equal(p.status, 200, JSON.stringify(p.body));
     assert.deepEqual(p.body.data!.rows.map((r) => [r.label, r.qty, r.amount]), [['Aloo', 3, '120.00'], ['Pyaz', 1, '30.00']]);
     assert.deepEqual(p.body.data!.totals, { orders: 2, amount: '190.00' }, 'cancelled order not counted');
+    // C165 — a product renamed after an order is still one line
+    const one = await t.db('order_items').where({ product_name: 'Aloo' }).first();
+    if (one) {
+      const copy: Record<string, unknown> = { ...one, product_name: 'Aloo (naya)' };
+      delete copy.id;
+      await t.db('order_items').insert(copy);
+      assert.equal((await q('product')).body.data!.rows.length, 2, 'renamed product stays one line');
+      await t.db('order_items').where({ product_name: 'Aloo (naya)' }).delete();
+    } else assert.fail('fixture changed');
     const s = (await q('seller')).body.data!.rows;
     assert.deepEqual(s.map((r) => [r.label, r.amount]), [['Fatanpur Bazaar', '120.00'], ['Sharma Kirana', '30.00']]);
     const v = (await q('village')).body.data!.rows;

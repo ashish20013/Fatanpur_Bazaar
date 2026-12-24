@@ -164,7 +164,7 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
                     <span className="min-w-0">
                       <span className="font-semibold">{r.kind === 'PAYOUT' ? t.payout : r.kind === 'ADJUST' ? t.adjust : t.sale(r.orderNumber ?? '')}</span>
                       <span className="block text-sm text-ink-3">
-                        {new Date(r.at).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+                        {new Date(r.at).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}
                         {r.kind === 'SALE' ? ` · ${t.saleLine(r.gross, r.commission, r.net)}` : r.reference ? ` · UTR ${r.reference}` : ''}
                       </span>
                     </span>
@@ -189,7 +189,7 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
                 <span className="text-sm font-semibold text-ink-2">{label(r.status)}</span>
               </div>
               <p className="text-sm text-ink-3">
-                {new Date(r.createdAt).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+                {new Date(r.createdAt).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}
                 {r.village ? ` · ${r.village}` : ''} · {t.items(r.items.length)} · <span className="tabular-nums">₹{r.gross}</span>
               </p>
               <ul className="list-disc pl-5 text-base">

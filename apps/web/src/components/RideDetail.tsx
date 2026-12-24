@@ -97,7 +97,7 @@ export function RideDetail({ lang, initial, check, chatOn = false }: { lang: Lan
           </h2>
           {v.riderAt ? (
             <>
-              <p className={`text-base ${v.riderAt.stale ? 'font-semibold text-ink-3' : 'text-em-700'}`}>{v.riderAt.stale ? r.whereStale : r.whereAgo(Math.floor((Date.now() - Date.parse(v.riderAt.at)) / 60_000))}</p>
+              <p suppressHydrationWarning className={`text-base ${v.riderAt.stale ? 'font-semibold text-ink-3' : 'text-em-700'}`}>{v.riderAt.stale ? r.whereStale : r.whereAgo(Math.floor((Date.now() - Date.parse(v.riderAt.at)) / 60_000))}</p>
               {v.status !== 'STARTED' ? <p className="text-base">{r.whereFromPickup(km(v.riderAt, v.pickup))}</p> : null}
               <div className={v.riderAt.stale ? 'opacity-50 grayscale' : ''}>
                 <PinPreview lat={Number(v.riderAt.lat)} lng={Number(v.riderAt.lng)} label={r.where} />

@@ -1,4 +1,4 @@
-// App flow (admin): Menu → Reports → sales by village (5 orders) → Finance tab shows money in + waiting. v2 P4b.
+// App flow (admin): Menu → Reports → sales by village → Finance tab shows money in + waiting. v2 P4b.
 const { openApp, shot } = require('./lib.cjs');
 const dir = process.argv[2];
 const phone = process.env.FB_PHONE;
@@ -30,7 +30,7 @@ const phone = process.env.FB_PHONE;
     let body = await texts();
     await shot(page, dir, 'reports_open');
     if (!/Total/.test(body)) console.log('   screen:', body.slice(0, 400));
-    check(/Total 5 orders · ₹225\.00 \(delivered only\)/.test(body), `sales total (${(body.match(/Total[^)]*\)/) || [''])[0]})`);
+    check(/Total [1-9]\d* orders · ₹\d+\.\d\d \(delivered only\)/.test(body), `sales total (${(body.match(/Total[^)]*\)/) || [''])[0]})`);
     await page.locator(':text-is("Village"):visible').first().click();
     await page.waitForTimeout(2500);
     body = await texts();

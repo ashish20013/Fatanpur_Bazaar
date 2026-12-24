@@ -167,4 +167,17 @@ describe('Cashfree (P4)', () => {
     await put(t, '/admin/settings', { token: tok, body: { changes: { upi_direct_keep_after_live: '1' }, confirm: true } });
     assert.equal((await quote()).upi, true, 'owner kept it');
   });
+
+  test('CF-06 (C165) an order paid twice: the second payment goes back to the wallet once, the order keeps the first', async () => {
+    await gatewayOn(await owner());
+    const s = await shop();
+    const no = await placeGateway(s);
+    const total = Number((await t.db('orders').where({ order_number: no }).first('grand_total')).grand_total);
+    const pay = (id: number): string => success(no, total).replace('9001', String(id));
+    for (const b of [pay(9001), pay(9002), pay(9002)]) assert.equal((await post(t, '/webhooks/payment/cashfree', { raw: b, headers: signed(b) })).status, 200);
+    const w = await t.db('wallets').where({ user_id: s.cust.id }).first('balance');
+    assert.equal(Number(w?.balance ?? 0), total);
+    const p = await t.db('payments as p').join('orders as o', 'o.id', 'p.order_id').where('o.order_number', no).first('p.gateway_payment_id as id', 'p.status');
+    assert.deepEqual([String(p.id), p.status], ['9001', 'PAID']);
+  });
 });

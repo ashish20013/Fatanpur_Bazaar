@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function Page({ searchParams }: { searchParams: Promise<{ t?: string }> }): Promise<ReactNode> {
   const [sp, me, settings] = await Promise.all([searchParams, getMe(), getSettings()]);
   const on = isFeatureOn(settings.raw, 'support_chat');
-  const rows = await authed<SupportThreadRow[]>('/admin/support/threads?status=OPEN').catch(() => [] as SupportThreadRow[]);
+  const rows = await authed<SupportThreadRow[]>('/admin/support/threads?status=OPEN');
   const openId = sp.t && /^\d+$/.test(sp.t) ? Number(sp.t) : null;
   return (
     <div className="space-y-3">

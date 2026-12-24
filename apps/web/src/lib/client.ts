@@ -23,6 +23,8 @@ export class ClientError extends Error {
 /** Human message for a caught error — English for the (English-only) staff panels. */
 export function errText(e: unknown, lang: 'hi' | 'en' = 'hi'): string {
   if (e instanceof ClientError) return lang === 'en' ? (e.messageEn ?? e.message) : e.message;
+  // fetch throws a TypeError only when the request never got through
+  if (e instanceof TypeError) return lang === 'en' ? 'No internet. Check it and try again.' : 'इंटरनेट नहीं चल रहा — चालू करके दोबारा कोशिश करें';
   return lang === 'en' ? 'Something went wrong. Please retry.' : 'कुछ गड़बड़ हो गई — दोबारा कोशिश करें';
 }
 

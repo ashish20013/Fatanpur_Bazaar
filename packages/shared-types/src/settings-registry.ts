@@ -272,6 +272,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   ride_min_fare: S('rides', 'decimal', 'कम से कम किराया (₹)', 'Lowest fare (₹)', { min: 0, max: 1000 }),
   ride_detour_factor: S('rides', 'decimal', 'सीधी दूरी × (जब सड़क का रास्ता न मिले)', 'Straight line × (when no road route)', { min: 1, max: 3, helpHi: 'रूटिंग सर्वर न हो तो सीधी दूरी को इससे गुणा करके किराया बनता है', helpEn: 'Without the routing service the straight distance is multiplied by this' }),
   ride_max_km: S('rides', 'int', 'सबसे लंबी सवारी (km)', 'Longest ride (km)', { min: 1, max: 300 }),
+  ride_pickup_village_km: S('rides', 'decimal', 'पिकअप पिन चुने गाँव से कितनी दूर तक चलेगा (km)', 'Pickup pin may be this far from the chosen village (km)', { min: 0, max: 30 }),
   ride_accept_minutes: S('rides', 'int', 'कोई राइडर न ले तो कितने मिनट बाद एडमिन को', 'Escalate to admin if nobody takes it in (min)', { min: 1, max: 60 }),
   ride_cancel_fee: S('rides', 'decimal', 'राइडर के लेने के बाद रद्द करने का शुल्क (₹)', 'Cancel fee after a rider took it (₹)', { min: 0, max: 500, helpHi: 'यह राइडर को मिलता है; 0 = पूरा पैसा वापस', helpEn: 'Goes to the rider; 0 = full refund' }),
   ride_commission_pct: S('rides', 'decimal', 'सवारी पर कमीशन (%)', 'Commission on rides (%)', { min: 0, max: 50, helpHi: 'खाली या 0 = कोई कमीशन नहीं', helpEn: 'Empty or 0 = no commission' }),

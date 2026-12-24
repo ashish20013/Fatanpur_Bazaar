@@ -40,10 +40,11 @@ export class AnalyticsService {
     if (by === 'product' || by === 'seller') {
       const q = this.done(from, to).join('order_items as oi', 'oi.order_id', 'o.id').where('oi.is_removed', 0);
       if (by === 'product') {
-        q.groupBy('oi.product_id', 'oi.product_name', 'oi.product_name_hi').select('oi.product_id as k', raw('COALESCE(oi.product_name_hi, oi.product_name) as label'));
+        // by id only: orders keep the name of their day, so a renamed product was split into two lines
+        q.groupBy('oi.product_id').select('oi.product_id as k', raw('MAX(COALESCE(oi.product_name_hi, oi.product_name)) as label'));
       } else {
         // a line with no seller is the default shop (C79)
-        q.groupBy(raw('COALESCE(oi.seller_id, 0)'), raw("COALESCE(oi.seller_name, 'Fatanpur Bazaar')")).select(raw('COALESCE(oi.seller_id, 0) as k'), raw("COALESCE(oi.seller_name, 'Fatanpur Bazaar') as label"));
+        q.groupBy(raw('COALESCE(oi.seller_id, 0)')).select(raw('COALESCE(oi.seller_id, 0) as k'), raw("MAX(COALESCE(oi.seller_name, 'Fatanpur Bazaar')) as label"));
       }
       rows = await q.select(raw('COUNT(DISTINCT o.id) as orders'), raw(`SUM(${LINE_QTY}) as qty`), raw(`SUM(${LINE_AMOUNT}) as amount`)).orderBy('amount', 'desc').limit(200);
     } else if (by === 'rider') {

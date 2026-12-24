@@ -6,7 +6,7 @@ import { call, errText } from '@/lib/client';
 import { buttonClass } from '../ui';
 
 const istToday = (): string => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
-const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) : '—');
 
 /**
  * v2 P7b — "भेजना बाकी" + "भेज दिया" (A41, C146). The owner pays from the bank himself; this records it.

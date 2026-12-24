@@ -168,7 +168,6 @@ export class ChatService implements OnModuleInit {
    */
   async openRideChat(u: AuthUser, rideNumber: string): Promise<ChatView> {
     await this.gate();
-    if (!(await this.settings.feature('rides'))) throw notFound();
     const r = (await this.db('rides').where({ ride_number: rideNumber }).first('id', 'customer_id', 'rider_id', 'status')) as { id: number; customer_id: number; rider_id: number | null; status: string } | undefined;
     if (!r || !r.rider_id || !['ACCEPTED', 'ARRIVED', 'STARTED'].includes(r.status)) throw notFound();
     if (Number(r.customer_id) !== u.id && Number(r.rider_id) !== u.id) throw notFound();

@@ -60,15 +60,13 @@ export class ServicesService implements OnModuleInit {
   async slots(slug: string, date: string): Promise<unknown> {
     const p = await this.db('products').where({ slug, item_type: 'SERVICE', is_available: 1 }).first('id');
     if (!p) throw notFound();
-    const booked = (await this.db('service_bookings as b').join('orders as o', 'o.id', 'b.order_id').where('b.scheduled_date', date).whereNotIn('o.status', ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED']).groupBy('b.slot_start').select('b.slot_start').count({ n: '*' })) as { slot_start: string; n: number }[];
-    const bookedByStart: Record<string, number> = {};
-    for (const r of booked) bookedByStart[String(r.slot_start).slice(0, 5)] = Number(r.n);
+    const load = await this.records.dayLoad(Number(p.id), date);
     return buildSlots({
       open: await this.settings.str('service_open_time', '08:00'),
       close: await this.settings.str('service_close_time', '19:00'),
       slotMinutes: await this.settings.int('service_slot_minutes', 120),
-      technicians: await this.records.technicianCount(),
-      bookedByStart,
+      technicians: load.size,
+      bookedByStart: load.bookedByStart,
       isToday: date === istDate(),
       nowMinutes: istMinutes(),
     });
@@ -134,8 +132,7 @@ export class ServicesService implements OnModuleInit {
     if (isOwner && slotAt - Date.now() < cutoffH * 3600_000) throw new AppError('BUSINESS_RULE', { reason: `स्लॉट से ${cutoffH} घंटे पहले तक ही समय बदल सकते हैं` });
     const slotMin = await this.settings.int('service_slot_minutes', 120);
     await this.db.transaction(async (trx) => {
-      const [{ n }] = (await trx('service_bookings').where({ scheduled_date: date, slot_start: `${start}:00` }).whereNot({ id: booking.id }).forUpdate().count({ n: '*' })) as { n: number }[];
-      if (Number(n) >= (await this.records.technicianCount(trx))) throw new AppError('SLOT_UNAVAILABLE');
+      await this.records.assertRoom(trx, booking.order_id, date, start, booking.id);
       await trx('service_bookings').where({ id: booking.id }).update({ scheduled_date: date, slot_start: `${start}:00`, slot_end: `${minutesToHhmm(hhmmToMinutes(start) + slotMin)}:00`, reschedule_count: booking.reschedule_count + 1 });
     });
     if (booking.technician_id) await this.notify.send({ userId: booking.technician_id, type: 'service.rescheduled', title: 'सेवा का समय बदला', body: `${booking.order_number}: ${date} ${start}`, channels: ['IN_APP', 'PUSH'] });

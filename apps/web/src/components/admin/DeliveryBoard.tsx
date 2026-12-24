@@ -22,7 +22,7 @@ export interface BoardData {
 }
 
 /** A18 — assignment MANUAL hai (2 rider pe auto-algorithm waste hai). Ek order pe ek hi active assignment. */
-export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData }): React.ReactNode {
+export function DeliveryBoard({ lang, board, now }: { lang: Lang; board: BoardData; /** the server's clock for this render — two clocks made React throw the page away (#418) */ now: number }): React.ReactNode {
   const base = useAreaBase();
   const t = pickNs(lang, { address: nsAddress, cart: nsCart, order: nsOrder, staff: nsStaff });
   const router = useRouter();
@@ -161,7 +161,7 @@ export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData })
             </thead>
             <tbody>
               {board.ready.map((o) => {
-                const wait = minutesAgo(o.placedAt);
+                const wait = minutesAgo(o.placedAt, now);
                 const stuck = wait !== null && wait >= 5;
                 return (
                 <tr key={o.orderNumber} className={stuck ? 'bg-danger/5' : undefined}>
@@ -218,7 +218,7 @@ export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData })
             </thead>
             <tbody>
               {board.active.map((a) => {
-                const mins = minutesAgo(a.lastPingAt);
+                const mins = minutesAgo(a.lastPingAt, now);
                 // ⚠️ 90 s se purani location kabhi "live" nahi (A19)
                 const stale = mins === null || mins >= 2;
                 return (

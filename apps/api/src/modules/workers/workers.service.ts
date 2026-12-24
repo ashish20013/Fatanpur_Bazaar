@@ -215,6 +215,19 @@ export class WorkersService implements OnModuleInit {
       const mine = await trx('worker_skills').where({ user_id: u.id }).whereIn('category_id', cats.length ? cats : [0]).first('category_id');
       if (!cats.length || !mine) throw notFound();
       if (await trx('delivery_assignments').where({ order_id: o.id }).whereIn('status', ACTIVE).forUpdate().first('id')) throw conflict('यह काम किसी और ने ले लिया', undefined, 'Another worker already took this job');
+      // C165 — one person, one place at a time: lock him, then refuse a job that overlaps one he already took
+      await trx('worker_profiles').where({ user_id: u.id }).forUpdate().first('user_id');
+      const slot = (await trx('service_bookings').where({ order_id: o.id }).first('scheduled_date', 'slot_start', 'slot_end')) as { scheduled_date: string; slot_start: string; slot_end: string } | undefined;
+      const clash = slot
+        ? await trx('service_bookings as b')
+            .join('delivery_assignments as d', 'd.order_id', 'b.order_id')
+            .where({ 'd.rider_id': u.id, 'b.scheduled_date': slot.scheduled_date })
+            .whereIn('d.status', ACTIVE)
+            .where('b.slot_start', '<', slot.slot_end)
+            .where('b.slot_end', '>', slot.slot_start)
+            .first('b.id')
+        : undefined;
+      if (clash) throw conflict('इस समय आपका दूसरा काम पहले से है', undefined, 'You already have another job at this time');
       const earning = await this.share(jobValue(o), trx);
       await trx('delivery_assignments').insert({ order_id: o.id, rider_id: u.id, job_type: 'SERVICE_VISIT', status: 'ACCEPTED', assigned_by: null, earning, delivery_otp: null, accepted_at: trx.fn.now() });
       await trx('service_bookings').where({ order_id: o.id }).update({ technician_id: u.id });

@@ -1736,6 +1736,18 @@ sos(u, no, {note?, lat?, lng?}): customer ∨ rider warna 404 · status ∈ ACTI
 sos list/handle: isGlobalAdmin ∨ rides.verify ∨ support.manage · handle: note ≥ 3 · pehle se handled → 409
 ```
 
+### A71 — Bahari bhugtan ek hi baar + slot ki ginti (C165)
+
+```
+firstSeen(ref, paymentId): INSERT IGNORE external_payments_seen(paymentId) → 1 = pehli baar · 0 = wahi dobara → kuch nahi · id NULL → true
+captured(ref, id, got): row FOR UPDATE · row.gateway_payment_id == id → ruk · ¬firstSeen → ruk
+  pehle se paid → wallet += got (poora) ; row waisi hi · got ≥ rakam → amount_paid = rakam, wallet += got − rakam · got < rakam → poora wapas + CANCELLED
+book(sawari): users row FOR UPDATE → khuli sawari? → 409 · accept: staff_profiles FOR UPDATE → chalti sawari? → 409
+slot(product, din): worker category → pool = ACTIVE workers jinke paas hunar (own ∪ parent category) ; warna technicians
+  bhare = us pool ki bookings, order ∉ {CANCELLED, REJECTED, PAYMENT_FAILED} · jagah = max(1, pool) − bhare
+worker accept: worker_profiles FOR UPDATE · uska ACTIVE kaam jiska samay takraaye → 409
+```
+
 
 
 

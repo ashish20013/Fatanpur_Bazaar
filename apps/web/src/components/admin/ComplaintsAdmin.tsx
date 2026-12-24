@@ -55,7 +55,7 @@ export function ComplaintsAdmin({ rows, status }: { rows: ComplaintView[]; statu
               <p className="font-semibold">
                 <Link href={`/admin/orders/${c.orderNumber}`}>{c.orderNumber}</Link> · {REASON[c.reason]} · <span className="tabular-nums">₹{c.claimedAmount}</span>
               </p>
-              <span className="text-sm text-ink-3">{new Date(c.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+              <span className="text-sm text-ink-3">{new Date(c.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</span>
             </div>
             <p className="text-base text-ink-2">
               {c.customerName ?? '—'} · {c.monthCount ?? 0} complaint{(c.monthCount ?? 0) === 1 ? '' : 's'} in 30 days{c.flagged ? ' · ⚠ many — check carefully' : ''}

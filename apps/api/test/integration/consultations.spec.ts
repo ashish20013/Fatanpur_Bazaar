@@ -102,10 +102,18 @@ describe('doctor consultations (P9d-2)', () => {
       const a = await w.book(w.slots[0]!.id, 'ONLINE');
       assert.equal(a.body.data!.status, 'PENDING_PAYMENT');
       assert.equal((await t.db('doctor_slots').where({ id: w.slots[0]!.id }).first('status')).status, 'HELD');
-      await svc.captured(a.body.data!.number, 'cf-1', 30000);
+      await svc.captured(a.body.data!.number, 'cf-1', 30500);
       await svc.captured(a.body.data!.number, 'cf-1', 30000); // webhook + reconcile: once
       assert.equal((await t.db('consultations').where({ consult_number: a.body.data!.number }).first('status')).status, 'CONFIRMED');
       assert.equal((await t.db('doctor_slots').where({ id: w.slots[0]!.id }).first('status')).status, 'BOOKED');
+
+      // C165 — a second, different payment comes back whole, once; the consultation keeps its own money
+      await svc.captured(a.body.data!.number, 'cf-1b', 30000);
+      await svc.captured(a.body.data!.number, 'cf-1b', 30000);
+      const ac = await t.db('consultations').where({ consult_number: a.body.data!.number }).first('amount_paid', 'refunded_amount', 'gateway_payment_id');
+      assert.deepEqual([String(ac.amount_paid), String(ac.refunded_amount), ac.gateway_payment_id], ['300.00', '0.00', 'cf-1']);
+      assert.equal(String((await t.db('wallets').where({ user_id: w.pat.id }).first('balance')).balance), '305.00', '₹5 too much + the whole second payment');
+      await t.db('wallets').where({ user_id: w.pat.id }).update({ balance: '0.00' });
 
       const s = await w.book(w.slots[1]!.id, 'ONLINE');
       await svc.captured(s.body.data!.number, 'cf-2', 10000);

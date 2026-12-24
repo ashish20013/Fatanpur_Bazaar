@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RideVehicleKind, RiderRideView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
@@ -32,9 +32,14 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
   const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
   const [gpsOff, setGpsOff] = useState(false);
+  const seen = useRef<Set<string> | null>(null);
   const load = useCallback(async () => {
     try {
-      setB(await api.get<Board>('/rider/rides'));
+      const nb = await api.get<Board>('/rider/rides');
+      setB(nb);
+      // a ride not seen before → buzz here too (the loud ring itself is the native alert)
+      if (seen.current && nb.offers.some((o) => !seen.current!.has(o.rideNumber))) Vibration.vibrate([0, 400, 200, 400]);
+      seen.current = new Set([...(seen.current ?? []), ...nb.offers.map((o) => o.rideNumber)]);
     } catch (e) {
       setMsg({ ok: false, text: errText(e) });
     }

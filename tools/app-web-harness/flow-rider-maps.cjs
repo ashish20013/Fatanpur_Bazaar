@@ -36,11 +36,11 @@ const otpFor = (p) => {
     const asStaff = page.getByText('स्टाफ़ के रूप में लॉगिन करें', { exact: true });
     if (await asStaff.count()) { await asStaff.first().click(); await page.waitForTimeout(3000); }
     step('staff home: ' + (await texts()).slice(0, 200));
-    await page.getByText('ऑर्डर', { exact: true }).last().click();
+    await page.getByRole('tab', { name: /ऑर्डर/ }).or(page.getByRole('link', { name: /ऑर्डर/ })).first().click();
     await page.waitForTimeout(2500);
     step('orders tab: ' + (await texts()).slice(0, 400));
     const no = process.env.FB_ORDER || 'FB-';
-    await page.getByText(new RegExp(no)).first().click();
+    await page.getByText(new RegExp('ऑर्डर #' + no)).last().click();
     await page.waitForTimeout(2500);
     step('order: ' + (await texts()).slice(0, 200));
     await page.getByText('दोनों नक्शे', { exact: true }).first().click();

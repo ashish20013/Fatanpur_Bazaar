@@ -530,3 +530,12 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Web | `RideDetail` (where the rider is, chat, SOS) · `RiderRides` (watchPosition while a ride is on, chat, SOS) · `RideSos` · `/admin/ride-sos` (`RideSosAdmin`) + Rides banner + nav · `OpenOrderChat` takes an endpoint | |
 | App | `RideDetail` + `delivery/Rides` (same) · `components/RideSos` · `staff/AdminRideSos` | |
 | Test | `rides.spec.ts` RD-05..07 · harness flows ride-book / ride-rider extended · web scratch | |
+
+## C165 — tester jaanch (24 Dec)
+| Kya | Kahan | Kyun |
+|---|---|---|
+| Doosra bhugtan | `payments.service.ts` `firstSeen`, migration `058_external_payments_seen.sql` | webhook + reconcile ek hi kaam do baar na karein |
+| Zor ki push | `notifications/providers.ts` `LOUD_KINDS`, app `FbMessagingService.kt`, `services/fcm.ts` | app band ho to sirf channel tay karta hai ki phone baje |
+| Notification tap | app `navigation/openLink.ts` | ek jagah: website ka path → app ki screen |
+| Slot ki ginti | `services/booking-records.service.ts` | worker aur technician alag pool |
+| API path jaanch | `python3 tools/check-api-paths.py` | app/website ka har address server par hai ya nahi |

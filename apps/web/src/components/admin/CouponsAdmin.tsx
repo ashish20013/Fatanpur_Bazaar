@@ -15,6 +15,7 @@ export interface CouponRow {
   id: number;
   code: string;
   title: string | null;
+  description?: string | null;
   discountType: 'FLAT' | 'PERCENT';
   discountValue: string;
   maxDiscount: string | null;
@@ -29,8 +30,10 @@ export interface CouponRow {
   isActive: 0 | 1;
 }
 
-const today = (): string => new Date().toISOString().slice(0, 10);
-const plusDays = (n: number): string => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+/** An instant as India's wall clock, "YYYY-MM-DD HH:MM:SS" — what the API stores. Cutting an ISO (UTC) string moved the day back. */
+const istSql = (iso: string | number): string => new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 19).replace('T', ' ');
+const today = (): string => istSql(Date.now()).slice(0, 10);
+const plusDays = (n: number): string => istSql(Date.now() + n * 86_400_000).slice(0, 10);
 
 /** A13 — coupon ka poora hisaab server pe hota hai; yahan sirf banana/band karna hai. */
 export function CouponsAdmin({ lang, rows }: { lang: Lang; rows: CouponRow[] }): React.ReactNode {
@@ -75,7 +78,23 @@ export function CouponsAdmin({ lang, rows }: { lang: Lang; rows: CouponRow[] }):
   async function toggle(c: CouponRow): Promise<void> {
     setBusy(true);
     try {
-      await call(`/admin/coupons/${c.id}`, { method: 'PUT', body: { ...c, isActive: !c.isActive, startsAt: c.startsAt.slice(0, 10), expiresAt: c.expiresAt.slice(0, 10) } });
+      await call(`/admin/coupons/${c.id}`, { method: 'PUT', body: {
+          code: c.code,
+          title: c.title ?? undefined,
+          description: c.description ?? undefined,
+          discountType: c.discountType,
+          discountValue: c.discountValue,
+          maxDiscount: c.maxDiscount,
+          minOrderValue: c.minOrderValue,
+          usageLimit: c.usageLimit,
+          perUserLimit: c.perUserLimit,
+          firstOrderOnly: Boolean(c.firstOrderOnly),
+          appliesTo: c.appliesTo,
+          startsAt: istSql(c.startsAt),
+          expiresAt: istSql(c.expiresAt),
+          isActive: !c.isActive,
+        },
+      });
       router.refresh();
     } catch (e) {
       setErr(errText(e, lang));

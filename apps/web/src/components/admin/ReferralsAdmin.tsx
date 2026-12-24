@@ -10,7 +10,7 @@ import { buttonClass } from '../ui';
 const STEP: Record<ReferralFunnel['steps'][number]['event'], string> = { LINK_OPEN: 'Link opened', SIGNUP: 'Account made', FIRST_ORDER: 'First order', DELIVERED: 'Delivered', REWARDED: 'Reward paid', FLAGGED: 'Flagged' };
 const STAGE: Record<ReferralRow['stage'], string> = { SIGNED_UP: 'Joined', ORDERED: 'Ordered', DELIVERED: 'Delivered', REWARDED: 'Rewarded', FLAGGED: 'Flagged', REJECTED: 'Rejected' };
 const FILTERS = ['ALL', 'PENDING', 'FLAGGED', 'REWARDED'] as const;
-const d = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—');
+const d = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '—');
 
 /** v2 P8b (A43) — Refer & earn: the funnel, every referral and how far it got, flagged ones to approve or reject. */
 export function ReferralsAdmin({ funnel, rows, status }: { funnel: ReferralFunnel; rows: ReferralRow[]; status: string }): React.ReactNode {

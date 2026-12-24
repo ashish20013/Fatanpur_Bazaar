@@ -122,4 +122,22 @@ describe('worker booking (P9c-2)', () => {
     assert.equal(list.length, 3);
     assert.equal((await get(t, '/worker/home', { token: at })).status, 403, 'panel is for workers');
   });
+
+  test('WRK-03 (C165) slots: as many bookings as workers with the skill, riders do not count, a cancelled one frees its place; one worker cannot hold two jobs at once', async () => {
+    const w = await world(); // two mazdoor, one plumber, no rider at all
+    type Slot = { start: string; available: boolean };
+    const slot = async (): Promise<boolean | undefined> => (await get<Slot[]>(t, `/catalog/services/${w.svc.slug}/slots?date=2027-01-15`)).body.data!.find((x) => x.start === '10:00')?.available;
+    const a = await w.book('UPI');
+    const b = await w.book('UPI');
+    assert.deepEqual([a.status, b.status], [201, 201], 'two workers → two bookings at the same time');
+    assert.equal(await slot(), false, 'full');
+    const full = await w.book('UPI');
+    assert.ok(full.status >= 400, 'third refused');
+    assert.equal((await post(t, `/worker/offers/${a.body.data!.orderNumber}/accept`, { token: w.t1 })).status, 200);
+    assert.equal((await post(t, `/worker/offers/${b.body.data!.orderNumber}/accept`, { token: w.t1 })).status, 409, 'he is busy at that time');
+    assert.equal((await post(t, `/worker/offers/${b.body.data!.orderNumber}/accept`, { token: w.t2 })).status, 200);
+    await t.db('orders').where({ order_number: b.body.data!.orderNumber }).update({ status: 'CANCELLED' });
+    assert.equal(await slot(), true, 'free again');
+    assert.equal((await w.book('UPI')).status, 201, 'and really bookable');
+  });
 });

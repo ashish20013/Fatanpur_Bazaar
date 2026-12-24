@@ -68,6 +68,10 @@ describe('plans (P5d)', () => {
     assert.equal(sub.amountTotal, '320.00');
     // the signed webhook path (gateway → payments → plan)
     await (svc as unknown as { captured: (n: string, id: string, p: number) => Promise<void> }).captured(sub.subNumber, 'cf_test_1', 32000);
+    // C165 — a second, different payment for the same plan comes back whole to the wallet, once
+    for (let k = 0; k < 2; k++) await (svc as unknown as { captured: (n: string, id: string, p: number) => Promise<void> }).captured(sub.subNumber, 'cf_test_1b', 32000);
+    assert.equal((await t.db('external_payments_seen').where({ ref: sub.subNumber })).length, 2);
+    assert.equal((await t.db('wallet_transactions').where({ reference_id: sub.subNumber })).length, 1);
     let v = (await get<SubscriptionView>(t, `/users/me/plans/${sub.subNumber}`, { token: custTok })).body.data!;
     assert.equal(v.status, 'ACTIVE');
     const first = v.nextDate!;

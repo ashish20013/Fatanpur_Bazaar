@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { SellerHome, SellerTask } from '@fb/shared-types';
 import { SellerPanel } from '@/components/seller/SellerPanel';
 import { ApiError } from '@/lib/api';
-import { authed } from '@/lib/data';
+import { authedRaw } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shopPanel } from '@/lib/i18n/ns/shopPanel';
@@ -16,7 +16,7 @@ export default async function SellerHomePage({ searchParams }: { searchParams: P
   const [lang, sp] = await Promise.all([currentLang(), searchParams]);
   const tab = sp.tab === 'items' || sp.tab === 'money' || sp.tab === 'done' ? sp.tab : 'open';
   const t = dict(lang);
-  const data = await Promise.all([authed<SellerHome>('/seller/home'), authed<SellerTask[]>('/seller/orders?scope=open')]).catch((e: unknown) => {
+  const data = await Promise.all([authedRaw<SellerHome>('/seller/home'), authedRaw<SellerTask[]>('/seller/orders?scope=open')]).catch((e: unknown) => {
     if (e instanceof ApiError && (e.status === 404 || e.status === 403)) return null;
     throw e;
   });

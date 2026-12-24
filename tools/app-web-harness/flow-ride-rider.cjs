@@ -59,7 +59,7 @@ const j = async (path, { token, body } = {}) => (await fetch(API + path, { metho
     await page.getByText('यह सवारी लूँ', { exact: true }).first().click();
     check(await page.getByText('सवारी आपकी — पिकअप पर पहुँचें।').waitFor({ timeout: 8000 }).then(() => true, () => false), 'took it');
     // P10c — the screen shares the position while the ride is on (harness GPS: 25.742, 81.954)
-    check(await page.getByText('सवारी के दौरान आपकी जगह ग्राहक को दिख रही है।').isVisible().catch(() => false), 'told the position is shared');
+    check(await page.getByText('सवारी के दौरान आपकी जगह ग्राहक को दिख रही है।').waitFor({ timeout: 8000 }).then(() => true, () => false), 'told the position is shared');
     await page.waitForTimeout(2500);
     check(sql(`SELECT last_lat FROM rides WHERE ride_number='${no}'`) === '25.7420000', 'position reached the ride (exact)');
     check(await page.getByText('SOS — मदद चाहिए', { exact: true }).isVisible().catch(() => false), 'SOS button on the ride');
