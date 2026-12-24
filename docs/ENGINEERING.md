@@ -585,3 +585,8 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 
 ## Panel guides
 `docs/guides/*.md` (Hindi) → PDF: `python3 tools/guides/make-pdf.py <folder>`. Screen ka button badlo to guide bhi badlo.
+
+## P12d — Play Store (C178, C179)
+- `docs/play/` — PLAY-CONSOLE.md (har form ka jawab), STORE-LISTING.md, privacy-policy.html, icon, feature graphic. Dobara banani ho: `node tools/play-art/make.cjs`.
+- Khaata band: `users.service.ts` → `eraseTraces`. **Nayi table me grahak ki jaankari rakho to yahan bhi jodo** — `account-deletion.spec.ts` (DEL-01) har text column me naam/number dhoondhta hai.
+- App me nayi permission / SDK jode to Data safety table bhi badlo.

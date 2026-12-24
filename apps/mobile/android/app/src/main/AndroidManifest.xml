@@ -20,8 +20,6 @@
     <!-- v2 P9d-3: doctor video consultation (camera only during the call, never recorded); not required to install -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!-- <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- v2 P6b: in-app voice call (audio only, never recorded) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -88,6 +86,14 @@
                 <data android:pathPrefix="/cart" />
                 <data android:pathPrefix="/checkout" />
                 <data android:pathPrefix="/khoj" />
+                <!-- C179: /sawari and /doctors stay in the browser: those have an app switch of their own that may be off -->
+                <data android:pathPrefix="/judein" />
+                <data android:path="/list" />
+                <data android:path="/bada-order" />
+                <data android:path="/plans" />
+                <data android:pathPrefix="/bhav/" />
+                <data android:pathPrefix="/school" />
+                <data android:pathPrefix="/dukan/" />
             </intent-filter>
         </activity>
 
@@ -102,6 +108,9 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- C179: the call library brings a screen-sharing service. We never share a screen, and Play would ask us to declare it. -->
+        <service android:name="com.oney.WebRTCModule.MediaProjectionService" tools:node="remove" />
 
         <service
             android:name=".FGLocationService"

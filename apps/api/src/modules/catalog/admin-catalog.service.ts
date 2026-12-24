@@ -25,7 +25,7 @@ export interface ProductInput {
   brand?: string | null;
   unit: string;
   unitValue: number;
-  mrp: string;
+  mrp?: string;
   price: string;
   costPrice?: string | null;
   stockQty?: number;
@@ -116,7 +116,7 @@ export class AdminCatalogService {
       brand: input.brand ?? null,
       unit: input.unit,
       unit_value: input.unitValue,
-      mrp: input.mrp,
+      ...(input.mrp === undefined ? {} : { mrp: input.mrp }),
       price: input.price,
       cost_price: input.costPrice ?? null,
       low_stock_at: input.lowStockAt ?? 5,
@@ -143,7 +143,7 @@ export class AdminCatalogService {
     let slug = slugify(`${input.name} ${input.unitValue} ${input.unit}`);
     if (await this.db('products').where({ slug }).first('id')) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     try {
-      const [id] = await this.db('products').insert({ ...this.row(input, searchText), slug, stock_qty: input.stockQty ?? 0, created_by: actor.id });
+      const [id] = await this.db('products').insert({ mrp: input.price, ...this.row(input, searchText), slug, stock_qty: input.stockQty ?? 0, created_by: actor.id });
       await this.saveKeywords(id, input.keywords);
       if (input.stockQty) await this.db('inventory_logs').insert({ product_id: id, change_qty: input.stockQty, qty_after: input.stockQty, reason: 'RESTOCK', note: 'initial', actor_id: actor.id });
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'product.create', entityType: 'product', entityId: id, after: { name: input.name, price: input.price }, ip });
@@ -159,7 +159,7 @@ export class AdminCatalogService {
   async update(id: number, input: ProductInput, actor: AuthUser, ip: string, canChangePrice: boolean): Promise<{ ok: true }> {
     const before = await this.db('products').where({ id }).first();
     if (!before) throw notFound();
-    const priceChanged = before.price !== input.price || before.mrp !== input.mrp;
+    const priceChanged = before.price !== input.price || (input.mrp !== undefined && before.mrp !== input.mrp);
     if (priceChanged && !canChangePrice) throw conflict('दाम बदलने की अनुमति आपके पास नहीं है');
     const searchText = await this.searchTextFor(input, this.db);
     const patch = this.row(input, searchText);

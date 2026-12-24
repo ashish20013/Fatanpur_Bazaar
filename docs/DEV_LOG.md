@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-25 00:08 IST — P12d Play Store ki taiyari
+Kya maanga gaya: "Next" → Play Store.
+Kya kiya: `docs/play/` (Console ke jawab, listing hi/en, nayi privacy policy, icon, feature graphic) · app 2.0 (5) · seedhe link · MRP panel se hataya.
+Mila + theek: khaata band karne par pate, order ka naam-number, chat aur kaagaz ki file reh jaate the (C178) · khaata-band page par phone number public tha · sawari ka raasta kabhi nahi hatta tha · app card par kata hua MRP · call library ki screen-share service (Play declaration maangta) · rider guide me app ke 3 button ke naam website wale the.
+DB: koi migration nahi. Raat ki safai ab purana sawari-raasta (7 din) aur GPS reading (90 din) bhi hatayegi.
+Test: unit 223/223 · int 297/297 · E2E 12/12 · release bundle bana (test chaabi). Asli phone nahi.
+Kahan hai: pushed v2-p2. Staging/live/Play Console: owner.
+Owner ko karna hai: `docs/play/PLAY-CONSOLE.md` §6.
+Baaki / agla kadam: staging par poora test, phir live ki manzoori.
+
 ## 2026-12-24 23:40 IST — P12c (2) har panel ki Hindi guide
 Kya maanga gaya: "Next" → Hindi guide.
 Kya kiya: `docs/guides/` me 8 guide (global admin, admin, supervisor, customer care, dukaandar, rider, karigar, doctor) + PDF banane ka tool `tools/guides/make-pdf.py`. Button ke naam chalti screen aur code se milaye gaye.

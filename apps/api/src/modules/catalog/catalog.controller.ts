@@ -231,7 +231,8 @@ const ProductSchema = z
     brand: z.string().trim().max(120).nullable().optional(),
     unit: z.string().trim().min(1).max(30),
     unitValue: z.number().positive().max(100000),
-    mrp: money,
+    /** C46 — not asked any more; an older app or import may still send it */
+    mrp: money.optional(),
     price: money,
     costPrice: money.nullable().optional(),
     stockQty: z.number().int().min(0).max(1000000).optional(),
@@ -255,7 +256,7 @@ const ProductSchema = z
     metaDescription: z.string().max(320).nullable().optional(),
     isFeatured: z.boolean().optional(),
   })
-  .refine((p) => Number(p.price) <= Number(p.mrp) || Number(p.mrp) === 0, {
+  .refine((p) => p.mrp === undefined || Number(p.price) <= Number(p.mrp) || Number(p.mrp) === 0, {
     message: 'दाम MRP से ज़्यादा नहीं हो सकता',
     path: ['price'],
   });

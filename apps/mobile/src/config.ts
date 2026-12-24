@@ -27,7 +27,7 @@ export const CONFIG = {
   siteUrl: SITE_URL,
   // C75 — contact numbers come from Global Admin (public settings), never from the build: nothing hardcoded.
   /** App version — synced with android/app/build.gradle versionName */
-  appVersion: Config.APP_VERSION ?? '1.0.0',
+  appVersion: Config.APP_VERSION ?? '2.0',
 } as const;
 
 /**

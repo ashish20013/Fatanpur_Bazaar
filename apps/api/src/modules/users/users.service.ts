@@ -1,5 +1,8 @@
+import { unlink } from 'node:fs/promises';
+import { join } from 'node:path';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { ENV, type Env } from '../../config/config.module';
 import { KNEX } from '../../database/knex.provider';
 import { notFound } from '../../common/errors';
 import { localPhone } from '../../common/utils/phone';
@@ -33,6 +36,7 @@ export interface AddressInput extends ExtrasInput {
 export class UsersService {
   constructor(
     @Inject(KNEX) private readonly db: Knex,
+    @Inject(ENV) private readonly env: Env,
     private readonly sa: ServiceAreaService,
     private readonly settings: SettingsService,
     private readonly identity: IdentityService,
@@ -225,6 +229,9 @@ export class UsersService {
     if (activeOrders > 0) blockedReason = `आपका ${activeOrders} ऑर्डर अभी चल रहा है। वह पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।`;
     else if (await this.db('bulk_requests').where({ customer_id: userId, status: 'PAID' }).first('id')) blockedReason = 'आपका एक बड़ा ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
     else if (await this.db('bulk_refunds as f').join('bulk_requests as r', 'r.id', 'f.request_id').where('r.customer_id', userId).whereNot('f.status', 'SENT').first('f.id')) blockedReason = 'आपके बड़े ऑर्डर का पैसा अभी आपको लौटाया जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।';
+    else if (await this.db('rides').where({ customer_id: userId }).whereIn('status', ['SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED']).first('id')) blockedReason = 'आपकी एक सवारी अभी चल रही है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
+    else if (await this.db('consultations').where({ patient_id: userId, status: 'CONFIRMED' }).first('id')) blockedReason = 'डॉक्टर से आपका परामर्श बुक है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
+    else if (await this.db('subscriptions').where({ user_id: userId }).where((q) => q.where('status', 'ACTIVE').orWhere('refund_status', 'PENDING')).first('id')) blockedReason = 'आपका एक प्लान चल रहा है या उसका पैसा लौटाना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
     else if (balance > 0) blockedReason = `आपके वॉलेट में ₹${balance.toFixed(2)} बचे हैं। पहले उन्हें किसी ऑर्डर में इस्तेमाल कर लें — खाता बंद होने पर वह पैसा वापस नहीं मिलेगा।`;
 
     return {
@@ -264,6 +271,7 @@ export class UsersService {
       throw new AppError('BUSINESS_RULE', { reason: 'स्टाफ़ खाता यहाँ से बंद नहीं होता — एडमिन से कहें', reasonEn: 'Staff accounts are closed by the admin' });
     }
 
+    const files: string[] = [];
     await this.db.transaction(async (trx) => {
       await trx('users').where({ id: userId }).update({
         phone: `DEL${userId}`,
@@ -283,11 +291,16 @@ export class UsersService {
       // P11d — open big orders are closed; the place and name go, the money record stays
       await trx('bulk_requests').where({ customer_id: userId }).whereIn('status', ['NEW', 'CONTACTED', 'QUOTED']).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'CUSTOMER', cancel_reason: 'खाता बंद किया' });
       await trx('bulk_requests').where({ customer_id: userId }).update({ ship_name: '-', ship_phone: '-', ship_line1: '-', ship_landmark: null, ship_lat: null, ship_lng: null, note: null });
-      await trx('addresses').where({ user_id: userId }).whereNull('deleted_at').update({ deleted_at: trx.fn.now(), is_default: 0 });
+      await this.eraseTraces(trx, userId, files);
       // Health data goes first and completely; the row stays only so the retention cron can see
       // the file was already dealt with.
+      files.push(...((await trx('prescriptions').where({ user_id: userId }).whereNull('purged_at').pluck('file_path')) as string[]));
       await trx('prescriptions').where({ user_id: userId }).update({ purged_at: trx.fn.now(), file_path: '' });
     });
+    // After the commit: the rows no longer name these files, so nothing else would ever remove them.
+    for (const f of files.filter(Boolean)) {
+      await unlink(join(this.env.STORAGE_PATH, f)).catch((e: NodeJS.ErrnoException) => e.code !== 'ENOENT' && Log.error('user.delete_file_failed', { userId, err: e.message }));
+    }
 
     /*
      * ⚠️ The guard's 30-second user cache has to be dropped HERE, by hand.
@@ -301,5 +314,40 @@ export class UsersService {
     this.identity.invalidate(userId);
     Log.warn('user.self_deleted', { userId });
     return { deleted: true };
+  }
+
+  /**
+   * C178 — what the "close my account" page and the privacy policy promise: name, number, addresses and places, chats,
+   * photos of papers and notifications go everywhere, not only from `users`. Rows that carry money (orders, rides, big
+   * orders) stay without the person in them. A doctor's consultation and prescription stay as they are: the doctor has
+   * to keep that record. An SOS stays: it is a safety record.
+   */
+  private async eraseTraces(trx: Knex.Transaction, userId: number, files: string[]): Promise<void> {
+    const own = trx('addresses').where({ user_id: userId }).select('id');
+    await trx('address_extras').whereIn('address_id', own.clone()).delete();
+    await trx('address_area_flags').whereIn('address_id', own.clone()).delete();
+    await trx('addresses').where({ user_id: userId }).update({ receiver_name: '-', phone: '-', line1: '-', landmark: null, latitude: null, longitude: null, distance_km: null, gps_accuracy_m: null, device_fix_id: null, is_default: 0, deleted_at: trx.raw('COALESCE(deleted_at, NOW())') });
+    await trx('orders').where({ customer_id: userId }).update({ ship_name: '-', ship_phone: '-', ship_line1: '-', ship_landmark: null, ship_lat: null, ship_lng: null, customer_note: null });
+    await trx('ride_locations').whereIn('ride_id', trx('rides').where({ customer_id: userId }).select('id')).delete();
+    await trx('rides').where({ customer_id: userId }).update({ pickup_lat: 0, pickup_lng: 0, pickup_label: '-', pickup_fix_id: null, drop_lat: 0, drop_lng: 0, drop_label: '-', passenger_note: null, last_lat: null, last_lng: null });
+    await trx('location_fixes').where({ user_id: userId }).delete();
+
+    await trx('conversation_messages').whereIn('conversation_id', trx('conversations').where({ user_id: userId }).select('id')).delete();
+    await trx('conversations').where({ user_id: userId }).update({ last_preview: null, status: 'CLOSED' });
+    await trx('support_messages').whereIn('thread_id', trx('support_threads').where({ user_id: userId }).select('id')).delete();
+    await trx('support_threads').where({ user_id: userId }).update({ last_preview: null, status: 'CLOSED' });
+
+    await trx('push_subscriptions').where({ user_id: userId }).delete();
+    await trx('notifications').where({ user_id: userId }).delete();
+    await trx('stock_alerts').where({ user_id: userId }).delete();
+    await trx('cart_items').whereIn('cart_id', trx('carts').where({ user_id: userId }).select('id')).delete();
+    await trx('search_logs').where({ user_id: userId }).update({ user_id: null });
+    await trx('enquiries').where({ user_id: userId }).update({ name: null, village: null });
+    await trx('service_area_requests').where({ user_id: userId }).update({ phone: null, latitude: null, longitude: null });
+
+    files.push(...((await trx('kyc_documents').where({ user_id: userId }).pluck('file_path')) as string[]));
+    await trx('kyc_documents').where({ user_id: userId }).delete();
+    await trx('partner_applications').where({ user_id: userId, status: 'PENDING' }).update({ status: 'WITHDRAWN' });
+    await trx('partner_applications').where({ user_id: userId }).update({ full_name: '-', village_text: '-', shop_address: null, gstin: null, fssai: null, aadhaar_last4: null, pin_lat: null, pin_lng: null, bank_enc: null, bank_last4: null, bank_ifsc: null, about: null, ip_address: null, doctor_reg_no: null });
   }
 }

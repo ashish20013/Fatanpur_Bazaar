@@ -55,7 +55,6 @@ export function ProductCard({
       </Text>
       <View style={styles.priceRow}>
         <Money value={product.price} size={t.lg} />
-        {Number(product.mrp) > Number(product.price) ? <Money value={product.mrp} size={t.sm} color={colors.ink3} strike /> : null}
       </View>
       {product.supplierName ? <Text style={styles.supplier}>{hi.product.supplierPrefix(product.supplierName)}</Text> : null}
       <View style={styles.action}>

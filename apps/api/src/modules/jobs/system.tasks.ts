@@ -106,7 +106,7 @@ export class SystemTasks implements OnModuleInit {
    */
   private static readonly CLEANUP_TABLES = new Set([
     'otp_requests', 'auth_sessions', 'rate_limits', 'order_idempotency',
-    'delivery_locations', 'search_logs', 'jobs', 'webhook_events', 'tracking_sessions',
+    'delivery_locations', 'search_logs', 'jobs', 'webhook_events', 'tracking_sessions', 'ride_locations', 'location_fixes',
   ]);
   private async cleanup(): Promise<string> {
     const del = async (table: string, where: string): Promise<number> => {
@@ -120,6 +120,10 @@ export class SystemTasks implements OnModuleInit {
       rate: await del('rate_limits', 'window_start < NOW() - INTERVAL 1 DAY'),
       idem: await del('order_idempotency', 'created_at < NOW() - INTERVAL 1 DAY'),
       locations: await del('delivery_locations', 'recorded_at < NOW() - INTERVAL 7 DAY'),
+      // C178 — the same 7 days the privacy policy promises for a ride's route; a ride with an SOS keeps it
+      rideLocations: await del('ride_locations', 'recorded_at < NOW() - INTERVAL 7 DAY AND ride_id NOT IN (SELECT ride_id FROM ride_sos)'),
+      // raw GPS readings behind a pin; the confirmed pin itself stays with the address
+      gpsReadings: await del('location_fixes', 'created_at < NOW() - INTERVAL 90 DAY'),
       search: await del('search_logs', 'created_at < NOW() - INTERVAL 90 DAY'),
       jobsDone: await del('jobs', 'done_at IS NOT NULL AND done_at < NOW() - INTERVAL 7 DAY'),
       jobsFailed: await del('jobs', 'failed_at IS NOT NULL AND failed_at < NOW() - INTERVAL 30 DAY'),

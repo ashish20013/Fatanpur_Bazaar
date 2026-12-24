@@ -760,3 +760,14 @@ Memory: website bina seema 750–1360 MB → seema ke saath 230–440 MB, load k
 
 Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud rakhti hai. E2E ka bag wala test daud me tha (address turant badalta tha) → test ab jawab ka intezaar karta hai.
 **Nahi jaancha:** asli phone / APK, staging.
+
+## P12d — Play Store, 2026-12-25 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 86/86 (P12c) · 223/223 · 297/297 (DEL-01…04, MRP-01 naye) |
+| Website E2E / home JS / HTML | 12/12 · 159.9 KB · 30.1 KB |
+| Admin: naya saaman bina MRP | bana, `mrp` = daam |
+| App harness | join 18 · bulk 25 · rates 6 · ride-rider 11 pass; partner flow bina error |
+| Release bundle (arm64, test chaabi) | bana, 26.3 MB · target 36 · 16/16 library 16 KB · photo/background-location permission nahi |
+
+**Nahi jaancha:** asli phone, owner ki chaabi se signed bundle, Play Console ke form ke asli shabd, link ka seedha khulna (SHA-256 chahiye).
