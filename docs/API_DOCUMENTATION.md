@@ -115,6 +115,12 @@ warna stock 0 hote hi Google index churn hota hai.
 | POST | `/cart/items` | `{productId, quantity, slotDate?, slotStart?}` |
 | POST | `/cart/items/bulk` | `{items:[{productId, quantity, variantId?, offerId?}]}` max 40 → `{cart, failed[{productId, reason, reasonEn}]}` (P11b) |
 | POST | `/shopping/parse` | `{text}` ≤1000 → `{lines[{asked, match: SURE/ASK/NONE, options[]}]}`; public, 40/10 min; flag `list_shopping` band → 404 (P11b) |
+| POST | `/bulk-requests` | `{occasion, needDate, people?, addressId, note?, items[{productId, variantId?, quantity}], others[{name, quantity}]}` → `BulkView`; flag `bulk_order` (P11d) |
+| GET | `/bulk-requests/mine`, `/bulk-requests/:no` | apne hi; dusre ka 404 |
+| POST | `/bulk-requests/:no/pay` · `/check` · `/cancel` | pay `{method: WALLET/ONLINE, version}`; purana version → 409 |
+| GET | `/admin/bulk-requests?status`, `/:no` | `bulk.manage` |
+| POST/PUT | `/admin/bulk-requests/:no/contacted` · `quote` (PUT) · `delivery` (PUT) · `done` · `cancel` | `bulk.manage`; paid ko cancel → `payments.refund` bhi |
+| POST | `/admin/bulk-requests/:no/paid-by-hand` · `/refund` | + `payments.verify` · + `payments.refund` |
 | POST | `/orders` | + `expected? {total, wallet}` — bolkar "हाँ" wale COD order ki rakam; badli ho to 422, order nahi (P11c) |
 | PATCH | `/cart/items/:id` | `{quantity}` |
 | DELETE | `/cart/items/:id` | |

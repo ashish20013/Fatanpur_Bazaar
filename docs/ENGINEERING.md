@@ -540,6 +540,9 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Slot ki ginti | `services/booking-records.service.ts` | worker aur technician alag pool |
 | API path jaanch | `python3 tools/check-api-paths.py` | app/website ka har address server par hai ya nahi |
 
+## P11d — bada order (C169)
+`domain/bulk.ts` (paisa) · `modules/bulk` (`/bulk-requests`, `/admin/bulk-requests`) · migration `062_bulk_orders.sql` · `ListShop` (web + app) ka `bulk` mode — list padhne/jaanchne ka code ek hi · web `/bada-order`, `/mera/bada-order`, `/admin/bulk`, `/supervisor/bulk` · app `BulkOrder`, `MyBulkOrders`, `BulkDetail`, `AdminBulk`, `DayPicker` · `proxy.ts`: supervisor ko `/admin/x` link → `/supervisor/x`.
+
 ## P11c — bolkar madad + "हाँ" (C168)
 `shared-types/voice-guide.ts` (niyam) · web `lib/say.ts` (speechSynthesis), `GuideBar`, `GuideSwitch`, `VoiceOrder`, `header/VoiceSearch` (tap par load) · app `VoiceModule.kt` (`FbVoice`, TextToSpeech), `services/voice.ts`, `GuideBar`, `VoiceOrder` · shabd: web `ns/voiceGuide.ts`, app `i18n/voiceGuide.ts` (dono ek jaise rakhein) · migration `061_voice_guide.sql` · server guard `order-placement.service.ts` (`expected`).
 

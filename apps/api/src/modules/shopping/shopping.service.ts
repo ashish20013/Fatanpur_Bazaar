@@ -11,6 +11,8 @@ import { ComplianceService } from '../catalog/compliance.service';
 import { cardBase, unitLabel } from '../catalog/product-mapper';
 import { SettingsService } from '../settings/settings.service';
 
+const BULK_MAX = 100_000;
+
 interface Row {
   id: number;
   name: string;
@@ -62,8 +64,9 @@ export class ShoppingService {
     });
   }
 
-  async parse(text: string): Promise<ListParse> {
-    if (!(await this.settings.feature('list_shopping'))) throw notFound();
+  /** `bulk` (P11d): goods for a wedding are bought for the day, so today's stock and the per-order limit do not count. */
+  async parse(text: string, bulk = false): Promise<ListParse> {
+    if (!(await this.settings.feature(bulk ? 'bulk_order' : 'list_shopping'))) throw notFound();
     const { ix, facts } = await this.index();
     const parsed = parseList(text, ix);
     const ids = [...new Set(parsed.flatMap((l) => l.ids))];
@@ -85,7 +88,7 @@ export class ShoppingService {
         const packs: Pack[] = [{ variantId: null, unit: f.unit, unitValue: f.unitValue }, ...vs.map((v) => ({ variantId: Number(v.id), unit: v.unit, unitValue: Number(v.unit_value) }))];
         const pick = choosePack(l.qty, packs);
         const v = vs.find((x) => Number(x.id) === pick.pack.variantId);
-        const most = Math.max(1, f.max);
+        const most = bulk ? BULK_MAX : Math.max(1, f.max);
         return [
           {
             big: tooMuch(l.qty, pick),
@@ -100,7 +103,7 @@ export class ShoppingService {
               quantity: Math.min(pick.count, most),
               approx: pick.approx || pick.count > most,
               max: most,
-              inStock: v ? true : c.inStock,
+              inStock: bulk || Boolean(v) || c.inStock,
               image: c.image?.urlSm ?? c.image?.url ?? null,
               icon: c.icon,
               family: c.family,

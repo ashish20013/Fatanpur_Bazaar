@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type EscKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE';
+export type EscKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT';
 export type EscStats = {
   days: number;
   series: { date: string; counts: Record<EscKind, number> }[];
@@ -8,12 +8,13 @@ export type EscStats = {
   causes: { kind: EscKind; cause: string; count: number }[];
 };
 
-// categorical slots 1–4 in fixed order (validated reference palette); identity also carried by the legend + table
+// categorical slots 1–5 in fixed order (validated reference palette); identity also carried by the legend + table
 export const ESC_KINDS: { kind: EscKind; label: string; color: string }[] = [
   { kind: 'ORDER_RIDER', label: 'Order waiting for a rider', color: '#257de0' },
   { kind: 'SELLER_PACK', label: 'Shop not packing', color: '#f47230' },
   { kind: 'WORKER_ACCEPT', label: 'Worker not accepting', color: '#00b894' },
   { kind: 'RIDE', label: 'Ride not accepted', color: '#f2a600' },
+  { kind: 'BULK_CONTACT', label: 'Big order not contacted', color: '#ee7fac' },
 ];
 
 export const mins = (s: number | null): string => (s === null ? '—' : s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);

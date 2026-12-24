@@ -223,6 +223,7 @@ export class UsersService {
     const balance = Number(wallet?.balance ?? 0);
     let blockedReason: string | null = null;
     if (activeOrders > 0) blockedReason = `आपका ${activeOrders} ऑर्डर अभी चल रहा है। वह पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।`;
+    else if (await this.db('bulk_requests').where({ customer_id: userId, status: 'PAID' }).first('id')) blockedReason = 'आपका एक बड़ा ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
     else if (balance > 0) blockedReason = `आपके वॉलेट में ₹${balance.toFixed(2)} बचे हैं। पहले उन्हें किसी ऑर्डर में इस्तेमाल कर लें — खाता बंद होने पर वह पैसा वापस नहीं मिलेगा।`;
 
     return {
@@ -277,6 +278,9 @@ export class UsersService {
       await trx('auth_sessions').where({ user_id: userId }).whereNull('revoked_at').update({ revoked_at: trx.fn.now(), revoke_reason: 'account_deleted' });
       await trx('device_tokens').where({ user_id: userId }).delete();
       await trx('user_shelf').where({ user_id: userId }).delete();
+      // P11d — open big orders are closed; the place and name go, the money record stays
+      await trx('bulk_requests').where({ customer_id: userId }).whereIn('status', ['NEW', 'CONTACTED', 'QUOTED']).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'CUSTOMER', cancel_reason: 'खाता बंद किया' });
+      await trx('bulk_requests').where({ customer_id: userId }).update({ ship_name: '-', ship_phone: '-', ship_line1: '-', ship_landmark: null, ship_lat: null, ship_lng: null, note: null });
       await trx('addresses').where({ user_id: userId }).whereNull('deleted_at').update({ deleted_at: trx.fn.now(), is_default: 0 });
       // Health data goes first and completely; the row stays only so the retention cron can see
       // the file was already dealt with.

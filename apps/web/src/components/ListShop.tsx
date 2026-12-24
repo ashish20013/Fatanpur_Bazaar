@@ -9,6 +9,7 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { listShop as nsListShop } from '@/lib/i18n/ns/listShop';
+import { bulk as nsBulk } from '@/lib/i18n/ns/bulk';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { listen, type Listening } from '@/lib/speech';
 import { GuideBar } from './GuideBar';
@@ -16,12 +17,19 @@ import { Icon } from './icons';
 import { ProductVisual } from './ProductVisual';
 import { buttonClass } from './ui';
 
+/** v2 P11d — the same reading and checking for a big order: nothing goes to the cart, unknown goods stay in the list. */
+export interface BulkMode {
+  rows: ListRow[] | null;
+  onRows: (r: ListRow[] | null) => void;
+  onNext: () => void;
+}
+
 /** v2 P11b (C167, A45) — say or write a list → check what was understood → cart. Nothing goes in before the button. */
-export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: boolean; guideOn: boolean }): React.ReactNode {
-  const { t, v } = pickNs(lang, { t: nsListShop, v: nsVoiceGuide });
+export function ListShop({ lang, voiceOn, guideOn, bulk }: { lang: Lang; voiceOn: boolean; guideOn: boolean; bulk?: BulkMode }): React.ReactNode {
+  const { t, v, b } = pickNs(lang, { t: nsListShop, v: nsVoiceGuide, b: nsBulk });
   const router = useRouter();
   const [text, setText] = useState('');
-  const [rows, setRows] = useState<ListRow[] | null>(null);
+  const [rows, setRows] = useState<ListRow[] | null>(bulk?.rows ?? null);
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [hearing, setHearing] = useState<string | null>(null);
@@ -33,6 +41,7 @@ export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: bool
   useEffect(() => {
     if (rows) top.current?.focus();
   }, [rows === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => bulk?.onRows(rows), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = (o: ListOption): string => (lang === 'hi' ? (o.nameHi ?? o.name) : o.name);
   const patch = (i: number, r: ListRow): void => setRows((rs) => rs && rs.map((x, k) => (k === i ? r : x)));
 
@@ -58,7 +67,7 @@ export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: bool
     setNote(null);
     setFailed([]);
     try {
-      const r = await call<ListParse>('/shopping/parse', { method: 'POST', body: { text } });
+      const r = await call<ListParse>('/shopping/parse', { method: 'POST', body: { text, bulk: bulk ? true : undefined } });
       if (r.lines.length) setRows(startRows(r.lines));
       else setNote(t.empty);
     } catch (e) {
@@ -89,7 +98,7 @@ export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: bool
   }
 
   // v2 P11c — read back what was understood, so somebody who does not read can still check it
-  const missing = (rows ?? []).filter((r) => !r.options.length).length;
+  const missing = (rows ?? []).filter((r) => !r.options.length && !r.skip).length;
   const readBack = [
     sum.count ? v.listCheck((rows ?? []).flatMap((r) => (r.pick === null ? [] : [v.listItem(name(r.options[r.pick]!), r.qty, r.options[r.pick]!.pack)])).join('। '), spokenMoney(sum.total, lang)) : '',
     waiting ? v.listLeft(waiting) : '',
@@ -162,21 +171,36 @@ export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: bool
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center">
+                    {bulk ? null : (
                     <button type="button" aria-label={`${t.less} ${name(o)}`} disabled={r.qty <= 1} className="grid h-12 w-10 place-items-center text-2xl text-em-700 disabled:text-ink-3" onClick={() => patch(i, setRowQty(r, r.qty - 1))}>
                       −
                     </button>
-                    <span className="w-6 text-center text-lg font-bold tabular-nums">{r.qty}</span>
+                    )}
+                    {bulk ? (
+                      <input
+                        aria-label={`${name(o)} — ${o.pack}`}
+                        inputMode="numeric"
+                        value={r.qty}
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => patch(i, setRowQty(r, Number(e.target.value.replace(/\D/g, '').slice(0, 6)) || 1))}
+                        className="h-12 w-16 rounded border border-line-2 bg-card text-center text-lg font-bold tabular-nums"
+                      />
+                    ) : (
+                      <span className="w-6 text-center text-lg font-bold tabular-nums">{r.qty}</span>
+                    )}
+                    {bulk ? null : (
                     <button type="button" aria-label={`${t.more} ${name(o)}`} disabled={r.qty >= o.max} className="grid h-12 w-10 place-items-center text-2xl text-em-700 disabled:text-ink-3" onClick={() => patch(i, setRowQty(r, r.qty + 1))}>
                       +
                     </button>
+                    )}
                   </div>
                 </div>
               ) : null}
               {o?.approx ? <p className="text-base font-semibold text-warn">{t.approx}</p> : null}
               {!r.options.length ? (
                 <div>
-                  <p className="text-lg font-semibold">{t.none}</p>
-                  <p className="text-base text-ink-2">{t.noneHelp}</p>
+                  <p className="text-lg font-semibold">{bulk ? (r.skip ? b.removed : r.asked) : t.none}</p>
+                  <p className="text-base text-ink-2">{bulk ? (r.skip ? '' : b.listNone) : t.noneHelp}</p>
                 </div>
               ) : null}
               {choosing ? (
@@ -224,7 +248,11 @@ export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: bool
                     {t.skipped} · {t.change}
                   </button>
                 ) : null}
-                {!r.options.length ? (
+                {!r.options.length && bulk ? (
+                  <button type="button" className={buttonClass('ghost', 'md')} onClick={() => patch(i, { ...r, skip: !r.skip })}>
+                    {r.skip ? b.putBack : b.removeRow}
+                  </button>
+                ) : !r.options.length ? (
                   <Link href={`/khoj?q=${encodeURIComponent(r.asked.slice(0, 60))}`} prefetch={false} className={buttonClass('ghost', 'md')}>
                     {t.search}
                   </Link>
@@ -236,7 +264,14 @@ export function ListShop({ lang, voiceOn, guideOn }: { lang: Lang; voiceOn: bool
       </ul>
       {waiting ? <p className="text-base font-semibold text-warn">{t.left(waiting)}</p> : null}
       {note ? <p role="alert" className="text-base font-semibold text-ink">{note}</p> : null}
-      {failed.length ? (
+      {bulk ? (
+        <>
+          <p className="text-base text-ink-2">{b.estNote}</p>
+          <button type="button" className={buttonClass('primary', 'lg', true)} disabled={!sum.count && !missing} onClick={bulk.onNext}>
+            {b.next(sum.count + missing, sum.total)}
+          </button>
+        </>
+      ) : failed.length ? (
         <div className="rounded border border-danger p-3 text-base">
           <p className="font-semibold">{t.failed}</p>
           <ul>

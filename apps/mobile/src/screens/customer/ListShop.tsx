@@ -15,11 +15,24 @@ import { useLang, useName } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
+import { bulkDict } from '../../i18n/bulk';
 import { listShopDict } from '../../i18n/listShop';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 /** The list survives the trip to the login screen and back (memory only: closing the app forgets it). */
-let draft: { text: string; rows: ListRow[] | null } = { text: '', rows: null };
+export interface ListDraft {
+  text: string;
+  rows: ListRow[] | null;
+}
+let draft: ListDraft = { text: '', rows: null };
+
+/** v2 P11d — the same reading and checking for a big order: nothing goes to the cart, unknown goods stay in the list. */
+export interface BulkMode {
+  draft: ListDraft;
+  onDraft: (d: ListDraft) => void;
+  onNext: () => void;
+  top: React.ReactNode;
+}
 
 /** The picture carries the row for someone who reads slowly. */
 function Photo({ o }: { o: ListOption }): React.JSX.Element {
@@ -34,15 +47,20 @@ function Photo({ o }: { o: ListOption }): React.JSX.Element {
 
 /** v2 P11b (C167, A45) — say or write a list → check → cart; same steps and words as the website's /list. */
 export default function ListShopScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'ListShop'>): React.JSX.Element {
+  return <ListShopView navigation={navigation} />;
+}
+
+export function ListShopView({ navigation, bulk }: { navigation: Pick<NativeStackScreenProps<CustomerStackParamList>['navigation'], 'navigate'>; bulk?: BulkMode }): React.JSX.Element {
   const { lang } = useLang();
   const l = lang === 'en' ? 'en' : 'hi';
   const d = listShopDict[l];
+  const b = bulkDict[l];
   const pick = useName();
   const { status } = useAuth();
   const { addMany } = useCart();
   const { listVoiceOn } = useSettings();
-  const [text, setText] = useState(draft.text);
-  const [rows, setRows] = useState<ListRow[] | null>(draft.rows);
+  const [text, setText] = useState((bulk?.draft ?? draft).text);
+  const [rows, setRows] = useState<ListRow[] | null>((bulk?.draft ?? draft).rows);
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [hearing, setHearing] = useState<string | null>(null);
@@ -50,7 +68,9 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
   const [failed, setFailed] = useState<string[]>([]);
   const alive = useRef(true);
   useEffect(() => {
-    draft = { text, rows };
+    if (bulk) bulk.onDraft({ text, rows });
+    else draft = { text, rows };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, rows]);
   useEffect(() => {
     alive.current = true;
@@ -79,7 +99,7 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
     setNote(null);
     setFailed([]);
     try {
-      const r = await api.post<ListParse>('/shopping/parse', { text });
+      const r = await api.post<ListParse>('/shopping/parse', { text, bulk: bulk ? true : undefined });
       if (r.lines.length) setRows(startRows(r.lines));
       else setNote(d.empty);
     } catch (e) {
@@ -113,7 +133,7 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
 
   // v2 P11c — read back what was understood, so somebody who does not read can still check it
   const v = voiceGuideDict[l];
-  const missing = (rows ?? []).filter((r) => !r.options.length).length;
+  const missing = (rows ?? []).filter((r) => !r.options.length && !r.skip).length;
   const readBack = [
     sum.count ? v.listCheck((rows ?? []).flatMap((r) => (r.pick === null ? [] : [v.listItem(name(r.options[r.pick]!), r.qty, r.options[r.pick]!.pack)])).join('। '), spokenMoney(sum.total, l)) : '',
     waiting ? v.listLeft(waiting) : '',
@@ -125,8 +145,14 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
   if (!rows)
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={styles.h1}>{d.title}</Text>
-        <Text style={styles.text}>{d.intro}</Text>
+        {bulk ? (
+          bulk.top
+        ) : (
+          <>
+            <Text style={styles.h1}>{d.title}</Text>
+            <Text style={styles.text}>{d.intro}</Text>
+          </>
+        )}
         {hearing === null ? <GuideBar text={v.list} step="write" /> : null}
         <Text style={styles.label}>{d.field}</Text>
         <TextInput accessibilityLabel={d.field} multiline maxLength={1000} value={text} onChangeText={setText} style={styles.input} textAlignVertical="top" />
@@ -170,20 +196,28 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
                     {r.qty} × {o.pack} · ₹{((Math.round(Number(o.price) * 100) * r.qty) / 100).toFixed(2)}
                   </Text>
                 </View>
+                {bulk ? null : (
                 <Pressable accessibilityRole="button" accessibilityLabel={`${d.less} ${name(o)}`} disabled={r.qty <= 1} style={styles.step} onPress={() => patch(i, setRowQty(r, r.qty - 1))}>
                   <Text style={[styles.stepText, r.qty <= 1 && styles.off]}>−</Text>
                 </Pressable>
-                <Text style={styles.name}>{r.qty}</Text>
+                )}
+                {bulk ? (
+                  <TextInput accessibilityLabel={`${name(o)} — ${o.pack}`} keyboardType="number-pad" selectTextOnFocus maxLength={6} value={String(r.qty)} onChangeText={(x) => patch(i, setRowQty(r, Number(x.replace(/\D/g, '')) || 1))} style={styles.count} />
+                ) : (
+                  <Text style={styles.name}>{r.qty}</Text>
+                )}
+                {bulk ? null : (
                 <Pressable accessibilityRole="button" accessibilityLabel={`${d.more} ${name(o)}`} disabled={r.qty >= o.max} style={styles.step} onPress={() => patch(i, setRowQty(r, r.qty + 1))}>
                   <Text style={[styles.stepText, r.qty >= o.max && styles.off]}>+</Text>
                 </Pressable>
+                )}
               </View>
             ) : null}
             {o?.approx ? <Text style={styles.warn}>{d.approx}</Text> : null}
             {!r.options.length ? (
               <>
-                <Text style={styles.name}>{d.none}</Text>
-                <Text style={styles.text}>{d.noneHelp}</Text>
+                <Text style={styles.name}>{bulk ? (r.skip ? b.removed : r.asked) : d.none}</Text>
+                {bulk && r.skip ? null : <Text style={styles.text}>{bulk ? b.listNone : d.noneHelp}</Text>}
               </>
             ) : null}
             {choosing ? (
@@ -225,14 +259,20 @@ export default function ListShopScreen({ navigation }: NativeStackScreenProps<Cu
               ) : r.options.length && !choosing ? (
                 <Button label={`${d.skipped} · ${d.change}`} variant="ghost" fullWidth={false} onPress={() => setOpen(i)} />
               ) : null}
-              {!r.options.length ? <Button label={d.search} variant="ghost" fullWidth={false} onPress={() => navigation.navigate('Search')} /> : null}
+              {!r.options.length && bulk ? <Button label={r.skip ? b.putBack : b.removeRow} variant="ghost" fullWidth={false} onPress={() => patch(i, { ...r, skip: !r.skip })} /> : null}
+              {!r.options.length && !bulk ? <Button label={d.search} variant="ghost" fullWidth={false} onPress={() => navigation.navigate('Search')} /> : null}
             </View>
           </View>
         );
       })}
       {waiting ? <Text style={styles.warn}>{d.left(waiting)}</Text> : null}
       {note ? <Text style={styles.name}>{note}</Text> : null}
-      {failed.length ? (
+      {bulk ? (
+        <>
+          <Text style={styles.text}>{b.estNote}</Text>
+          <Button label={b.next(sum.count + missing, sum.total)} size="lg" disabled={!sum.count && !missing} onPress={bulk.onNext} />
+        </>
+      ) : failed.length ? (
         <View style={styles.card}>
           <Text style={styles.label}>{d.failed}</Text>
           {failed.map((f) => (
@@ -268,6 +308,7 @@ const styles = StyleSheet.create({
   card: { gap: space[2], backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space[3] },
   photo: { width: 52, height: 52, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   photoImg: { width: '100%', height: '100%' },
+  count: { width: 64, height: 48, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.sm, textAlign: 'center', fontSize: t.md, color: colors.ink },
   step: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 26, color: colors.em700 },
   off: { color: colors.ink3 },

@@ -66,6 +66,10 @@ export interface PublicSettings {
   listVoiceOn: boolean;
   /** v2 P11c */
   guideOn: boolean;
+  /** v2 P11d */
+  bulkOn: boolean;
+  bulkMinDays: number;
+  bulkContactHours: number;
   voiceOrderOn: boolean;
   /** v2 P9d-1 — doctor consultation inside the app: needs both `doctor` and `doctor_app` (a Play objection turns off only the app) */
   doctorAppOn: boolean;
@@ -119,6 +123,9 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   listOn: false,
   listVoiceOn: false,
   guideOn: false,
+  bulkOn: false,
+  bulkMinDays: 1,
+  bulkContactHours: 6,
   voiceOrderOn: false,
   doctorAppOn: false,
   ridesOn: false,
@@ -178,6 +185,9 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     listOn: isFeatureOn(raw, 'list_shopping'),
     listVoiceOn: raw.list_voice_enabled !== '0',
     guideOn: isFeatureOn(raw, 'voice_guide'),
+    bulkOn: isFeatureOn(raw, 'bulk_order'),
+    bulkMinDays: Math.max(0, Number(raw.bulk_min_days ?? 1) || 0),
+    bulkContactHours: Number(raw.bulk_contact_hours ?? 6) || 6,
     voiceOrderOn: isFeatureOn(raw, 'voice_guide') && raw.voice_order_enabled !== '0',
     doctorAppOn: isFeatureOn(raw, 'doctor') && isFeatureOn(raw, 'doctor_app'),
     ridesOn: isFeatureOn(raw, 'rides'),

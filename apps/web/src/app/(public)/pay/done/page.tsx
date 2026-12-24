@@ -21,6 +21,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const consult = sp.o && /^DC-\d{8}-\d{4,6}$/.test(sp.o) ? sp.o : null;
   // v2 P10b — a ride (RD-…) too
   const ride = sp.o && /^RD-\d{8}-\d{4,6}$/.test(sp.o) ? sp.o : null;
+  // v2 P11d — a big order (BK-…)
+  const bulk = sp.o && /^BK-\d{8}-\d{4,6}$/.test(sp.o) ? sp.o : null;
   return (
     <div className="mx-auto max-w-lg space-y-4 px-4 py-10 text-center">
       <h1 className="fb-display text-2xl">{t.pay.backTitle}</h1>
@@ -32,6 +34,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       ) : null}
       {consult ? (
         <Link href={`/mera/consultations/${consult}?check=1`} className={buttonClass('secondary', 'md')}>
+          {t.pay.seeOrder}
+        </Link>
+      ) : null}
+      {bulk ? (
+        <Link href={`/mera/bada-order/${bulk}?check=1`} className={buttonClass('secondary', 'md')}>
           {t.pay.seeOrder}
         </Link>
       ) : null}

@@ -13,6 +13,7 @@ import { isFeatureOn, type ShelfView } from '@fb/shared-types';
 import { dict } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { listShop as nsListShop } from '@/lib/i18n/ns/listShop';
+import { bulk as nsBulk } from '@/lib/i18n/ns/bulk';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { GuideBar } from '@/components/GuideBar';
 import { buildMetadata, itemListLd } from '@/lib/seo';
@@ -73,6 +74,13 @@ export default async function HomePage(): Promise<ReactNode> {
         <Link href="/list" prefetch={false} className="fb-container my-2 flex min-h-12 items-center gap-2 text-base font-semibold text-em-700">
           <Icon name="microphone" size={20} />
           {pickNs(lang, { t: nsListShop }).t.entry}
+        </Link>
+      ) : null}
+      {isFeatureOn(settings.raw, 'bulk_order') ? (
+        // v2 P11d (A47) — weddings and pujas
+        <Link href="/bada-order" prefetch={false} className="fb-container my-2 flex min-h-12 items-center gap-2 text-base font-semibold text-em-700">
+          <Icon name="gift" size={20} />
+          {pickNs(lang, { b: nsBulk }).b.entry}
         </Link>
       ) : null}
 

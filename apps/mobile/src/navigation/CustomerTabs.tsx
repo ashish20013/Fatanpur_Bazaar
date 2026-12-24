@@ -32,6 +32,9 @@ import DoctorsScreen from '../screens/customer/Doctors';
 import DoctorBookScreen from '../screens/customer/DoctorBook';
 import ConsultationScreen from '../screens/customer/Consultation';
 import MyConsultationsScreen from '../screens/customer/MyConsultations';
+import BulkOrderScreen from '../screens/customer/BulkOrder';
+import MyBulkOrdersScreen from '../screens/customer/MyBulkOrders';
+import BulkDetailScreen from '../screens/customer/BulkDetail';
 import ListShopScreen from '../screens/customer/ListShop';
 import RideBookScreen from '../screens/customer/RideBook';
 import RideDetailScreen from '../screens/customer/RideDetail';
@@ -92,6 +95,10 @@ export type CustomerStackParamList = {
   Consultation: { number: string };
   MyConsultations: undefined;
   ListShop: undefined;
+  // v2 P11d — weddings and pujas
+  BulkOrder: undefined;
+  MyBulkOrders: undefined;
+  BulkDetail: { number: string };
   RideBook: undefined;
   RideDetail: { number: string };
   MyRides: undefined;
@@ -213,6 +220,9 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="DoctorBook" component={DoctorBookScreen} options={{ title: '' }} />
         <Stack.Screen name="Consultation" component={ConsultationScreen} options={{ title: '' }} />
         <Stack.Screen name="MyConsultations" component={MyConsultationsScreen} options={{ title: '' }} />
+        <Stack.Screen name="BulkOrder" component={BulkOrderScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyBulkOrders" component={MyBulkOrdersScreen} options={{ title: '' }} />
+        <Stack.Screen name="BulkDetail" component={BulkDetailScreen} options={{ title: '' }} />
         <Stack.Screen name="ListShop" component={ListShopScreen} options={{ title: '' }} />
         <Stack.Screen name="RideBook" component={RideBookScreen} options={{ title: '' }} />
         <Stack.Screen name="RideDetail" component={RideDetailScreen} options={{ title: '' }} />

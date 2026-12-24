@@ -1186,3 +1186,60 @@ export interface BulkAddResult {
   cart: CartView;
   failed: { productId: number; reason: string; reasonEn: string }[];
 }
+
+/** v2 P11d (A47) — big orders (wedding / puja). */
+export type BulkStatus = 'NEW' | 'CONTACTED' | 'QUOTED' | 'PAID' | 'DONE' | 'CANCELLED';
+export type BulkOccasion = 'WEDDING' | 'PUJA' | 'PARTY' | 'OTHER';
+export interface BulkItemView {
+  name: string;
+  pack: string | null;
+  quantity: number;
+  /** one pack; null = not in our shop, staff will price it */
+  price: MoneyString | null;
+  lineTotal: MoneyString | null;
+}
+export interface BulkListRow {
+  number: string;
+  status: BulkStatus;
+  occasion: BulkOccasion;
+  needDate: string;
+  people: number | null;
+  village: string | null;
+  /** from our own prices, without what we do not carry */
+  estTotal: MoneyString;
+  finalTotal: MoneyString | null;
+  deliveryDate: string | null;
+  deliveryTime: string | null;
+  createdAt: string;
+  late: boolean;
+  /** staff lists only */
+  customerName?: string | null;
+  staffName?: string | null;
+}
+export interface BulkView extends BulkListRow {
+  note: string | null;
+  /** the newest price list; before the first one, his own list */
+  items: BulkItemView[];
+  quoteVersion: number;
+  deliveryFee: MoneyString;
+  discount: MoneyString;
+  quoteNote: string | null;
+  validUntil: string | null;
+  expired: boolean;
+  contactHours: number;
+  ship: { name: string; village: string | null; line1: string; landmark: string | null };
+  payMethod: 'WALLET' | 'ONLINE' | 'MANUAL' | null;
+  amountPaid: MoneyString;
+  refunded: MoneyString;
+  cancelReason: string | null;
+  canPay: boolean;
+  onlineOpen: boolean;
+  canCancel: boolean;
+}
+export interface BulkAdminView extends BulkView {
+  asked: BulkItemView[];
+  customerId: number;
+  payReference: string | null;
+  lat: string | null;
+  lng: string | null;
+}

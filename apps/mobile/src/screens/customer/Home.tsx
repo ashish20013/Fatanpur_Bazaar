@@ -27,6 +27,7 @@ import { useLang, useName, useSite } from '../../store/lang';
 import { ratesDict } from '../../i18n/rates';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
+import { bulkDict } from '../../i18n/bulk';
 import { listShopDict } from '../../i18n/listShop';
 import { schoolsDict } from '../../i18n/schools';
 
@@ -191,6 +192,13 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('ListShop')} style={styles.listEntry}>
           <Icon name="microphone" size={20} color={colors.em700} />
           <Text style={styles.listEntryText}>{listShopDict[lang === 'en' ? 'en' : 'hi'].entry}</Text>
+        </Pressable>
+      ) : null}
+      {settings.bulkOn ? (
+        // v2 P11d (A47) — weddings and pujas
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('BulkOrder')} style={styles.listEntry}>
+          <Icon name="gift" size={20} color={colors.em700} />
+          <Text style={styles.listEntryText}>{bulkDict[lang === 'en' ? 'en' : 'hi'].entry}</Text>
         </Pressable>
       ) : null}
 

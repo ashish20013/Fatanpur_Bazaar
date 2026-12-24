@@ -25,13 +25,13 @@ test('57 tables and 54 foreign keys in schema.sql', () => {
   assert.equal((sql.match(/^CREATE TABLE /gm) || []).length, 57);
   assert.equal((sql.match(/CONSTRAINT \w+ FOREIGN KEY/g) || []).length, 54);
 });
-test('permission seed (all migrations) == shared ALL_PERMISSIONS (41)', () => {
+test('permission seed (all migrations) == shared ALL_PERMISSIONS (42)', () => {
   const codes = new Set();
   for (const m of allSql.matchAll(/INSERT (?:IGNORE )?INTO permissions[^;]*;/g)) {
     for (const c of m[0].matchAll(/\('([a-z_]+\.[a-z_]+)'/g)) codes.add(c[1]);
   }
   assert.deepEqual([...codes].sort(), [...t.ALL_PERMISSIONS].sort());
-  assert.equal(t.ALL_PERMISSIONS.length, 41);
+  assert.equal(t.ALL_PERMISSIONS.length, 42);
 });
 test('SUPERVISOR / DELIVERY_BOY role seed == shared defaults', () => {
   const rp = [...allSql.matchAll(/\('(SUPERVISOR|DELIVERY_BOY)',\s*'([a-z_.]+)'\)/g)];

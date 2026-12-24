@@ -134,6 +134,13 @@ export const FEATURES = [
     hintEn: 'A "Listen" button tells the customer what to do on each screen; he can switch on automatic speaking. Cash orders can be confirmed by saying "haan" after the total is read out (Settings → Orders). The phone speaks and listens; no sound reaches our server.',
   },
   {
+    key: 'bulk_order',
+    defaultOn: false,
+    labelHi: 'शादी / पूजा का बड़ा ऑर्डर',
+    labelEn: 'Big orders (wedding / puja)',
+    hintEn: 'The customer sends a list and a date; you talk to him, send a final price, he pays it all first. Panel: Big orders. Works without the "list shopping" switch.',
+  },
+  {
     key: 'other_bazaar',
     defaultOn: false,
     labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',

@@ -5,7 +5,7 @@ import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { MAX_CHARS } from '../../domain/list-parser';
 import { ShoppingService } from './shopping.service';
 
-const ParseSchema = z.object({ text: z.string().trim().min(2).max(MAX_CHARS) }).strict();
+const ParseSchema = z.object({ text: z.string().trim().min(2).max(MAX_CHARS), bulk: z.boolean().optional() }).strict();
 
 /** v2 P11b — open to everyone, like the search box: reading a list changes nothing. */
 @Controller('shopping')
@@ -17,8 +17,8 @@ export class ShoppingController {
   @Post('parse')
   @HttpCode(200)
   @RateLimit({ bucket: 'list_parse', by: 'user', limit: 40, windowSec: 600 })
-  parse(@Body(new ZodPipe(ParseSchema)) b: { text: string }): Promise<unknown> {
-    return this.svc.parse(b.text);
+  parse(@Body(new ZodPipe(ParseSchema)) b: z.infer<typeof ParseSchema>): Promise<unknown> {
+    return this.svc.parse(b.text, b.bulk);
   }
 }
 

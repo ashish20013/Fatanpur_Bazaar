@@ -17,6 +17,22 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 17:30 IST — P11d bada order (shaadi / puja) — website + app + panel
+Kya maanga gaya: "next" → P11d.
+Kya kiya (C169, A47): grahak list (bolkar/likhkar) + mauka + tareekh + pata bhejta hai → staff baat karke pakka daam bhejta hai → poora bhugtan (wallet / online / haath se darj) →
+"Delivered". 6 ghante me baat na ho to escalation; delivery se ek din pehle yaad; tareekh nikal jaaye to alert. Kuch paisa ya poora paisa wapas (wallet).
+Purani galti mili + theek: supervisor `/admin/...` wali notification dabata to dashboard par jaata tha (rides, escalation me bhi) — ab `/supervisor/...` ka wahi page khulta hai.
+Files: api domain/bulk.ts, modules/bulk, shopping (bulk flag), escalations, users · shared-types api/features/permissions/settings · web bada-order, mera/bada-order,
+BulkForm, BulkDetail, admin/BulkScreen + BulkAdmin, ListShop, proxy.ts, pay/s + done, sitemap · mobile BulkOrder, MyBulkOrders, BulkDetail, AdminBulk, DayPicker, ListShop, openLink, gateway · harness flow-bulk · docs.
+DB: 062 additive (3 table, 4 setting, 1 permission `bulk.manage` admin + supervisor, escalations.kind me ek naam zyada).
+Test: unit 219/219 · int 270/270 (naye BULK-01…08) · shared-types 69/69 · lint/tsc 0 error · E2E 12/12 · home JS 159.8 KB · web bulk 41/41 (320 + 1280 px) + supervisor 360 px ·
+harness bulk 18/18 (do phone: grahak + admin), list 15/15, voice 22/22, escalations 5/5 · 748 API path 0 galat.
+NAHI hua: asli Cashfree se bhugtan (captured() ke test hain), asli phone / APK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: Features → "Big orders" ON; Settings → Orders me 6 ghante / 1 din / 3 din jaanch lein.
+Baaki / agla kadam: P11e (parchi ki photo). Dekhna hai: bahut tez request par `/auth/me` 429 de to website login par bhej deti hai (getMe).
+Paid consultation/ride hote hue bhi khata band ho sakta hai — bade order me roka hai, baaki dono me nahi.
+
 ## 2026-12-24 16:43 IST — P11c hands-free: phone bolkar raasta bataye, COD order bolkar "हाँ" — website + app
 Kya maanga gaya: "next" → P11c.
 Kya kiya (C168, A45): "सुनें" button home, login, OTP, list, cart, checkout, order par; "हर पेज पर अपने-आप बोलें" switch (Mera khata + button ke paas, phone par yaad) ·

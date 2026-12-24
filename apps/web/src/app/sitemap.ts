@@ -61,6 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.push({ url: `${SITE_URL}/school`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
     for (const l of schools) entries.push({ url: `${SITE_URL}/school/${l.slug}`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 });
   }
+  if (isFeatureOn(raw, 'bulk_order')) entries.push({ url: `${SITE_URL}/bada-order`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 });
   if (doctorsOn) {
     entries.push({ url: `${SITE_URL}/doctors`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
     for (const d of doctors) entries.push({ url: `${SITE_URL}/doctors/${d.id}`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });

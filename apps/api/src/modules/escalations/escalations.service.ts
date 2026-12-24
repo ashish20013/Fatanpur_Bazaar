@@ -5,8 +5,8 @@ import { istDate } from '../../common/utils/time';
 import { Log } from '../../common/logger';
 import { CronService } from '../jobs/cron.service';
 
-export type EscalationKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE';
-export const ESCALATION_KINDS: EscalationKind[] = ['ORDER_RIDER', 'SELLER_PACK', 'WORKER_ACCEPT', 'RIDE'];
+export type EscalationKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT';
+export const ESCALATION_KINDS: EscalationKind[] = ['ORDER_RIDER', 'SELLER_PACK', 'WORKER_ACCEPT', 'RIDE', 'BULK_CONTACT'];
 
 type OpenRow = { id: number; kind: EscalationKind; ref_id: number; opened_at: Date | string };
 
@@ -96,6 +96,12 @@ export class EscalationsService implements OnModuleInit {
       const a = await this.db('delivery_assignments').where({ order_id: e.ref_id }).whereIn('status', ['OFFERED', 'ACCEPTED', 'PICKED_UP', 'DELIVERED']).orderBy('id', 'desc').first('accepted_at', 'offered_at');
       if (a) return { how: 'ACCEPTED', at: a.accepted_at ?? a.offered_at };
       return null;
+    }
+    if (e.kind === 'BULK_CONTACT') {
+      const b = await this.db('bulk_requests').where({ id: e.ref_id }).first('status', 'contacted_at', 'cancelled_at');
+      if (!b) return { how: 'GONE', at: null };
+      if (b.status === 'NEW') return null;
+      return b.contacted_at ? { how: 'CONTACTED', at: b.contacted_at } : { how: 'CANCELLED', at: b.cancelled_at };
     }
     if (e.kind === 'RIDE') {
       const r = await this.db('rides').where({ id: e.ref_id }).first('status', 'accepted_at', 'cancelled_at', 'updated_at');

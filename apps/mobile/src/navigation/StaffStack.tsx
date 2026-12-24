@@ -38,6 +38,7 @@ import AdminComplaintsScreen from '../screens/staff/AdminComplaints';
 import AdminReferralsScreen from '../screens/staff/AdminReferrals';
 import AdminRatesScreen from '../screens/staff/AdminRates';
 import AdminListingsScreen from '../screens/staff/AdminListings';
+import AdminBulkScreen from '../screens/staff/AdminBulk';
 import AdminEscalationsScreen from '../screens/staff/AdminEscalations';
 import AdminDoctorsScreen from '../screens/staff/AdminDoctors';
 import AdminRideVehiclesScreen from '../screens/staff/AdminRideVehicles';
@@ -100,6 +101,7 @@ export type StaffStackParamList = {
   AdminReferrals: undefined;
   AdminRates: undefined;
   AdminListings: undefined;
+  AdminBulk: { no?: string } | undefined;
   AdminEscalations: undefined;
   AdminDoctors: undefined;
   AdminRideVehicles: undefined;
@@ -214,6 +216,7 @@ export function StaffNavigator(): React.JSX.Element {
       }}
     >
       <Stack.Screen name="StaffTabs" component={StaffTabs} options={{ headerShown: false }} />
+      <Stack.Screen name="AdminBulk" component={AdminBulkScreen} options={{ title: 'Big orders' }} />
       {PAGES.map((p) => (
         <Stack.Screen key={p.name} name={p.name} component={p.component} options={{ title: p.title }} />
       ))}

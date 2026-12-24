@@ -1423,6 +1423,11 @@ Customer: bolkar/type → total + jo system me nahi uski list → "6 घंट�
 Rider auto-assign NAHI; admin/supervisor chat + call se final price, payment link, delivery date manage
 ```
 
+**Bana (P11d, C169) — `domain/bulk.ts`, `modules/bulk`:** NEW → CONTACTED → QUOTED → PAID → DONE; CANCELLED kisi bhi khuli haalat se.
+Kul = Σ(ginti × daam) + delivery − chhoot, integer paise; 0 ya usse kam, ya column se bada → mana. Bhugtan: `version` = grahak ki screen wala, warna 409.
+captured(): sahi version + poori rakam → PAID (zyada wapas); baaki sab → poora wallet me; ek payment id ek hi baar (`external_payments_seen`).
+Sweep 5 min: NEW > `bulk_contact_hours` → escalation `BULK_CONTACT`; delivery se 1 din pehle; tareekh nikal gayi. Har alert ek baar.
+
 ### A48 — Doctor consultation (P9, P6 ke baad)
 
 ```

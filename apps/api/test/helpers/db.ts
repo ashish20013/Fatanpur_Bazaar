@@ -154,6 +154,10 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     feature_list_shopping_enabled: '0',
     list_voice_enabled: '1',
     feature_voice_guide_enabled: '0',
+    feature_bulk_order_enabled: '0',
+    bulk_contact_hours: '6',
+    bulk_min_days: '1',
+    bulk_quote_days: '3',
     voice_order_enabled: '1',
   };
   for (const [key, value] of Object.entries(changes)) {

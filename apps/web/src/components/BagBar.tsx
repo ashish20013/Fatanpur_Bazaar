@@ -19,7 +19,7 @@ import { buttonClass } from './ui';
 // The line list loads on the first tap of the bar (BagSheet.tsx).
 const BagSheet = dynamic(() => import('./BagSheet'), { ssr: false });
 
-const HIDE_ON = ['/cart', '/checkout', '/login', '/mera/order/'];
+const HIDE_ON = ['/cart', '/checkout', '/login', '/mera/order/', '/bada-order', '/mera/bada-order'];
 
 /**
  * The "थैला" (bag) bar — owner's brief: once something is chosen, a bar at the bottom always shows

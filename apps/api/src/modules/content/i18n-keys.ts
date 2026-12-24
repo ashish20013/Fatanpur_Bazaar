@@ -413,6 +413,218 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "ताज़ा सामान, घर तक",
     "en": "Fresh goods, home delivered"
   },
+  "bulk.title": {
+    "hi": "शादी, पूजा का बड़ा ऑर्डर",
+    "en": "Big order for a wedding or puja"
+  },
+  "bulk.entry": {
+    "hi": "शादी / पूजा का बड़ा ऑर्डर",
+    "en": "Big order for a wedding / puja"
+  },
+  "bulk.lead": {
+    "hi": "पूरी लिस्ट बोलें या लिखें। हम बात करके पक्का दाम भेजेंगे, आप भुगतान करेंगे, और तय दिन सामान घर पहुँचेगा।",
+    "en": "Say or write the whole list. We talk to you and send a final price, you pay, and the goods come home on the day."
+  },
+  "bulk.listNone": {
+    "hi": "यह हमारी दुकान में नहीं दिखा — फिर भी लिस्ट में जाएगा, इसका दाम हम बताएंगे।",
+    "en": "Not seen in our shop — it still goes in the list and we will tell you its price."
+  },
+  "bulk.removeRow": {
+    "hi": "हटाएं",
+    "en": "Remove"
+  },
+  "bulk.removed": {
+    "hi": "हटा दिया",
+    "en": "Removed"
+  },
+  "bulk.putBack": {
+    "hi": "वापस रखें",
+    "en": "Put back"
+  },
+  "bulk.estNote": {
+    "hi": "यह सिर्फ़ अनुमान है। पक्का दाम बात होने के बाद आएगा।",
+    "en": "This is only an estimate. The final price comes after we talk."
+  },
+  "bulk.details": {
+    "hi": "कब और कहाँ",
+    "en": "When and where"
+  },
+  "bulk.back": {
+    "hi": "लिस्ट बदलें",
+    "en": "Change the list"
+  },
+  "bulk.occasion": {
+    "hi": "किस मौके के लिए",
+    "en": "What is it for"
+  },
+  "bulk.occasions.WEDDING": {
+    "hi": "शादी",
+    "en": "Wedding"
+  },
+  "bulk.occasions.PUJA": {
+    "hi": "पूजा",
+    "en": "Puja"
+  },
+  "bulk.occasions.PARTY": {
+    "hi": "पार्टी / जन्मदिन",
+    "en": "Party / birthday"
+  },
+  "bulk.occasions.OTHER": {
+    "hi": "दूसरा",
+    "en": "Something else"
+  },
+  "bulk.date": {
+    "hi": "सामान किस तारीख को चाहिए",
+    "en": "Which day do you need the goods"
+  },
+  "bulk.people": {
+    "hi": "लगभग कितने लोग (न पता हो तो खाली छोड़ें)",
+    "en": "About how many people (leave empty if not known)"
+  },
+  "bulk.address": {
+    "hi": "सामान कहाँ पहुँचाना है",
+    "en": "Where should the goods come"
+  },
+  "bulk.addAddress": {
+    "hi": "नया पता जोड़ें",
+    "en": "Add a new address"
+  },
+  "bulk.note": {
+    "hi": "कोई खास बात (न हो तो खाली छोड़ें)",
+    "en": "Anything special (leave empty if not)"
+  },
+  "bulk.send": {
+    "hi": "लिस्ट भेजें",
+    "en": "Send the list"
+  },
+  "bulk.sendLogin": {
+    "hi": "आगे बढ़ने के लिए लॉगिन करें",
+    "en": "Log in to go ahead"
+  },
+  "bulk.need": {
+    "hi": "मौका, तारीख और पता चुनें",
+    "en": "Choose the occasion, the date and the address"
+  },
+  "bulk.mine": {
+    "hi": "मेरे बड़े ऑर्डर",
+    "en": "My big orders"
+  },
+  "bulk.mineEmpty": {
+    "hi": "अभी कोई बड़ा ऑर्डर नहीं।",
+    "en": "No big order yet."
+  },
+  "bulk.status.NEW": {
+    "hi": "लिस्ट मिल गई",
+    "en": "List received"
+  },
+  "bulk.status.CONTACTED": {
+    "hi": "बात हो गई",
+    "en": "We have talked"
+  },
+  "bulk.status.QUOTED": {
+    "hi": "पक्का दाम आ गया",
+    "en": "Final price is here"
+  },
+  "bulk.status.PAID": {
+    "hi": "भुगतान हो गया",
+    "en": "Paid"
+  },
+  "bulk.status.DONE": {
+    "hi": "सामान पहुँच गया",
+    "en": "Delivered"
+  },
+  "bulk.status.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "bulk.what.NEW": {
+    "hi": "आपकी लिस्ट हमें मिल गई है। हम चैट या ऐप की कॉल से बात करेंगे।",
+    "en": "We have your list. We will talk to you by chat or a call in the app."
+  },
+  "bulk.what.CONTACTED": {
+    "hi": "हम आपका पक्का दाम बना रहे हैं।",
+    "en": "We are working out your final price."
+  },
+  "bulk.what.QUOTED": {
+    "hi": "नीचे दाम देखें। ठीक हो तो भुगतान करें।",
+    "en": "See the price below. If it is fine, pay."
+  },
+  "bulk.what.PAID": {
+    "hi": "पैसा मिल गया। तय दिन सामान पहुँच जाएगा।",
+    "en": "The money has come. The goods will arrive on the day."
+  },
+  "bulk.what.DONE": {
+    "hi": "सामान पहुँचा दिया गया। कमी हो तो कस्टमर केयर को बताएं।",
+    "en": "The goods were delivered. If anything is short, tell customer care."
+  },
+  "bulk.what.CANCELLED": {
+    "hi": "यह ऑर्डर रद्द है।",
+    "en": "This order is cancelled."
+  },
+  "bulk.yourList": {
+    "hi": "आपकी लिस्ट",
+    "en": "Your list"
+  },
+  "bulk.finalList": {
+    "hi": "पक्के दाम की लिस्ट",
+    "en": "Final price list"
+  },
+  "bulk.weTell": {
+    "hi": "दाम हम बताएंगे",
+    "en": "we will tell the price"
+  },
+  "bulk.est": {
+    "hi": "अनुमान",
+    "en": "Estimate"
+  },
+  "bulk.fee": {
+    "hi": "डिलीवरी शुल्क",
+    "en": "Delivery charge"
+  },
+  "bulk.discount": {
+    "hi": "छूट",
+    "en": "Discount"
+  },
+  "bulk.total": {
+    "hi": "कुल",
+    "en": "Total"
+  },
+  "bulk.delivery": {
+    "hi": "डिलीवरी",
+    "en": "Delivery"
+  },
+  "bulk.needOn": {
+    "hi": "चाहिए",
+    "en": "Needed"
+  },
+  "bulk.expired": {
+    "hi": "इस दाम की तारीख निकल गई — कस्टमर केयर से नया दाम लें।",
+    "en": "This price has expired — ask customer care for a new one."
+  },
+  "bulk.payOther": {
+    "hi": "नकद या बैंक से देना हो तो कस्टमर केयर से बात करें।",
+    "en": "To pay in cash or by bank, talk to customer care."
+  },
+  "bulk.checkPay": {
+    "hi": "भुगतान हो गया? जाँचें",
+    "en": "Paid already? Check"
+  },
+  "bulk.care": {
+    "hi": "कस्टमर केयर से बात करें",
+    "en": "Talk to customer care"
+  },
+  "bulk.cancel": {
+    "hi": "यह ऑर्डर रद्द करें",
+    "en": "Cancel this order"
+  },
+  "bulk.cancelSure": {
+    "hi": "पक्का रद्द करें?",
+    "en": "Really cancel?"
+  },
+  "bulk.cancelNo": {
+    "hi": "नहीं, रहने दें",
+    "en": "No, keep it"
+  },
   "buy.buy": {
     "hi": "खरीदें",
     "en": "Buy"

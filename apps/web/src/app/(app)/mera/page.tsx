@@ -8,6 +8,7 @@ import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
 import { pickNs } from '@/lib/i18n/pick';
+import { bulk as nsBulk } from '@/lib/i18n/ns/bulk';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { GuideSwitch } from '@/components/GuideSwitch';
 import { plans as nsPlans } from '@/lib/i18n/ns/plans';
@@ -31,6 +32,7 @@ export default async function MeraPage(): Promise<ReactNode> {
   const list = Array.isArray(orders) ? orders : (orders.items ?? []);
   // v2 P2.1 — the doorway to the partner form; hidden while the owner keeps the feature OFF.
   const canApply = user.role === 'CUSTOMER' && isFeatureOn(settings.raw, 'partner_apply');
+  const tb = pickNs(lang, { b: nsBulk }).b; // v2 P11d
   const tv = pickNs(lang, { v: nsVoiceGuide }).v; // v2 P11c
   const showReferral = isFeatureOn(settings.raw, 'referral');
   const showPlans = isFeatureOn(settings.raw, 'plans'); // v2 P5d
@@ -74,6 +76,17 @@ export default async function MeraPage(): Promise<ReactNode> {
           <span className="min-w-0 flex-1">
             <span className="block text-body font-semibold text-ink">{tc.mine}</span>
             <span className="block text-base text-ink-2">{tc.title}</span>
+          </span>
+          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
+        </Link>
+      ) : null}
+
+      {isFeatureOn(settings.raw, 'bulk_order') ? (
+        <Link href="/mera/bada-order" className="fb-card flex items-center gap-3 p-3 no-underline">
+          <Icon name="gift" size={24} className="shrink-0 text-em-700" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-ink">{tb.mine}</span>
+            <span className="block text-base text-ink-2">{tb.title}</span>
           </span>
           <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
         </Link>

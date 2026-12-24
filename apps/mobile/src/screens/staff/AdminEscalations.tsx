@@ -5,19 +5,20 @@ import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Card, Empty } from '../../components/admin/AdminKit';
 import { colors, font, space, type as t } from '../../theme/tokens';
 
-type Kind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE';
+type Kind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT';
 type Stats = {
   series: { date: string; counts: Record<Kind, number> }[];
   kinds: { kind: Kind; count: number; open: number; avgWaitSec: number | null; avgResolveSec: number | null }[];
 };
 type Row = { id: number; kind: Kind; refLabel: string; cause: string; openedAt: string; waitSec: number; resolvedAt: string | null; resolution: string | null; resolveSec: number | null };
 
-// same fixed categorical order + colours as the website chart (validated palette slots 1–4)
+// same fixed categorical order + colours as the website chart (validated palette slots 1–5)
 const KINDS: { kind: Kind; label: string; color: string }[] = [
   { kind: 'ORDER_RIDER', label: 'Order waiting for a rider', color: '#257de0' },
   { kind: 'SELLER_PACK', label: 'Shop not packing', color: '#f47230' },
   { kind: 'WORKER_ACCEPT', label: 'Worker not accepting', color: '#00b894' },
   { kind: 'RIDE', label: 'Ride not accepted', color: '#f2a600' },
+  { kind: 'BULK_CONTACT', label: 'Big order not contacted', color: '#ee7fac' },
 ];
 const mins = (s: number | null): string => (s === null ? '—' : s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
 const name = (k: string): string => KINDS.find((x) => x.kind === k)?.label ?? k;

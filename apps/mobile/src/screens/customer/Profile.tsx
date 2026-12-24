@@ -22,6 +22,7 @@ import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useSite, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { CONFIG } from '../../config';
+import { bulkDict } from '../../i18n/bulk';
 import { consultDict } from '../../i18n/consult';
 import { ridesDict } from '../../i18n/rides';
 import { APP_VERSION } from '../../constants';
@@ -492,6 +493,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         // v2 P5d — only while the owner keeps plans ON
         // v2 P6a — chat with customer care (no phone numbers)
         ...(settings.supportChatOn ? [{ label: hi.support.chats, route: 'Chats' as const, icon: 'message' }] : []),
+        ...(settings.bulkOn ? [{ label: bulkDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyBulkOrders' as const, icon: 'gift' }] : []),
         // v2 P9d-2 — doctor consultations (doctor + doctor_app on)
         ...(settings.doctorAppOn ? [{ label: consultDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyConsultations' as const, icon: 'stethoscope' }] : []),
         // v2 P10b — rides
