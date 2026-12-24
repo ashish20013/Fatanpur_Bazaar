@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ridesDict } from '../../i18n/rides';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { HomeResponse, ProductCard, RateBoardSummary, RootCategory, ServiceabilityResult, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
+import type { HomeResponse, ProductCard, RateBoardSummary, RootCategory, ServiceabilityResult, ShelfView, ShopCard, Testimonial, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { getLastVillage, setLastVillage } from '../../services/storage';
+import { useAuth } from '../../store/auth';
 import { useCart } from '../../store/cart';
 import { useBuy } from '../../hooks/useBuy';
 import { SiteHeader } from '../../components/SiteHeader';
@@ -68,6 +69,16 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   // v2 P9a — rate boards that are switched on (farm, mandi, gold/silver)
   const [rates, setRates] = useState<RateBoardSummary[]>([]);
   const settings = useSettings();
+  // v2 P11a (A44) — the signed-in person's own row; worked out on the server every night
+  const { user } = useAuth();
+  const [shelf, setShelf] = useState<ProductCard[]>([]);
+  const userId = user?.id ?? null;
+  const loadShelf = useCallback((): void => {
+    if (!userId || !settings.shelfOn) return setShelf([]);
+    void api.get<ShelfView>('/users/me/shelf').then((r) => setShelf(r.items), () => setShelf([]));
+  }, [userId, settings.shelfOn]);
+  // again every time the home opens: what he has just ordered must not be offered any more
+  useFocusEffect(loadShelf);
 
   const load = useCallback(async () => {
     setError(null);
@@ -123,6 +134,19 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     navigation.navigate('Categories', { slug: c.slug });
   };
 
+  const row = (items: ProductCard[]): React.JSX.Element => (
+    <Row
+      items={items}
+      quantityFor={quantityFor}
+      onOpen={openProduct}
+      onAdd={(p) => void buy(p.id, 1, undefined, undefined, p.offerId)}
+      onQty={(p, q) => {
+        const it = cart?.items.find((x) => x.productId === p.id && !x.variantId);
+        return it ? setQuantity(it.id, q) : Promise.resolve();
+      }}
+    />
+  );
+
   const header = (
     <SiteHeader
       addressLabel={village ? pick(village.name, village.nameHi) : null}
@@ -157,6 +181,18 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
           if (slug) navigation.navigate('Categories', { slug });
         }}
       />
+
+      {data && shelf.length ? (
+        <>
+          <View style={[styles.section, { paddingTop: space[2] }]}>
+            <SectionHead slug="foryou" icon="basket" title={site.sections.forYou} sub={site.sections.forYouSub} />
+            {Array.from({ length: Math.ceil(shelf.length / COLS) }, (_, n) => (
+              <View key={n}>{row(shelf.slice(n * COLS, (n + 1) * COLS))}</View>
+            ))}
+          </View>
+          <Breaker />
+        </>
+      ) : null}
 
       {data ? null : (
         <View style={styles.section}>
@@ -276,6 +312,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
+              loadShelf();
               void load().finally(() => setRefreshing(false));
             }}
             colors={[colors.em700]}
@@ -294,16 +331,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
                 more={site.sections.seeAll(sec.total)}
                 onPressMore={() => openCategory(sec.category)}
               />
-              <Row
-                items={sec.items}
-                quantityFor={quantityFor}
-                onOpen={openProduct}
-                onAdd={(p) => void buy(p.id, 1, undefined, undefined, p.offerId)}
-                onQty={(p, q) => {
-                  const it = cart?.items.find((x) => x.productId === p.id);
-                  return it ? setQuantity(it.id, q) : Promise.resolve();
-                }}
-              />
+              {row(sec.items)}
             </View>
           </View>
         )}

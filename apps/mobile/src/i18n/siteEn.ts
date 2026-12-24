@@ -559,6 +559,8 @@ export const siteEn: SiteDict = {
     aToZ: 'A to Z',
     aToZEn: 'A to Z',
     areasTitle: 'We deliver to these villages',
+    forYou: 'For you',
+    forYouSub: 'From what you bought before',
     howTitle: 'How to order — 4 easy steps',
     how1: 'Tap “Buy” on an item, choose quantity',
     how2: 'Log in with mobile number + OTP',

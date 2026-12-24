@@ -539,3 +539,6 @@ Socket.IO **4.8.4** (server + dono client) · NestJS 11.2 · zod 4 · sharp 0.35
 | Notification tap | app `navigation/openLink.ts` | ek jagah: website ka path → app ki screen |
 | Slot ki ginti | `services/booking-records.service.ts` | worker aur technician alag pool |
 | API path jaanch | `python3 tools/check-api-paths.py` | app/website ka har address server par hai ya nahi |
+
+## P11a — smart shelf (C166)
+`domain/shelf.ts` (score, bina DB) · `modules/shelf` (raat ka cron `shelf:nightly`, `GET /users/me/shelf`, `/admin/shelf`) · migration `059_smart_shelf.sql` · web `(public)/page.tsx` `myShelf()` · app `Home.tsx` `loadShelf`.

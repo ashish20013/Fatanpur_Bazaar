@@ -1377,6 +1377,17 @@ Nightly cron per active customer top 12 → cache table; home par categories se 
 Privacy: sirf apna data, koi third party nahi
 ```
 
+**Bana (P11a, C166) — `domain/shelf.ts`:**
+```
+din = order ka IST din · gap = median(alag dino ke beech) · ratio = (aaj − aakhri) / gap
+ratio < 0.8, ya ek hi baar liya aur 7 din se kam → abhi ghar me hai → kisi bhi raaste se nahi
+0.8 ≤ ratio ≤ 3 → DUE   = 4 + min(baar,6)×0.25 − |ratio−1|×0.5
+warna           → OFTEN = 1 + min(baar,6)×0.25 − min(din,180)/360
+WITH   = 1 + min(customers,20)×0.05   (90 din, ≥ 3 alag customer, jo usne nahi liya)
+SEASON = +2 (pehle se list me) ya 1.75 (akela) — admin ki chalu tareekh
+raat 03:20: har customer ke top 24 → user_shelf · page: stock + 2 din ke order dobara dekh kar shelf_items (6)
+```
+
 ### A45 — Voice shopping + hands-free + guidance
 
 ```

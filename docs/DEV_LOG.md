@@ -17,6 +17,18 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 15:06 IST — P11a "आपके लिए" shelf — website + app + panel
+Kya maanga gaya: "next" → P11a.
+Kya kiya (C166, A44): raat ko har customer ke apne order se row; Home par categories se pehle (sirf login + flag); admin "For you row" (kitne customer, abhi banao,
+tyohar ki list); account delete par row bhi delete.
+Files: api modules/shelf, domain/shelf.ts, users.service · shared-types features/settings/api · web page.tsx, ShelfAdmin, admin/shelf, sections ns, nav ·
+mobile Home, AdminShelf, StaffStack, Menu, settings, site i18n · harness flow-shelf · docs.
+DB: 059 additive (3 table, 3 setting).
+Test: unit 166/166 · int 259/259 · web lint OK, home JS 159.9 KB, home HTML 29.2 KB (row ke saath) · E2E 12/12 · web scratch 12/12 (360 px) · harness shelf customer 5/5, admin 5/5 · mobile tsc + eslint OK.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: staging par Features → "आपके लिए" ON → For you row → "Work it out now".
+Baaki / agla kadam: P11b (list parser + bolkar/likh kar cart).
+
 ## 2026-12-24 14:45 IST — P9 + P10 ki tester jaanch: 20 galtiyan mili aur theek (C165, A71)
 Kya maanga gaya: "tester bankar khud test karo, bina galti, phir aage badho".
 **Sudhaar (purani entries):** P9e/P10a/P10b/P10c ke samay galat the (01:35, 10:30, 13:10, 15:20 — asal me us se pehle likhe gaye). P10c me "in-app call"

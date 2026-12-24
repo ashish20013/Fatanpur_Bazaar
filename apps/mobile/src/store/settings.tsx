@@ -61,6 +61,7 @@ export interface PublicSettings {
   partnerApplyOn: boolean;
   /** v2 P9b-2 — school / coaching listings */
   schoolsOn: boolean;
+  shelfOn: boolean;
   /** v2 P9d-1 — doctor consultation inside the app: needs both `doctor` and `doctor_app` (a Play objection turns off only the app) */
   doctorAppOn: boolean;
   /** v2 P10a — rides vertical (rider vehicles; booking needs rides_app too) */
@@ -109,6 +110,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   planSlots: { morning: 'सुबह 7–10 बजे', evening: 'शाम 5–8 बजे' },
   partnerApplyOn: false,
   schoolsOn: false,
+  shelfOn: false,
   doctorAppOn: false,
   ridesOn: false,
   ridesAppOn: false,
@@ -163,6 +165,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     planSlots: { morning: s('plan_morning_label', DEFAULT_SETTINGS.planSlots.morning) || DEFAULT_SETTINGS.planSlots.morning, evening: s('plan_evening_label', DEFAULT_SETTINGS.planSlots.evening) || DEFAULT_SETTINGS.planSlots.evening },
     partnerApplyOn: isFeatureOn(raw, 'partner_apply'),
     schoolsOn: isFeatureOn(raw, 'schools'),
+    shelfOn: isFeatureOn(raw, 'smart_shelf'),
     doctorAppOn: isFeatureOn(raw, 'doctor') && isFeatureOn(raw, 'doctor_app'),
     ridesOn: isFeatureOn(raw, 'rides'),
     ridesAppOn: isFeatureOn(raw, 'rides') && isFeatureOn(raw, 'rides_app'),

@@ -3,15 +3,17 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { Icon } from '@/components/icons';
 import { BannerStrip } from '@/components/BannerStrip';
-import { ProductGridHome } from '@/components/product';
+import { ProductGrid, ProductGridHome } from '@/components/product';
 import { HomeCategoryGrid } from '@/components/HomeCategoryGrid';
 import { Breaker, SectionHead } from '@/components/SectionHead';
 import { EmptyState } from '@/components/ui';
 import { JsonLd } from '@/components/JsonLd';
 
+import { isFeatureOn, type ShelfView } from '@fb/shared-types';
 import { dict } from '@/lib/i18n';
 import { buildMetadata, itemListLd } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
+import { authed, getMe, getSettings } from '@/lib/data';
 
 export const metadata: Metadata = buildMetadata({
   title: 'फतनपुर बाज़ार | Fatanpur Bazaar',
@@ -20,12 +22,22 @@ export const metadata: Metadata = buildMetadata({
   path: '/',
 });
 
+/** v2 P11a (A44) — the signed-in person's own row; asked for only when it is switched on and somebody is signed in. */
+async function myShelf(): Promise<ShelfView['items']> {
+  const [settings, me] = await Promise.all([getSettings(), getMe()]);
+  if (!me || !isFeatureOn(settings.raw, 'smart_shelf')) return [];
+  return authed<ShelfView>('/users/me/shelf').then(
+    (r) => r.items,
+    () => [],
+  );
+}
+
 /**
  * Home = owner's wireframe: a short welcome, then EVERY category one after another in his order,
  * each showing its items अ→ज्ञ (A→Z in English), separated by a gold breaker line.
  */
 export default async function HomePage(): Promise<ReactNode> {
-  const s = await getShell();
+  const [s, shelf] = await Promise.all([getShell(), myShelf()]);
   const { lang, home, settings, cart, villages } = s;
   const t = dict(lang);
   const cartMap = new Map(
@@ -45,6 +57,16 @@ export default async function HomePage(): Promise<ReactNode> {
           empty band where an advert would have been. */}
       {settings.banner.enabled && home.banners.length ? (
         <BannerStrip lang={lang} banners={home.banners} seconds={settings.banner.seconds} />
+      ) : null}
+
+      {shelf.length ? (
+        <>
+          <section aria-labelledby="h-foryou" className="fb-container">
+            <SectionHead slug="foryou" icon="basket" title={t.sections.forYou} sub={t.sections.forYouSub} />
+            <ProductGrid items={shelf} lang={lang} cartMap={cartMap} />
+          </section>
+          <Breaker />
+        </>
       ) : null}
 
       {home.sections.length ? (

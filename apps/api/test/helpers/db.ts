@@ -146,6 +146,11 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     ride_cancel_fee: '0.00',
     ride_commission_pct: '0',
     ride_pay_minutes: '15',
+    ride_pickup_village_km: '5',
+    // v2 P11a
+    feature_smart_shelf_enabled: '0',
+    shelf_items: '6',
+    shelf_history_days: '180',
   };
   for (const [key, value] of Object.entries(changes)) {
     await db('settings').where({ key }).update({ value });

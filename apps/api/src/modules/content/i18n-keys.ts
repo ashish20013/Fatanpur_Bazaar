@@ -3305,6 +3305,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "हम इन गाँवों में डिलीवरी करते हैं",
     "en": "We deliver to these villages"
   },
+  "sections.forYou": {
+    "hi": "आपके लिए",
+    "en": "For you"
+  },
+  "sections.forYouSub": {
+    "hi": "आपकी पिछली ख़रीदारी से",
+    "en": "From what you bought before"
+  },
   "sections.howTitle": {
     "hi": "ऑर्डर कैसे करें — 4 आसान कदम",
     "en": "How to order — 4 easy steps"

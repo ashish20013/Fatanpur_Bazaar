@@ -113,6 +113,13 @@ export const FEATURES = [
     hintEn: 'Ride booking inside the Android app. Separate so the app can stay off while the website runs. Needs "Rides (website)" on too.',
   },
   {
+    key: 'smart_shelf',
+    defaultOn: false,
+    labelHi: '"आपके लिए" शेल्फ़',
+    labelEn: '"For you" shelf',
+    hintEn: 'Home page row for a signed-in customer from his own past orders (due again, often bought, bought together, season). Worked out every night. Medicines are never shown.',
+  },
+  {
     key: 'other_bazaar',
     defaultOn: false,
     labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',

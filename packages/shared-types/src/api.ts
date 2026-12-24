@@ -1126,3 +1126,27 @@ export interface RiderRideView {
   note?: string | null;
   createdAt: string;
 }
+
+/** v2 P11a (A44) — why an item is on the customer's own "आपके लिए" row. */
+export type ShelfReason = 'DUE' | 'OFTEN' | 'WITH' | 'SEASON';
+export interface ShelfView {
+  items: ProductCard[];
+}
+/** Admin: a festival / season whose goods are brought forward between two dates (IST, both included). */
+export interface ShelfSeason {
+  id: number;
+  labelHi: string;
+  labelEn: string | null;
+  startsOn: string;
+  endsOn: string;
+  isActive: boolean;
+  /** today is inside the dates and it is on */
+  live: boolean;
+  products: { id: number; name: string; nameHi: string | null }[];
+}
+export interface ShelfAdminView {
+  on: boolean;
+  customers: number;
+  computedAt: string | null;
+  seasons: ShelfSeason[];
+}

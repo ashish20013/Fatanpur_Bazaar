@@ -66,6 +66,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },
     // v2 P3a — shops and their offers (A33–A35)
     { href: '/admin/sellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', adminOnly: true },
+    // v2 P11a (A44) — each customer's own home row + festival lists
+    { href: '/admin/shelf', label: 'For you row', icon: 'basket', group: 'Catalog', adminOnly: true },
     { href: '/admin/enquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', adminOnly: true },
     { href: `${b}/inventory`, label: 'Inventory / stock', icon: 'box', group: 'Catalog', perm: 'inventory.manage' },
     { href: `${b}/villages`, label: 'Villages', icon: 'map-pin', group: 'Service area', perm: 'villages.manage' },

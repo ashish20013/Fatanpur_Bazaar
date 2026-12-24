@@ -276,6 +276,7 @@ export class UsersService {
       // Every device loses access immediately — tokens outlive the request otherwise.
       await trx('auth_sessions').where({ user_id: userId }).whereNull('revoked_at').update({ revoked_at: trx.fn.now(), revoke_reason: 'account_deleted' });
       await trx('device_tokens').where({ user_id: userId }).delete();
+      await trx('user_shelf').where({ user_id: userId }).delete();
       await trx('addresses').where({ user_id: userId }).whereNull('deleted_at').update({ deleted_at: trx.fn.now(), is_default: 0 });
       // Health data goes first and completely; the row stays only so the retention cron can see
       // the file was already dealt with.
