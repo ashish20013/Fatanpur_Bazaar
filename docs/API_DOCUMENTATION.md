@@ -753,3 +753,15 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | POST | `/rides/:no/sos` | customer or rider · `{note?, lat?, lng?}` · 5 / 10 min |
 | GET | `/admin/ride-sos?open=1\|0` | `support.manage` or `rides.verify` |
 | POST | `/admin/ride-sos/:id/handle` | `{note}` — once |
+
+### P12b (24 Dec 2026)
+| Route | Kaun | Kya |
+|---|---|---|
+| `GET /calls/current?device&after` | login | meri call abhi: status, bacha samay (`leftMs`), chhooti ghanti, `after` ke baad ke signal; call na ho to `null` |
+| `POST /calls/:id/signals` | call wale | `{device, items[]}` kram se; purana `/signal` bhi chalta hai |
+| `POST /calls/:id/connected` | call wale | `{device, via: DIRECT\|RELAY}` → call log |
+| `GET /admin/call-relay` | ADMIN + `settings.manage` | relay jaanch ke liye 2 minute ka credential |
+| `POST /admin/bulk-requests/:no/refunds/:id/sent` | `bulk.manage` + `payments.refund` | `{reference}` — bank/UPI se bheja, UTR |
+| `POST /admin/bulk-requests/:no/refunds/:id/retry` | wahi | Cashfree ne mana kiya tha → dobara |
+
+`BulkView.refunds[]`: `{id, amount, method: ONLINE\|MANUAL\|WALLET, status: PENDING\|SENT\|FAILED, reference, at}`.

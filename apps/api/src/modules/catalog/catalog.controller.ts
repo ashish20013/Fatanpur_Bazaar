@@ -138,13 +138,14 @@ export class CatalogController {
 
   @Get('search')
   @OptionalAuth()
-  @RateLimit({ bucket: 'search', by: 'ip', limit: 120, windowSec: 300 })
+  // C175: suggestions come with every letter typed, and one mobile address is many people (was 120)
+  @RateLimit({ bucket: 'search', by: 'ip', limit: 600, windowSec: 300 })
   doSearch(@Query('q') q: string | undefined, @MaybeUser() u: AuthUser | undefined): Promise<unknown> {
     return this.search.search(String(q ?? ''), u?.id ?? null);
   }
 
   @Get('search/suggest')
-  @RateLimit({ bucket: 'search', by: 'ip', limit: 120, windowSec: 300 })
+  @RateLimit({ bucket: 'search', by: 'ip', limit: 600, windowSec: 300 })
   suggest(@Query('q') q: string | undefined): Promise<unknown> {
     return this.search.suggest(String(q ?? ''));
   }

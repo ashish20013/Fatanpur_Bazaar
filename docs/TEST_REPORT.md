@@ -724,3 +724,26 @@ rider foreground GPS, purane APK ke upar install karke login bana rehna; staging
 | Server ki library (`npm audit`) | mysql2 3.24.4 high → 3.27.0; ab 0 |
 | App ki library | 4 (react-native-svg ke andar css-select / domutils). App sirf apne icon padhti hai, bahar ka SVG nahi — asar nahi; nayi react-native-svg aane par badlenge |
 Is hisse me NAHI: injection / upload fuzz, socket, load test, asli server (staging/live) — P12b.
+
+## P12b — call, paisa wapas, hamle, load, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared-types | 82/82 (call engine 8 naye) |
+| API unit / integration | 223/223 · 288/288 (CALL-04, BULK-12, BULK-13, CF-04b, ATK-01…04 naye) |
+| Website E2E / home JS | 12/12 · 159.8 KB (seema 160) |
+| Asli WebRTC, do browser | seedha 169–261 ms me juda, 0 packet gaya · ghadi 10 min galat · do admin tab · page badla · 4 s network gaya · bina mic · 9 s awaaz ka raasta band → khud juda · sirf relay se — sab pass |
+| App ↔ website (harness) | call 13/13 · doctor video 7/7 · support 9/9 · bulk 25/25 · help 9/9 · photo 16/16 · seller 14/14 · notify 5/5 · ride-rider 11/11 |
+| Kotlin | compile pass (phone par nahi chala) |
+| Hamla: har route par zehreela input | 3500+ koshish, 0 crash, andar ki baat 0 |
+
+Load (2 CPU, load banane wala bhi usi machine par; p95 ms):
+| | 10 saath | 50 saath |
+|---|---|---|
+| home API | 14 | 48–66 |
+| products API | 56 | 203–221 (lakshya 150 — **pura nahi**) |
+| ek product API | 41 | 175–224 (lakshya 150 — **pura nahi**) |
+| gaon list | 8 | 17–25 |
+| website home page | — | 1800–1970 (29–37 page/second) |
+
+Memory: website bina seema 750–1360 MB → seema ke saath 230–440 MB, load ke baad ~200–230 (lakshya 150 — **pura nahi**). API 187–242 MB.
+**Nahi jaancha:** asli phone, mobile network, staging ka relay, asli Cashfree refund.

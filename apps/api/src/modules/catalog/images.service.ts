@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError } from '../../common/errors';
+import { openPhoto } from '../../common/utils/image';
 import { Log } from '../../common/logger';
 import { checkImage, type ImageKind } from '@fb/shared-types';
 import { isImage, sniffMime } from '../../common/utils/filetype';
@@ -36,7 +37,7 @@ export class ImagesService {
     // refused on its length alone, not after the server has tried to build a bitmap out of it.
     if (buf.length > this.env.UPLOAD_MAX_MB * 1024 * 1024) throw new AppError('PAYLOAD_TOO_LARGE');
     if (!isImage(sniffMime(buf))) throw new AppError('UNSUPPORTED_FILE');
-    const meta = await sharp(buf, { failOn: 'error' }).metadata();
+    const meta = await openPhoto(buf).metadata();
     if (!meta.width || !meta.height) throw new AppError('UNSUPPORTED_FILE');
     /*
      * The size and shape rules are checked HERE as well as in the browser, and this is the
@@ -66,7 +67,7 @@ export class ImagesService {
       for (const w of widths) {
         const file = `${base}-${w}.webp`;
         // Product shots are squared (1:1 grid, zero CLS); banners keep the 6.4:1 advertising strip.
-        const pipeline = sharp(buf).rotate().resize(kind === 'banners' ? { width: w, height: Math.round(w / 6.4), fit: 'cover' } : { width: w, height: w, fit: 'cover', position: 'attention' });
+        const pipeline = openPhoto(buf).rotate().resize(kind === 'banners' ? { width: w, height: Math.round(w / 6.4), fit: 'cover' } : { width: w, height: w, fit: 'cover', position: 'attention' });
         /*
          * The rail loads six to eleven category pictures before anything is tapped, so their weight is
          * paid by every visitor on every first visit — on a 3G phone that is the difference between a

@@ -566,3 +566,12 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - `common/throttle.ts`: kul seema (C172). Token ka signature sirf ginti ka dabba chunta hai, login nahi.
 - `getMeOrFail()` (web `lib/data.ts`): login wale page isi ko lein. Server vyast → "dobara koshish karein" (`BusyScreen`), login page nahi.
 - Library badhate samay `node_modules/mysql2` root par hi rahe: npm ise `apps/api/node_modules` me rakh de to Knex ko nahi milti aur API chalu nahi hoti. `npm ci` ke baad API chala kar dekho.
+
+## P12b — call engine, paisa wapas, hamle (C173–C176)
+- **Call:** `packages/shared-types/src/call/client.ts` (`CallClient`, saara faisla) + `peer.ts` (WebRTC, ICE restart). Website: `lib/call-client.ts` (page ki ek call, React ke bahar), `components/call/CallLayer.tsx` sirf dikhata hai, `lib/ring-tone.ts`. App: `services/callClient.ts`, `CallOverlay.tsx`, `CallAudioModule.kt` (call mode, speaker, ghanti, screen jaagti). Naya bug aaye to pehle `call-client.test.js` me dohrao.
+- **Live connection:** website me poore page ka ek socket — `lib/live-socket.ts` (har koshish par naya token, kabhi haar nahi maanta). `useLive` usi par. App: `services/socket.ts`.
+- **Server:** `chat/call.service.ts` — `current()`, har signal ka number, kis page ke paas call hai (`device`). `tracking.gateway.ts` `recheck()` — har 30 s: band/logout/badle hue aadmi ka socket kaat do; 10 s me 100 se zyada message → bahar.
+- **Paisa wapas:** `bulk_refunds` (066), `bulk.service.ts` `giveBack` → `queueRefund` → job `bulk.refund`. Gateway refund me `key` zaroori hai: wahi key = wahi refund.
+- **Photo:** anjaan photo sirf `common/utils/image.ts` `openPhoto` se kholo (70 MP seema).
+- **Hamle ke test:** `attack.spec.ts` (har route par zehreela input, nakli file, socket), `test/helpers/routes.ts` = chalte server ke saare route.
+- **Website ki memory:** `web.Dockerfile` me `NODE_OPTIONS` (384 MB heap). Hatana mat — bina iske load me 1.3 GB.

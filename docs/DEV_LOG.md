@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 21:18 IST — P12b call dobara banayi, chat, bade order ka paisa account me, hamle + load
+Kya maanga gaya: call poori jaancho aur theek karo · chat grahak right / care left + upar samay · bade order ka paisa seedhe account me · OTP seema jo sahi lage · "Next" (P12b).
+Kya mila (purane code par, do asli browser se dohraya): admin ke computer ki ghadi aage ho to call uthate hi kat jaati thi aur server use chalu maanta raha · admin ke computer me mic na ho to grahak ki call mar jaati thi · do tab khule hon to ghanti ka bharosa nahi · page badalne ya 15 min purane page par live connection hamesha ke liye band (code se).
+Kya kiya: C173 call engine, C174 paisa wapas, C175 seema, C176 chat. Chat box tab bhi khulta hai jab care baad me online aaye (pehle band rehta tha).
+Hamle me mila + theek: band/logout kiye gaye staff ka khula page live baatein sunta rehta tha → 30 s me bahar · socket par message ki baadh ki koi seema nahi → seema · badi dimension wali photo → 70 MP seema · Cashfree refund do baar ja sakta tha → pakki id · website load me 1.36 GB RAM → seema.
+DB: 065 (calls me 2 column), 066 (bulk_refunds) — additive. Staging deploy se pehle backup jaisa hamesha.
+Test: shared 82/82 · unit 223/223 · int 288/288 · E2E 12/12 · call ke 8 scenario · harness 8 flow pass · API path 756/0 galat · Kotlin compile.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Owner ko karna hai: staging deploy, Settings → "कॉल सर्वर जाँचें", do phone alag network par call, naya APK.
+Baaki / agla kadam: P12c — Hindi guide (har panel), phir Play Store.
+
 ## 2026-12-24 19:19 IST — P12a security jaanch (1) + mazbooti
 Kya maanga gaya: "Next" → P12.
 Kya kiya (C172): har route par galat aadmi bankar dastak dene wala test (naye route bhi apne aap jaanche jaayenge); dusre grahak ke data ki jaanch. Koi khula darwaza nahi mila.

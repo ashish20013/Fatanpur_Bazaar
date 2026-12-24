@@ -1,21 +1,9 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RequestMethod } from '@nestjs/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { ModulesContainer } from '@nestjs/core';
 import { type TestApp, createTestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
+import { allRoutes, type Route } from '../helpers/routes';
 import { createCustomer, createStaff, issueToken } from '../helpers/fixtures';
-import { ANY_PERMISSIONS, IS_PUBLIC, OPTIONAL_AUTH, PERMISSIONS, ROLES } from '../../src/common/decorators';
-
-interface Route {
-  key: string;
-  method: string;
-  url: string;
-  open: 'PUBLIC' | 'OPTIONAL' | null;
-  roles: string[];
-  perms: string[];
-}
 
 /**
  * v2 P12a — every route the server really has, read from the running app, knocked on by people who should not get in.
@@ -29,28 +17,7 @@ describe('security sweep (P12a)', () => {
     t = await createTestApp();
     await resetDb(t.db, t.cache, process.env.DB_NAME as string);
     codes = await t.db('role_permissions').select('*');
-    const seen = new Set<string>();
-    for (const m of t.app.get(ModulesContainer).values())
-      for (const c of m.controllers.values()) {
-        const cls = c.metatype as unknown as { prototype: Record<string, unknown> };
-        if (!cls?.prototype) continue;
-        const bases = [Reflect.getMetadata(PATH_METADATA, cls) ?? ''].flat() as string[];
-        for (const name of Object.getOwnPropertyNames(cls.prototype)) {
-          const h = cls.prototype[name];
-          if (typeof h !== 'function' || Reflect.getMetadata(METHOD_METADATA, h) === undefined) continue;
-          const method = RequestMethod[Reflect.getMetadata(METHOD_METADATA, h) as number]!;
-          const meta = <T>(k: string): T | undefined => Reflect.getMetadata(k, h) ?? Reflect.getMetadata(k, cls);
-          for (const base of bases)
-            for (const p of [Reflect.getMetadata(PATH_METADATA, h) ?? ''].flat() as string[]) {
-              const path = `/${[base, p].map((x) => x.replace(/^\/|\/$/g, '')).filter(Boolean).join('/')}`;
-              const key = `${method} ${path}`;
-              if (seen.has(key)) continue;
-              seen.add(key);
-              routes.push({ key, method, url: `/v1${path.replace(/:[A-Za-z]+(\([^)]*\))?/g, '1').replace(/\*\w*/g, 'x')}`, open: meta(IS_PUBLIC) ? 'PUBLIC' : meta(OPTIONAL_AUTH) ? 'OPTIONAL' : null, roles: meta<string[]>(ROLES) ?? [], perms: [...(meta<string[]>(PERMISSIONS) ?? []), ...((Reflect.getMetadata(ANY_PERMISSIONS, h) as string[] | undefined) ?? [])] });
-            }
-        }
-      }
-    routes = routes.sort((a, b) => a.key.localeCompare(b.key));
+    routes = allRoutes(t);
   });
   after(async () => {
     // resetDb keeps this table: the next test file needs it as it was

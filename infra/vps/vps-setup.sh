@@ -492,7 +492,9 @@ FROM ${NODE_IMAGE} AS runtime
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends tzdata \
  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production TZ=Asia/Kolkata NEXT_TELEMETRY_DISABLED=1 \
-    HOSTNAME=0.0.0.0 PORT=3000
+    HOSTNAME=0.0.0.0 PORT=3000 \
+    NODE_OPTIONS="--max-old-space-size=384 --max-semi-space-size=16"
+# P12b: bina seema ke 50 log ek saath aane par website 1.3 GB RAM tak chali jaati thi; seema ke saath 250-450 MB, speed wahi (naapa)
 WORKDIR /app
 # standalone monorepo shape rakhta hai: /app/apps/web/server.js + /app/node_modules
 COPY --from=build /repo/apps/web/.next/standalone ./

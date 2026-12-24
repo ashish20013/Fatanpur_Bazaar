@@ -2,11 +2,11 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import type { ListPhotoView } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
+import { openPhoto } from '../../common/utils/image';
 import { Log } from '../../common/logger';
 import { isGlobalAdmin, type AuthUser } from '../../common/types';
 import { isImage, sniffMime } from '../../common/utils/filetype';
@@ -47,7 +47,7 @@ export class ListPhotosService implements OnModuleInit {
     if (!(await this.settings.feature('list_photo')) || !(await this.settings.feature(bulk ? 'bulk_order' : 'list_shopping'))) throw notFound();
     const mime = sniffMime(photo);
     if (!mime || !isImage(mime)) throw NOT_A_PHOTO();
-    const out = await sharp(photo, { failOn: 'error' })
+    const out = await openPhoto(photo)
       .rotate()
       .resize({ width: 1800, height: 1800, fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 78 })
