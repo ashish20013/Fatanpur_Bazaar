@@ -714,3 +714,13 @@ website (standalone build) on test data (`seed --demo`), staging-style test logi
 
 **Baaki (sandbox me mumkin nahi):** emulator/asli phone par app chalana (sandbox me KVM nahi) — ring alert, FCM push,
 rider foreground GPS, purane APK ke upar install karke login bana rehna; staging par har role ka flow.
+
+## P12a — security jaanch, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| Bina login har band route par dastak | sab 401 |
+| Galat role / bina permission (7 role, 2 round, 3000+ dastak) | sab 403 |
+| Dusre grahak ka asli order / bill / tracking / pata / booking / shikayat / UPI number haath me | sab 404 ya 403, kuch leak nahi, kuch badla nahi |
+| Server ki library (`npm audit`) | mysql2 3.24.4 high → 3.27.0; ab 0 |
+| App ki library | 4 (react-native-svg ke andar css-select / domutils). App sirf apne icon padhti hai, bahar ka SVG nahi — asar nahi; nayi react-native-svg aane par badlenge |
+Is hisse me NAHI: injection / upload fuzz, socket, load test, asli server (staging/live) — P12b.

@@ -123,17 +123,30 @@ export async function getCart(): Promise<CartView | null> {
 }
 
 /** The signed-in user. Request-scoped `cache`: layout, page and staffLang() share one API call. */
-export const getMe = cache(async (): Promise<MeResponse | null> => {
+const loadMe = cache(async (): Promise<{ me: MeResponse | null; down: unknown }> => {
   const token = await accessToken();
-  if (!token) return null;
+  if (!token) return { me: null, down: null };
   try {
-    return await api<MeResponse>('/auth/me', { token });
+    return { me: await api<MeResponse>('/auth/me', { token }), down: null };
   } catch (e) {
-    // A failed /auth/me sends the person to /login — say why in the server log (never the token).
+    // say why in the server log (never the token)
     console.warn('getMe failed:', e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : String(e).slice(0, 200));
-    return null;
+    return { me: null, down: e instanceof ApiError && (e.status === 401 || e.status === 403) ? null : e };
   }
 });
+/** Who is looking, for a page that also works for a guest. */
+export async function getMe(): Promise<MeResponse | null> {
+  return (await loadMe()).me;
+}
+/**
+ * v2 P12a — the same for a page that needs a login: null means "log in". When the server is only busy or restarting he IS
+ * signed in; that is an error page with "try again", not the login page and another OTP.
+ */
+export async function getMeOrFail(): Promise<MeResponse | null> {
+  const { me, down } = await loadMe();
+  if (down) throw down;
+  return me;
+}
 
 /** Authed GET — dashboard pages isi se data lete hain. */
 export async function authed<T>(path: string): Promise<T> {

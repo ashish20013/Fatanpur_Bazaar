@@ -560,3 +560,9 @@ Browser photo ko bhejne se pehle 1800 px tak chhota karta hai (dheema net). Mani
 ## P11f — advance + rakam ki jaanch (C171)
 `domain/bulk.ts` `advanceOf`, `payRef(part)` · `BulkService.settle/payable/captured` (migration 064). Status ka naam PAID hi raha (purana code/ENUM), matlab "advance aa gaya, delivery baaki".
 Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh neeche chipke button ke upar dikhta hai.
+
+## P12a — security jaanch + mazbooti (C172)
+- `test/integration/security-sweep.spec.ts`: chalte server se saare 440+ route khud padhta hai. Naya route bina taale ka → test fail. Kisi route ko public karna ho to `OPEN` list me jaanbujh kar jodo.
+- `common/throttle.ts`: kul seema (C172). Token ka signature sirf ginti ka dabba chunta hai, login nahi.
+- `getMeOrFail()` (web `lib/data.ts`): login wale page isi ko lein. Server vyast → "dobara koshish karein" (`BusyScreen`), login page nahi.
+- Library badhate samay `node_modules/mysql2` root par hi rahe: npm ise `apps/api/node_modules` me rakh de to Knex ko nahi milti aur API chalu nahi hoti. `npm ci` ke baad API chala kar dekho.

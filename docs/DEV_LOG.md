@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-24 19:19 IST — P12a security jaanch (1) + mazbooti
+Kya maanga gaya: "Next" → P12.
+Kya kiya (C172): har route par galat aadmi bankar dastak dene wala test (naye route bhi apne aap jaanche jaayenge); dusre grahak ke data ki jaanch. Koi khula darwaza nahi mila.
+Theek kiya: (1) mysql2 ki high-severity kami → 3.27.0. (2) kul seema IP ki jagah aadmi par. (3) server vyast / deploy ke samay login kiya aadmi login page par nahi jaata, "dobara koshish karein" dikhta hai.
+Files: api common/throttle, main, package.json + lock · web lib/data, (app)/layout + 5 page, checkout, BusyScreen · tests throttle, security-sweep · docs.
+DB: koi migration nahi.
+Test: unit 223/223 · int 280/280 · E2E 12/12 · home JS 159.8 KB · server band karke 9/9 · harness amount 5/5, bulk 23/23, escalations 5/5 · saaf `npm ci` ke baad API chali.
+Pakda: npm ne nayi mysql2 galat folder me rakhi thi (API chalu hi nahi hoti) — lockfile me root par rakhi.
+Kahan hai: pushed v2-p2. Staging/live: owner.
+Baaki / agla kadam: P12b — injection/upload/socket par hamla, load test, phir docs (Hindi guide) aur Play Store.
+
 ## 2026-12-24 19:02 IST — P11f bade order me advance + button wale order me rakam ki jaanch
 Kya maanga gaya: "bade order me advance lena hai aur delivery time par baaki poora"; "button wale order me bhi yahi ho — haan"; aur "Next" (→ P12).
 Kya kiya (C171): daam bhejte samay advance (default 30%, panel se; staff alag bhi likh sake) → grahak advance deta hai → delivery par baaki poora (wallet / online / nakad darj) → tabhi "Delivered" khulta hai.

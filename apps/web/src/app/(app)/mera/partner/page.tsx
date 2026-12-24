@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { PartnerApply, type MyApplication } from '@/components/PartnerApply';
 import { ApiError, safeApi } from '@/lib/api';
-import { authed, getMe } from '@/lib/data';
+import { authed, getMeOrFail } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
 import { isFeatureOn } from '@fb/shared-types';
@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
  * Only customers apply — anybody who already has a role goes back to their account.
  */
 export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string; role?: string }> }): Promise<ReactNode> {
-  const [lang, me, sp] = await Promise.all([currentLang(), getMe(), searchParams]);
+  const [lang, me, sp] = await Promise.all([currentLang(), getMeOrFail(), searchParams]);
   // v2 P9b — came from a category page's "इस श्रेणी में दुकान जोड़ें"
   const slug = sp.category && /^[a-z0-9-]{2,80}$/.test(sp.category) ? sp.category : null;
   // v2 P9d-1 — "डॉक्टर के रूप में जुड़ें" on a doctor category page

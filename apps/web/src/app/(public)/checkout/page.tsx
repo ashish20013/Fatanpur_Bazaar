@@ -6,7 +6,7 @@ import { isFeatureOn, type ProductDetail } from '@fb/shared-types';
 import { Checkout, type CheckoutLine } from '@/components/Checkout';
 import { EmptyState, buttonClass } from '@/components/ui';
 import { publicApi } from '@/lib/api';
-import { authed } from '@/lib/data';
+import { authed, getMeOrFail } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { buildMetadata } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
@@ -35,6 +35,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
   const s = await getShell();
   const t = dict(s.lang);
   if (!s.me) {
+    await getMeOrFail(); // the server being busy is not the same as "not logged in"
     const qs = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string')).toString();
     redirect(`/login?next=${encodeURIComponent(`/checkout${qs ? `?${qs}` : ''}`)}`);
   }

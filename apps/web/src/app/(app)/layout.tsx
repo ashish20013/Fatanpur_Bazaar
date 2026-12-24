@@ -1,3 +1,4 @@
+import { BusyScreen } from '@/components/BusyScreen';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -10,7 +11,7 @@ import { ErrorReporter } from '@/components/ErrorReporter';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/icons';
-import { getMe, getSettings } from '@/lib/data';
+import { getMeOrFail, getSettings } from '@/lib/data';
 import { PresencePing } from '@/components/PresencePing';
 import { CallSlot } from '@/components/call/CallSlot';
 import { dict, type Lang } from '@/lib/i18n';
@@ -127,7 +128,8 @@ function customerTabs(lang: Lang, chatOn = false): { href: string; label: string
 }
 
 export default async function AppLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
-  const me = await getMe();
+  const me = await getMeOrFail().catch(() => 'BUSY' as const);
+  if (me === 'BUSY') return <BusyScreen />;
   if (!me) redirect('/login');
 
   /*
