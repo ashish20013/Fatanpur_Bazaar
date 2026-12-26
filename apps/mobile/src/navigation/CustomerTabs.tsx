@@ -6,7 +6,7 @@ import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
-import { useT } from '../store/lang';
+import { useSite, useT } from '../store/lang';
 import { useCart } from '../store/cart';
 import { useAuth } from '../store/auth';
 import { BagBar } from '../components/BagBar';
@@ -21,6 +21,7 @@ import CartScreen from '../screens/customer/Cart';
 import CheckoutScreen from '../screens/customer/Checkout';
 import OrdersScreen from '../screens/customer/Orders';
 import OrderTrackingScreen from '../screens/customer/OrderTracking';
+import MyShelfScreen from '../screens/customer/MyShelf';
 import WalletScreen from '../screens/customer/Wallet';
 // import PrescriptionsScreen from '../screens/customer/Prescriptions';
 import ProfileScreen from '../screens/customer/Profile';
@@ -72,6 +73,7 @@ export type CustomerStackParamList = {
   Checkout: undefined;
   OrderTracking: { orderNumber: string; say?: boolean };
   Wallet: undefined;
+  MyShelf: undefined;
   // Prescriptions: undefined;
   // FIX H2: Notifications route
   Notifications: undefined;
@@ -191,6 +193,7 @@ export function CustomerNavigator(): React.JSX.Element {
    * is exactly the moment the decision has to be made, so this is the right place for it.
    */
   const { justRegistered } = useAuth();
+  const site = useSite();
   return (
     <View style={{ flex: 1 }}>
       <Stack.Navigator
@@ -215,6 +218,7 @@ export function CustomerNavigator(): React.JSX.Element {
           component={OrderTrackingScreen}
           options={{ title: hi.tracking.title }}
         />
+        <Stack.Screen name="MyShelf" component={MyShelfScreen} options={{ title: site.sections.forYou }} />
         <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: hi.wallet.title }} />
 
         {/* FIX H2: Notifications screen added to stack */}

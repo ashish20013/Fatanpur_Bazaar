@@ -13,7 +13,8 @@ const AddressSchema = z
     label: z.string().trim().max(40).optional(),
     receiverName: z.string().trim().min(1, 'नाम लिखें').max(120),
     phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'मोबाइल नंबर 10 अंकों का होना चाहिए'),
-    line1: z.string().trim().min(3, 'घर / मोहल्ला लिखें').max(255),
+    // C188 — no longer asked; older app builds still send it
+    line1: z.string().trim().max(255).nullable().optional(),
     landmark: z.string().trim().max(255).nullable().optional(),
     // The customer picks from the shop's own list — there is no free-text area any more.
     villageId: z.number().int().positive({ message: 'अपना गाँव चुनें' }),

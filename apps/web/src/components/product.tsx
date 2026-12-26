@@ -67,7 +67,10 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
         <p className="fb-pcard-meta">
           <span>{isService ? sub || t.home.services : p.unit}</span>
           {/* P3a — another shop is the best seller: say whose price this is (A34). */}
-          {p.seller ? <span className="fb-pcard-shop">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
+          {p.variantCount ? (
+            // C184 — the card sells the cheapest pack; the others are one tap away
+            <Link prefetch={false} href={href} className="fb-pcard-more">{t.product.morePacks(p.variantCount)}</Link>
+          ) : p.seller ? <span className="fb-pcard-shop">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
         </p>
         {p.prescriptionRequired ? <span className="fb-rx mt-1 w-fit">{t.product.rxRequired}</span> : null}
         {/* A53 — shop shut now: still addable (the order goes in the next open slot), but said plainly. */}
@@ -88,18 +91,13 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
             <Link href={`/puchtach?p=${encodeURIComponent(p.slug)}`} className={`${buttonClass('secondary', 'sm', true)} ${TIGHT_LINK}`}>
               {t.product.ask}
             </Link>
-          ) : p.variantCount ? (
-            // P3b (A36, C87) — several packs: the product page has the chips; a link keeps the card script-free
-            <Link prefetch={false} href={href} className={`${buttonClass('secondary', 'sm', true)} ${TIGHT_LINK}`}>
-              {t.product.options(p.variantCount + 1)}
-            </Link>
           ) : (
             <BuyButton
               lang={lang}
               tight
               disabled={!p.inStock}
-              inCart={inCart}
-              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, offerId: p.offerId }}
+              inCart={p.variantId ? undefined : inCart}
+              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, offerId: p.offerId, variantId: p.variantId }}
             />
           )}
         </div>
@@ -188,7 +186,7 @@ export function ProductGridSkeleton({ n = 3 }: { n?: number }): React.ReactNode 
     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 lg:gap-2.5 xl:grid-cols-6">
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-[14px] border border-line bg-card">
-          <Skeleton className="aspect-[4/3] w-full rounded-none lg:aspect-[5/3]" />
+          <Skeleton className="aspect-square w-full rounded-none" />
           <div className="space-y-2 p-3">
             <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-3 w-1/3" />

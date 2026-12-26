@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { DoorKey, JoinRole, PageMeta, ProductCard } from '@fb/shared-types';
 import { Breadcrumbs, Pagination } from '@/components/list';
+import { JoinButton } from '@/components/JoinButton';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductGrid } from '@/components/product';
 import { SectionHead } from '@/components/SectionHead';
@@ -104,6 +105,7 @@ export function CategoryView({
   return (
     <div className="fb-container pt-4">
       <Breadcrumbs items={crumbs} />
+      {c.joinRole && (c.joinRole !== 'SELLER' || c.vertical === 'SERVICE') ? <div className="mb-2 flex"><JoinButton lang={lang} role={c.joinRole} slug={c.slug} /></div> : null}
       <SectionHead as="h1" slug={rootSlug} icon={c.icon} image={c.image} title={nm(c)} sub={`${SORT_LABEL[sort][lang]} · ${meta.total}`} />
 
       {siblings && siblings.length ? (

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError } from '../../common/errors';
-import { openPhoto } from '../../common/utils/image';
+import { openPhoto, productSquare } from '../../common/utils/image';
 import { Log } from '../../common/logger';
 import { checkImage, type ImageKind } from '@fb/shared-types';
 import { isImage, sniffMime } from '../../common/utils/filetype';
@@ -67,7 +67,8 @@ export class ImagesService {
       for (const w of widths) {
         const file = `${base}-${w}.webp`;
         // Product shots are squared (1:1 grid, zero CLS); banners keep the 6.4:1 advertising strip.
-        const pipeline = openPhoto(buf).rotate().resize(kind === 'banners' ? { width: w, height: Math.round(w / 6.4), fit: 'cover' } : { width: w, height: w, fit: 'cover', position: 'attention' });
+        const square = kind === 'products' ? await productSquare(buf, w) : null;
+        const pipeline = square ?? openPhoto(buf).rotate().resize(kind === 'banners' ? { width: w, height: Math.round(w / 6.4), fit: 'cover' } : { width: w, height: w, fit: 'cover', position: 'attention' });
         /*
          * The rail loads six to eleven category pictures before anything is tapped, so their weight is
          * paid by every visitor on every first visit — on a 3G phone that is the difference between a

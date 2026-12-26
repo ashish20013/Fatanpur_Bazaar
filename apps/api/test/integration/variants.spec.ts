@@ -148,4 +148,19 @@ describe('packs + enquiries (P3b)', () => {
     // a customer cannot read the staff list
     assert.equal((await get(t, '/admin/enquiries', { token: c.token })).status, 403);
   });
+
+  test('VAR-06 the card shows and sells the cheapest pack in stock (C184)', async () => {
+    const s = await setup();
+    assert.deepEqual([(await card(s.p.slug))?.price, (await card(s.p.slug))?.variantId ?? null], ['50.00', null], 'base is the cheapest');
+    const small = (await post<{ id: number }>(t, `/admin/products/${s.p.id}/variants`, { token: s.tok, body: { unit: 'gram', unitValue: 250, price: '14.00', stockQty: 2, labelHi: '250 ग्राम' } })).body.data!.id;
+    t.cache.delPrefix('');
+    const c = (await card(s.p.slug))!;
+    assert.deepEqual([c.price, c.variantId, c.unit, Number(c.unitValue), c.variantCount], ['14.00', small, '250 gram', 250, 2]);
+    const u = await customer();
+    const bought = await post<CartView>(t, '/cart/items', { token: u.token, body: { productId: s.p.id, quantity: 1, variantId: c.variantId } });
+    assert.equal(bought.body.data!.items[0]!.price, '14.00', 'one tap buys what the card says');
+    await t.db('product_variants').where({ id: small }).update({ stock_qty: 0 });
+    t.cache.delPrefix('');
+    assert.equal((await card(s.p.slug))?.price, '50.00', 'sold out → the next cheapest');
+  });
 });

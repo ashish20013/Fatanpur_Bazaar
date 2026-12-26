@@ -20,7 +20,8 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
   try {
     check(await vis('हमारी दुकानें'), 'home: the shops line stands above the tabs');
     check(!(await loc('और सेवाएँ').count()), 'home: no services tiles');
-    for (const n of ['लिस्ट ऑर्डर', 'शादी-पूजा', 'वीडियो डॉक्टर', 'स्कूल-कोचिंग', 'रोज़ का प्लान', 'खेती के भाव', 'मंडी भाव', 'सोना-चाँदी']) check((await page.getByLabel(n, { exact: true }).count()) >= 1, `rail: ${n}`);
+    for (const n of ['लिस्ट ऑर्डर', 'वीडियो डॉक्टर', 'स्कूल-कोचिंग', 'खेती के भाव', 'मंडी भाव', 'सोना-चाँदी']) check((await page.getByLabel(n, { exact: true }).count()) >= 1, `rail: ${n}`);
+    for (const n of ['शादी-पूजा', 'रोज़ का प्लान']) check(!(await page.getByLabel(n, { exact: true }).count()), `not in the rail: ${n}`);
     const strip = await loc('हमारी दुकानें').first().boundingBox(); const tabs = await page.getByRole('tab').first().or(page.getByLabel(/^होम/).last()).first().boundingBox();
     check(strip && tabs && strip.y + strip.height <= tabs.y + 1 && strip.y > 600, `shops line right above the tabs (${Math.round(strip?.y ?? 0)} / ${Math.round(tabs?.y ?? 0)})`);
     await shot(page, dir, 'join-home');
@@ -30,6 +31,7 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.goBack();
     await tab('प्रोफ़ाइल');
     check(await vis('हमारे साथ जुड़ें') && !(await loc('सभी श्रेणियाँ और सेवाएँ').count()), 'menu: registrations before login, no category list');
+    check(await vis('रोज़ का प्लान') && await vis('पूजा-शादी (बड़े ऑर्डर की बुकिंग)'), 'menu: daily plan and puja / wedding as text (C185)');
     await shot(page, dir, 'join-menu');
     await tap('मिस्त्री / मज़दूर रजिस्ट्रेशन');
     check(await vis('घर की सेवाएँ') && await vis('कोई और काम') && await vis('सिर्फ़ डिलीवरी का काम'), 'registration page: every kind of work, with a way in for what no category covers');

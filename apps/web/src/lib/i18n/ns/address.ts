@@ -2,10 +2,6 @@ import type { Widen } from '../widen';
 
 const hi = {
   village: 'गाँव / क्षेत्र',
-  line1: 'घर / मोहल्ला',
-  line1Hint: '',
-  landmark: 'लैंडमार्क',
-  landmarkHint: '',
   phone: 'मोबाइल',
   phoneHint: 'डिलीवरी के लिए',
   name: 'सामान किसे देना है',
@@ -21,10 +17,6 @@ const hi = {
 
 const en: Widen<typeof hi> = {
   village: 'Village / area',
-  line1: 'House / mohalla',
-  line1Hint: '',
-  landmark: 'Landmark',
-  landmarkHint: '',
   phone: 'Mobile',
   phoneHint: 'For the delivery',
   name: 'Who should receive it',

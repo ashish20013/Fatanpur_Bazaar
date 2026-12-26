@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { JoinRole } from '@fb/shared-types';
+import type { JoinRole, MenuDoor } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { header as nsHeader } from '@/lib/i18n/ns/header';
@@ -27,6 +27,7 @@ export function ProfileMenu({
   whatsapp,
   showBlog = true,
   joins = [],
+  doors = [],
 }: {
   lang: Lang;
   userName: string | null;
@@ -36,6 +37,7 @@ export function ProfileMenu({
   whatsapp: string;
   showBlog?: boolean;
   joins?: JoinRole[];
+  doors?: MenuDoor[];
 }): React.ReactNode {
   const t = pickNs(lang, { header: nsHeader });
   const [open, setOpen] = useState(false);
@@ -90,6 +92,7 @@ export function ProfileMenu({
           whatsapp={whatsapp}
           showBlog={showBlog}
           joins={joins}
+          doors={doors}
         />
       ) : null}
     </>

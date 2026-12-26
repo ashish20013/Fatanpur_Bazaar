@@ -82,7 +82,6 @@ export default async function LoginPage({
           <div className="fb-card p-5 shadow-2 sm:p-7">
             <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} />
           </div>
-          <p className="text-center text-sm text-ink-3">{t.auth.staffNote}</p>
           {settings.supportPhone ? (
             <p className="text-center text-base text-ink-2">
               {/* <a href={`tel:+91${settings.supportPhone}`} className="inline-flex items-center gap-1.5 font-semibold text-em-700 no-underline">

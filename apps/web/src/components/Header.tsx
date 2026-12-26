@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { JoinRole, RootCategory } from '@fb/shared-types';
+import type { JoinRole, MenuDoor, RootCategory } from '@fb/shared-types';
 import { dict, type Lang } from '@/lib/i18n';
 import { CategoryRail } from './CategoryRail';
 import { AddressChip } from './header/AddressChip';
@@ -38,6 +38,7 @@ export function Header({
   showBlog = true,
   callsOn = false,
   joins = [],
+  doors = [],
 }: {
   lang: Lang;
   roots: RootCategory[];
@@ -60,6 +61,7 @@ export function Header({
   callsOn?: boolean;
   /** v2 P12c — registrations that are open (menu) */
   joins?: JoinRole[];
+  doors?: MenuDoor[];
 }): ReactNode {
   const t = dict(lang);
   return (
@@ -91,7 +93,7 @@ export function Header({
             </Link>
             {isLoggedIn ? <PresencePing /> : null}
             {isLoggedIn && callsOn ? <CallSlot lang={lang} /> : null}
-            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} joins={joins} />
+            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} joins={joins} doors={doors} />
           </div>
         </div>
       </header>

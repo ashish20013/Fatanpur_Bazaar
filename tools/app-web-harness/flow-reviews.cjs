@@ -52,10 +52,10 @@ const otpFor = (p) => {
     if (await leafs.count()) { await leafs.first().click(); await page.waitForTimeout(2500); }
     let body = await texts();
     check(/4★ और ऊपर/.test(body) && /₹50 तक/.test(body), 'filter chips on the list');
-    const before = await page.locator(':text-is("खरीदें"):visible, :text-is("2 विकल्प"):visible').count();
+    const before = await page.locator(':text-is("खरीदें"):visible').count();
     await page.locator(':text-is("4★ और ऊपर"):visible').first().click();
     await page.waitForTimeout(2500);
-    const after = await page.locator(':text-is("खरीदें"):visible, :text-is("2 विकल्प"):visible').count();
+    const after = await page.locator(':text-is("खरीदें"):visible').count();
     check(after < before && after >= 1, `4★ filter narrows the list (${before} → ${after})`);
     await shot(page, dir, 'filters');
     await search(process.env.FB_PRODUCT_Q || 'आलू');

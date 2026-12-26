@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put, Req, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -26,8 +26,8 @@ export class ShelfController {
   constructor(private readonly shelf: ShelfService) {}
 
   @Get()
-  mine(@CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.shelf.mine(u.id);
+  mine(@CurrentUser() u: AuthUser, @Query('all') all?: string): Promise<unknown> {
+    return this.shelf.mine(u.id, all === '1');
   }
 }
 

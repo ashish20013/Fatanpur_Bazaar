@@ -30,9 +30,14 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     const later = p.getByText('बाद में', { exact: true });
     if (await later.count()) { await later.first().click(); await p.waitForTimeout(1200); }
   };
+  // C185: big orders open from the menu only
+  const menu = async (p) => {
+    await p.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(p.getByLabel(/^प्रोफ़ाइल/)).filter({ visible: true }).last().click();
+    await tap(p, 'पूजा-शादी (बड़े ऑर्डर की बुकिंग)');
+  };
   let staff = null;
   try {
-    await tap(page, 'शादी-पूजा');
+    await menu(page);
     check(await vis(page, /घंटे में हम आपसे बात करेंगे/), 'says when we will talk to him');
     await page.getByLabel('आपकी लिस्ट').fill('200 kilo aloo, dal 50 kilo\n500 pattal\n1 dragonfruit');
     await tap(page, 'सामान देखें');
@@ -51,7 +56,7 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     await shot(page, dir, 'bulk-when');
     await tap(page, 'आगे बढ़ने के लिए लॉगिन करें');
     await login(page, phone);
-    await tap(page, 'शादी-पूजा');
+    await menu(page);
     check(await vis(page, 'लिस्ट भेजें'), 'after login the form is as he left it');
     check((await page.getByLabel('लगभग कितने लोग (न पता हो तो खाली छोड़ें)').inputValue()) === '300', 'people kept');
     await page.waitForTimeout(1500);

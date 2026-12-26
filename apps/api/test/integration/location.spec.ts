@@ -237,4 +237,54 @@ describe('location system (A52 / §11)', () => {
     assert.ok(ids.includes(legacy.id));
     assert.ok(!ids.includes(confirmed.id));
   });
+
+  test('LOC-20 the house line is no longer asked (C188): the guardian names the house, an old typed line and landmark stay', async () => {
+    const s = await customer();
+    const body = { receiverName: 'Ram', phone: uniquePhone(), villageId: s.village.id, guardianName: 'रामलाल', pin: { lat: 25.7421234, lng: 81.9541234 } };
+    const a = await post<Addr>(t, '/users/me/addresses', { token: s.token, body });
+    assert.equal(a.status, 201, JSON.stringify(a.body));
+    const row = async (id: number) => t.db('addresses').where({ id }).first('line1', 'landmark');
+    assert.equal((await row(a.body.data!.id)).line1, 'रामलाल का घर');
+    await put(t, `/users/me/addresses/${a.body.data!.id}`, { token: s.token, body: { ...body, guardianName: 'श्याम' } });
+    assert.equal((await row(a.body.data!.id)).line1, 'श्याम का घर', 'follows the name');
+    const old = await address(s.token, s.village.id, { landmark: 'मंदिर', pin: { lat: 25.7421234, lng: 81.9541234 } });
+    await put(t, `/users/me/addresses/${old.body.data!.id}`, { token: s.token, body });
+    assert.deepEqual({ ...(await row(old.body.data!.id)) }, { line1: 'Ward 4, near temple', landmark: 'मंदिर' });
+  });
+
+  test('LOC-21 a Google Maps link gives its point; any other link, a link that leads elsewhere, and a place outside India are refused', async () => {
+    const s = await customer();
+    const link = (url: string) => post<{ lat: number; lng: number }>(t, '/location/google-link', { token: s.token, body: { url } });
+    assert.deepEqual((await link('https://www.google.com/maps/place/X/@25.7,81.9,17z/data=!3d25.7421234!4d81.9541234')).body.data, { lat: 25.7421234, lng: 81.9541234 });
+    assert.equal((await post(t, '/location/google-link', { body: { url: 'x' } })).status, 401);
+    const real = globalThis.fetch;
+    const asked: string[] = [];
+    const to: Record<string, string> = {
+      'https://maps.app.goo.gl/good': 'https://maps.app.goo.gl/next',
+      'https://maps.app.goo.gl/next': 'https://www.google.com/maps?q=25.7421234,81.9541234',
+      'https://maps.app.goo.gl/evil': 'https://evil.in/maps?q=25.7,81.9',
+      'https://maps.app.goo.gl/inside': 'http://127.0.0.1:3100/v1/health',
+      'https://maps.app.goo.gl/loop': 'https://maps.app.goo.gl/loop',
+    };
+    globalThis.fetch = (async (u: string | URL | Request, o?: RequestInit) => {
+      const h = String(u);
+      if (h.startsWith(`http://127.0.0.1:`) && !asked.length) return real(u, o);
+      if (!h.startsWith('https://maps.app.goo.gl/')) return real(u, o);
+      asked.push(h);
+      assert.equal(o?.redirect, 'manual');
+      return new Response(null, { status: 302, headers: { location: to[h] ?? '' } });
+    }) as typeof fetch;
+    try {
+      const good = await link('मेरा घर https://maps.app.goo.gl/good');
+      assert.deepEqual(good.body.data, { lat: 25.7421234, lng: 81.9541234 }, JSON.stringify(good.body));
+      assert.deepEqual(asked, ['https://maps.app.goo.gl/good', 'https://maps.app.goo.gl/next']);
+      for (const bad of ['evil', 'inside', 'loop']) assert.equal((await link(`https://maps.app.goo.gl/${bad}`)).status, 422, bad);
+      assert.equal(asked.filter((x) => x.endsWith('/loop')).length, 4, 'four hops at most');
+      for (const bad of ['https://mappls.com/x', 'https://evil.in/maps?q=25.7,81.9', 'http://127.0.0.1/maps', 'https://www.google.com/maps/place/Raniganj']) assert.equal((await link(bad)).status, 422, bad);
+      assert.equal((await link('https://www.google.com/maps?q=51.5,-0.12')).status, 400, 'outside India');
+      assert.ok(asked.every((x) => x.startsWith('https://maps.app.goo.gl/')), 'nothing else was ever asked');
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
 });

@@ -24,7 +24,7 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.locator('input:visible').first().fill(otp); await tap(/लॉगिन करें|आगे बढ़ें|सत्यापित/); await page.waitForTimeout(4000);
     if (await loc('बाद में').count()) { await loc('बाद में').first().click(); await page.waitForTimeout(1500); }
     await loc('प्रोफ़ाइल').last().click(); await page.waitForTimeout(1500);
-    await loc('प्लान देखें').first().click(); await vis('सामान बदलें');
+    await loc('रोज़ का प्लान').first().click(); await vis('सामान बदलें');
     await btn('सामान बदलें').first().click();
     await page.locator('input:visible').first().fill('aloo');
     await btn(/जोड़ें$/).first().waitFor(); await btn(/ जोड़ें$/).first().click();

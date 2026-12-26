@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { CartItemView, OfferView, VariantView } from '@fb/shared-types';
+import { cheapestPack, type CartItemView, type OfferView, type VariantView } from '@fb/shared-types';
 import { rupees } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
@@ -14,7 +14,7 @@ import { OtherSellers } from './OtherSellers';
 const unitText = (v: VariantView): string => v.displayUnit ?? `${Number(v.unitValue)} ${v.unit}`;
 
 /**
- * P3b (A36) — pack sizes on the product page: one chip per pack (base first) with its price; the
+ * P3b (A36) — pack sizes on the product page: one chip per pack (base first; the page opens on the cheapest, C184); the
  * chosen pack's best seller decides the price, the buy button and the "other sellers" list.
  * Rendered only when a product has more than one pack, so every other product page is unchanged.
  */
@@ -34,7 +34,7 @@ export function PackPicker({
   const t = pickNs(lang, { sellers: nsSellers });
   const cart = useCart(null);
   const items = cart?.items ?? cartItems;
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState(() => cheapestPack(packs));
   const pack = packs[sel] ?? packs[0];
   const label = (v: VariantView): string => (lang === 'hi' ? v.labelHi || v.labelEn : v.labelEn || v.labelHi) || unitText(v);
   const line = items.find((i) => i.productId === base.id && (i.variantId ?? null) === pack.variantId);

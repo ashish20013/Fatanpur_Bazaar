@@ -10,7 +10,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { DevApiWarning } from '@/components/DevApiWarning';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { AutoLocate } from '@/components/AutoLocate';
-import { isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink } from '@fb/shared-types';
+import { isFeatureOn, JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, otherBazaarLink } from '@fb/shared-types';
 import { getShell, staffHome } from '@/lib/shell';
 import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
 
@@ -32,6 +32,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         lang={s.lang}
         roots={s.home.rail}
         joins={joins}
+        doors={MENU_DOORS.filter((d) => doorOpen(d, raw))}
         addressLabel={s.addressLabel}
         addressId={s.addressId}
         isLoggedIn={Boolean(s.me)}

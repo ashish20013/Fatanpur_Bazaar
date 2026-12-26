@@ -13,6 +13,7 @@ import { useAuth } from '../../store/auth';
 import { useLang, useSite } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { ridesDict } from '../../i18n/rides';
+import { JoinButton } from '../../components/JoinButton';
 import { colors, font, layout, radius, space, type as t } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RideBook'>;
@@ -144,6 +145,7 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
   const p = thePickup();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: layout.bagBarH + space[8], gap: space[3] }} keyboardShouldPersistTaps="handled">
+      <JoinButton role="DELIVERY_BOY" />
       <Text style={styles.h1}>{r.title}</Text>
       <Text style={styles.help}>{r.intro}</Text>
       <View style={styles.row}>

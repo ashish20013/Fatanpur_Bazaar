@@ -6,6 +6,7 @@ export * from './api';
 export * from './uploads';
 export * from './features';
 export * from './doors';
+export * from './google-link';
 export * from './design-tokens';
 export * from './text-overrides';
 export * from './rules';

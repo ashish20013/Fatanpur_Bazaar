@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { bestFix, checkPoint, samePoint, type LatLngPoint } from '@fb/shared-types';
+import { bestFix, checkPoint, googleMapsUrl, pointInMapsUrl, samePoint, type LatLngPoint } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
-import { AppError, notFound } from '../../common/errors';
+import { AppError, notFound, rule } from '../../common/errors';
 import { haversineKm, roundKm, zoneContains } from '../../common/utils/geo';
 import { inIndia } from '../../common/utils/india';
 import { SettingsService } from '../settings/settings.service';
@@ -68,6 +68,27 @@ export class LocationService {
       maxAgeMs: (await this.settings.int('gps_max_age_sec', 120)) * 1000,
       thresholdM: await this.settings.int('gps_accuracy_threshold_m', 500),
     };
+  }
+
+  /**
+   * C188 — Google's short links say nothing by themselves, so they are followed: https to Google Maps addresses only,
+   * each hop checked, four at most, and no page is ever read — only the address it points to.
+   */
+  async fromGoogleLink(raw: string): Promise<{ lat: number; lng: number }> {
+    let g = googleMapsUrl(raw);
+    if (!g) throw rule('सिर्फ़ Google Maps का लिंक चलेगा', { field: 'url' }, 'Only a Google Maps link is accepted');
+    for (let hop = 0; g.short && hop < 4; hop++) {
+      const res: Response | null = await fetch(g.url, { redirect: 'manual', signal: AbortSignal.timeout(6000) }).catch(() => null);
+      await res?.body?.cancel().catch(() => undefined);
+      const to: string | null | undefined = res?.headers.get('location');
+      const next: ReturnType<typeof googleMapsUrl> = to ? googleMapsUrl(new URL(to, g.url).href) : null;
+      if (!next) throw rule('यह लिंक नहीं खुला — नक्शे पर पिन लगाएं', { field: 'url' }, 'This link did not open — put the pin on the map');
+      g = next;
+    }
+    const p = g.short ? null : pointInMapsUrl(g.url);
+    if (!p) throw rule('इस लिंक में सही जगह नहीं है — Google Maps में जगह को दबाकर रखें, पिन लगे तब Share करें', { field: 'url' }, 'This link has no exact spot — press and hold the spot in Google Maps, then share the pin');
+    assertPointInIndia(p);
+    return p;
   }
 
   /**

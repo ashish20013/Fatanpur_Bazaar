@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { googleMapsUrl } from '@fb/shared-types/dist/google-link';
+import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
@@ -43,6 +45,10 @@ export function MapPicker({
   const [z, setZ] = useState(16);
   const [c, setC] = useState(() => project(start.lat, start.lng, 16));
   const [size, setSize] = useState({ w: 360, h: 360 });
+  // a point from a pasted link comes back exactly as Google gave it, unless the map is moved afterwards
+  const linked = useRef<{ lat: number; lng: number } | null>(null);
+  const [link, setLink] = useState('');
+  const [linkErr, setLinkErr] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
   const moved = useRef(false);
 
@@ -51,6 +57,9 @@ export function MapPicker({
     setZ(17);
     setC(project(start.lat, start.lng, 17));
     moved.current = false;
+    linked.current = null;
+    setLink('');
+    setLinkErr(null);
   }, [open, start.lat, start.lng]);
 
   useEffect(() => {
@@ -62,6 +71,20 @@ export function MapPicker({
     ro.observe(el);
     return () => ro.disconnect();
   }, [open]);
+
+  async function openLink(): Promise<void> {
+    setLinkErr(null);
+    if (!googleMapsUrl(link)) return setLinkErr(t.loc.linkOnly);
+    try {
+      const p = await call<{ lat: number; lng: number }>('/location/google-link', { method: 'POST', body: { url: link } });
+      linked.current = p;
+      moved.current = false;
+      setZ(17);
+      setC(project(p.lat, p.lng, 17));
+    } catch (e) {
+      setLinkErr(errText(e, lang));
+    }
+  }
 
   const zoom = useCallback(
     (dz: number): void => {
@@ -88,6 +111,7 @@ export function MapPicker({
           type="button"
           onClick={() => {
             // not moved → the exact starting point (no projection round-trip, no rounding — §11.7)
+            if (!moved.current && linked.current) return onPick({ ...linked.current, moved: true });
             if (!moved.current) return onPick({ lat: start.lat, lng: start.lng, moved: false });
             const p = unproject(c.x, c.y, z);
             onPick({ lat: p.lat, lng: p.lng, moved: true });
@@ -100,10 +124,25 @@ export function MapPicker({
     >
       {note ? <p className="px-5 pt-3 text-base font-semibold text-ink">{note}</p> : null}
       <p className="px-5 pt-1 text-base text-ink-2">{t.loc.mapHint}</p>
+      <form
+        className="flex items-end gap-2 px-5 pt-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          e.stopPropagation(); // inside another form on some pages
+          void openLink();
+        }}
+      >
+        <label className="min-w-0 flex-1">
+          <span className="text-sm font-semibold text-ink-3">{t.loc.link}</span>
+          <input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" maxLength={2500} placeholder="https://maps.app.goo.gl/…" className="mt-0.5 h-11 w-full rounded border border-line-2 bg-card px-3 text-base" />
+        </label>
+        <button type="submit" disabled={!link.trim()} className="h-11 shrink-0 rounded border border-em-700 px-4 text-base font-semibold text-em-800 disabled:opacity-50">{t.loc.linkGo}</button>
+      </form>
+      {linkErr ? <p role="alert" className="px-5 pt-1 text-sm font-semibold text-danger">{linkErr}</p> : null}
       <div className="p-3">
         <div
           ref={box}
-          className="relative h-[52dvh] min-h-[280px] touch-none select-none overflow-hidden rounded-xl bg-[#e8e4da] ring-1 ring-line"
+          className="relative h-[44dvh] min-h-[280px] touch-none select-none overflow-hidden rounded-xl bg-[#e8e4da] ring-1 ring-line"
           onPointerDown={(e) => {
             (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
             drag.current = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y };

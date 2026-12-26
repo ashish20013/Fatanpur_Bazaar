@@ -57,21 +57,9 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "पहला न लगे तो इस पर फ़ोन करेंगे",
     "en": "We call this if the first number is unreachable"
   },
-  "addr2.district": {
-    "hi": "ज़िला",
-    "en": "District"
-  },
-  "addr2.pincode": {
-    "hi": "पिन कोड",
-    "en": "PIN code"
-  },
   "addr2.directions": {
     "hi": "आने का रास्ता",
     "en": "How to reach"
-  },
-  "addr2.directionsHint": {
-    "hi": "",
-    "en": ""
   },
   "addr2.note": {
     "hi": "डिलीवरी वाले के लिए कोई बात",
@@ -89,21 +77,9 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "गाँव",
     "en": "Village"
   },
-  "addr2.step2": {
-    "hi": "घर का पता",
-    "en": "House address"
-  },
   "addr2.step3": {
     "hi": "संपर्क",
     "en": "Contact"
-  },
-  "addr2.step4": {
-    "hi": "लोकेशन",
-    "en": "Location"
-  },
-  "addr2.pinWrong": {
-    "hi": "पिन कोड 6 अंकों का होना चाहिए",
-    "en": "PIN code must be 6 digits"
   },
   "addr2.phoneWrong": {
     "hi": "मोबाइल नंबर 10 अंकों का होना चाहिए",
@@ -128,22 +104,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "address.village": {
     "hi": "गाँव / क्षेत्र",
     "en": "Village / area"
-  },
-  "address.line1": {
-    "hi": "घर / मोहल्ला",
-    "en": "House / mohalla"
-  },
-  "address.line1Hint": {
-    "hi": "",
-    "en": ""
-  },
-  "address.landmark": {
-    "hi": "लैंडमार्क",
-    "en": "Landmark"
-  },
-  "address.landmarkHint": {
-    "hi": "",
-    "en": ""
   },
   "address.phone": {
     "hi": "मोबाइल",
@@ -320,10 +280,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "auth.perk3": {
     "hi": "कोई भी दिक्कत हो तो ऐप में कस्टमर केयर से चैट या कॉल करें।",
     "en": "Any trouble? Chat or call customer care in the app."
-  },
-  "auth.staffNote": {
-    "hi": "स्टाफ़ भी अपने रजिस्टर्ड नंबर से यहीं लॉगिन करें",
-    "en": "Staff also log in here with their registered number"
   },
   "auth.choose": {
     "hi": "आप क्या करना चाहते हैं?",
@@ -1945,6 +1901,26 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कुछ और बनना है? सभी रजिस्ट्रेशन देखें",
     "en": "Something else? See every registration"
   },
+  "join.small.SELLER": {
+    "hi": "रजिस्टर करें",
+    "en": "Register"
+  },
+  "join.small.DELIVERY_BOY": {
+    "hi": "राइडर रजिस्ट्रेशन",
+    "en": "Rider registration"
+  },
+  "join.small.WORKER": {
+    "hi": "मिस्त्री / मज़दूर रजिस्ट्रेशन",
+    "en": "Worker registration"
+  },
+  "join.small.DOCTOR": {
+    "hi": "डॉक्टर रजिस्ट्रेशन",
+    "en": "Doctor registration"
+  },
+  "join.small.SCHOOL": {
+    "hi": "स्कूल / कोचिंग रजिस्ट्रेशन",
+    "en": "School / coaching registration"
+  },
   "join.mine": {
     "hi": "मेरे आवेदन देखें",
     "en": "See my applications"
@@ -2097,21 +2073,33 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "डिलीवरी की सही जगह",
     "en": "Exact delivery spot"
   },
-  "loc.q": {
-    "hi": "क्या आप अभी इसी पते पर हैं जहाँ सामान चाहिए?",
-    "en": "Are you at the delivery address right now?"
+  "loc.auto": {
+    "hi": "आपके फ़ोन की लोकेशन से जगह अपने-आप ली गई है। सामान कहीं और चाहिए तो बदलें।",
+    "en": "The spot was taken from your phone. Want it somewhere else? Change it."
   },
-  "loc.yes": {
-    "hi": "हाँ, मैं यहीं हूँ",
-    "en": "Yes, I am here"
+  "loc.edit": {
+    "hi": "जगह बदलें / नक्शे पर देखें",
+    "en": "Change / see on the map"
   },
-  "loc.no": {
-    "hi": "नहीं — डिलीवरी यहाँ नहीं चाहिए",
-    "en": "No — I do not want delivery here"
+  "loc.retry": {
+    "hi": "मेरी लोकेशन लें",
+    "en": "Use my location"
   },
-  "loc.take": {
-    "hi": "मेरी अभी की लोकेशन लें",
-    "en": "Use my current location"
+  "loc.link": {
+    "hi": "या Google Maps का लिंक चिपकाएँ",
+    "en": "or paste a Google Maps link"
+  },
+  "loc.linkGo": {
+    "hi": "लगाएँ",
+    "en": "Use"
+  },
+  "loc.linkOnly": {
+    "hi": "सिर्फ़ Google Maps का लिंक चलेगा",
+    "en": "Only a Google Maps link is accepted"
+  },
+  "loc.other": {
+    "hi": "आपका फ़ोन अभी चुने हुए गाँव में नहीं है — सामान जहाँ चाहिए वह जगह नक्शे पर चुनें",
+    "en": "Your phone is not in the chosen village right now — pick the delivery spot on the map"
   },
   "loc.taking": {
     "hi": "लोकेशन ली जा रही है…",
@@ -2137,25 +2125,9 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "जगह पक्की हो गई",
     "en": "Spot confirmed"
   },
-  "loc.noGpsMap": {
-    "hi": "नक्शे पर अपने गाँव से पिन को अपने घर तक लाएं",
-    "en": "Move the pin from your village to your house"
-  },
-  "loc.confirmedGps": {
-    "hi": "जगह पक्की हो गई (GPS से)",
-    "en": "Spot confirmed (from GPS)"
-  },
-  "loc.describe": {
-    "hi": "नक्शा नहीं चल रहा? आने का रास्ता लिखें",
-    "en": "Map not working? Write how to reach"
-  },
   "loc.openMaps": {
     "hi": "Google Maps में देखें",
     "en": "View in Google Maps"
-  },
-  "loc.change": {
-    "hi": "बदलें",
-    "en": "Change"
   },
   "loc.need": {
     "hi": "लोकेशन ज़रूरी है — लोकेशन लें, नक्शे पर पिन लगाएं, या रास्ता लिखें",
@@ -2172,14 +2144,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "loc.attribution": {
     "hi": "© OpenStreetMap",
     "en": "© OpenStreetMap"
-  },
-  "loc.originOnly": {
-    "hi": "ठीक है — यह लोकेशन सिर्फ़ यह बताने के लिए रखी जाती है कि ऑर्डर कहाँ से हुआ। सामान आपके चुने हुए पते पर ही आएगा।",
-    "en": "Noted — this location is kept only to show where the order was placed from. The goods come to the address you chose."
-  },
-  "loc.needAnswer": {
-    "hi": "पहले यह बताएं कि आप कहाँ से ऑर्डर कर रहे हैं",
-    "en": "First tell us where you are ordering from"
   },
   "logs.title": {
     "hi": "रिकॉर्ड",
@@ -2324,6 +2288,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "menu.login": {
     "hi": "लॉगिन करें",
     "en": "Log in"
+  },
+  "menu.plans": {
+    "hi": "रोज़ का प्लान",
+    "en": "Daily plan"
+  },
+  "menu.bulk": {
+    "hi": "पूजा-शादी (बड़े ऑर्डर की बुकिंग)",
+    "en": "Puja / wedding (big order booking)"
   },
   "menu.orders": {
     "hi": "मेरे ऑर्डर",
@@ -3997,6 +3969,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "भेजें",
     "en": "Submit"
   },
+  "sections.all": {
+    "hi": "सब देखें",
+    "en": "See all"
+  },
   "sections.aToZ": {
     "hi": "अ से ज्ञ",
     "en": "A to Z"
@@ -4012,10 +3988,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "sections.forYou": {
     "hi": "आपके लिए",
     "en": "For you"
-  },
-  "sections.forYouSub": {
-    "hi": "आपकी पिछली ख़रीदारी से",
-    "en": "From what you bought before"
   },
   "sections.howTitle": {
     "hi": "ऑर्डर कैसे करें — 4 आसान कदम",

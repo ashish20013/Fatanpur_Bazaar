@@ -14,7 +14,7 @@ import {
   type DoorKey,
   type JoinRole,
   DOORS,
-  doorOpen,
+  doorOpen, inMenu,
   isDoor,
   joinRoleOf,
 } from '@fb/shared-types';
@@ -218,7 +218,7 @@ export class CatalogService {
       .select(this.db.raw(IMG_SUBQUERIES.join(', ')));
     q.orderByRaw(SORTS[f.sort ?? 'popular']);
     const rows = (await q.limit(perPage).offset((page - 1) * perPage)) as CardRow[];
-    const own = f.shop ? rows.map((r) => ({ price: r.price, stock_qty: r.stock_qty })) : [];
+    const own = f.shop ? rows.map((r) => ({ price: r.price, stock_qty: r.stock_qty, unit: r.unit, unit_value: r.unit_value })) : [];
     await this.offers.decorateCards(rows);
     if (f.shop) await this.offers.pinShop(rows, f.shop, own);
     return { items: rows.map(toCard), total: Number(total) };
@@ -314,7 +314,7 @@ export class CatalogService {
       const join = joinOf(c);
       if (c.feature_key) {
         // v2 P12c — a feature's own page; the switch of the feature decides, never a vertical or a stock count
-        if (isDoor(c.feature_key) && doorOpen(c.feature_key, flags))
+        if (isDoor(c.feature_key) && !inMenu(c.feature_key) && doorOpen(c.feature_key, flags))
           rail.push({ id: c.id, name: c.name, nameHi: c.name_hi, slug: c.slug, image: c.image_url_sm ?? c.image_url, icon: c.icon, vertical: c.vertical, itemType: c.item_type, productCount: 0, upcoming: false, feature: c.feature_key, href: DOORS[c.feature_key], ...(join ? { joinRole: join } : {}) });
         continue;
       }

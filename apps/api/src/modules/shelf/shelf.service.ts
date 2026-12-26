@@ -50,8 +50,8 @@ export class ShelfService implements OnModuleInit {
     this.cron.register({ name: 'shelf:nightly', schedule: { dailyAt: '03:20' }, run: async () => ((await this.settings.feature('smart_shelf')) ? `${await this.compute()} customers` : 'off') });
   }
 
-  /** The customer's own row: in stock and on sale NOW, minus what he ordered in the last two days. */
-  async mine(userId: number): Promise<ShelfView> {
+  /** The customer's own row (`all` = its page): in stock and on sale NOW, minus what he ordered in the last two days. */
+  async mine(userId: number, all = false): Promise<ShelfView> {
     if (!(await this.settings.feature('smart_shelf'))) return { items: [] };
     const rows = (await this.db('user_shelf as us')
       .where('us.user_id', userId)
@@ -69,7 +69,7 @@ export class ShelfService implements OnModuleInit {
     if (rows.length < MIN_SHOWN) return { items: [] };
     const { items } = await this.catalog.listProducts({ ids: rows.map(Number) }, 1, KEEP);
     const byId = new Map(items.filter((p) => p.itemType === 'PRODUCT' && !p.prescriptionRequired).map((p) => [p.id, p]));
-    const max = Math.min(12, Math.max(MIN_SHOWN, await this.settings.int('shelf_items', 6)));
+    const max = all ? KEEP : Math.min(12, Math.max(MIN_SHOWN, await this.settings.int('shelf_items', 6)));
     const out = rows.flatMap((id) => byId.get(Number(id)) ?? []).slice(0, max);
     return { items: out.length < MIN_SHOWN ? [] : out };
   }

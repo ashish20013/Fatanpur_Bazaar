@@ -29,6 +29,14 @@ export class LocationController {
   fix(@CurrentUser() u: AuthUser, @Body(new ZodPipe(FixBody)) b: z.infer<typeof FixBody>): Promise<unknown> {
     return this.loc.recordFix(u, b);
   }
+
+  /** C188 — a pasted Google Maps link → the point in it; no other link is accepted. */
+  @Post('google-link')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'google_link', by: 'user', limit: 30, windowSec: 3600 })
+  link(@Body(new ZodPipe(z.object({ url: z.string().trim().min(1).max(2500) }).strict())) b: { url: string }): Promise<unknown> {
+    return this.loc.fromGoogleLink(b.url);
+  }
 }
 
 const PointBody = z.object({ lat: coord, lng: coord });

@@ -119,6 +119,14 @@ export interface OfferView {
  * Price/stock/offerId are the BEST seller's for that pack (A34); `seller` is set only when that is
  * not the default seller.
  */
+/** C184 — the pack a product's page opens on: the cheapest in stock (the first when none is). */
+export function cheapestPack(packs: readonly { price: string; inStock: boolean }[]): number {
+  let at = -1;
+  packs.forEach((p, i) => {
+    if (p.inStock && (at < 0 || Number(p.price) < Number(packs[at]!.price))) at = i;
+  });
+  return Math.max(0, at);
+}
 export interface VariantView {
   variantId: number | null;
   labelHi: string | null;

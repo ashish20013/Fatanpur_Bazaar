@@ -135,8 +135,10 @@ export interface ProductCard {
   seller?: import('./offers').SellerRef | null;
   /** How many OTHER sellers also sell this (approved, in stock or not). 0 = only one seller. */
   otherSellers?: number;
-  /** P3b — how many OTHER pack sizes (A36). > 0 → the card's add button opens "{n+1} विकल्प". */
+  /** P3b — how many OTHER pack sizes (A36). */
   variantCount?: number;
+  /** C184 — the pack this card shows and sells: the cheapest in stock; null = the product's base pack. */
+  variantId?: number | null;
   /** MASTER §6 — false: buying is switched off; the card shows "पूछताछ करें" instead of add. */
   buyEnabled?: boolean;
 }

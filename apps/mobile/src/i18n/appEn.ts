@@ -56,7 +56,6 @@ export const appEn: AppDict = {
     namePlaceholder: '',
     welcome: 'Welcome',
     otpSentToLog: 'DEV mode — the OTP was written to the server log',
-    staffNote: 'Staff log in here with their own mobile number',
     roleChoiceTitle: 'How would you like to log in?',
     roleChoiceSubtitle: 'You are also a staff member. How would you like to go ahead?',
     loginAsCustomer: 'As a customer',

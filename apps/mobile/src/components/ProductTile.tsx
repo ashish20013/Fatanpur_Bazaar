@@ -15,7 +15,7 @@ import { QtyStepper } from './QtyStepper';
 /**
  * The site's product card (apps/web/src/components/product.tsx `ProductTile`), to the letter:
  *
- *   ┌──────────────┐  4:3 picture, or a coloured label tile when there is no photograph
+ *   ┌──────────────┐  square picture, or a coloured label tile when there is no photograph
  *   │   picture    │
  *   ├──────────────┤
  *   │ नाम      ₹60 │  name wraps in its own column, price pinned hard right on the same baseline
@@ -100,7 +100,10 @@ export function ProductTile({
             {unitOf(p.unitValue, p.unit) || (isService ? sub || site.home.services : '')}
           </Text>
           {/* P3a — another shop is the best seller: say whose price this is (A34). */}
-          {p.seller || p.supplierName ? (
+          {p.variantCount ? (
+            // C184 — the card sells the cheapest pack; tapping the picture shows the others
+            <Text style={[styles.supplier, { color: colors.em700 }]} numberOfLines={1}>{site.product.morePacks(p.variantCount)}</Text>
+          ) : p.seller || p.supplierName ? (
             <Text style={styles.supplier} numberOfLines={1}>
               {p.seller ? site.product.from(pick(p.seller.name, p.seller.nameHi)) : p.supplierName}
             </Text>
@@ -120,11 +123,6 @@ export function ProductTile({
             // MASTER §6 — buying is off: ask instead
             <Pressable style={styles.buy} onPress={() => nav.navigate('Enquiry', { slug: p.slug, productId: p.id, name: pick(p.name, p.nameHi) })} accessibilityRole="button">
               <Text style={styles.buyText}>{site.product.ask}</Text>
-            </Pressable>
-          ) : p.variantCount ? (
-            // P3b (A36) — several packs: the product screen has the chips
-            <Pressable style={styles.buy} onPress={onPress} accessibilityRole="button">
-              <Text style={styles.buyText}>{site.product.options(p.variantCount + 1)}</Text>
             </Pressable>
           ) : quantityInCart > 0 ? (
             <QtyStepper quantity={quantityInCart} onChange={onQtyChange} />
@@ -150,10 +148,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadow1,
   },
-  // 16:10 rather than 4:3 — ~14 px shorter per card at a 3-up grid, and with `contain` the
-  // product is shown whole either way, so nothing is lost by the box being less tall.
-  // White, because `contain` letterboxes and the website letterboxes onto white.
-  visual: { width: '100%', aspectRatio: 16 / 10, backgroundColor: colors.white },
+  // Square like the photos (owner 26 Dec): a flatter box left empty strips on both sides of every picture.
+  visual: { width: '100%', aspectRatio: 1, backgroundColor: colors.white },
   photo: { height: '100%', width: '100%' },
   tile: { height: '100%', width: '100%', alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2 },
   tileName: { fontFamily: font.bodySemi, fontSize: 10, textAlign: 'center', lineHeight: 12 },

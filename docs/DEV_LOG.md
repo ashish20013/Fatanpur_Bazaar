@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-26 20:45 IST — P14a + P14b home, card, menu, chhote registration button, pata apne-aap
+Kya maanga gaya (26 Dec, 15 baatein): is entry me 1, 2, 3, 5, 6, 13, 14 aur 4 ka registration button.
+Kya kiya: C184–C188.
+Mila + theek: app me plan ke menu ka icon tha hi nahi (tokri dikhti thi) · school page par do registration button ho gaye the → ek · kisi aur gaon ke liye order me phone ki apni jagah chali jaati, ab rukta hai.
+DB: migration nahi.
+Test: shared 90/90 · unit 223/223 · int 313/313 · E2E 24/24 (mobile + desktop) · API raaste 790/0 galat · home JS 159.4 KB, HTML 28 KB · website par pata 320/360/1280, link, doosra gaon, bina anumati, 900 m · app ke 13 flow.
+Nahi jaancha: asli `maps.app.goo.gl` link (sandbox se Google nahi khulta; raasta nakli jawab se jaancha), staging, asli phone. `worker` flow ek baar 422 de kar ruka, dobara pass — wajah pakki nahi.
+Kahan hai: v2-p2. Staging/live: owner.
+Owner ko karna hai: git pull + staging deploy · staging par `tighten-photos` ki ginti dekh kar haan/na.
+Baaki / agla kadam: badi categories (doctor, medical store, jaanch kendra, hospital, sawari, sevaayein) — pehle owner ke jawab.
+
 ## 2026-12-25 01:46 IST — P13 plan badalna, wallet → bank, Cashfree jaanch, registration aur dukan patti
 Kya maanga gaya: registration card sirf menu/footer me · home se sevaayein hatao · plan me beech me saaman badle, bacha paisa wallet me, wallet se bank request · Cashfree jodna · menu/footer se category hatao · grahak ki baat upar, dukaanein neeche chipki · sab jaancho.
 Kya kiya: C180–C183. Cashfree ki chaabi owner bharega (kabhi maangi nahi).

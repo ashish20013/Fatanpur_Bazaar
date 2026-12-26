@@ -47,11 +47,16 @@ const token = async (p) => { await j('/auth/otp/send', { body: { phone: p } }); 
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
     if (role === 'customer') {
       await tab(/होम/).click();
-      const head = page.getByText('आपके लिए', { exact: true });
-      check(await head.first().waitFor({ timeout: 8000 }).then(() => true, () => false), 'Home shows "आपके लिए"');
+      const all = page.getByLabel(/आपके लिए/).or(page.getByText('सब देखें', { exact: true }));
+      check(await all.first().waitFor({ timeout: 8000 }).then(() => true, () => false), 'Home has his own row');
       const body = await page.locator('body').innerText();
       check(goods.slice(0, 4).every(([, n]) => body.includes(n)), `his own goods are in it (${goods.slice(0, 4).map((g) => g[1]).join(', ')})`);
+      check(!/पिछली ख़रीदारी/.test(body) && !(await page.getByLabel('सुनें').count()), 'no extra line, no speaker (C184)');
       await shot(page, dir, 'shelf-home');
+      await page.getByText('सब देखें', { exact: true }).first().click();
+      await page.waitForTimeout(2000);
+      check((await page.getByText('खरीदें', { exact: true }).filter({ visible: true }).count()) >= 4, '"सब देखें" opens all of them on one page');
+      await shot(page, dir, 'shelf-all');
     } else {
       const asStaff = page.getByText('स्टाफ़ के रूप में लॉगिन करें', { exact: true });
       if (await asStaff.count()) { await asStaff.first().click(); await page.waitForTimeout(3000); }

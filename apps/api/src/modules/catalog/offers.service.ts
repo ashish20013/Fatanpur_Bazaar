@@ -146,7 +146,11 @@ export class OffersService {
     const byProduct = new Map(counts.map((c) => [Number(c.product_id), Number(c.n)]));
     for (const r of rows) r.variant_count = byProduct.get(Number(r.id)) ?? 0;
     const all = await this.otherOffers(ids);
-    // Cards show the base pack; offers for other packs compete on the product page.
+    await this.bestBase(rows, all);
+    await this.cheapestPack(rows.filter((r) => Number(r.variant_count) > 0 && Number(r.buy_enabled ?? 1) === 1), all);
+  }
+
+  private async bestBase(rows: CardRow[], all: Map<number, OtherOffer[]>): Promise<void> {
     const others = new Map([...all].map(([pid, list]) => [pid, list.filter((o) => o.variant_id === null)]).filter(([, list]) => (list as OtherOffer[]).length) as [number, OtherOffer[]][]);
     if (!others.size) return;
     const [def, w] = await Promise.all([this.defaultSeller(), this.weights()]);
@@ -165,11 +169,34 @@ export class OffersService {
   }
 
   /**
-   * P3d — on a shop's page every card is that shop's offer, not the best one: the customer chose the shop.
-   * `own` = the product rows' own price/stock (the default shop) captured before decorateCards.
+   * C184 (owner 26 Dec) — a product with several packs has the same "खरीदें" as every other: the card shows, and the
+   * button adds, the cheapest pack in stock. Another pack is chosen on the product's page.
    */
-  async pinShop(rows: CardRow[], shop: { id: number; isDefault: boolean }, own: { price: unknown; stock_qty: unknown }[]): Promise<void> {
+  private async cheapestPack(rows: CardRow[], all: Map<number, OtherOffer[]>): Promise<void> {
     if (!rows.length) return;
+    const packs = (await this.db('product_variants').whereIn('product_id', rows.map((r) => Number(r.id))).where('is_active', 1).orderBy('sort_order').orderBy('id')
+      .select('id', 'product_id', 'unit', 'unit_value', 'price', 'stock_qty')) as { id: number; product_id: number; unit: string; unit_value: string; price: string; stock_qty: number }[];
+    const [def, w] = await Promise.all([this.defaultSeller(), this.weights()]);
+    for (const r of rows) {
+      let low = Number(r.stock_qty) > 0 ? toPaise(String(r.price)) : Infinity;
+      for (const v of packs.filter((x) => Number(x.product_id) === Number(r.id))) {
+        const others = (all.get(Number(r.id)) ?? []).filter((o) => o.variant_id === Number(v.id));
+        const best = pickBestOffer(this.candidates(def, { price: v.price, stock_qty: v.stock_qty }, others), w, (r.pinned_seller_id as number | null) ?? null);
+        if (!best || best.pricePaise >= low) continue;
+        const o = best.offerId === null ? undefined : others.find((x) => x.id === best.offerId);
+        low = best.pricePaise;
+        Object.assign(r, { variant_id: Number(v.id), unit: v.unit, unit_value: v.unit_value, price: o ? o.price : v.price, stock_qty: o ? o.stock_qty : v.stock_qty, offer_id: o ? o.id : null, seller_ref: o ? sellerRef(o.seller) : null });
+      }
+    }
+  }
+
+  /**
+   * P3d — on a shop's page every card is that shop's offer, not the best one: the customer chose the shop.
+   * `own` = the product rows' own price/stock/unit (the default shop, base pack) captured before decorateCards.
+   */
+  async pinShop(rows: CardRow[], shop: { id: number; isDefault: boolean }, own: { price: unknown; stock_qty: unknown; unit: unknown; unit_value: unknown }[]): Promise<void> {
+    if (!rows.length) return;
+    rows.forEach((r, i) => Object.assign(r, { variant_id: null, unit: own[i].unit, unit_value: own[i].unit_value }));
     if (shop.isDefault) {
       const def = sellerRef(await this.defaultSeller());
       rows.forEach((r, i) => {

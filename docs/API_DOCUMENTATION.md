@@ -402,6 +402,7 @@ Public `/content/settings`: `support_phone` sirf jab `show_support_phone=1`. Ord
 | Method | Path | Auth | Kya |
 |---|---|---|---|
 | POST | `/location/fixes` | login (60/h) | DEVICE_FIX `{lat, lng, accuracyM, capturedAt(ms), platform, purpose?}` → `{usable:true, fixId}` ya `{usable:false, reason: TOO_INACCURATE/STALE/INVALID/OUTSIDE_INDIA}` (kharab reading save nahi) |
+| POST | `/location/google-link` | login (30/h) | `{url}` → `{lat, lng}`. Sirf Google Maps ka https link (chhota `maps.app.goo.gl` bhi); doosra link / bina jagah wala link 422, India ke bahar 400 (C188) |
 | POST/PUT | `/users/me/addresses[/:id]` | login | naya `pin: {lat, lng, deviceFixId?}` — source server tay kare; India ke bahar 400 `field:pin`. Purana `lat/lng/accuracyM` abhi bhi chalta hai (LEGACY) |
 | POST | `/orders` (+ quote) | login | naya `locationConfirmed` — pin wale pate par `false` = 422; na bheje = purana app (chalne do) |
 | GET/PUT | `/admin/store-location` | ADMIN/SUPERVISOR + service_area.manage | dukaan pin `{lat, lng}` — kisi chalu zone ke andar hi; audit |
@@ -785,3 +786,8 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | `POST /admin/payments/gateway-test` | `settings.manage` | `{result, mode, enabled, webhookUrl, lastWebhookAt}` |
 
 `SubscriptionView`: `balance`, `pendingChange`, `items[].productId`. Wallet source `WITHDRAWAL`.
+
+## P14 — 26 Dec (C184–C188)
+- `GET /users/me/shelf?all=1` → 24 tak (home ki row bina `all`).
+- `ProductCard.variantId` — card jis pack ka daam dikhata hai; cart me wahi bhejein. `null` = asli pack.
+- `POST/PUT /users/me/addresses`: `line1`, `landmark` ab zaroori nahi; na bhejein to purana bana rehta hai, naye me "{अभिभावक} का घर".

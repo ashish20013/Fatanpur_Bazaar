@@ -121,4 +121,18 @@ describe('smart shelf (P11a)', () => {
     t.cache.delPrefix('');
     assert.equal((await get(t, '/admin/shelf', { token: at })).status, 403, 'an admin without products.manage');
   });
+
+  test('SH-04 one row at home, everything on its own page (C184)', async () => {
+    const cat = await createCategory(t.db, { vertical: 'GROCERY' });
+    const many: number[] = [];
+    for (let i = 0; i < 20; i++) many.push((await createProduct(t.db, cat.id, { price: '10.00', stockQty: 20 })).id);
+    await on();
+    const a = await person();
+    await order(a, 30, many);
+    await t.app.get(ShelfService).compute();
+    const row = await shelf(a.token);
+    const all = (await get<ShelfView>(t, '/users/me/shelf?all=1', { token: a.token })).body.data!.items.map((x) => x.id);
+    assert.ok(all.length > row.length && all.length <= 24, `${row.length} → ${all.length}`);
+    assert.deepEqual(all.slice(0, row.length), row, 'same order');
+  });
 });

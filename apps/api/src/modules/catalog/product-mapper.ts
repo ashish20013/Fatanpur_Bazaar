@@ -97,6 +97,7 @@ export function toCard(r: CardRow): ProductCard {
     seller: (r.seller_ref as ProductCard['seller']) ?? null,
     otherSellers: Number(r.other_sellers ?? 0),
     variantCount: Number(r.variant_count ?? 0),
+    variantId: (r.variant_id as number | undefined) ?? null,
     buyEnabled: Number(r.buy_enabled ?? 1) === 1,
   };
 }

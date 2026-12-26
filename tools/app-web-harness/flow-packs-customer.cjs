@@ -48,8 +48,8 @@ const otpFor = (p) => {
       await page.waitForTimeout(2500);
     };
     await search(process.env.FB_PRODUCT_Q || 'आलू');
-    check(/2 विकल्प/.test(await texts()), 'search tile says "2 विकल्प"');
-    await page.getByText('2 विकल्प', { exact: true }).first().click();
+    check(!/\d विकल्प/.test(await texts()) && /\+1 पैक/.test(await texts()), 'search tile: "खरीदें" for the cheapest pack, "+1 पैक" for the other');
+    await page.getByText('+1 पैक', { exact: true }).first().click();
     await page.waitForTimeout(2500);
     const chips = page.getByRole('radio');
     check((await chips.count()) >= 2, `pack chips on the product (${await chips.count()})`);

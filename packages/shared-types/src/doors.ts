@@ -19,6 +19,11 @@ export const DOORS = {
 } as const satisfies Partial<Record<FeatureKey, string>>;
 export type DoorKey = keyof typeof DOORS;
 
+/** Opened from the menu, not from the category rail (owner 26 Dec, C185). */
+export const MENU_DOORS = ['plans', 'bulk_order'] as const satisfies readonly DoorKey[];
+export type MenuDoor = (typeof MENU_DOORS)[number];
+export const inMenu = (k: DoorKey): boolean => (MENU_DOORS as readonly DoorKey[]).includes(k);
+
 export const isDoor = (k: string | null | undefined): k is DoorKey => typeof k === 'string' && Object.prototype.hasOwnProperty.call(DOORS, k);
 /** A ride needs a vehicle type with a fare too; everything else is one switch. `app`: some features have a switch of their own there. */
 export function doorOpen(k: DoorKey, s: Settings, app = false): boolean {
@@ -28,7 +33,7 @@ export function doorOpen(k: DoorKey, s: Settings, app = false): boolean {
 }
 export const categoryHref = (c: { slug: string; feature?: string | null }): string => (isDoor(c.feature) ? DOORS[c.feature] : `/${c.slug}`);
 
-/** Who can register; opened from the menu and the footer only (C183). */
+/** Who can register: menu, footer (C183), and a small button on the pages of services (C186). */
 export const JOIN_ROLES = ['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL'] as const;
 export type JoinRole = (typeof JOIN_ROLES)[number];
 

@@ -1,4 +1,4 @@
-// App flow (customer): login → प्रोफ़ाइल → "प्लान देखें" → plan with every-N-days choices and morning/evening →
+// App flow (customer): login → प्रोफ़ाइल → "रोज़ का प्लान" → plan with every-N-days choices and morning/evening →
 // pick "एक दिन छोड़कर" + शाम → buy → plan waits for payment (no gateway in the sandbox) → "मेरे प्लान". v2 P5d.
 // OTP: FB_TEST_OTP (staging) — or FB_OTP_LOG=<path to otp-dev.log> for a local API (FB_API_LOCAL).
 const { readFileSync } = require('node:fs');
@@ -37,7 +37,7 @@ const otpFor = (p) => {
     if (await asStaff.count()) { await asStaff.first().click(); await page.waitForTimeout(3000); }
     await page.getByText('प्रोफ़ाइल', { exact: true }).last().click();
     await page.waitForTimeout(2000);
-    await page.getByText('प्लान देखें', { exact: true }).first().click();
+    await page.getByText('रोज़ का प्लान', { exact: true }).first().click();
     await page.waitForTimeout(2500);
     let body = await texts();
     step('plans: ' + body.slice(300, 900));

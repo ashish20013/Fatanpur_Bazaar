@@ -4,7 +4,7 @@ import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Switch, Te
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { OrderSummary } from '@fb/shared-types';
+import { MENU_DOORS, type OrderSummary } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { useAuth } from '../../store/auth';
 import { useAppMode } from '../../navigation/RoleNavigator';
@@ -18,6 +18,7 @@ import { Icon } from '../../components/Icon';
 import { Money } from '../../components/Money';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ListRowSkeleton } from '../../components/Skeleton';
+import { openCategory } from '../../services/rail';
 import { JoinLinks } from '../../components/JoinLinks';
 import { joinDict } from '../../i18n/join';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
@@ -315,7 +316,20 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   };
 
   // v2 P13 (owner 25 Dec) — every registration; this menu and the end of the home are its only doors
-  const everything = <JoinLinks />;
+  const everything = (
+    <>
+      <View style={{ height: space[3] }} />
+      {MENU_DOORS.filter((d) => settings.doors.includes(d)).map((d) => (
+        // C185 (owner 26 Dec) — opened from here, no longer from the category rail
+        <Pressable key={d} accessibilityRole="button" style={styles.linkRow} onPress={() => openCategory(navigation.navigate, { slug: d, feature: d })}>
+          <Icon name={d === 'plans' ? 'calendar' : 'gift'} size={20} color={colors.em700} />
+          <Text style={styles.linkRowText}>{d === 'plans' ? site.menu.plans : site.menu.bulk}</Text>
+          <Icon name="chevron-right" size={16} color={colors.ink3} />
+        </Pressable>
+      ))}
+      <JoinLinks />
+    </>
+  );
 
   const support = (
     <>
@@ -368,8 +382,6 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           id: editing.id,
           receiverName: editing.receiverName,
           phone: editing.phone.replace(/^91/, ''),
-          line1: editing.line1,
-          landmark: editing.landmark ?? '',
           villageId: editing.villageId,
           villageName: editing.villageNameHi || editing.villageName || '',
           areaText: editing.areaText ?? '',
@@ -492,7 +504,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         ...(settings.doctorAppOn ? [{ label: consultDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyConsultations' as const, icon: 'stethoscope' }] : []),
         // v2 P10b — rides
         ...(settings.ridesAppOn ? [{ label: ridesDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyRides' as const, icon: 'motorbike' }] : []),
-        ...(settings.plansOn ? [{ label: hi.plans.mine, route: 'MyPlans' as const, icon: 'calendar' }, { label: hi.plans.seePlans, route: 'Plans' as const, icon: 'basket' }] : []),
+        ...(settings.plansOn ? [{ label: hi.plans.mine, route: 'MyPlans' as const, icon: 'calendar' }] : []),
         // { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
         { label: site.account.notifications, route: 'Notifications' as const, icon: 'bell' },
       ].map((l) => (

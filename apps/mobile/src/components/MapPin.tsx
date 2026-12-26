@@ -5,7 +5,10 @@ import { MAX_Z, MIN_Z, TILE, TILE_HEADERS, project, tilesFor, unproject } from '
 import { useSettings } from '../store/settings';
 import { useSite } from '../store/lang';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
+import { googleMapsUrl } from '@fb/shared-types';
+import { api, ApiError } from '../services/api';
 import { Icon } from './Icon';
+import { Input } from './Input';
 
 /**
  * A52 / MASTER §11.3 — the person drags the map until the fixed centre pin sits on the exact spot, then presses
@@ -31,6 +34,10 @@ export function MapPin({
   const [c, setC] = useState(() => project(start.lat, start.lng, 17));
   const [size, setSize] = useState({ w: 320, h: 360 });
   const moved = useRef(false);
+  // a point from a pasted link comes back exactly as Google gave it, unless the map is moved afterwards
+  const linked = useRef<{ lat: number; lng: number } | null>(null);
+  const [link, setLink] = useState('');
+  const [linkErr, setLinkErr] = useState<string | null>(null);
   const origin = useRef({ x: 0, y: 0 });
   const cRef = useRef(c);
   cRef.current = c;
@@ -40,6 +47,9 @@ export function MapPin({
     setZ(17);
     setC(project(start.lat, start.lng, 17));
     moved.current = false;
+    linked.current = null;
+    setLink('');
+    setLinkErr(null);
   }, [visible, start.lat, start.lng]);
 
   const pan = useMemo(
@@ -57,6 +67,20 @@ export function MapPin({
       }),
     [],
   );
+
+  const openLink = async (): Promise<void> => {
+    setLinkErr(null);
+    if (!googleMapsUrl(link)) return setLinkErr(site.loc.linkOnly);
+    try {
+      const p = await api.post<{ lat: number; lng: number }>('/location/google-link', { url: link });
+      linked.current = p;
+      moved.current = false;
+      setZ(17);
+      setC(project(p.lat, p.lng, 17));
+    } catch (e) {
+      setLinkErr(e instanceof ApiError ? e.messageHi : site.common.error);
+    }
+  };
 
   const zoom = (dz: number): void => {
     const nz = Math.max(MIN_Z, Math.min(MAX_Z, z + dz));
@@ -80,6 +104,15 @@ export function MapPin({
         </View>
         {note ? <Text style={styles.note}>{note}</Text> : null}
         <Text style={styles.hint}>{site.loc.mapHint}</Text>
+        <View style={styles.linkRow}>
+          <View style={{ flex: 1 }}>
+            <Input label={site.loc.link} value={link} onChangeText={setLink} placeholder="https://maps.app.goo.gl/…" maxLength={2500} />
+          </View>
+          <Pressable onPress={() => void openLink()} disabled={!link.trim()} accessibilityRole="button" style={[styles.linkBtn, !link.trim() && { opacity: 0.5 }]}>
+            <Text style={styles.linkText}>{site.loc.linkGo}</Text>
+          </Pressable>
+        </View>
+        {linkErr ? <Text style={styles.linkErr}>{linkErr}</Text> : null}
         <View style={styles.box} onLayout={onLayout} {...pan.panHandlers}>
           {tiles.map((tl) => (
             <Image key={tl.key} source={{ uri: tl.uri, headers: TILE_HEADERS }} style={[styles.tile, { left: tl.left, top: tl.top }]} />
@@ -104,6 +137,7 @@ export function MapPin({
           style={styles.confirm}
           accessibilityRole="button"
           onPress={() => {
+            if (!moved.current && linked.current) return onPick({ ...linked.current, moved: true });
             if (!moved.current) return onPick({ lat: start.lat, lng: start.lng, moved: false });
             const p = unproject(c.x, c.y, z);
             onPick({ lat: p.lat, lng: p.lng, moved: true });
@@ -148,6 +182,10 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.bodySemi, fontSize: t.lg, color: colors.ink },
   note: { paddingHorizontal: space[4], paddingTop: space[3], fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
   hint: { paddingHorizontal: space[4], paddingTop: space[1], fontSize: t.body, color: colors.ink2 },
+  linkRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2], paddingHorizontal: space[4], paddingTop: space[2] },
+  linkBtn: { minHeight: 48, marginBottom: space[4], justifyContent: 'center', paddingHorizontal: space[4], borderWidth: 1, borderColor: colors.em700, borderRadius: radius.sm },
+  linkText: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.em800 },
+  linkErr: { paddingHorizontal: space[4], fontSize: t.base, color: colors.danger },
   box: { flex: 1, margin: space[3], borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#e8e4da' },
   tile: { position: 'absolute', width: TILE, height: TILE },
   pin: { position: 'absolute' },

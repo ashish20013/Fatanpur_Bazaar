@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { Icon } from '@/components/icons';
 import { BannerStrip } from '@/components/BannerStrip';
-import { ProductGrid, ProductGridHome } from '@/components/product';
+import { ProductGridHome } from '@/components/product';
 import { HomeCategoryGrid } from '@/components/HomeCategoryGrid';
 import { Breaker, SectionHead } from '@/components/SectionHead';
 import { EmptyState } from '@/components/ui';
@@ -11,9 +11,6 @@ import { JsonLd } from '@/components/JsonLd';
 
 import { isFeatureOn, type ShelfView } from '@fb/shared-types';
 import { dict } from '@/lib/i18n';
-import { pickNs } from '@/lib/i18n/pick';
-import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
-import { GuideBar } from '@/components/GuideBar';
 import { buildMetadata, itemListLd } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
 import { authed, getMe, getSettings } from '@/lib/data';
@@ -42,7 +39,6 @@ async function myShelf(): Promise<ShelfView['items']> {
 export default async function HomePage(): Promise<ReactNode> {
   const [s, shelf] = await Promise.all([getShell(), myShelf()]);
   const { lang, home, settings, cart, villages } = s;
-  const tv = pickNs(lang, { v: nsVoiceGuide }).v;
   const t = dict(lang);
   const cartMap = new Map(
     (cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
@@ -63,16 +59,16 @@ export default async function HomePage(): Promise<ReactNode> {
         <BannerStrip lang={lang} banners={home.banners} seconds={settings.banner.seconds} />
       ) : null}
 
-      {isFeatureOn(settings.raw, 'voice_guide') ? (
-        // v2 P11c (A45) — the phone says how to shop here
-        <GuideBar lang={lang} text={isFeatureOn(settings.raw, 'list_shopping') ? tv.homeList : tv.home} words={{ listen: tv.listen, stop: tv.stop, auto: tv.auto, noVoice: tv.noVoice }} className="fb-container my-2" />
-      ) : null}
-
       {shelf.length ? (
         <>
-          <section aria-labelledby="h-foryou" className="fb-container">
-            <SectionHead slug="foryou" icon="basket" title={t.sections.forYou} sub={t.sections.forYouSub} />
-            <ProductGrid items={shelf} lang={lang} cartMap={cartMap} />
+          {/* C184 (owner 26 Dec) — one row, no heading; the rest is behind "सब देखें" */}
+          <section aria-label={t.sections.forYou} className="fb-container pt-1">
+            <div className="mb-1 flex justify-end">
+              <Link href="/mera/khas" prefetch={false} className="inline-flex items-center gap-1 rounded-full border border-line-2 bg-card px-3 py-1 text-[13px] font-semibold text-em-800 no-underline">
+                {t.sections.all} <Icon name="chevron-right" size={16} />
+              </Link>
+            </div>
+            <ProductGridHome items={shelf} lang={lang} cartMap={cartMap} />
           </section>
           <Breaker />
         </>

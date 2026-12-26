@@ -10,6 +10,8 @@ const hi = {
   other: { SELLER: 'कोई और दुकान, व्यापार या सेवा', DELIVERY_BOY: 'सिर्फ़ डिलीवरी का काम', WORKER: 'कोई और काम', DOCTOR: 'सीधे फ़ॉर्म भरें', SCHOOL: 'स्कूल / कोचिंग जोड़ें' },
   forCategory: (c: string) => `श्रेणी: ${c}`,
   otherWork: 'कुछ और बनना है? सभी रजिस्ट्रेशन देखें',
+  /** the small button on a service's own page (C186) */
+  small: { SELLER: 'रजिस्टर करें', DELIVERY_BOY: 'राइडर रजिस्ट्रेशन', WORKER: 'मिस्त्री / मज़दूर रजिस्ट्रेशन', DOCTOR: 'डॉक्टर रजिस्ट्रेशन', SCHOOL: 'स्कूल / कोचिंग रजिस्ट्रेशन' },
   mine: 'मेरे आवेदन देखें',
   none: 'अभी रजिस्ट्रेशन बंद है।',
 };
@@ -22,6 +24,7 @@ const en: Words = {
   other: { SELLER: 'Another shop, business or service', DELIVERY_BOY: 'Delivery work only', WORKER: 'Another kind of work', DOCTOR: 'Go straight to the form', SCHOOL: 'Add a school / coaching' },
   forCategory: (c) => `Category: ${c}`,
   otherWork: 'Something else? See every registration',
+  small: { SELLER: 'Register', DELIVERY_BOY: 'Rider registration', WORKER: 'Worker registration', DOCTOR: 'Doctor registration', SCHOOL: 'School / coaching registration' },
   mine: 'See my applications',
   none: 'Registration is closed right now.',
 };

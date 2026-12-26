@@ -383,7 +383,7 @@
    */
   .fb-defer {
     content-visibility: auto;
-    contain-intrinsic-size: auto 240px;
+    contain-intrinsic-size: auto 270px;
   }
   /* The staff "panel or shop?" cards, and anything else offering one big choice. */
   .fb-choice {
@@ -420,7 +420,7 @@
     @apply relative block overflow-hidden;
   }
   .fb-pcard-pic > div {
-    @apply aspect-[4/3] w-full lg:aspect-[5/3];
+    @apply aspect-square w-full;
   }
   .fb-pcard-row {
     @apply flex items-baseline gap-1.5;
@@ -443,6 +443,9 @@
   }
   .fb-pcard-shop {
     @apply hidden min-w-0 flex-1 truncate text-right text-xs sm:block;
+  }
+  .fb-pcard-more {
+    @apply min-w-0 flex-1 truncate text-right font-semibold text-em-700 no-underline;
   }
   .fb-pcard-cta {
     @apply mt-auto pt-0.5 sm:pt-1 lg:pt-0.5;

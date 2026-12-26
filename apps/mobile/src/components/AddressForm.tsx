@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { VillageOption } from '@fb/shared-types';
+import { inOtherVillage, type VillageOption } from '@fb/shared-types';
 import { api, ApiError } from '../services/api';
 import { requestLocationPermission } from '../services/location';
 import { acquireFix, registerFix } from '../services/pin';
-import { MapPin } from './MapPin';
+import { MapPin, PinPreview } from './MapPin';
 import { useSettings } from '../store/settings';
 import { Input } from './Input';
 import { Button } from './Button';
@@ -18,8 +18,6 @@ export interface AddressFormValue {
   label?: string;
   receiverName: string;
   phone: string;
-  line1: string;
-  landmark: string;
   villageId: number | null;
   villageName: string;
   areaText: string;
@@ -43,18 +41,9 @@ interface SaveResult {
 const MIN_DIRECTIONS = 10;
 
 /**
- * The address form — A8.7's field order, and the same questions the website asks
- * (apps/web/src/components/AddressForm.tsx): village first, then the house, then who to call,
- * then how to find it.
- *
- * ⚠️ Three of those the app used to leave out, and the server rejects an address without them,
- * so a customer filled the form, pressed save, and got a red Hindi sentence with nothing to act
- * on — at checkout, which is the worst possible place to lose someone:
- *   • the guardian's name, which in a village IS the address ("रामलाल का घर");
- *   • "are you at this address right now?", which decides whether the GPS fix describes the
- *     delivery point or merely where the order was placed (originLat/originLng);
- *   • a location at all — a GPS fix, or written directions — when the shop requires one.
- * All three are asked here now, inline, before the save button will do anything.
+ * The address form, the same as the website's (C188, owner 26 Dec): village → who receives → the spot. The spot is taken
+ * from the phone by itself and shown on a small map; one button changes it, by the map or a Google Maps link. The
+ * guardian's name stays: in a village it IS the address ("रामलाल का घर"). No location at all → the route in words.
  */
 export function AddressForm({
   initial,
@@ -79,94 +68,86 @@ export function AddressForm({
   const [guardianName, setGuardianName] = useState(initial?.guardianName ?? '');
   const [phone, setPhone] = useState(initial?.phone ?? '');
   const [altPhone, setAltPhone] = useState(initial?.altPhone ?? '');
-  const [line1, setLine1] = useState(initial?.line1 ?? '');
-  const [landmark, setLandmark] = useState(initial?.landmark ?? '');
-  const [district, setDistrict] = useState(initial?.district ?? settings.defaultDistrict);
-  const [pincode, setPincode] = useState(initial?.pincode ?? settings.defaultPincode);
+  const district = initial?.district ?? settings.defaultDistrict;
+  const pincode = initial?.pincode ?? settings.defaultPincode;
   const [directions, setDirections] = useState(initial?.directions ?? '');
   const [deliveryNote, setDeliveryNote] = useState(initial?.deliveryNote ?? '');
 
-  /** null until answered — the website refuses to save until it is. */
-  const [atHome, setAtHome] = useState<boolean | null>(null);
   /*
-   * A52 / §11.6 — kept apart: `origin` is the phone's reading (where the order was placed from); `pin` is the
-   * spot the customer placed on the map and confirmed ("यही सही जगह है"). GPS only opens the map (`suggest`).
+   * A52 / §11.6 — kept apart: `origin` is the phone's reading (where the order was placed from); `pin` is where the
+   * goods go. The phone's spot is used for it until the customer places another.
    */
   const [origin, setOrigin] = useState<{ lat: number; lng: number; accuracyM: number } | null>(null);
-  const [pin, setPin] = useState<{ lat: number; lng: number; fromGps: boolean; fixId: number | null } | null>(
-    typeof initial?.lat === 'number' && typeof initial?.lng === 'number' ? { lat: initial.lat, lng: initial.lng, fromGps: false, fixId: null } : null,
+  const [pin, setPin] = useState<{ lat: number; lng: number; accuracyM: number | null; fromGps: boolean; fixId: number | null } | null>(
+    typeof initial?.lat === 'number' && typeof initial?.lng === 'number' ? { lat: initial.lat, lng: initial.lng, accuracyM: null, fromGps: false, fixId: null } : null,
   );
-  const [suggest, setSuggest] = useState<{ lat: number; lng: number; accuracyM: number; fixId: number | null } | null>(null);
   const [villageAt, setVillageAt] = useState<{ lat: number; lng: number } | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
-  const [mapNote, setMapNote] = useState<string | null>(null);
   const [gpsNote, setGpsNote] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const elsewhere = pin?.fromGps === true && inOtherVillage(pin, villageAt);
+  const spot = elsewhere ? null : pin;
 
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** §11.2–11.4: several fresh readings → the best; >500 m ignored; a usable one opens the map THERE. */
-  const takeMyLocation = async (): Promise<void> => {
+  /**
+   * §11.2–11.4: several fresh readings → the best; above the owner's limit it is ignored. The nearest served village is
+   * filled in too when none is chosen. `ask` = he pressed the button himself.
+   */
+  const locate = async (ask: boolean): Promise<void> => {
     setLocating(true);
     setGpsNote(null);
-    setError(null);
     try {
-      const granted = await requestLocationPermission();
-      if (!granted) {
-        setGpsNote(site.loc.denied);
-        // no GPS is never a dead end: the map opens on the village and the pin is placed by hand
-        if (atHome !== false) openMap(null, site.loc.noGpsMap);
+      if (!(await requestLocationPermission())) {
+        if (ask) setGpsNote(site.loc.denied);
         return;
       }
       const m = settings.map;
       const r = await acquireFix({ readings: m.gpsReadings, timeoutMs: 15_000, maxAgeMs: m.gpsMaxAgeSec * 1000, thresholdM: m.gpsThresholdM });
       if (!r.ok) {
-        setGpsNote(r.reason === 'TOO_INACCURATE' && r.accuracyM !== null ? site.loc.weak(r.accuracyM) : site.loc.denied);
-        if (atHome !== false) openMap(null, site.loc.noGpsMap);
+        if (ask) setGpsNote(r.reason === 'TOO_INACCURATE' && r.accuracyM !== null ? site.loc.weak(r.accuracyM) : site.loc.denied);
         return;
       }
-      setOrigin({ lat: r.reading.lat, lng: r.reading.lng, accuracyM: r.reading.accuracyM });
-      if (atHome === false) {
-        setGpsNote(site.loc.originSaved(r.reading.accuracyM));
-        return;
-      }
+      const here = { lat: r.reading.lat, lng: r.reading.lng, accuracyM: r.reading.accuracyM };
+      setOrigin(here);
       const fixId = await registerFix(r.reading);
-      openMap({ lat: r.reading.lat, lng: r.reading.lng, accuracyM: r.reading.accuracyM, fixId }, site.loc.gpsSuggest(r.reading.accuracyM));
+      // what he has placed by hand meanwhile is never overwritten
+      setPin((old) => (old && !ask ? old : { ...here, fromGps: true, fixId }));
+      const near = await api.get<{ villages?: VillageOption[] }>(`/service-area/villages?lat=${here.lat}&lng=${here.lng}`).catch(() => null);
+      const check = await api.post<{ serviceable: boolean }>('/service-area/check', here).catch(() => null);
+      const v = check?.serviceable ? near?.villages?.[0] : undefined;
+      if (v && !chosen.current) onPickVillage(v);
     } catch {
-      setGpsNote(site.loc.denied);
+      if (ask) setGpsNote(site.loc.denied);
     } finally {
       setLocating(false);
     }
   };
-
-  const openMap = (from: typeof suggest, note: string | null): void => {
-    setSuggest(from);
-    setMapNote(note);
-    setMapOpen(true);
-  };
-  const mapStart = suggest ?? pin ?? villageAt ?? { lat: 25.742, lng: 81.954 };
+  const chosen = useRef(initial?.villageId != null);
+  useEffect(() => {
+    if (!initial?.id) void locate(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const mapStart = spot ?? villageAt ?? { lat: 25.742, lng: 81.954 };
 
   const onPickVillage = (v: VillageOption): void => {
+    chosen.current = true;
     setVillageId(v.id);
     setVillageName(pick(v.name, v.nameHi));
     if (typeof v.lat === 'number' && typeof v.lng === 'number') setVillageAt({ lat: v.lat, lng: v.lng });
     setNotListed(false);
-    setPickerOpen(false);
   };
 
   function validate(): boolean {
     const e: Record<string, string> = {};
     if (villageId === null && areaText.trim().length === 0) e.village = site.area.picker;
-    if (line1.trim().length < 3) e.line1 = site.addr2.required(site.address.line1);
     if (!receiverName.trim()) e.receiverName = site.addr2.required(site.addr2.receiver);
     if (!guardianName.trim()) e.guardianName = site.addr2.required(site.addr2.guardian);
     if (!/^[6-9]\d{9}$/.test(phone)) e.phone = site.addr2.phoneWrong;
     if (altPhone && !/^[6-9]\d{9}$/.test(altPhone)) e.altPhone = site.addr2.phoneWrong;
-    if (pincode && !/^[1-9]\d{5}$/.test(pincode)) e.pincode = site.addr2.pinWrong;
-    if (atHome === null) e.loc = site.loc.needAnswer;
-    else if (settings.requireLocation && !pin && directions.trim().length < MIN_DIRECTIONS) e.loc = site.loc.need;
+    if (settings.requireLocation && !spot && directions.trim().length < MIN_DIRECTIONS) e.loc = site.loc.need;
     setErrs(e);
     return Object.keys(e).length === 0;
   }
@@ -177,7 +158,7 @@ export function AddressForm({
     setSaving(true);
     try {
       /*
-       * A52: the delivery point is the pin the customer confirmed on the map (the server decides whether it was the
+       * A52: the delivery point is the pin the customer confirmed (the server decides whether it was the
        * GPS suggestion unmoved or a hand-placed pin). The phone's reading is only the order's origin.
        */
       const body = {
@@ -185,20 +166,18 @@ export function AddressForm({
         guardianName: guardianName.trim(),
         phone,
         altPhone: altPhone.trim() || null,
-        line1: line1.trim(),
-        landmark: landmark.trim() || null,
         district: district.trim() || null,
         pincode: pincode.trim() || null,
         directions: directions.trim() || null,
         deliveryNote: deliveryNote.trim() || null,
         villageId,
         areaText: notListed ? areaText.trim() || null : null,
-        pin: pin ? { lat: pin.lat, lng: pin.lng, deviceFixId: pin.fixId } : null,
-        locationMethod: pin ? (pin.fromGps ? ('GPS' as const) : ('MAP_PIN' as const)) : ('DESCRIBED' as const),
+        pin: spot ? { lat: spot.lat, lng: spot.lng, deviceFixId: spot.fixId } : null,
+        locationMethod: spot ? (spot.fromGps ? ('GPS' as const) : ('MAP_PIN' as const)) : ('DESCRIBED' as const),
         originLat: origin?.lat ?? null,
         originLng: origin?.lng ?? null,
         originAccuracyM: origin?.accuracyM ?? null,
-        orderedFromHere: atHome,
+        orderedFromHere: origin ? (spot?.fromGps ?? false) : null,
       };
       const res = initial?.id
         ? await api.put<SaveResult>(`/users/me/addresses/${initial.id}`, body)
@@ -244,20 +223,6 @@ export function AddressForm({
       )}
       <Err k="village" />
 
-      <Text style={styles.step}>{site.addr2.step2}</Text>
-      <Input label={site.address.line1} required value={line1} onChangeText={setLine1} maxLength={255} />
-      <Err k="line1" />
-      <Input label={site.address.landmark} value={landmark} onChangeText={setLandmark} placeholder={site.address.landmarkHint} maxLength={255} />
-      <View style={styles.two}>
-        <View style={{ flex: 1 }}>
-          <Input label={site.addr2.district} value={district} onChangeText={setDistrict} maxLength={80} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Input label={site.addr2.pincode} value={pincode} onChangeText={(v) => setPincode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
-          <Err k="pincode" />
-        </View>
-      </View>
-
       <Text style={styles.step}>{site.addr2.step3}</Text>
       <Input label={site.addr2.receiver} required value={receiverName} onChangeText={setReceiverName} maxLength={120} />
       <Err k="receiverName" />
@@ -284,58 +249,43 @@ export function AddressForm({
       />
       <Err k="altPhone" />
 
-      <Text style={styles.step}>{site.addr2.step4}</Text>
-      <Text style={styles.q}>{site.loc.q}</Text>
-      <View style={styles.two}>
-        {([true, false] as const).map((v) => (
-          <Pressable key={String(v)} style={[styles.choice, atHome === v && styles.choiceOn]} onPress={() => setAtHome(v)}>
-            <Text style={[styles.choiceText, atHome === v && styles.choiceTextOn]}>{v ? site.loc.yes : site.loc.no}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {atHome === false ? <Text style={styles.hint}>{site.loc.originOnly}</Text> : null}
+      <Input label={site.addr2.note} value={deliveryNote} onChangeText={setDeliveryNote} placeholder={site.addr2.noteHint} maxLength={300} />
 
-      {pin ? (
-        <View style={styles.gpsRow}>
-          <Icon name="circle-check" size={20} color={colors.ok} />
-          <Text style={[styles.gpsText, { color: colors.ok }]}>{pin.fromGps ? site.loc.confirmedGps : site.loc.mapChosen}</Text>
-        </View>
-      ) : null}
-      <Pressable style={styles.gpsRow} onPress={() => void takeMyLocation()} disabled={locating}>
-        <Icon name="current-location" size={18} color={colors.em700} />
-        <Text style={styles.gpsText}>{locating ? site.loc.taking : site.loc.take}</Text>
-      </Pressable>
-      {atHome !== null ? (
-        <Pressable style={styles.gpsRow} onPress={() => openMap(null, null)}>
-          <Icon name="map-2" size={18} color={colors.em700} />
-          <Text style={styles.gpsText}>{pin ? site.loc.change : site.loc.map}</Text>
-        </Pressable>
-      ) : null}
-      {gpsNote ? <Text style={styles.hint}>{gpsNote}</Text> : null}
+      <Text style={styles.step}>{site.loc.title}</Text>
+      {spot ? (
+        <>
+          <PinPreview lat={spot.lat} lng={spot.lng} label={site.loc.title} />
+          <Text style={styles.hint}>{spot.fromGps && spot.accuracyM !== null ? (spot.accuracyM > 60 ? site.loc.rough(Math.round(spot.accuracyM)) : site.loc.auto) : site.loc.mapChosen}</Text>
+        </>
+      ) : elsewhere ? (
+        <Text style={styles.q}>{site.loc.other}</Text>
+      ) : locating ? (
+        <Text style={styles.q}>{site.loc.taking}</Text>
+      ) : (
+        <>
+          <Button label={site.loc.retry} onPress={() => void locate(true)} />
+          {gpsNote ? <Text style={styles.hint}>{gpsNote}</Text> : null}
+          <View style={{ height: space[2] }} />
+        </>
+      )}
+      <Button label={spot ? site.loc.edit : site.loc.map} onPress={() => setMapOpen(true)} variant="secondary" />
       <MapPin
         visible={mapOpen}
         start={mapStart}
-        note={mapNote}
         onClose={() => setMapOpen(false)}
         onPick={(p) => {
-          const fromGps = suggest !== null && !p.moved;
-          setPin({ lat: p.lat, lng: p.lng, fromGps, fixId: suggest?.fixId ?? null });
-          setSuggest(null);
+          // unmoved → it stays what it was (with the reading's accuracy); moved or from a link → a hand-placed pin
+          setPin((old) => (p.moved || !spot || !old ? { lat: p.lat, lng: p.lng, accuracyM: null, fromGps: false, fixId: null } : old));
+          setErrs(({ loc: _done, ...rest }) => rest);
           setMapOpen(false);
         }}
       />
-
-      <Input
-        label={site.addr2.directions}
-        value={directions}
-        onChangeText={setDirections}
-        placeholder={site.addr2.directionsHint}
-        maxLength={500}
-        multiline
-      />
+      {spot ? null : (
+        <View style={{ marginTop: space[3] }}>
+          <Input label={site.addr2.directions} value={directions} onChangeText={setDirections} maxLength={500} multiline />
+        </View>
+      )}
       <Err k="loc" />
-
-      <Input label={site.addr2.note} value={deliveryNote} onChangeText={setDeliveryNote} placeholder={site.addr2.noteHint} maxLength={300} />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={{ height: space[4] }} />
@@ -346,8 +296,12 @@ export function AddressForm({
       <VillagePicker
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        onSelect={onPickVillage}
+        onSelect={(v) => {
+          onPickVillage(v);
+          setPickerOpen(false);
+        }}
         onNotListed={() => {
+          chosen.current = true;
           setPickerOpen(false);
           setNotListed(true);
           setVillageId(null);
@@ -364,7 +318,6 @@ const styles = StyleSheet.create({
   label: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.ink2, marginBottom: 2 },
   hint: { fontSize: t.base, color: colors.ink3, marginBottom: space[2] },
   required: { color: colors.danger },
-  two: { flexDirection: 'row', gap: space[3] },
   villageBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -380,21 +333,5 @@ const styles = StyleSheet.create({
   villagePlaceholder: { flex: 1, fontSize: t.body, color: colors.ink3 },
   link: { fontSize: t.base, color: colors.em700, fontFamily: font.bodySemi, marginTop: space[2] },
   q: { fontSize: t.body, color: colors.ink, marginBottom: space[2] },
-  choice: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space[2],
-  },
-  choiceOn: { borderColor: colors.em700, backgroundColor: colors.em100 },
-  choiceText: { fontSize: t.base, color: colors.ink2, textAlign: 'center' },
-  choiceTextOn: { color: colors.em800, fontFamily: font.bodySemi },
-  gpsRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[3] },
-  gpsText: { color: colors.em700, fontFamily: font.bodySemi, fontSize: t.body },
   error: { color: colors.danger, fontSize: t.base, marginTop: 2, marginBottom: space[1] },
 });

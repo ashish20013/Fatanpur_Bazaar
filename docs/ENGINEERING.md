@@ -598,3 +598,11 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - **Number:** `common/utils/money-number.ts` (`PC-`, `WD-`).
 - **Patti:** website `ShopStrip` + `.fb-shops` (CSS sticky). Page ke neeche apna pay bar ho to us par `data-bottom-bar` lagao. App `components/ShopStrip`, `BagBar place="tabs|page"` (`CustomerTabs`).
 - **Registration:** sirf `ProfileSheet`, `Footer`, app `JoinLinks` → `/judein`. Page par card mat lagao.
+
+## P14 — home, card, menu, pata (C184–C188)
+- Sabse sasta pack: `offers.service.ts` `cheapestPack` + shared `offers.ts`. Dukaan ke page par `pinShop` usi dukaan ka pack wapas rakhta hai.
+- Menu wale darwaze: shared `doors.ts` `MENU_DOORS`. Rail (`catalog.service.ts`) unhe chhod deti hai.
+- Chhota registration button: web/app `JoinButton`.
+- Photo ka kinara: `common/utils/image.ts` `productSquare`; purani photo `database/tighten-photos.ts`.
+- Google Maps link: shared `google-link.ts` (sirf text padhta hai) + `location.service.ts` `fromGoogleLink` (chhota link; allowlist har hop par — SSRF nahi). `MapPicker` / `MapPin` dono me, isliye jahan bhi naksha khulta hai wahan link chalta hai (sawari, dukaan ka pin bhi).
+

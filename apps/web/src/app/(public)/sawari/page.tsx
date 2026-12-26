@@ -1,3 +1,4 @@
+import { JoinButton } from '@/components/JoinButton';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -24,7 +25,10 @@ export default async function Page(): Promise<ReactNode> {
   const r = pickNs(lang, { r: nsRides }).r;
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
-      <h1 className="text-xl font-bold">{r.title}</h1>
+      <div className="flex items-center gap-3">
+        <h1 className="text-xl font-bold">{r.title}</h1>
+        <JoinButton lang={lang} role="DELIVERY_BOY" />
+      </div>
       <p className="text-base text-ink-2">{r.intro}</p>
       <RideBook lang={lang} options={opts} addresses={addresses} loggedIn={!!me} />
     </div>

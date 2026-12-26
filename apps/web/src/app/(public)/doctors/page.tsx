@@ -1,3 +1,4 @@
+import { JoinButton } from '@/components/JoinButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -38,7 +39,10 @@ export default async function Page(): Promise<ReactNode> {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
       <JsonLd data={breadcrumbLd(crumbs)} />
       <Breadcrumbs items={crumbs} />
-      <h1 className="text-xl font-bold">{t.title}</h1>
+      <div className="flex items-center gap-3">
+        <h1 className="text-xl font-bold">{t.title}</h1>
+        <JoinButton lang={lang} role="DOCTOR" />
+      </div>
       <p className="text-base text-ink-2">{t.lead}</p>
       <p className="fb-card bg-au-50 p-3 text-sm text-ink-2">{t.emergency}</p>
       {list.length === 0 ? <p className="fb-card p-4 text-base text-ink-2">{t.empty}</p> : null}

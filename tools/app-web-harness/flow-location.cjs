@@ -1,5 +1,5 @@
-// App flow (customer): login → Profile → new address → "मेरी अभी की लोकेशन लें" → map opens ON the GPS reading
-// (A52 / §11.3: GPS is only a suggestion) → "यही सही जगह है" → "जगह पक्की हो गई (GPS से)". v2 P2.5b.
+// App flow (customer): login → Profile → new address → the spot is taken from the phone by itself → saved without a map;
+// changing it by a Google Maps link; a village elsewhere; a weak reading (C188). v2 P14b.
 const { readFileSync } = require('node:fs');
 const { openApp, shot } = require('./lib.cjs');
 const dir = process.argv[2];
@@ -38,25 +38,35 @@ const otpFor = (p) => {
     await page.waitForTimeout(2000);
     await page.getByText(/नया पता/).first().click();
     await page.waitForTimeout(2000);
-    await page.getByText('मेरी अभी की लोकेशन लें', { exact: true }).first().click();
-    await page.waitForTimeout(2500);
+    const vis = (re, ms = 9000) => page.getByText(re).filter({ visible: true }).first().waitFor({ timeout: ms }).then(() => true, () => false);
+    check(await vis(/अपने-आप ली गई/), 'the spot is there without a tap');
     let body = await texts();
-    check(/फ़ोन की GPS से \(±30 मीटर\)/.test(body), 'map opens on the GPS reading with its accuracy');
-    check(body.includes('यही सही जगह है'), 'confirm button shown');
-    await shot(page, dir, 'pin_map');
-    const ov1 = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    check(ov1 <= 0, `map: no horizontal overflow (${ov1})`);
-    await page.getByText('यही सही जगह है', { exact: true }).first().click();
+    check(!/मोहल्ला|लैंडमार्क|पिन कोड|ज़िला/.test(body), 'no house, landmark, district or pin code');
+    check(/फतनपुर/.test(body), 'village filled in from the phone');
+    await shot(page, dir, 'addr_auto');
+    await page.getByText(/जगह बदलें/).first().click();
+    await page.waitForTimeout(1200);
+    const link = page.getByPlaceholder(/maps.app.goo.gl/);
+    await link.fill('https://mappls.com/abc');
+    await page.getByText('लगाएँ', { exact: true }).click();
+    check(await vis('सिर्फ़ Google Maps का लिंक चलेगा', 3000), 'another link refused');
+    await link.fill('https://www.google.com/maps/place/X/@25.7,81.9,17z/data=!3d25.7431111!4d81.9552222');
+    await page.getByText('लगाएँ', { exact: true }).click();
     await page.waitForTimeout(1500);
-    body = await texts();
-    check(body.includes('जगह पक्की हो गई (GPS से)'), 'pin confirmed from GPS (unmoved)');
-    await shot(page, dir, 'pin_confirmed');
-    // too weak a reading (>500 m) is never used — the map opens on the village instead
+    await shot(page, dir, 'addr_map');
+    await page.getByText('यही सही जगह है', { exact: true }).first().click();
+    check(await vis('जगह पक्की हो गई'), 'the linked spot is taken');
+    const inputs = page.locator('input:visible');
+    await inputs.nth(0).fill('राम'); await inputs.nth(1).fill('जाँच ऐप'); await inputs.nth(2).fill(phone);
+    const ov1 = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(ov1 <= 0, `no horizontal overflow (${ov1})`);
+    await page.getByText('यह पता सहेजें', { exact: true }).last().click();
+    check(await vis(/जाँच ऐप का घर/), 'saved; the guardian names the house');
+    await shot(page, dir, 'addr_saved');
+    // too weak a reading (>500 m) is never used
     await page.evaluate(() => { globalThis.__FB_GPS__ = { lat: 25.742, lng: 81.954, accuracy: 900 }; });
-    await page.getByText('मेरी अभी की लोकेशन लें', { exact: true }).first().click();
-    await page.waitForTimeout(2500);
-    body = await texts();
-    check(body.includes('नक्शे पर अपने गाँव से'), '>500 m: map opens without a GPS suggestion');
+    await page.getByText(/नया पता/).first().click();
+    check(await vis('मेरी लोकेशन लें') && !(await vis(/अपने-आप ली गई/, 1500)), '900 m: not used, a button instead');
   } catch (e) {
     console.log('ERROR', String(e).slice(0, 300));
     fail++;

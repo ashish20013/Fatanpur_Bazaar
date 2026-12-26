@@ -3,7 +3,7 @@
 import { ContactLinks } from '../ContactLinks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { JoinRole } from '@fb/shared-types';
+import type { JoinRole, MenuDoor } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { join as nsJoin } from '@/lib/i18n/ns/join';
 import { pickNs } from '@/lib/i18n/pick';
@@ -36,6 +36,7 @@ export default function ProfileSheet({
   whatsapp,
   showBlog = true,
   joins,
+  doors,
 }: {
   open: boolean;
   setOpen: (v: boolean) => void;
@@ -47,9 +48,11 @@ export default function ProfileSheet({
   whatsapp: string;
   showBlog?: boolean;
   joins: JoinRole[];
+  doors: MenuDoor[];
 }): React.ReactNode {
   const t = pickNs(lang, { auth: nsAuth, footer: nsFooter, header: nsHeader, menu: nsMenu, nav: nsNav, join: nsJoin });
   const router = useRouter();
+  const services: Item[] = doors.map((d) => (d === 'plans' ? { href: '/plans', icon: 'calendar', label: t.menu.plans } : { href: '/bada-order', icon: 'gift', label: t.menu.bulk }));
   const items: Item[] = isLoggedIn
     ? [
         { href: '/mera/orders', icon: 'package', label: t.menu.orders },
@@ -129,7 +132,7 @@ export default function ProfileSheet({
             </Link>
           ) : null}
           <ul>
-            {items.map((it) => (
+            {[...services, ...items].map((it) => (
               <li key={it.href}>
                 <Link
                   href={it.href}

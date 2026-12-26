@@ -9,7 +9,7 @@ const hi = {
   alternatives: 'ये भी देखें',
   from: (s: string): string => `${s} से`,
   // P3b — card buttons (packs A36, "पूछताछ करें" MASTER §6)
-  options: (n: number): string => `${n} विकल्प`,
+  morePacks: (n: number): string => `+${n} पैक`,
   ask: 'पूछताछ करें',
   off: (p: number): string => `${p}% छूट`,
   rxRequired: 'डॉक्टर की पर्ची ज़रूरी',
@@ -29,7 +29,7 @@ const en: Widen<typeof hi> = {
   notifyDone: 'Done — we will tell you when it is back',
   alternatives: 'You may also like',
   from: (s: string): string => `from ${s}`,
-  options: (n: number): string => `${n} options`,
+  morePacks: (n: number): string => `+${n} pack${n > 1 ? 's' : ''}`,
   ask: 'Ask about it',
   off: (p: number): string => `${p}% off`,
   rxRequired: "Doctor's prescription required",

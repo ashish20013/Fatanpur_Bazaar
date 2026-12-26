@@ -20,7 +20,7 @@ export interface AddressInput extends ExtrasInput {
   label?: string;
   receiverName: string;
   phone: string;
-  line1: string;
+  line1?: string | null;
   landmark?: string | null;
   villageId?: number | null;
   areaText?: string | null;
@@ -30,6 +30,18 @@ export interface AddressInput extends ExtrasInput {
   /** A52 — confirmed map pin (new clients). */
   pin?: { lat: number; lng: number; deviceFixId?: number | null } | null;
   isDefault?: boolean;
+}
+
+const HOUSE = ' का घर';
+/**
+ * C188 (owner 26 Dec) — the house is no longer typed: in a village it is known by the guardian's name, and the pin says
+ * where. A line the customer once wrote himself is kept.
+ */
+function houseLine(b: AddressInput, old?: string): string {
+  const typed = b.line1?.trim();
+  if (typed && typed.length >= 3) return typed;
+  if (old && !old.endsWith(HOUSE)) return old;
+  return `${(b.guardianName?.trim() || b.receiverName).slice(0, 200)}${HOUSE}`;
 }
 
 @Injectable()
@@ -136,12 +148,13 @@ export class UsersService {
     }
     // A placed pin is where the customer said, on purpose → counts as exact FOR THE AREA CHECK only (stored without accuracy).
     const check = await this.sa.check({ villageId: b.villageId ?? undefined, lat: lat ?? b.lat ?? undefined, lng: lng ?? b.lng ?? undefined, accuracyM: checkAccuracy });
+    const kept = id ? ((await this.db('addresses').where({ id, user_id: userId }).first('line1', 'landmark')) as { line1: string; landmark: string | null } | undefined) : undefined;
     const row = {
       label: (b.label ?? 'Ghar').slice(0, 40),
       receiver_name: b.receiverName,
       phone: `91${b.phone}`,
-      line1: b.line1,
-      landmark: b.landmark ?? null,
+      line1: houseLine(b, kept?.line1),
+      landmark: b.landmark === undefined ? (kept?.landmark ?? null) : b.landmark,
       village_id: check.village?.id ?? null,
       // Bad GPS is ignored entirely (A8 rule 2) — never stored as if it were a real pin. Coordinates go to the DB
       // exactly as sent; DECIMAL(10,7) is the truth from here on (§11.7).

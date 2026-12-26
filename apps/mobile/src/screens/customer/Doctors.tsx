@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
+import { JoinButton } from '../../components/JoinButton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang } from '../../store/lang';
 import { consultDict } from '../../i18n/consult';
@@ -39,6 +40,7 @@ export default function DoctorsScreen({ navigation }: Props): React.JSX.Element 
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
       ListHeaderComponent={
         <View style={{ gap: space[2] }}>
+          <JoinButton role="DOCTOR" />
           <Text style={styles.h1}>{d.title}</Text>
           <Text style={styles.lead}>{d.lead}</Text>
           <Text style={styles.warn}>{d.emergency}</Text>

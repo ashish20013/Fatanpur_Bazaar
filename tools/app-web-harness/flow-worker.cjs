@@ -30,7 +30,7 @@ const j = async (path, { token, body } = {}) => {
     const svc = sql(`SELECT id FROM products WHERE category_id=${cat} AND is_available=1 LIMIT 1`);
     const day = String(10 + Math.floor(Math.random() * 18));
     const b = await j('/orders', { token: ct, body: { addressId: addr.id, items: [{ productId: Number(svc), quantity: 1 }], paymentMethod: 'UPI', useWallet: true, orderType: 'SERVICE', slot: { date: `2027-02-${day}`, start: '10:00' } } });
-    check(b.status === 201, 'booking paid from wallet ' + b.status);
+    check(b.status === 201, `booking paid from wallet ${b.status} ${b.body.error?.message ?? ''}`);
     const no = b.body.data.orderNumber;
     sql(`UPDATE users SET role='WORKER' WHERE id=${uid}; DELETE FROM otp_requests; DELETE FROM rate_limits`);
     await page.waitForTimeout(31000); // role cache

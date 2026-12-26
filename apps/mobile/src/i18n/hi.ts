@@ -41,7 +41,6 @@ export const hi = {
     namePlaceholder: '',
     welcome: 'स्वागत है',
     otpSentToLog: 'DEV मोड — OTP सर्वर लॉग में लिखा गया है',
-    staffNote: 'स्टाफ़ सदस्य अपने मोबाइल नंबर से लॉगिन करें',
     roleChoiceTitle: 'कैसे लॉगिन करें?',
     roleChoiceSubtitle: 'आप स्टाफ़ सदस्य भी हैं। कैसे आगे बढ़ना चाहेंगे?',
     loginAsCustomer: 'ग्राहक के रूप में',

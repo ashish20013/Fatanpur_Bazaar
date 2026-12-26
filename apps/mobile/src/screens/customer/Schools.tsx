@@ -4,11 +4,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ListingView } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
-import { Button } from '../../components/Button';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { useLang } from '../../store/lang';
 import { schoolsDict } from '../../i18n/schools';
+import { JoinButton } from '../../components/JoinButton';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Schools'>;
@@ -42,6 +42,7 @@ export default function SchoolsScreen({ navigation }: Props): React.JSX.Element 
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
       ListHeaderComponent={
         <View style={styles.head}>
+          <JoinButton role="SCHOOL" />
           <Text style={styles.body}>{d.lead}</Text>
           <View style={styles.chips}>
             {([null, 'SCHOOL', 'COACHING'] as const).map((k) => (
@@ -66,7 +67,6 @@ export default function SchoolsScreen({ navigation }: Props): React.JSX.Element 
           {l.feesText ? <Text style={styles.body}>{d.fees}: {l.feesText}</Text> : null}
         </Pressable>
       )}
-      ListFooterComponent={<Button label={d.add} variant="secondary" onPress={() => navigation.navigate('SchoolAdd')} style={{ marginTop: space[3] }} />}
     />
   );
 }

@@ -66,6 +66,9 @@ describe('feature categories (P12c)', () => {
     await set('ride_rate_bike_per_km', '8');
     h = await home();
     assert.ok(h.rail.some((c) => c.feature === 'rides' && c.joinRole === 'DELIVERY_BOY'));
+    await set('feature_plans_enabled', '1');
+    await set('feature_bulk_order_enabled', '1');
+    assert.ok(!(await home()).rail.some((c) => c.feature === 'plans' || c.feature === 'bulk_order'), 'these two live in the menu (C185)');
     await t.db('categories').where({ feature_key: 'mandi_rates' }).update({ is_active: 0 });
     await t.cache.delPrefix('');
     assert.ok(!(await home()).rail.some((c) => c.feature === 'mandi_rates'), 'off in Admin → Categories');
@@ -74,13 +77,13 @@ describe('feature categories (P12c)', () => {
 
   test('FCAT-03 the owner renames, moves and closes its registration; it can hold no goods and no sub-category, and is never deleted', async () => {
     const tok = (await issueToken(t.app, await createStaff(t.db, 'ADMIN', { globalAdmin: true }))).accessToken;
-    await set('feature_bulk_order_enabled', '1');
-    const c = await t.db('categories').where({ feature_key: 'bulk_order' }).first('id');
+    await set('feature_list_shopping_enabled', '1');
+    const c = await t.db('categories').where({ feature_key: 'list_shopping' }).first('id');
     const body = (o: Record<string, unknown> = {}) => ({ name: 'Wedding', nameHi: 'शादी', vertical: 'GROCERY', itemType: 'PRODUCT', sortOrder: 5, workerBooking: true, ...o });
     assert.equal((await put(t, `/admin/categories/${c.id}`, { token: tok, body: body({ joinRole: 'NONE' }) })).status, 200);
     const row = await t.db('categories').where({ id: c.id }).first();
-    assert.deepEqual([row.name_hi, row.sort_order, row.item_type, row.vertical, row.worker_booking, row.feature_key, row.join_role], ['शादी', 5, 'SERVICE', 'SERVICE', 0, 'bulk_order', 'NONE']);
-    assert.equal((await home()).rail.find((x) => x.feature === 'bulk_order')!.joinRole, undefined);
+    assert.deepEqual([row.name_hi, row.sort_order, row.item_type, row.vertical, row.worker_booking, row.feature_key, row.join_role], ['शादी', 5, 'SERVICE', 'SERVICE', 0, 'list_shopping', 'NONE']);
+    assert.equal((await home()).rail.find((x) => x.feature === 'list_shopping')!.joinRole, undefined);
     assert.equal((await put(t, `/admin/categories/${c.id}`, { token: tok, body: body({ joinRole: 'KING' }) })).status, 400);
     assert.equal((await post(t, '/admin/categories', { token: tok, body: body({ name: 'Child', parentId: c.id }) })).status, 409);
     const cat = await createCategory(t.db, { vertical: 'GROCERY' });

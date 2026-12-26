@@ -10,6 +10,8 @@ import { ProductTile } from '../../components/ProductTile';
 import { assetUrl } from '../../config';
 import { ProductCardSkeleton, ListRowSkeleton } from '../../components/Skeleton';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
+import { lineOf } from '../../utils/cart';
+import { JoinButton } from '../../components/JoinButton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useName, useSite, useT } from '../../store/lang';
 import { consultDict } from '../../i18n/consult';
@@ -97,7 +99,10 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
   }, [wanted, tree]);
 
   // the registration belongs to the top category, also when a sub-category is open
-  const rootSlug = (tree ?? []).find((n) => n.slug === leaf?.slug || n.children.some((k) => k.slug === leaf?.slug))?.slug ?? leaf?.slug ?? '';
+  const rootSlug = (tree ?? []).find((n) => n.slug === leaf?.slug || n.children.some((k) => k.slug === leaf?.slug))?.slug ?? leaf?.slug ?? path[0]?.slug ?? '';
+  const root = useRail().find((c) => c.slug === rootSlug);
+  // C186 — goods have it in the menu only; a service's page says who can join it
+  const join = root?.joinRole && (root.joinRole !== 'SELLER' || root.vertical === 'SERVICE') ? root.joinRole : null;
   const currentLevel = leaf ? [] : path.length ? path[path.length - 1].children : (tree ?? []);
 
   const openLeaf = useCallback(async (node: CategoryNode, f: ListFilter = NO_FILTER) => {
@@ -142,7 +147,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
     setPath((p) => p.slice(0, -1));
   };
 
-  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId && !i.variantId)?.quantity ?? 0;
+  const quantityFor = (p: ProductCardType): number => lineOf(cart, p)?.quantity ?? 0;
 
   if (error && !tree) return <ErrorState message={error} onRetry={() => navigation.replace('Categories')} />;
 
@@ -154,6 +159,11 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
         </Pressable>
       )}
 
+      {join ? (
+        <View style={{ paddingHorizontal: space[4], paddingTop: space[2] }}>
+          <JoinButton role={join} category={{ slug: rootSlug, name: pick(root?.name ?? '', root?.nameHi ?? null) }} />
+        </View>
+      ) : null}
       {leaf && leaf.itemType !== 'SERVICE' ? (
         // P3b-2 — sort + price + rating, same choices as the website's category page; tap again to clear
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={styles.filtersIn}>
@@ -205,11 +215,11 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
               <View style={{ flex: 1, marginBottom: space[3] }}>
                 <ProductTile
                   p={item}
-                  quantityInCart={quantityFor(item.id)}
+                  quantityInCart={quantityFor(item)}
                   onPress={() => navigation.navigate(item.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: item.slug })}
-                  onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId)}
+                  onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId, item.variantId)}
                   onQtyChange={(q) => {
-                    const it = cart?.items.find((i) => i.productId === item.id && !i.variantId);
+                    const it = lineOf(cart, item);
                     return it ? setQuantity(it.id, q) : Promise.resolve();
                   }}
                 />

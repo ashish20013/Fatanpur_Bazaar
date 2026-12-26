@@ -23,10 +23,9 @@ import { JoinLinks } from '../../components/JoinLinks';
 import { keepRail, openCategory, useRail } from '../../services/rail';
 import { ShopBand } from '../../components/ShopBand';
 import { useSettings } from '../../store/settings';
+import { lineOf } from '../../utils/cart';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useName, useSite } from '../../store/lang';
-import { GuideBar } from '../../components/GuideBar';
-import { voiceGuideDict } from '../../i18n/voiceGuide';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Home'>, NativeStackScreenProps<CustomerStackParamList>>;
 
@@ -122,7 +121,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     setArea(r);
   };
 
-  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId && !i.variantId)?.quantity ?? 0;
+  const quantityFor = (p: ProductCard): number => lineOf(cart, p)?.quantity ?? 0;
 
   const openProduct = (p: ProductCard): void => {
     navigation.navigate(p.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: p.slug });
@@ -135,9 +134,9 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
       items={items}
       quantityFor={quantityFor}
       onOpen={openProduct}
-      onAdd={(p) => void buy(p.id, 1, undefined, undefined, p.offerId)}
+      onAdd={(p) => void buy(p.id, 1, undefined, undefined, p.offerId, p.variantId)}
       onQty={(p, q) => {
-        const it = cart?.items.find((x) => x.productId === p.id && !x.variantId);
+        const it = lineOf(cart, p);
         return it ? setQuantity(it.id, q) : Promise.resolve();
       }}
     />
@@ -178,15 +177,15 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         }}
       />
 
-      <GuideBar text={settings.listOn ? voiceGuideDict[lang === 'en' ? 'en' : 'hi'].homeList : voiceGuideDict[lang === 'en' ? 'en' : 'hi'].home} style={styles.guide} />
-
       {data && shelf.length ? (
         <>
           <View style={[styles.section, { paddingTop: space[2] }]}>
-            <SectionHead slug="foryou" icon="basket" title={site.sections.forYou} sub={site.sections.forYouSub} />
-            {Array.from({ length: Math.ceil(shelf.length / COLS) }, (_, n) => (
-              <View key={n}>{row(shelf.slice(n * COLS, (n + 1) * COLS))}</View>
-            ))}
+            {/* C184 (owner 26 Dec) — one row, no heading; the rest is behind "सब देखें" */}
+            <Pressable accessibilityRole="button" hitSlop={8} style={styles.seeAll} onPress={() => navigation.navigate('MyShelf')}>
+              <Text style={styles.seeAllText}>{site.sections.all}</Text>
+              <Icon name="chevron-right" size={14} color={colors.em800} />
+            </Pressable>
+            {row(shelf)}
           </View>
           <Breaker />
         </>
@@ -330,7 +329,7 @@ function Row({
   onQty,
 }: {
   items: ProductCard[];
-  quantityFor: (id: number) => number;
+  quantityFor: (p: ProductCard) => number;
   onOpen: (p: ProductCard) => void;
   onAdd: (p: ProductCard) => void;
   onQty: (p: ProductCard, q: number) => Promise<void> | void;
@@ -339,7 +338,7 @@ function Row({
     <View style={styles.rowWrap}>
       {items.slice(0, COLS).map((p) => (
         <View key={p.id} style={styles.cell}>
-          <ProductTile p={p} quantityInCart={quantityFor(p.id)} onPress={() => onOpen(p)} onAdd={() => onAdd(p)} onQtyChange={(q) => onQty(p, q)} />
+          <ProductTile p={p} quantityInCart={quantityFor(p)} onPress={() => onOpen(p)} onAdd={() => onAdd(p)} onQtyChange={(q) => onQty(p, q)} />
         </View>
       ))}
       {/* Keep the last row aligned when a category has fewer than three items. */}
@@ -353,7 +352,8 @@ function Row({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   section: { paddingHorizontal: space[4] },
-  guide: { marginHorizontal: space[4], marginTop: space[2] },
+  seeAll: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  seeAllText: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.em800 },
   rowWrap: { flexDirection: 'row', gap: GAP, marginTop: 4 },
   cell: { flex: 1, minWidth: 0 },
   h2: { fontFamily: font.display, fontSize: t.xl, color: colors.ink, marginBottom: space[3] },

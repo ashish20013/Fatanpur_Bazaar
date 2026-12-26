@@ -1,3 +1,4 @@
+import { JoinButton } from '@/components/JoinButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -5,7 +6,6 @@ import type { ReactNode } from 'react';
 import type { ListingView } from '@fb/shared-types';
 import { Breadcrumbs, Pagination } from '@/components/list';
 import { JsonLd } from '@/components/JsonLd';
-import { buttonClass } from '@/components/ui';
 import { ApiError, apiPaged } from '@/lib/api';
 import { pickNs } from '@/lib/i18n/pick';
 import { schools as nsSchools } from '@/lib/i18n/ns/schools';
@@ -46,7 +46,10 @@ export default async function Page({ searchParams }: SP): Promise<ReactNode> {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
       <JsonLd data={breadcrumbLd(crumbs)} />
       <Breadcrumbs items={crumbs} />
-      <h1 className="text-xl font-bold">{t.title}</h1>
+      <div className="flex items-center gap-3">
+        <h1 className="text-xl font-bold">{t.title}</h1>
+        <JoinButton lang={lang} role="SCHOOL" />
+      </div>
       <p className="text-base text-ink-2">{t.lead}</p>
       <div className="flex flex-wrap gap-2">
         {chip(null, t.all)}
@@ -72,9 +75,6 @@ export default async function Page({ searchParams }: SP): Promise<ReactNode> {
         ))}
       </ul>
       <Pagination lang={lang} basePath="/school" meta={list.meta} query={kind ? `kind=${kind}` : ''} />
-      <Link href="/school/add" className={buttonClass('secondary', 'md')}>
-        {t.add}
-      </Link>
     </div>
   );
 }

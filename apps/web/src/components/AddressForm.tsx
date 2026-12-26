@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AddressView, LocationMethod, ServiceabilityResult, VillageOption } from '@fb/shared-types';
+import { inOtherVillage } from '@fb/shared-types/dist/google-link';
 import { call, ClientError, errText } from '@/lib/client';
 import { acquireFix, registerFix } from '@/lib/gps';
 import { BRAND } from '@/lib/env';
@@ -14,15 +15,17 @@ import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { loc as nsLoc } from '@/lib/i18n/ns/loc';
 import { Icon } from './icons';
 import { MapPicker } from './MapPicker';
+import { PinPreview } from './PinPreview';
 import { buttonClass } from './ui';
 import { VillagePicker, type PickResult } from './VillagePicker';
 
 /**
- * The rural address form (owner's brief + A8.7). Order on purpose:
- *   1 गाँव (the real service-area gate, a picker — never free text first)
- *   2 घर / मोहल्ला · आने का रास्ता · लैंडमार्क · ज़िला · पिन
- *   3 सामान लेने वाला · पिता/पति/अभिभावक · मोबाइल · दूसरा मोबाइल · डिलीवरी वाले के लिए बात
- *   4 लोकेशन — compulsory, one of: phone GPS (if at the address) · pin on map · written route
+ * The rural address form (owner's brief + A8.7, shortened by him on 26 Dec — C188):
+ *   1 गाँव (the real service-area gate, a picker — never free text) — filled in from the phone when it can be
+ *   2 सामान लेने वाला · पिता/पति/अभिभावक · मोबाइल · दूसरा मोबाइल · डिलीवरी वाले के लिए बात
+ *   3 the spot: taken from the phone by itself and shown on a small map; one button changes it (map or Google Maps link)
+ * GPS worse than the owner's limit (500 m) is still ignored completely, and the customer sees the pin before he saves.
+ * No location at all → the route in words, so nobody is stuck.
  * ⚠️ An out-of-area address is still SAVED (A8.4 §2) — checkout is where it is blocked.
  */
 export type { AddressView };
@@ -42,7 +45,6 @@ export interface AddressDefaults {
  * UNMOVED; a hand-placed pin has none (C70). `fixId` = the DEVICE_FIX the suggestion came from.
  */
 type Loc = { lat: number; lng: number; accuracyM: number | null; method: Exclude<LocationMethod, 'DESCRIBED'>; fixId: number | null } | null;
-type Suggest = { lat: number; lng: number; accuracyM: number; fixId: number | null } | null;
 
 export function AddressForm({
   lang,
@@ -65,10 +67,7 @@ export function AddressForm({
   );
   const [picker, setPicker] = useState(false);
   const [f, setF] = useState({
-    line1: initial?.line1 ?? '',
     directions: initial?.directions ?? '',
-    landmark: initial?.landmark ?? '',
-    district: initial?.district ?? defaults.district,
     pincode: initial?.pincode ?? defaults.pincode,
     receiverName: initial?.receiverName ?? defaults.receiverName ?? '',
     guardianName: initial?.guardianName ?? '',
@@ -81,16 +80,15 @@ export function AddressForm({
       ? { lat: initial.lat, lng: initial.lng, accuracyM: null, method: initial.locationMethod === 'MAP_PIN' ? 'MAP_PIN' : 'GPS', fixId: null }
       : null,
   );
-  const [atHome, setAtHome] = useState<boolean | null>(loc ? true : null);
   // Owner's rule: the phone's own position is always recorded (for the admin and the rider),
   // even when the customer is ordering from somewhere else. It is never used as the drop point then.
   const [origin, setOrigin] = useState<{ lat: number; lng: number; accuracyM: number } | null>(null);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsNote, setGpsNote] = useState<string | null>(null);
   const [map, setMap] = useState(false);
-  // GPS is only a suggestion (§11.3): the map opens on it, the customer confirms or moves the pin.
-  const [suggest, setSuggest] = useState<Suggest>(null);
-  const [mapNote, setMapNote] = useState<string | null>(null);
+  const mapRules = defaults.map;
+  const elsewhere = loc?.method === 'GPS' && inOtherVillage(loc, village);
+  const spot = elsewhere ? null : loc;
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,51 +102,43 @@ export function AddressForm({
   }
 
   /**
-   * `here` = the customer is standing where the goods should come. A52 / §11.2–11.4: several fresh readings, the
-   * best one; above 500 m it is ignored completely. A usable reading is sent to the server (DEVICE_FIX) and the
-   * map opens THERE — the customer then confirms ("यही सही जगह है") or drags. Nothing is saved as the pin until then.
-   * The phone's position is also kept as the order's origin (where it was ordered from) — never as the drop point.
+   * C188 — the phone says where it is: several fresh readings, the best one; above the owner's limit it is ignored. The
+   * nearest served village is filled in too when none is chosen. `ask` = he pressed the button himself.
    */
-  async function answerWhere(here: boolean): Promise<void> {
-    setAtHome(here);
+  const locate = useCallback(async (ask: boolean): Promise<void> => {
     setGpsBusy(true);
     setGpsNote(null);
-    const m = defaults.map ?? { gpsReadings: 3, gpsMaxAgeSec: 120, gpsThresholdM: 500 };
+    const m = mapRules ?? { gpsReadings: 3, gpsMaxAgeSec: 120, gpsThresholdM: 500 };
     const r = await acquireFix({ readings: m.gpsReadings, timeoutMs: 15_000, maxAgeMs: m.gpsMaxAgeSec * 1000, thresholdM: m.gpsThresholdM });
     setGpsBusy(false);
     if (!r.ok) {
-      if (r.reason === 'TOO_INACCURATE' && r.accuracyM !== null) setGpsNote(t.loc.weak(r.accuracyM));
-      else setGpsNote(t.loc.denied);
-      if (here) {
-        // no usable GPS → the map starts at the village, the customer brings the pin home by hand
-        setSuggest(null);
-        setMapNote(t.loc.noGpsMap);
-        setMap(true);
-      }
+      if (ask) setGpsNote(r.reason === 'TOO_INACCURATE' && r.accuracyM !== null ? t.loc.weak(r.accuracyM) : t.loc.denied);
       return;
     }
-    setOrigin({ lat: r.fix.lat, lng: r.fix.lng, accuracyM: r.fix.accuracyM });
-    if (!here) {
-      setGpsNote(t.loc.originOnly);
-      return;
-    }
+    const here = { lat: r.fix.lat, lng: r.fix.lng, accuracyM: r.fix.accuracyM };
+    setOrigin(here);
     const fixId = await registerFix(r.fix);
-    setSuggest({ lat: r.fix.lat, lng: r.fix.lng, accuracyM: r.fix.accuracyM, fixId });
-    setMapNote(t.loc.gpsSuggest(r.fix.accuracyM));
-    setMap(true);
-  }
+    // what he has placed by hand meanwhile is never overwritten
+    setLoc((old) => (old && !ask ? old : { ...here, method: 'GPS', fixId }));
+    const near = await call<{ villages?: VillageOption[] }>(`/service-area/villages?lat=${here.lat}&lng=${here.lng}`).catch(() => null);
+    const check = await call<ServiceabilityResult>('/service-area/check', { method: 'POST', body: here }).catch(() => null);
+    const v = check?.serviceable ? near?.villages?.[0] : undefined;
+    if (v) setVillage((old) => old ?? { id: v.id, name: (lang === 'hi' ? v.nameHi : v.name) ?? v.name, lat: v.lat, lng: v.lng });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+  const isNew = !initial?.id;
+  useEffect(() => {
+    if (isNew) void locate(false);
+  }, [isNew, locate]);
 
   function validate(): boolean {
     const e: Record<string, string> = {};
     if (!village?.id) e.village = t.area.picker;
-    if (f.line1.trim().length < 3) e.line1 = t.addr2.required(t.address.line1);
     if (!f.receiverName.trim()) e.receiverName = t.addr2.required(t.addr2.receiver);
     if (!f.guardianName.trim()) e.guardianName = t.addr2.required(t.addr2.guardian);
     if (!/^[6-9]\d{9}$/.test(f.phone)) e.phone = t.addr2.phoneWrong;
     if (f.altPhone && !/^[6-9]\d{9}$/.test(f.altPhone)) e.altPhone = t.addr2.phoneWrong;
-    if (f.pincode && !/^[1-9]\d{5}$/.test(f.pincode)) e.pincode = t.addr2.pinWrong;
-    if (atHome === null) e.loc = t.loc.needAnswer;
-    else if (defaults.requireLocation && !loc && f.directions.trim().length < 10) e.loc = t.loc.need;
+    if (defaults.requireLocation && !spot && f.directions.trim().length < 10) e.loc = t.loc.need;
     setErrs(e);
     return Object.keys(e).length === 0;
   }
@@ -161,19 +151,17 @@ export function AddressForm({
       const body = {
         receiverName: f.receiverName.trim(),
         phone: f.phone,
-        line1: f.line1.trim(),
-        landmark: f.landmark.trim() || null,
         villageId: village?.id ?? null,
         // A52 — the confirmed pin; the server decides its source (C70). Coordinates exactly as placed (§11.7).
-        pin: loc ? { lat: loc.lat, lng: loc.lng, deviceFixId: loc.fixId } : null,
-        locationMethod: loc ? loc.method : 'DESCRIBED',
+        pin: spot ? { lat: spot.lat, lng: spot.lng, deviceFixId: spot.fixId } : null,
+        locationMethod: spot ? spot.method : 'DESCRIBED',
         guardianName: f.guardianName.trim(),
         altPhone: f.altPhone || null,
         district: defaults.district,
         originLat: origin?.lat ?? null,
         originLng: origin?.lng ?? null,
         originAccuracyM: origin?.accuracyM ?? null,
-        orderedFromHere: atHome,
+        orderedFromHere: origin ? spot?.method === 'GPS' : null,
         pincode: f.pincode || null,
         directions: f.directions.trim() || null,
         deliveryNote: f.deliveryNote.trim() || null,
@@ -223,43 +211,9 @@ export function AddressForm({
         <Err k="village" />
       </section>
 
-      {/* 2 — house */}
+      {/* 2 — people */}
       <section className="space-y-4">
-        <Step n={2} title={t.addr2.step2} />
-        <div>
-          <Label id="fb-line1" req>
-            {t.address.line1}
-          </Label>
-          <input id="fb-line1" value={f.line1} onChange={(e) => set('line1', e.target.value)} placeholder={t.address.line1Hint} className={cls('line1')} autoComplete="address-line1" />
-          <Err k="line1" />
-        </div>
-        <div>
-          <Label id="fb-dir">{t.addr2.directions}</Label>
-          <textarea id="fb-dir" rows={2} value={f.directions} onChange={(e) => set('directions', e.target.value.slice(0, 500))} placeholder={t.addr2.directionsHint} className={`${cls('loc')} h-auto py-3`} />
-        </div>
-        <div>
-          <Label id="fb-landmark">{t.address.landmark}</Label>
-          <input id="fb-landmark" value={f.landmark} onChange={(e) => set('landmark', e.target.value)} placeholder={t.address.landmarkHint} className={cls('landmark')} />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="fb-district" className="mb-1.5 block text-base font-semibold text-ink">
-              {t.addr2.district} <span className="text-sm font-normal text-ink-3">({t.addr2.districtFixed})</span>
-            </label>
-            {/* One district for the whole service area — shown so the customer can see it, never typed. */}
-            <p id="fb-district" className={`${input} flex items-center border-line bg-paper-2/60 text-ink-2`}>{defaults.district}</p>
-          </div>
-          <div>
-            <Label id="fb-pin">{t.addr2.pincode}</Label>
-            <input id="fb-pin" inputMode="numeric" maxLength={6} value={f.pincode} onChange={(e) => set('pincode', e.target.value.replace(/\D/g, ''))} placeholder="230301" className={cls('pincode')} autoComplete="postal-code" />
-            <Err k="pincode" />
-          </div>
-        </div>
-      </section>
-
-      {/* 3 — people */}
-      <section className="space-y-4">
-        <Step n={3} title={t.addr2.step3} />
+        <Step n={2} title={t.addr2.step3} />
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label id="fb-name" req>
@@ -294,64 +248,34 @@ export function AddressForm({
         </div>
       </section>
 
-      {/* 4 — location (compulsory: GPS / pin / written route) */}
+      {/* 3 — the spot: by itself, one button to change it */}
       <section>
-        <Step n={4} title={t.loc.title} />
-        <div className={`rounded-2xl border p-4 ${errs.loc ? 'border-danger bg-[#fdf3f2]' : 'border-au-200 bg-au-50'}`}>
-          {loc ? (
-            <div className="space-y-2">
-              <p className="flex items-center gap-2 text-body font-semibold text-ok">
-                <Icon name="circle-check" size={20} /> {loc.method === 'GPS' && loc.accuracyM !== null ? t.loc.confirmedGps : t.loc.mapChosen}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <a href={`https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'sm')}>
-                  <Icon name="external-link" size={16} /> {t.loc.openMaps}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMapNote(null);
-                    setMap(true);
-                  }}
-                  className={buttonClass('ghost', 'sm')}
-                >
-                  {t.loc.change}
-                </button>
-              </div>
-            </div>
+        <Step n={3} title={t.loc.title} />
+        <div className={`space-y-3 rounded-2xl border p-3 ${errs.loc ? 'border-danger bg-[#fdf3f2]' : 'border-line bg-card'}`}>
+          {spot ? (
+            <>
+              <PinPreview lat={spot.lat} lng={spot.lng} tileUrl={mapRules?.tileUrl} attribution={mapRules?.attribution} label={t.loc.title} />
+              <p className="text-base text-ink-2">{spot.method === 'GPS' && spot.accuracyM !== null ? (spot.accuracyM > 60 ? t.loc.rough(Math.round(spot.accuracyM)) : t.loc.auto) : t.loc.mapChosen}</p>
+            </>
+          ) : elsewhere ? (
+            <p role="status" className="text-base font-semibold text-ink">{t.loc.other}</p>
+          ) : gpsBusy ? (
+            <p role="status" className="text-base text-ink-2">{t.loc.taking}</p>
           ) : (
-            <div className="space-y-3">
-              <p className="text-body font-semibold text-ink">{t.loc.q}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" disabled={gpsBusy} onClick={() => void answerWhere(true)} className={`h-auto min-h-12 rounded-xl border px-3 py-2 text-base font-semibold leading-snug ${atHome === true ? 'border-em-700 bg-em-700 text-white' : 'border-line-2 bg-card text-ink'}`}>
-                  {t.loc.yes}
-                </button>
-                <button type="button" disabled={gpsBusy} onClick={() => void answerWhere(false)} className={`h-auto min-h-12 rounded-xl border px-3 py-2 text-base font-semibold leading-snug ${atHome === false ? 'border-em-700 bg-em-700 text-white' : 'border-line-2 bg-card text-ink'}`}>
-                  {t.loc.no}
-                </button>
-              </div>
-              {gpsBusy ? <p className="text-base text-ink-2">{t.loc.taking}</p> : null}
-              {atHome === true && !gpsBusy ? (
-                <button type="button" onClick={() => void answerWhere(true)} className={buttonClass('primary', 'md', true)}>
-                  <Icon name="current-location" size={18} /> {t.loc.take}
-                </button>
-              ) : null}
-              {origin ? <p className="text-sm text-ink-3">{t.loc.originSaved(origin.accuracyM)}</p> : null}
-              {atHome !== null ? (
-                <button type="button" onClick={() => {
-                    setSuggest(null);
-                    setMapNote(null);
-                    setMap(true);
-                  }} className={buttonClass(atHome ? 'secondary' : 'primary', 'md', true)}>
-                  <Icon name="map-2" size={18} /> {t.loc.map}
-                </button>
-              ) : null}
+            <>
+              <button type="button" onClick={() => void locate(true)} className={buttonClass('primary', 'md', true)}>
+                <Icon name="current-location" size={18} /> {t.loc.retry}
+              </button>
               {gpsNote ? <p className="text-base text-ink-2">{gpsNote}</p> : null}
-              {atHome !== null ? (
-                <button type="button" onClick={() => document.getElementById('fb-dir')?.focus()} className="w-full text-center text-base font-semibold text-em-700 underline underline-offset-2">
-                  {t.loc.describe}
-                </button>
-              ) : null}
+            </>
+          )}
+          <button type="button" onClick={() => setMap(true)} className={buttonClass('secondary', 'md', true)}>
+            <Icon name="map-2" size={18} /> {spot ? t.loc.edit : t.loc.map}
+          </button>
+          {spot ? null : (
+            <div>
+              <Label id="fb-dir">{t.addr2.directions}</Label>
+              <textarea id="fb-dir" rows={2} value={f.directions} onChange={(e) => set('directions', e.target.value.slice(0, 500))} className={`${cls('loc')} h-auto py-3`} />
             </div>
           )}
         </div>
@@ -366,7 +290,7 @@ export function AddressForm({
           {busy ? t.common.saving : t.addr2.saveAndUse}
         </button>
         {onCancel ? (
-          <button type="button" onClick={onCancel} className={buttonClass('ghost', 'lg')}>
+          <button type="button" onClick={onCancel} className={`${buttonClass('ghost', 'lg')} shrink-0 whitespace-nowrap`}>
             {t.common.cancel}
           </button>
         ) : null}
@@ -377,15 +301,12 @@ export function AddressForm({
         lang={lang}
         open={map}
         onClose={() => setMap(false)}
-        start={suggest ?? loc ?? mapStart}
-        note={mapNote}
+        start={spot ?? mapStart}
         tileUrl={defaults.map?.tileUrl}
         attribution={defaults.map?.attribution}
         onPick={(p) => {
-          // unmoved on the GPS suggestion → keeps that reading's accuracy; moved (or no GPS) → a hand-placed pin
-          const fromGps = suggest !== null && !p.moved;
-          setLoc({ lat: p.lat, lng: p.lng, accuracyM: fromGps ? suggest.accuracyM : null, method: fromGps ? 'GPS' : 'MAP_PIN', fixId: suggest?.fixId ?? null });
-          setSuggest(null);
+          // unmoved → it stays what it was (with the GPS reading's accuracy); moved or from a link → a hand-placed pin
+          setLoc((old) => (p.moved || !spot || !old ? { lat: p.lat, lng: p.lng, accuracyM: null, method: 'MAP_PIN', fixId: null } : old));
           setMap(false);
           setErrs((e) => {
             const { loc: _drop, ...rest } = e;

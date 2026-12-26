@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { ProductDetail } from '@fb/shared-types';
+import { cheapestPack, type ProductDetail } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { useCart } from '../../store/cart';
@@ -59,9 +59,10 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
   }, [slug]);
 
   // P3b (A36) — several packs: chips pick one; its best seller decides price, stock and the buy button.
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState<number | null>(null);
   const packs = product?.variants ?? [];
-  const pack = packs.length > 1 ? (packs[sel] ?? packs[0]) : null;
+  const at = sel ?? cheapestPack(packs); // C184 — opens on the cheapest pack
+  const pack = packs.length > 1 ? packs[at] : null;
   const variantId = pack?.variantId ?? null;
   const cartItem = product ? cart?.items.find((i) => i.productId === product.id && (i.variantId ?? null) === variantId) : undefined;
   const view = product
@@ -130,7 +131,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
           {pack ? (
             <View style={styles.packs} accessibilityRole="radiogroup" accessibilityLabel={site.product.packTitle}>
               {packs.map((v, i) => (
-                <Pressable key={v.variantId ?? 'base'} onPress={() => setSel(i)} accessibilityRole="radio" accessibilityState={{ selected: i === sel }} style={[styles.pack, i === sel && styles.packOn, !v.inStock && { opacity: 0.6 }]}>
+                <Pressable key={v.variantId ?? 'base'} onPress={() => setSel(i)} accessibilityRole="radio" accessibilityState={{ selected: i === at }} style={[styles.pack, i === at && styles.packOn, !v.inStock && { opacity: 0.6 }]}>
                   <Text style={styles.packName}>{packLabel(v)}</Text>
                   <Money value={v.price} size={t.sm} />
                 </Pressable>
@@ -203,7 +204,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
               <View style={styles.relatedGrid}>
                 {product.related.slice(0, 6).map((item) => (
                   <View key={item.id} style={styles.relatedCell}>
-                    <ProductTile p={item} onPress={() => navigation.push('Product', { slug: item.slug })} onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId)} onQtyChange={() => undefined} />
+                    <ProductTile p={item} onPress={() => navigation.push('Product', { slug: item.slug })} onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId, item.variantId)} onQtyChange={() => undefined} />
                   </View>
                 ))}
               </View>
