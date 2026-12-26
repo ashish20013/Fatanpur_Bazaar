@@ -26,7 +26,7 @@ export function RideVehiclesAdmin({ rows: initial, legal: initialLegal, isOwner 
   const [lf, setLf] = useState({ checkedOn: todayIst(), validUntil: '', summary: '' });
 
   const reload = async (): Promise<void> => setRows(await call<RideVehicle[]>('/admin/ride-vehicles'));
-  async function act(path: string, body: Record<string, string | undefined>, done: string): Promise<void> {
+  async function act(path: string, body: Record<string, string | boolean | undefined>, done: string): Promise<void> {
     setBusy(true);
     setMsg(null);
     try {
@@ -75,7 +75,13 @@ export function RideVehiclesAdmin({ rows: initial, legal: initialLegal, isOwner 
             </h2>
             <span className="text-base">{v.status}</span>
           </div>
-          <p className="text-base text-ink-2">Rider: {v.riderName ?? `#${v.riderId}`}</p>
+          <div className="flex flex-wrap items-center gap-3 text-base text-ink-2">
+            <span>Rider: {v.riderName ?? `#${v.riderId}`}</span>
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={v.rideOnly ?? false} disabled={busy} onChange={(e) => void act(`/admin/ride-vehicles/riders/${v.riderId}/work`, { rideOnly: e.target.checked }, e.target.checked ? 'Only rides from now on' : 'Deliveries and rides')} />
+              Only rides, no deliveries
+            </label>
+          </div>
           <p className={`text-base font-semibold ${v.ready ? 'text-em-700' : 'text-danger'}`}>
             {v.ready ? 'Ready for rides' : v.missing.length ? `Missing / out of date: ${v.missing.join(', ')}` : 'Papers OK — approve the vehicle'}
           </p>

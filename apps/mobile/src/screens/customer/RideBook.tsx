@@ -13,6 +13,7 @@ import { useAuth } from '../../store/auth';
 import { useLang, useSite } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { ridesDict } from '../../i18n/rides';
+import { RideLater } from '../../components/deals';
 import { JoinButton } from '../../components/JoinButton';
 import { colors, font, layout, radius, space, type as t } from '../../theme/tokens';
 
@@ -219,7 +220,7 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
             <Text style={styles.fare}>₹{quote.fare}</Text>
           </View>
           {quote.distanceKind === 'STRAIGHT' ? <Text style={styles.help}>{r.straight}</Text> : null}
-          <Text style={quote.ridersOnline ? styles.ok : styles.err}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</Text>
+          <Text style={quote.ridersOnline ? styles.ok : styles.help}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</Text>
           {user ? (
             <>
               <Pressable accessibilityRole="radio" accessibilityState={{ selected: pay === 'WALLET' }} onPress={() => setPay('WALLET')} style={[styles.addr, pay === 'WALLET' && styles.chipOn]}>
@@ -232,10 +233,11 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
               ) : null}
             </>
           ) : null}
-          <Button label={user ? r.book(quote.fare) : r.login} disabled={!quote.ridersOnline} loading={busy} onPress={() => void book()} />
+          <Button label={user ? r.book(quote.fare) : r.login} loading={busy} onPress={() => void book()} />
         </View>
       )}
       {err ? <Text style={styles.err}>{err}</Text> : null}
+      <RideLater lang={lang === 'en' ? 'en' : 'hi'} loggedIn={!!user} onLogin={() => navigation.navigate('Phone')} onOpen={(number) => navigation.navigate('Deal', { number })} />
       <MapPin
         visible={mapFor !== null}
         start={mapStart}

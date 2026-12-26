@@ -21,7 +21,7 @@ const j = async (path, { token, body } = {}) => (await fetch(API + path, { metho
     sql(`UPDATE ride_vehicles SET status='ARCHIVED', reg_no=CONCAT('X', id, 'H') WHERE rider_id=${rid} OR reg_no='UP72HB2020'`);
     sql(`INSERT INTO ride_vehicles (rider_id, kind, reg_no, model, seats, status) VALUES (${rid}, 'BIKE', 'UP72HB2020', 'Harness bike', 1, 'APPROVED')`);
     const vid = sql(`SELECT id FROM ride_vehicles WHERE reg_no='UP72HB2020'`);
-    for (const k of ['RC', 'INSURANCE', 'LICENCE']) sql(`INSERT INTO ride_vehicle_docs (vehicle_id, rider_id, kind, expires_on, file_path, file_mime, file_size, status) VALUES (${vid}, ${rid}, '${k}', ${k === 'RC' ? 'NULL' : "'2030-01-01'"}, 'x', 'image/jpeg', 1, 'ACCEPTED')`);
+    for (const k of ['RC', 'INSURANCE', 'LICENCE', 'PAN', 'AADHAAR']) sql(`INSERT INTO ride_vehicle_docs (vehicle_id, rider_id, kind, expires_on, file_path, file_mime, file_size, status) VALUES (${vid}, ${rid}, '${k}', ${k === 'RC' ? 'NULL' : "'2030-01-01'"}, 'x', 'image/jpeg', 1, 'ACCEPTED')`);
     sql(`UPDATE staff_profiles SET is_available=1 WHERE user_id=${rid}`);
     sql(`UPDATE wallets SET balance=1000 WHERE user_id=${cid}`);
     set(true);

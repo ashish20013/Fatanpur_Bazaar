@@ -1,9 +1,9 @@
 /** v2 P10b — ride booking and the rider's ride board. Same words as the website (/sawari, /mera/rides, /delivery/rides). */
 const hi = {
   title: 'सवारी बुक करें',
-  intro: 'बाइक, ऑटो या टैक्सी — किराया पहले ही पक्का, पैसा पहले।',
+  intro: 'गाड़ी चुनें, जगह बताएँ — किराया पहले ही पक्का, पैसा पहले।',
   off: 'अभी सवारी बुकिंग चालू नहीं है।',
-  kind: { BIKE: 'बाइक', AUTO: 'ऑटो', TAXI: 'टैक्सी' },
+  kind: { BIKE: 'बाइक', SCOOTY: 'स्कूटी', ERICKSHAW: 'बैटरी रिक्शा', AUTO: 'ऑटो', TAXI: 'कार', BOLERO: 'बोलेरो' },
   perKm: (r: string) => `₹${r}/km`,
   minFare: (r: string) => `कम से कम ₹${r}`,
   pickup: 'कहाँ से',
@@ -23,7 +23,7 @@ const hi = {
   fare: 'किराया',
   dist: (km: string) => `${km} km`,
   straight: 'सीधी रेखा का अनुमान — सड़क का रास्ता नहीं मिला',
-  noRiders: 'अभी कोई राइडर ड्यूटी पर नहीं है — थोड़ी देर बाद देखें।',
+  noRiders: 'अभी कोई राइडर ड्यूटी पर नहीं दिख रहा — बुक करने पर हम राइडर ढूँढेंगे; न मिले तो पूरा पैसा वापस।',
   ridersOn: (n: number) => `${n} राइडर ड्यूटी पर`,
   payWallet: (b: string) => `वॉलेट से (₹${b} है)`,
   payOnline: 'ऑनलाइन (UPI / कार्ड)',
@@ -81,9 +81,9 @@ const hi = {
 };
 const en: typeof hi = {
   title: 'Book a ride',
-  intro: 'Bike, auto or taxi — the fare is fixed up front, paid first.',
+  intro: 'Pick a vehicle, say where — the fare is fixed up front, paid first.',
   off: 'Ride booking is not on right now.',
-  kind: { BIKE: 'Bike', AUTO: 'Auto', TAXI: 'Taxi' },
+  kind: { BIKE: 'Bike', SCOOTY: 'Scooty', ERICKSHAW: 'Battery rickshaw', AUTO: 'Auto', TAXI: 'Car', BOLERO: 'Bolero' },
   perKm: (r: string) => `₹${r}/km`,
   minFare: (r: string) => `at least ₹${r}`,
   pickup: 'From',
@@ -103,7 +103,7 @@ const en: typeof hi = {
   fare: 'Fare',
   dist: (km: string) => `${km} km`,
   straight: 'Straight-line estimate — road route unavailable',
-  noRiders: 'No rider is on duty right now — check again a little later.',
+  noRiders: 'No rider shows on duty right now — book and we will look for one; if none is found you get all your money back.',
   ridersOn: (n: number) => `${n} rider${n === 1 ? '' : 's'} on duty`,
   payWallet: (b: string) => `From wallet (₹${b} available)`,
   payOnline: 'Online (UPI / card)',

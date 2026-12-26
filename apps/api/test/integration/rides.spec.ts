@@ -1,11 +1,12 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { RideQuote, RideView, RiderRideView } from '@fb/shared-types';
+import type { RideQuote, RideVehicleKind, RideView, RiderRideView } from '@fb/shared-types';
 import { get, post, put, type TestApp, createTestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
 import { CallService } from '../../src/modules/chat/call.service';
 import { PresenceService } from '../../src/modules/chat/presence.service';
 import { PaymentsService } from '../../src/modules/payments/payments.service';
+import { NotificationService } from '../../src/modules/notifications/notification.service';
 import { RidesService } from '../../src/modules/rides/rides.service';
 import { STORE_CENTER, createCustomer, createStaff, createVillage, grantPermission, issueToken, setSetting } from '../helpers/fixtures';
 
@@ -30,10 +31,11 @@ describe('rides (P10b)', () => {
   const bal = async (id: number): Promise<string> => String((await t.db('wallets').where({ user_id: id }).first('balance')).balance);
 
   /** a rider with an approved bike and accepted, in-date papers */
-  async function readyRider(vk: 'BIKE' | 'AUTO' | 'TAXI' = 'BIKE'): Promise<{ id: number; token: string }> {
+  async function readyRider(vk: RideVehicleKind = 'BIKE', rideOnly = false): Promise<{ id: number; token: string }> {
     const r = await createStaff(t.db, 'DELIVERY_BOY');
     const [vid] = await t.db('ride_vehicles').insert({ rider_id: r.id, kind: vk, reg_no: `UP72AB${String(1000 + (++seq))}`, model: 'Test', seats: vk === 'BIKE' ? 1 : 3, status: 'APPROVED' });
-    for (const kind of vk === 'BIKE' ? ['RC', 'INSURANCE', 'LICENCE'] : ['RC', 'INSURANCE', 'LICENCE', 'PERMIT']) await t.db('ride_vehicle_docs').insert({ vehicle_id: vid, rider_id: r.id, kind, expires_on: kind === 'RC' ? null : '2030-01-01', file_path: 'x', file_mime: 'image/jpeg', file_size: 1, status: 'ACCEPTED' });
+    if (rideOnly) await t.db('staff_profiles').where({ user_id: r.id }).update({ ride_only: 1 });
+    for (const kind of ['RC', 'INSURANCE', 'LICENCE', 'PAN', 'AADHAAR', 'PERMIT']) await t.db('ride_vehicle_docs').insert({ vehicle_id: vid, rider_id: r.id, kind, expires_on: ['RC', 'PAN', 'AADHAAR'].includes(kind) ? null : '2030-01-01', file_path: 'x', file_mime: 'image/jpeg', file_size: 1, status: 'ACCEPTED' });
     return { id: r.id, token: (await issueToken(t.app, r)).accessToken };
   }
   async function setup(): Promise<{ v: number; cus: { id: number; token: string }; body: Record<string, unknown> }> {
@@ -68,11 +70,10 @@ describe('rides (P10b)', () => {
     assert.deepEqual(opts.kinds.map((k) => k.kind), ['BIKE']);
   });
 
-  test('RD-02 book: no rider → 409; changed fare → 409; wallet paid → searching; one rider wins; OTP; finish → share to rider', async () => {
+  test('RD-02 book: changed fare → 409; wallet paid → searching; one rider wins; OTP; finish → share to rider', async () => {
     const s = await setup();
     const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
     const book = { ...s.body, payMethod: 'WALLET', quotedFare: q.fare };
-    assert.equal((await post(t, '/rides', { token: s.cus.token, body: book })).status, 409, 'nobody on duty');
     const a = await readyRider();
     const b = await readyRider();
     assert.equal((await post(t, '/rides', { token: s.cus.token, body: { ...book, quotedFare: '1.00' } })).status, 409, 'fare changed');
@@ -145,7 +146,7 @@ describe('rides (P10b)', () => {
     const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
     const book = { ...s.body, payMethod: 'WALLET', quotedFare: q.fare };
     const r = (await post<RideView>(t, '/rides', { token: s.cus.token, body: book })).body.data!;
-    await t.db('rides').where({ ride_number: r.rideNumber }).update({ searching_since: t.db.raw('NOW() - INTERVAL 10 MINUTE') });
+    await t.db('rides').where({ ride_number: r.rideNumber }).update({ ring_step: 5, next_ring_at: t.db.raw('NOW() - INTERVAL 1 MINUTE') });
     const svc = t.app.get(RidesService);
     assert.ok((await svc.sweep()) >= 1);
     assert.equal(await svc.sweep(), 0, 'escalated once only');
@@ -265,9 +266,8 @@ describe('rides (P10b)', () => {
     await t.db('wallets').where({ user_id: a.id }).update({ balance: '1000.00' });
     const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
     const b = { ...s.body, payMethod: 'WALLET', quotedFare: q.fare };
-    assert.equal((await post(t, '/rides', { token: a.token, body: b })).status, 409, 'he is the only rider → nobody to take it');
-    await readyRider();
     const r = (await post<RideView>(t, '/rides', { token: a.token, body: b })).body.data!;
+    assert.equal(Number((await t.db('notifications').where({ user_id: a.id, type: 'ride.offer' }).count({ n: '*' }))[0]!.n), 0, 'his own phone does not ring');
     assert.equal((await post(t, `/rider/rides/${r.rideNumber}/accept`, { token: a.token })).status, 409);
   });
 
@@ -300,17 +300,60 @@ describe('rides (P10b)', () => {
     assert.equal((await post(t, '/rides/quote', { body: far })).status, 422);
   });
 
-  test('RD-14 riders really get the bell: once per search, and again when it is escalated', async () => {
+  test('RD-14 turns (C191): delivery riders twice, 2 min apart → ride-only riders 3 times, 1 min apart → the admin once', async () => {
     const s = await setup();
     const a = await readyRider();
+    const only = await readyRider('BIKE', true);
+    const boss = await createStaff(t.db, 'ADMIN', { globalAdmin: true });
     const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
     const r = (await post<RideView>(t, '/rides', { token: s.cus.token, body: { ...s.body, payMethod: 'WALLET', quotedFare: q.fare } })).body.data!;
-    const bells = async (): Promise<number> => Number((await t.db('notifications').where({ user_id: a.id, type: 'ride.offer' }).count({ n: '*' }))[0]!.n);
-    assert.ok((await bells()) >= 1, 'offer notification stored');
-    const first = await bells();
-    await t.db('rides').where({ ride_number: r.rideNumber }).update({ searching_since: t.db.raw('NOW() - INTERVAL 10 MINUTE') });
-    await t.app.get(RidesService).sweep();
-    assert.ok((await bells()) > first, 'rings again on escalation');
+    const svc = t.app.get(RidesService);
+    const n = async (id: number, type: string): Promise<number> => Number((await t.db('notifications').where({ user_id: id, type }).count({ n: '*' }))[0]!.n);
+    const bells = async (): Promise<number[]> => [await n(a.id, 'ride.offer'), await n(only.id, 'ride.offer'), await n(boss.id, 'ride.escalated')];
+    const gap = async (): Promise<number> => Number((await t.db('rides').where({ ride_number: r.rideNumber }).first(t.db.raw('TIMESTAMPDIFF(SECOND, NOW(), next_ring_at) as s'))).s);
+    const offers = async (token: string): Promise<number> => (await get<{ offers: unknown[] }>(t, '/rider/rides', { token })).body.data!.offers.length;
+    const later = async (): Promise<void> => {
+      await t.db('rides').where({ ride_number: r.rideNumber }).update({ next_ring_at: t.db.raw('NOW() - INTERVAL 1 SECOND') });
+      await Promise.all([svc.sweep(), svc.sweep()]); // two clocks at once ring once
+    };
+    assert.deepEqual(await bells(), [1, 0, 0]);
+    assert.ok((await gap()) > 100, 'two minutes');
+    assert.deepEqual([await offers(a.token), await offers(only.token)], [1, 0], 'not his turn yet');
+    await svc.sweep();
+    assert.deepEqual(await bells(), [1, 0, 0], 'nothing before the time');
+    const seen: number[][] = [];
+    for (let i = 0; i < 6; i++) {
+      await later();
+      seen.push(await bells());
+    }
+    assert.deepEqual(seen, [[2, 0, 0], [2, 1, 0], [2, 2, 0], [2, 3, 0], [2, 3, 1], [2, 3, 1]]);
+    assert.deepEqual([await offers(a.token), await offers(only.token)], [1, 1], 'still open to whoever is free');
+  });
+
+  test('RD-18 nobody on duty: the booking is taken and goes to the admin at once; he can call a rider who is off duty', async () => {
+    const s = await setup();
+    const a = await readyRider();
+    await t.db('staff_profiles').where({ user_id: a.id }).update({ is_available: 0 });
+    const boss = (await issueToken(t.app, await createStaff(t.db, 'ADMIN', { globalAdmin: true }))).accessToken;
+    const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
+    const r = await post<RideView>(t, '/rides', { token: s.cus.token, body: { ...s.body, payMethod: 'WALLET', quotedFare: q.fare } });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const no = r.body.data!.rideNumber;
+    assert.ok((await t.db('rides').where({ ride_number: no }).first('escalated_at')).escalated_at);
+    assert.deepEqual((await get<{ riderId: number; onDuty: boolean }[]>(t, `/admin/rides/${no}/riders`, { token: boss })).body.data!.map((x) => [x.riderId, x.onDuty]), [[a.id, false]]);
+    assert.equal((await post(t, `/admin/rides/${no}/assign`, { token: boss, body: { riderId: a.id } })).status, 200);
+  });
+
+  test('RD-19 a ride-only rider gets no deliveries; the admin changes it', async () => {
+    const only = await readyRider('SCOOTY', true);
+    const boss = (await issueToken(t.app, await createStaff(t.db, 'ADMIN', { globalAdmin: true }))).accessToken;
+    await t.app.get(NotificationService).sendToOnDutyRiders({ type: 'pool.new', title: 'x', body: 'x', channels: ['IN_APP'] });
+    const got = async (): Promise<number> => Number((await t.db('notifications').where({ user_id: only.id, type: 'pool.new' }).count({ n: '*' }))[0]!.n);
+    assert.equal(await got(), 0);
+    assert.equal((await post(t, `/admin/ride-vehicles/riders/${only.id}/work`, { token: only.token, body: { rideOnly: false } })).status, 403);
+    assert.equal((await post(t, `/admin/ride-vehicles/riders/${only.id}/work`, { token: boss, body: { rideOnly: false } })).status, 200);
+    await t.app.get(NotificationService).sendToOnDutyRiders({ type: 'pool.new', title: 'x', body: 'x', channels: ['IN_APP'] });
+    assert.equal(await got(), 1);
   });
 
   test('RD-15 online: nothing rings before the money is in · full → searching · extra → wallet once · short → all back · hold expires', async () => {
@@ -381,10 +424,10 @@ describe('rides (P10b)', () => {
     }
   });
 
-  test('RD-17 auto and taxi: own switch and rate; a bike rider never sees them; papers past their date stop the rides', async () => {
+  test('RD-17 every other vehicle: own switch and rate; a bike rider never sees them; papers past their date stop the rides', async () => {
     const s = await setup();
     const bike = await readyRider();
-    for (const kind of ['AUTO', 'TAXI'] as const) {
+    for (const kind of ['AUTO', 'TAXI', 'SCOOTY', 'ERICKSHAW', 'BOLERO'] as const) {
       const body = { ...s.body, kind };
       await set(`ride_${kind.toLowerCase()}_enabled`, '0');
       assert.equal((await post(t, '/rides/quote', { body })).status, 422, `${kind} off`);

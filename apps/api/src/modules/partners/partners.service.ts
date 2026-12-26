@@ -216,6 +216,11 @@ export class PartnersService {
       if (app.requested_role === 'DELIVERY_BOY' && !(await trx('staff_profiles').where({ user_id: u.id }).first('user_id'))) {
         await trx('staff_profiles').insert({ user_id: u.id, employee_code: await this.staff.nextEmployeeCode(trx) });
       }
+      // C191 — he applied on the rides page: he only does rides (the admin can change it)
+      if (app.requested_role === 'DELIVERY_BOY') {
+        const from = await trx('partner_applications as a').join('categories as c', 'c.id', 'a.category_id').where('a.id', id).first('c.feature_key');
+        if (from?.feature_key === 'rides') await trx('staff_profiles').where({ user_id: u.id }).update({ ride_only: 1 });
+      }
       // v2 P7c — a shop gets its shop: a new one from the application, or an existing one without a login.
       const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, linkSellerId) : null;
       if (app.requested_role === 'DOCTOR') await this.doctorProfileFor(trx, id, u.id, actor);

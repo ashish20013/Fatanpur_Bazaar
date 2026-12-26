@@ -279,7 +279,8 @@ export class DeliveryService implements OnModuleInit {
       const existing = await trx('delivery_assignments').where({ order_id: order.id }).whereIn('status', ACTIVE).forUpdate().first('id');
       if (existing) throw conflict('यह ऑर्डर किसी और ने ले लिया', undefined, 'Another rider already took this order');
       if (await this.sellers.isPacking(Number(order.id), trx)) throw conflict('दुकान अभी सामान पैक कर रही है', { reason: 'PACKING' }, 'The shop is still packing this order');
-      const prof = await trx('staff_profiles').where({ user_id: rider.id }).first('is_available');
+      const prof = await trx('staff_profiles').where({ user_id: rider.id }).first('is_available', 'ride_only');
+      if (Number(prof?.ride_only)) throw conflict('आप सिर्फ़ सवारी वाले राइडर हैं — डिलीवरी का काम चाहिए तो एडमिन से कहें', undefined, 'You are a ride-only rider — ask the admin for delivery work');
       if (!prof || !Number(prof.is_available)) throw new AppError('BUSINESS_RULE', { reason: 'पहले ड्यूटी चालू करें, फिर ऑर्डर लें', reasonEn: 'Turn duty on before taking an order' });
       const otp = fourDigitCode();
       // Self-claimed → straight to ACCEPTED (no OFFERED step; he chose it). assigned_by NULL = self.

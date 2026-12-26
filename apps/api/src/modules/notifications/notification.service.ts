@@ -119,14 +119,14 @@ export class NotificationService implements OnModuleInit {
 
   /**
    * Broadcast model: ring every rider who is on duty right now (ACTIVE DELIVERY_BOY with
-   * is_available = 1). Used when a fresh order drops into the pool — whoever is free grabs it.
+   * is_available = 1, and not one who only does rides, C191). Used when a fresh order drops into the pool — whoever is free grabs it.
    */
   async sendToOnDutyRiders(n: Omit<NotifyInput, 'userId'>, trx?: Knex.Transaction): Promise<void> {
     const ids = (await (trx ?? this.db)('users as u')
       .join('staff_profiles as s', 's.user_id', 'u.id')
       .where('u.role', 'DELIVERY_BOY')
       .where('u.status', 'ACTIVE')
-      .where('s.is_available', 1)
+      .where({ 's.is_available': 1, 's.ride_only': 0 })
       .pluck('u.id')) as number[];
     for (const id of ids) await this.send({ ...n, userId: id }, trx);
   }

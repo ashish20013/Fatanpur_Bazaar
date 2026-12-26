@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { api } from '../services/api';
-import { DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole } from '@fb/shared-types';
+import { DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
 
 /**
  * The shop's own settings, read from the API — the same `/content/settings` the website reads in
@@ -84,7 +84,7 @@ export interface PublicSettings {
   ridesOn: boolean;
   ridesAppOn: boolean;
   /** v2 P10b — kinds a customer can book in the app now */
-  rideKinds: ('BIKE' | 'AUTO' | 'TAXI')[];
+  rideKinds: RideVehicleKind[];
   /** v2 P9d-2 — length of one consultation slot (min) */
   doctorSlotMinutes: number;
   /** v2 P9e — the owner's "another bazaar" link (switch on + https), else null */

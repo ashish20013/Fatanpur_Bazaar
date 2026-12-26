@@ -537,6 +537,7 @@ export interface ServerToClientEvents {
   /** v2 P10b — a ride waiting for riders (to riders who can take it) / a ride's status changed (both sides) */
   'ride.offer': (e: { rideNumber: string }) => void;
   'ride.update': (e: { rideNumber: string; status: string }) => void;
+  'deal.update': (p: { dealNumber: string }) => void;
   'ride.location': (e: { rideNumber: string; lat: number; lng: number; weak: boolean }) => void;
 }
 export interface ClientToServerEvents {
@@ -752,7 +753,7 @@ export interface WithdrawalHome {
 
 /** v2 P6a/P6a-2 — chat (owner 19 Dec, C127–C133): customer care, seller ↔ customer and rider ↔ customer while the order
  *  is on, read ticks, online-only. */
-export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT';
+export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT' | 'DEAL';
 
 /** v2 P7a — a shop's part of one order (A41/A55). The shop sees items + order number + time — no customer number or address. */
 export type SellerTaskStatus = 'NEW' | 'ACCEPTED' | 'READY' | 'CANCELLED';
@@ -1099,9 +1100,14 @@ export interface ListingView {
 }
 
 // ── v2 P10a (C161, C162): ride vehicles + papers ──
-export const RIDE_VEHICLE_KINDS = ['BIKE', 'AUTO', 'TAXI'] as const;
+/** the order the customer sees; TAXI is shown as "कार" (C189) */
+export const RIDE_VEHICLE_KINDS = ['BIKE', 'SCOOTY', 'ERICKSHAW', 'AUTO', 'TAXI', 'BOLERO'] as const;
 export type RideVehicleKind = (typeof RIDE_VEHICLE_KINDS)[number];
-export const RIDE_DOC_KINDS = ['RC', 'INSURANCE', 'LICENCE', 'PERMIT', 'FITNESS', 'PUC', 'OTHER'] as const;
+/** seats for passengers */
+export const RIDE_MAX_SEATS: Record<RideVehicleKind, number> = { BIKE: 1, SCOOTY: 1, ERICKSHAW: 4, AUTO: 6, TAXI: 8, BOLERO: 9 };
+export const RIDE_DOC_KINDS = ['RC', 'INSURANCE', 'LICENCE', 'PAN', 'AADHAAR', 'PERMIT', 'FITNESS', 'PUC', 'OTHER'] as const;
+/** the person's own papers: once accepted on one of his vehicles they count for all of them */
+export const RIDE_PERSON_DOCS: readonly string[] = ['LICENCE', 'PAN', 'AADHAAR'];
 export type RideDocKind = (typeof RIDE_DOC_KINDS)[number];
 /** Papers that must carry an expiry date (RC and OTHER may not). */
 export const RIDE_DOCS_WITH_EXPIRY: readonly RideDocKind[] = ['INSURANCE', 'LICENCE', 'PERMIT', 'FITNESS', 'PUC'];
@@ -1138,6 +1144,8 @@ export interface RideVehicle {
   /** Admin list only */
   riderName?: string;
   riderId?: number;
+  /** C191 — does only rides, no deliveries */
+  rideOnly?: boolean;
 }
 
 export interface RideLegalCheck {
@@ -1209,6 +1217,52 @@ export interface RiderRideView {
   /** after accepting only */
   customerName?: string | null;
   note?: string | null;
+  createdAt: string;
+}
+
+// ── v2 P14d (C192): a vehicle for a later time, price agreed between the two ──
+export const DEAL_STATUSES = ['TALK', 'AGREED', 'PAID', 'STARTED', 'DONE', 'CANCELLED'] as const;
+export type DealStatus = (typeof DEAL_STATUSES)[number];
+export interface RideVehicleCard {
+  vehicleId: number;
+  kind: RideVehicleKind;
+  model: string;
+  colour: string | null;
+  seats: number;
+  /** first name only */
+  riderName: string;
+  trips: number;
+  onDuty: boolean;
+  updatedAt: string;
+}
+export interface DealListItem {
+  dealNumber: string;
+  status: DealStatus;
+  /** which side the person looking is */
+  side: 'CUSTOMER' | 'PROVIDER';
+  otherName: string;
+  /** regNo: the customer sees it once he has paid */
+  vehicle: { kind: RideVehicleKind; model: string; colour: string | null; seats: number; regNo: string | null };
+  price: string | null;
+  startsAt: string | null;
+  pickup: { lat: string; lng: string; label: string } | null;
+  drop: { lat: string; lng: string; label: string } | null;
+}
+export interface DealView extends DealListItem {
+  note: string | null;
+  offerVersion: number;
+  offerMine: boolean | null;
+  canOffer: boolean;
+  canAccept: boolean;
+  canPay: boolean;
+  canCancel: boolean;
+  /** customer, once paid and until it starts */
+  otp?: string;
+  /** provider: what he gets */
+  earning?: string;
+  amountPaid: string;
+  refunded: string;
+  cancelReason: string | null;
   createdAt: string;
 }
 

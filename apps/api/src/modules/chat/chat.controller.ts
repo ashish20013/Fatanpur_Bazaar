@@ -70,6 +70,15 @@ export class ChatController {
     return this.chat.openRideChat(u, n);
   }
 
+  /** v2 P14d — customer ↔ rider of a booking for later. */
+  @Post('chats/deal/:dealNumber')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
+  openDeal(@Param('dealNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    if (!/^DL-\d{8}-\d{4,6}$/.test(n)) throw notFound();
+    return this.chat.openDealChat(u, n);
+  }
+
   /** Customer: the rider chat of this order, if there is one. */
   @Get('chats/order/:orderNumber')
   forOrder(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {

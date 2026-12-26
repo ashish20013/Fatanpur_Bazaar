@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, type RideDocKind, type RideVehicle, type RideVehicleKind } from '@fb/shared-types';
+import { PAPERS_WITH_NUMBER, RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, RIDE_MAX_SEATS, RIDE_VEHICLE_KINDS, paperNumberError, type RideDocKind, type RideVehicle, type RideVehicleKind } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
@@ -11,7 +11,6 @@ import { buttonClass } from '../ui';
 import { inputCls } from '../admin/form-kit';
 
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-const MAX_SEATS: Record<RideVehicleKind, number> = { BIKE: 1, AUTO: 6, TAXI: 8 };
 const todayIst = (): string => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
 /** v2 P10a (C162) — the rider's ride vehicles: add one, upload its papers, see what is missing. The server decides "ready". */
@@ -23,7 +22,7 @@ export function RideVehicles({ lang, initial }: { lang: Lang; initial: RideVehic
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const reload = (): void => void call<RideVehicle[]>('/rider/ride-vehicles').then(setList).catch(() => undefined);
-  useEffect(() => setF((x) => ({ ...x, seats: Math.min(x.seats, MAX_SEATS[x.kind]) })), [f.kind]);
+  useEffect(() => setF((x) => ({ ...x, seats: Math.min(x.seats, RIDE_MAX_SEATS[x.kind]) })), [f.kind]);
 
   async function add(): Promise<void> {
     setErr(null);
@@ -56,7 +55,7 @@ export function RideVehicles({ lang, initial }: { lang: Lang; initial: RideVehic
           }}
         >
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.add}>
-            {(['BIKE', 'AUTO', 'TAXI'] as const).map((k) => (
+            {RIDE_VEHICLE_KINDS.map((k) => (
               <button key={k} type="button" role="radio" aria-checked={f.kind === k} onClick={() => setF({ ...f, kind: k })} className={`min-h-12 rounded border px-4 text-base font-semibold ${f.kind === k ? 'border-em-700 bg-em-50 text-em-800' : 'border-line-2 bg-card'}`}>
                 {t.kind[k]}
               </button>
@@ -77,7 +76,7 @@ export function RideVehicles({ lang, initial }: { lang: Lang; initial: RideVehic
             </label>
             <label className="block text-base">
               {t.seats}
-              <input className={`${inputCls} mt-1`} type="number" inputMode="numeric" min={1} max={MAX_SEATS[f.kind]} value={f.seats} disabled={f.kind === 'BIKE'} onChange={(e) => setF({ ...f, seats: Math.max(1, Math.min(MAX_SEATS[f.kind], Number(e.target.value) || 1)) })} />
+              <input className={`${inputCls} mt-1`} type="number" inputMode="numeric" min={1} max={RIDE_MAX_SEATS[f.kind]} value={f.seats} disabled={RIDE_MAX_SEATS[f.kind] === 1} onChange={(e) => setF({ ...f, seats: Math.max(1, Math.min(RIDE_MAX_SEATS[f.kind], Number(e.target.value) || 1)) })} />
             </label>
           </div>
           {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
@@ -105,6 +104,8 @@ function Vehicle({ v, lang, onChange }: { v: RideVehicle; lang: Lang; onChange: 
 
   async function upload(file: File): Promise<void> {
     setMsg(null);
+    const wrong = PAPERS_WITH_NUMBER.includes(kind) ? paperNumberError(kind, docNo, v.regNo) : null;
+    if (wrong) return setMsg({ ok: false, text: wrong[lang] });
     if (!OK_TYPES.includes(file.type)) return setMsg({ ok: false, text: t.upTypes });
     if (file.size > 5 * 1024 * 1024) return setMsg({ ok: false, text: t.upTooBig });
     setBusy(true);
@@ -181,9 +182,10 @@ function Vehicle({ v, lang, onChange }: { v: RideVehicle; lang: Lang; onChange: 
             </select>
           </label>
           <label className="block text-base">
-            {t.docNo}
-            <input className={`${inputCls} mt-1 uppercase`} value={docNo} onChange={(e) => setDocNo(e.target.value)} maxLength={40} />
+            {kind === 'AADHAAR' ? t.docNo4 : t.docNo}
+            <input className={`${inputCls} mt-1 uppercase`} value={docNo} onChange={(e) => setDocNo(e.target.value)} maxLength={kind === 'AADHAAR' ? 4 : 40} inputMode={kind === 'AADHAAR' ? 'numeric' : undefined} />
           </label>
+          {kind === 'AADHAAR' ? <p className="text-sm text-ink-3">{t.aadhaarHelp}</p> : null}
           {needsExp ? (
             <label className="block text-base">
               {t.expiresOn}

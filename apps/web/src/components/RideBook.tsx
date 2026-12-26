@@ -216,7 +216,7 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
             <span className="text-2xl font-bold tabular-nums">₹{quote.fare}</span>
           </div>
           {quote.distanceKind === 'STRAIGHT' ? <p className="text-sm text-ink-3">{r.straight}</p> : null}
-          <p className={`text-base ${quote.ridersOnline ? 'text-em-700' : 'font-semibold text-danger'}`}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</p>
+          <p className={`text-base ${quote.ridersOnline ? 'text-em-700' : 'text-ink-2'}`}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</p>
           {loggedIn ? (
             <div className="space-y-2" role="radiogroup" aria-label="Payment">
               <label className={`flex min-h-12 items-center gap-3 rounded border px-3 ${pay === 'WALLET' ? 'border-em-700 bg-em-50' : 'border-line'}`}>
@@ -231,7 +231,7 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
               ) : null}
             </div>
           ) : null}
-          <button type="button" disabled={busy || !quote.ridersOnline} onClick={() => void book()} className={buttonClass('primary', 'lg', true)}>
+          <button type="button" disabled={busy} onClick={() => void book()} className={buttonClass('primary', 'lg', true)}>
             {loggedIn ? r.book(quote.fare) : r.login}
           </button>
         </section>

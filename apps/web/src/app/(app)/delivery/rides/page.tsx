@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { isFeatureOn } from '@fb/shared-types';
+import { isFeatureOn, type DealListItem } from '@fb/shared-types';
+import { DealList } from '@/components/deals/DealList';
 import { RiderRides, type RiderBoard } from '@/components/delivery/RiderRides';
 import { ApiError } from '@/lib/api';
 import { authed, getSettings } from '@/lib/data';
@@ -17,10 +18,12 @@ export default async function Page(): Promise<ReactNode> {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   });
+  const later = await authed<DealListItem[]>('/deals/mine').catch(() => [] as DealListItem[]);
   const r = pickNs(lang, { r: nsRides }).r;
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{r.board}</h1>
+      <DealList lang={lang} items={later.filter((x) => x.side === 'PROVIDER' && x.status !== 'CANCELLED')} base="/delivery/deals" />
       <RiderRides lang={lang} initial={board} chatOn={isFeatureOn(s.raw, 'support_chat')} />
     </div>
   );

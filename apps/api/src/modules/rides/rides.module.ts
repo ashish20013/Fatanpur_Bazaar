@@ -20,7 +20,7 @@ const VehicleSchema = z
     regNo: z.string().trim().min(6).max(16),
     model: z.string().trim().min(2).max(60),
     colour: z.string().trim().max(30).optional(),
-    seats: z.number().int().min(1).max(8),
+    seats: z.number().int().min(1).max(10),
   })
   .strict();
 const DocFields = z.object({ kind: z.enum(RIDE_DOC_KINDS), docNo: z.string().trim().max(40).optional(), expiresOn: ymd.optional().or(z.literal('').transform(() => undefined)) });
@@ -74,6 +74,13 @@ export class AdminRideVehiclesController {
   @HttpCode(200)
   async review(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(VehicleReview)) b: z.infer<typeof VehicleReview>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
     await this.svc.reviewVehicle(id, b.status, b.note, u, clientIp(req));
+    return { ok: true };
+  }
+
+  @Post('riders/:id/work')
+  @HttpCode(200)
+  async work(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ rideOnly: z.boolean() }).strict())) b: { rideOnly: boolean }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.svc.setRideOnly(id, b.rideOnly, u, clientIp(req));
     return { ok: true };
   }
 

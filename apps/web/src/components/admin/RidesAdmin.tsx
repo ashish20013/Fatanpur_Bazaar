@@ -33,7 +33,7 @@ export function RidesAdmin({ initial }: { initial: { items: AdminRide[]; total: 
   const [data, setData] = useState(initial);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('');
   const [open, setOpen] = useState<string | null>(null);
-  const [riders, setRiders] = useState<{ riderId: number; name: string | null }[]>([]);
+  const [riders, setRiders] = useState<{ riderId: number; name: string | null; onDuty: boolean }[]>([]);
   const [pick, setPick] = useState<number | ''>('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export function RidesAdmin({ initial }: { initial: { items: AdminRide[]; total: 
     setOpen(no);
     setPick('');
     setReason('');
-    setRiders(await call<{ riderId: number; name: string | null }[]>(`/admin/rides/${no}/riders`).catch(() => []));
+    setRiders(await call<{ riderId: number; name: string | null; onDuty: boolean }[]>(`/admin/rides/${no}/riders`).catch(() => []));
   }
   async function act(path: string, body: Record<string, unknown>, ok: string): Promise<void> {
     setBusy(true);
@@ -109,15 +109,19 @@ export function RidesAdmin({ initial }: { initial: { items: AdminRide[]; total: 
                 {x.status === 'SEARCHING' ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <select aria-label="Rider" className={`${inputCls} max-w-64`} value={pick} onChange={(e) => setPick(e.target.value ? Number(e.target.value) : '')}>
-                      <option value="">{riders.length ? 'Choose a rider' : 'No ready rider on duty'}</option>
+                      <option value="">{riders.length ? 'Choose a rider' : 'No rider with a ready vehicle'}</option>
                       {riders.map((r) => (
                         <option key={r.riderId} value={r.riderId}>
                           {r.name ?? `#${r.riderId}`}
+                          {r.onDuty ? '' : ' (off duty — call first)'}
                         </option>
                       ))}
                     </select>
                     <button type="button" disabled={busy || pick === ''} onClick={() => void act(`/admin/rides/${x.rideNumber}/assign`, { riderId: pick }, `${x.rideNumber} given to the rider`)} className={buttonClass('primary')}>
                       Assign
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => void act(`/admin/rides/${x.rideNumber}/cancel`, { reason: 'अभी सभी राइडर व्यस्त हैं' }, `${x.rideNumber} closed — customer told "all riders are busy", full refund`)} className={buttonClass('danger')}>
+                      All riders busy
                     </button>
                   </div>
                 ) : null}

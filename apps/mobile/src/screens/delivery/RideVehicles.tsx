@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
-import { RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, type RideDocKind, type RideVehicle, type RideVehicleKind } from '@fb/shared-types';
+import { PAPERS_WITH_NUMBER, RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, RIDE_MAX_SEATS, RIDE_VEHICLE_KINDS, paperNumberError, type RideDocKind, type RideVehicle, type RideVehicleKind } from '@fb/shared-types';
 import { Button } from '../../components/Button';
 import { api, errText } from '../../services/api';
 import { filePart } from '../../services/filePart';
@@ -9,7 +9,6 @@ import { rideVehiclesDict } from '../../i18n/rideVehicles';
 import { useLang } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
-const MAX_SEATS: Record<RideVehicleKind, number> = { BIKE: 1, AUTO: 6, TAXI: 8 };
 const pad = (n: string): string => n.padStart(2, '0');
 const todayIst = (): string => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
@@ -40,7 +39,7 @@ export default function RideVehiclesScreen(): React.JSX.Element {
     setErr(null);
     setBusy(true);
     try {
-      const seats = f.kind === 'BIKE' ? 1 : Math.max(1, Math.min(MAX_SEATS[f.kind], Number(f.seats) || 1));
+      const seats = RIDE_MAX_SEATS[f.kind] === 1 ? 1 : Math.max(1, Math.min(RIDE_MAX_SEATS[f.kind], Number(f.seats) || 1));
       await api.post('/rider/ride-vehicles', { kind: f.kind, regNo: f.regNo, model: f.model, colour: f.colour || undefined, seats });
       setAdding(false);
       setF({ kind: 'BIKE', regNo: '', model: '', colour: '', seats: '1' });
@@ -63,8 +62,8 @@ export default function RideVehiclesScreen(): React.JSX.Element {
       {adding ? (
         <View style={styles.card}>
           <View style={styles.row}>
-            {(['BIKE', 'AUTO', 'TAXI'] as const).map((k) => (
-              <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: f.kind === k }} onPress={() => setF({ ...f, kind: k, seats: k === 'BIKE' ? '1' : f.seats })} style={[styles.chip, f.kind === k && styles.chipOn]}>
+            {RIDE_VEHICLE_KINDS.map((k) => (
+              <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: f.kind === k }} onPress={() => setF({ ...f, kind: k, seats: RIDE_MAX_SEATS[k] === 1 ? '1' : f.seats })} style={[styles.chip, f.kind === k && styles.chipOn]}>
                 <Text style={[styles.chipText, f.kind === k && styles.chipTextOn]}>{d.kind[k]}</Text>
               </Pressable>
             ))}
@@ -75,7 +74,7 @@ export default function RideVehiclesScreen(): React.JSX.Element {
           <TextInput style={styles.input} value={f.model} onChangeText={(x) => setF({ ...f, model: x })} maxLength={60} accessibilityLabel={d.model} />
           <Text style={styles.label}>{d.colour}</Text>
           <TextInput style={styles.input} value={f.colour} onChangeText={(x) => setF({ ...f, colour: x })} maxLength={30} accessibilityLabel={d.colour} />
-          {f.kind !== 'BIKE' ? (
+          {RIDE_MAX_SEATS[f.kind] > 1 ? (
             <>
               <Text style={styles.label}>{d.seats}</Text>
               <TextInput style={styles.input} value={f.seats} onChangeText={(x) => setF({ ...f, seats: x.replace(/\D/g, '').slice(0, 1) })} keyboardType="number-pad" accessibilityLabel={d.seats} />
@@ -104,6 +103,8 @@ function Vehicle({ v, lang, onChange }: { v: RideVehicle; lang: 'hi' | 'en'; onC
 
   const pick = async (): Promise<void> => {
     setMsg(null);
+    const wrong = PAPERS_WITH_NUMBER.includes(kind) ? paperNumberError(kind, docNo, v.regNo) : null;
+    if (wrong) return setMsg({ ok: false, text: wrong[lang] });
     let expiresOn: string | undefined;
     if (needsExp) {
       expiresOn = `${yy}-${pad(mm)}-${pad(dd)}`;
@@ -174,8 +175,9 @@ function Vehicle({ v, lang, onChange }: { v: RideVehicle; lang: 'hi' | 'en'; onC
               </Pressable>
             ))}
           </View>
-          <Text style={styles.label}>{d.docNo}</Text>
-          <TextInput style={styles.input} value={docNo} onChangeText={(x) => setDocNo(x.toUpperCase())} autoCapitalize="characters" maxLength={40} accessibilityLabel={d.docNo} />
+          <Text style={styles.label}>{kind === 'AADHAAR' ? d.docNo4 : d.docNo}</Text>
+          <TextInput style={styles.input} value={docNo} onChangeText={(x) => setDocNo(x.toUpperCase())} autoCapitalize="characters" keyboardType={kind === 'AADHAAR' ? 'number-pad' : 'default'} maxLength={kind === 'AADHAAR' ? 4 : 40} accessibilityLabel={kind === 'AADHAAR' ? d.docNo4 : d.docNo} />
+          {kind === 'AADHAAR' ? <Text style={styles.help}>{d.aadhaarHelp}</Text> : null}
           {needsExp ? (
             <>
               <Text style={styles.label}>{d.expiresOn}</Text>

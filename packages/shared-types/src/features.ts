@@ -1,3 +1,4 @@
+import { RIDE_VEHICLE_KINDS, type RideVehicleKind } from './api';
 import { settingSpec } from './settings-registry';
 /**
  * v2 P2.2 — feature flags (owner: "global admin kuch bhi disable kar sake — tab/feature UI se gayab").
@@ -196,9 +197,9 @@ export function otherBazaarLink(settings: Readonly<Record<string, string | null 
 }
 
 /** v2 P10b (C163): vehicle kinds a customer can book now — switch `rides` on, the kind switched on, its fare > 0. */
-export function rideKindsOn(settings: Readonly<Record<string, string | null | undefined>>): ('BIKE' | 'AUTO' | 'TAXI')[] {
+export function rideKindsOn(settings: Readonly<Record<string, string | null | undefined>>): RideVehicleKind[] {
   if (!isFeatureOn(settings, 'rides')) return [];
-  return (['BIKE', 'AUTO', 'TAXI'] as const).filter((k) => {
+  return RIDE_VEHICLE_KINDS.filter((k) => {
     const on = settings[`ride_${k.toLowerCase()}_enabled`];
     const rate = Number(settings[`ride_rate_${k.toLowerCase()}_per_km`] ?? 0);
     return (on === '1' || on === 'true') && Number.isFinite(rate) && rate > 0;

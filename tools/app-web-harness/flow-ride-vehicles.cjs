@@ -42,11 +42,16 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
     check(await page.getByText(/UP72HA4455/).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'bike added (number cleaned)');
     // RC: no expiry
     await page.getByRole('radio', { name: 'RC (गाड़ी का रजिस्ट्रेशन)' }).click().catch(() => page.getByText('RC (गाड़ी का रजिस्ट्रेशन)').last().click());
+    await page.getByLabel('काग़ज़ का पूरा नंबर').fill('UP72 HA 0000');
+    await page.getByText('फ़ोटो या PDF चुनें', { exact: true }).click();
+    check(await page.getByText(/RC पर वही गाड़ी नंबर/).waitFor({ timeout: 5000 }).then(() => true, () => false), 'RC of another vehicle refused');
+    await page.getByLabel('काग़ज़ का पूरा नंबर').fill('UP72 HA 4455');
     await page.getByText('फ़ोटो या PDF चुनें', { exact: true }).click();
     check(await page.getByText('भेज दिया — जाँच के बाद बताएँगे।').waitFor({ timeout: 10000 }).then(() => true, () => false), 'RC sent');
     await page.waitForTimeout(1500);
     // insurance: needs an expiry, a past date is refused on the phone
     await page.getByText('बीमा', { exact: true }).last().click();
+    await page.getByLabel('काग़ज़ का पूरा नंबर').fill('OG-24-1101-1802-00012345');
     const y = String(new Date().getFullYear() + 1);
     await page.getByLabel('दिन').fill('31');
     await page.getByLabel('महीना').fill('02');
@@ -57,6 +62,11 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.getByText('फ़ोटो या PDF चुनें', { exact: true }).click();
     check(await page.getByText('भेज दिया — जाँच के बाद बताएँगे।').waitFor({ timeout: 10000 }).then(() => true, () => false), 'insurance sent');
     await page.waitForTimeout(1500);
+    // Aadhaar: only the last 4, and it says how
+    await page.getByText('आधार (नंबर छिपा हुआ)', { exact: true }).last().click();
+    check(await page.getByText(/Masked Aadhaar/).isVisible(), 'Aadhaar: asks for the masked card');
+    await page.getByLabel('आधार के आख़िरी 4 अंक').fill('123456784321');
+    check((await page.getByLabel('आधार के आख़िरी 4 अंक').inputValue()).length === 4, 'the full number cannot be typed');
     check((await page.getByText('जाँच बाकी', { exact: true }).count()) >= 2, 'papers waiting for check');
     check(await page.getByText(/ये काग़ज़ चाहिए/).first().isVisible(), 'still shows what is missing');
     const db = sql(`SELECT COUNT(*) FROM ride_vehicle_docs d JOIN ride_vehicles v ON v.id=d.vehicle_id WHERE v.reg_no='UP72HA4455'`);

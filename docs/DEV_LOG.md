@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-26 21:41 IST — P14c + P14d sawari: nayi gaadiyan, ghanti ka kram, aage ki booking
+Kya maanga gaya: owner ke jawab (26 Dec 20:48) + baat 11.
+Kya kiya: C189–C194.
+DB: migration 069 (enum me naye prakar, `rides.ring_step/next_ring_at`, `staff_profiles.ride_only`, settings; purani setting `ride_accept_minutes` ki row hatayi — purana code apna default 5 leta hai) aur 070 (`deals`, `deal_number_seq`, chat me `DEAL`). Deploy se pehle backup.
+Dhyan: jo rider pehle se manzoor hain unhe PAN aur Aadhaar (masked) dalna hoga, tab sawari milegi.
+Test: shared 91/91 · unit 223/223 · int 321/321 · website par grahak + rider + admin ek saath (320/360/1280) · app me do phone wala flow + 5 sawari flow · home JS 159.4 KB · E2E 24/24.
+Nahi jaancha: asli Cashfree, staging, asli phone par ghanti.
+Kahan hai: v2-p2. Staging/live: owner.
+Owner ko karna hai: backup + staging deploy · Settings → Rides me scooty/rickshaw/car/Bolero ka ₹/km bharna aur chalu karna · kanooni jaanch ka record.
+Baaki / agla kadam: sevaayein (mistri, mazdoor, bijli — chat me daam) → doctor → medical store → jaanch kendra → hospital.
+
 ## 2026-12-26 20:45 IST — P14a + P14b home, card, menu, chhote registration button, pata apne-aap
 Kya maanga gaya (26 Dec, 15 baatein): is entry me 1, 2, 3, 5, 6, 13, 14 aur 4 ka registration button.
 Kya kiya: C184–C188.

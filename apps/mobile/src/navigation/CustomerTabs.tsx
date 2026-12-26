@@ -43,6 +43,7 @@ import ListShopScreen from '../screens/customer/ListShop';
 import RideBookScreen from '../screens/customer/RideBook';
 import RideDetailScreen from '../screens/customer/RideDetail';
 import MyRidesScreen from '../screens/customer/MyRides';
+import DealScreen from '../screens/customer/Deal';
 import SchoolScreen from '../screens/customer/School';
 import SchoolAddScreen from '../screens/customer/SchoolAdd';
 import EnquiryScreen from '../screens/customer/Enquiry';
@@ -109,6 +110,7 @@ export type CustomerStackParamList = {
   RideBook: undefined;
   RideDetail: { number: string };
   MyRides: undefined;
+  Deal: { number: string };
   Chats: undefined;
   Chat: { id: number };
 };
@@ -244,6 +246,7 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="ListShop" component={ListShopScreen} options={{ title: '' }} />
         <Stack.Screen name="RideBook" component={RideBookScreen} options={{ title: '' }} />
         <Stack.Screen name="RideDetail" component={RideDetailScreen} options={{ title: '' }} />
+        <Stack.Screen name="Deal" component={DealScreen} options={{ title: '' }} />
         <Stack.Screen name="MyRides" component={MyRidesScreen} options={{ title: '' }} />
         <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />

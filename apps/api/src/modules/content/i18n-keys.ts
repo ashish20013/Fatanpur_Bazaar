@@ -1417,6 +1417,218 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "धन्यवाद — हम जल्द ही आपसे संपर्क करेंगे",
     "en": "Thank you — we will get back to you soon"
   },
+  "deals.later": {
+    "hi": "आगे के लिए गाड़ी बुक करें",
+    "en": "Book a vehicle for later"
+  },
+  "deals.laterLead": {
+    "hi": "गाड़ी चुनें, राइडर से चैट में दाम और समय तय करें, पैसा यहीं दें।",
+    "en": "Pick a vehicle, agree the price and time with the rider in chat, pay here."
+  },
+  "deals.all": {
+    "hi": "सब",
+    "en": "All"
+  },
+  "deals.none": {
+    "hi": "अभी इस तरह की कोई गाड़ी नहीं है।",
+    "en": "No vehicle of this kind yet."
+  },
+  "deals.onDuty": {
+    "hi": "अभी ड्यूटी पर",
+    "en": "On duty now"
+  },
+  "deals.talk": {
+    "hi": "बात करें और दाम तय करें",
+    "en": "Talk and agree a price"
+  },
+  "deals.mine": {
+    "hi": "आगे की बुकिंग",
+    "en": "Bookings for later"
+  },
+  "deals.room": {
+    "hi": "गाड़ी की बुकिंग",
+    "en": "Vehicle booking"
+  },
+  "deals.status.TALK": {
+    "hi": "बातचीत चल रही है",
+    "en": "Talking"
+  },
+  "deals.status.AGREED": {
+    "hi": "दाम तय — भुगतान बाकी",
+    "en": "Price agreed — payment due"
+  },
+  "deals.status.PAID": {
+    "hi": "बुकिंग पक्की",
+    "en": "Booked"
+  },
+  "deals.status.STARTED": {
+    "hi": "सवारी चल रही है",
+    "en": "On the way"
+  },
+  "deals.status.DONE": {
+    "hi": "पूरी हुई",
+    "en": "Finished"
+  },
+  "deals.status.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "deals.regNo": {
+    "hi": "गाड़ी नंबर",
+    "en": "Vehicle number"
+  },
+  "deals.offerTitle": {
+    "hi": "दाम और समय",
+    "en": "Price and time"
+  },
+  "deals.noOffer": {
+    "hi": "अभी कुछ तय नहीं। जगह, दिन, समय और दाम लिखकर भेजें।",
+    "en": "Nothing agreed yet. Send the places, day, time and price."
+  },
+  "deals.waitFirst": {
+    "hi": "ग्राहक जगह और समय भेजेंगे, फिर आप हाँ कर सकते हैं या अपना दाम बता सकते हैं।",
+    "en": "The customer sends the places and time first; then you can say yes or name your price."
+  },
+  "deals.mineWait": {
+    "hi": "आपने यह भेजा है — सामने वाले की हाँ बाकी है।",
+    "en": "You sent this — waiting for the other side to say yes."
+  },
+  "deals.theirs": {
+    "hi": "सामने वाले ने यह भेजा है — ठीक लगे तो मंज़ूर करें, नहीं तो अपना दाम भेजें।",
+    "en": "The other side sent this — accept it, or send your own price."
+  },
+  "deals.change": {
+    "hi": "दूसरा दाम / समय भेजें",
+    "en": "Send another price / time"
+  },
+  "deals.from": {
+    "hi": "कहाँ से",
+    "en": "From"
+  },
+  "deals.to": {
+    "hi": "कहाँ तक",
+    "en": "To"
+  },
+  "deals.pick": {
+    "hi": "नक्शे पर चुनें",
+    "en": "Pick on the map"
+  },
+  "deals.picked": {
+    "hi": "जगह लग गई — बदलें",
+    "en": "Place set — change"
+  },
+  "deals.fromName": {
+    "hi": "पिकअप की पहचान",
+    "en": "Pickup landmark"
+  },
+  "deals.toName": {
+    "hi": "कहाँ जाना है, नाम लिखें",
+    "en": "Name of the place you are going to"
+  },
+  "deals.day": {
+    "hi": "दिन",
+    "en": "Day"
+  },
+  "deals.time": {
+    "hi": "समय",
+    "en": "Time"
+  },
+  "deals.price": {
+    "hi": "कुल दाम (₹)",
+    "en": "Total price (₹)"
+  },
+  "deals.note": {
+    "hi": "और कोई बात (अगर हो)",
+    "en": "Anything else (optional)"
+  },
+  "deals.send": {
+    "hi": "भेजें",
+    "en": "Send"
+  },
+  "deals.missing": {
+    "hi": "दोनों जगह, दिन, समय और दाम भरें",
+    "en": "Fill both places, day, time and price"
+  },
+  "deals.payTitle": {
+    "hi": "दाम तय हो गया — अब भुगतान करें",
+    "en": "Price agreed — pay now"
+  },
+  "deals.payNote": {
+    "hi": "पैसा हमारे पास रहता है और सवारी पूरी होने पर राइडर को मिलता है। उससे पहले रद्द करने पर पूरा वापस।",
+    "en": "We hold the money and the rider gets it after the trip. Cancel before that and all of it comes back."
+  },
+  "deals.payWait": {
+    "hi": "ग्राहक का भुगतान बाकी है। पैसा आते ही बताएँगे।",
+    "en": "Waiting for the customer to pay. We will tell you as soon as the money is in."
+  },
+  "deals.payOnline": {
+    "hi": "ऑनलाइन दें (UPI / कार्ड)",
+    "en": "Pay online (UPI / card)"
+  },
+  "deals.code": {
+    "hi": "राइडर को यह कोड बताएँ, तभी सवारी शुरू होगी",
+    "en": "Tell the rider this code to start the trip"
+  },
+  "deals.askCode": {
+    "hi": "ग्राहक का कोड (4 अंक)",
+    "en": "Customer’s code (4 digits)"
+  },
+  "deals.start": {
+    "hi": "सवारी शुरू",
+    "en": "Start trip"
+  },
+  "deals.finish": {
+    "hi": "सवारी पूरी",
+    "en": "Finish trip"
+  },
+  "deals.cancel": {
+    "hi": "रद्द करें",
+    "en": "Cancel"
+  },
+  "deals.cancelSure": {
+    "hi": "हाँ, रद्द करें",
+    "en": "Yes, cancel"
+  },
+  "deals.cancelBack": {
+    "hi": "पूरा पैसा ग्राहक के वॉलेट में लौटेगा।",
+    "en": "All the money goes back to the customer’s wallet."
+  },
+  "deals.reason": {
+    "hi": "वजह",
+    "en": "Reason"
+  },
+  "deals.openMap": {
+    "hi": "नक्शे में देखें",
+    "en": "See on the map"
+  },
+  "deals.chat": {
+    "hi": "चैट खोलें",
+    "en": "Open chat"
+  },
+  "deals.morning": {
+    "hi": "सुबह",
+    "en": "Morning"
+  },
+  "deals.noon": {
+    "hi": "दोपहर",
+    "en": "Afternoon"
+  },
+  "deals.evening": {
+    "hi": "शाम",
+    "en": "Evening"
+  },
+  "deals.night": {
+    "hi": "रात",
+    "en": "Night"
+  },
+  "deals.earlier": {
+    "hi": "पहले",
+    "en": "Earlier"
+  },
+  "deals.after": {
+    "hi": "बाद में",
+    "en": "Later"
+  },
   "doctorPanel.title": {
     "hi": "डॉक्टर पैनल",
     "en": "Doctor panel"
@@ -3354,8 +3566,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "My ride vehicle"
   },
   "rideVehicles.intro": {
-    "hi": "बाइक, ऑटो या टैक्सी से सवारी ले जाने के लिए गाड़ी और उसके काग़ज़ डालें। जाँच के बाद ही सवारी मिलेगी।",
-    "en": "To carry riders on a bike, auto or taxi, add the vehicle and its papers. You get rides only after they are checked."
+    "hi": "सवारी ले जाने के लिए गाड़ी और उसके काग़ज़ डालें। जाँच के बाद ही सवारी मिलेगी।",
+    "en": "To carry passengers, add the vehicle and its papers. You get rides only after they are checked."
   },
   "rideVehicles.nav": {
     "hi": "सवारी गाड़ी",
@@ -3365,13 +3577,25 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "बाइक",
     "en": "Bike"
   },
+  "rideVehicles.kind.SCOOTY": {
+    "hi": "स्कूटी",
+    "en": "Scooty"
+  },
+  "rideVehicles.kind.ERICKSHAW": {
+    "hi": "बैटरी रिक्शा",
+    "en": "Battery rickshaw"
+  },
   "rideVehicles.kind.AUTO": {
     "hi": "ऑटो",
     "en": "Auto"
   },
   "rideVehicles.kind.TAXI": {
-    "hi": "टैक्सी",
-    "en": "Taxi"
+    "hi": "कार",
+    "en": "Car"
+  },
+  "rideVehicles.kind.BOLERO": {
+    "hi": "बोलेरो",
+    "en": "Bolero"
   },
   "rideVehicles.doc.RC": {
     "hi": "RC (गाड़ी का रजिस्ट्रेशन)",
@@ -3384,6 +3608,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "rideVehicles.doc.LICENCE": {
     "hi": "ड्राइविंग लाइसेंस",
     "en": "Driving licence"
+  },
+  "rideVehicles.doc.PAN": {
+    "hi": "PAN कार्ड",
+    "en": "PAN card"
+  },
+  "rideVehicles.doc.AADHAAR": {
+    "hi": "आधार (नंबर छिपा हुआ)",
+    "en": "Aadhaar (masked)"
   },
   "rideVehicles.doc.PERMIT": {
     "hi": "परमिट",
@@ -3474,8 +3706,16 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Which paper"
   },
   "rideVehicles.docNo": {
-    "hi": "काग़ज़ का नंबर (अगर हो)",
-    "en": "Paper number (if any)"
+    "hi": "काग़ज़ का पूरा नंबर",
+    "en": "Full number on the paper"
+  },
+  "rideVehicles.docNo4": {
+    "hi": "आधार के आख़िरी 4 अंक",
+    "en": "Last 4 digits of Aadhaar"
+  },
+  "rideVehicles.aadhaarHelp": {
+    "hi": "आधार की वह फ़ोटो डालें जिसमें पहले 8 अंक छिपे हों (Masked Aadhaar, UIDAI की वेबसाइट या ऐप से)।",
+    "en": "Use the photo with the first 8 digits hidden (Masked Aadhaar, from the UIDAI website or app)."
   },
   "rideVehicles.expiresOn": {
     "hi": "कब तक मान्य",
@@ -3506,8 +3746,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Book a ride"
   },
   "rides.intro": {
-    "hi": "बाइक, ऑटो या टैक्सी — किराया पहले ही पक्का, पैसा पहले।",
-    "en": "Bike, auto or taxi — the fare is fixed up front, paid first."
+    "hi": "गाड़ी चुनें, जगह बताएँ — किराया पहले ही पक्का, पैसा पहले।",
+    "en": "Pick a vehicle, say where — the fare is fixed up front, paid first."
   },
   "rides.off": {
     "hi": "अभी सवारी बुकिंग चालू नहीं है।",
@@ -3517,13 +3757,25 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "बाइक",
     "en": "Bike"
   },
+  "rides.kind.SCOOTY": {
+    "hi": "स्कूटी",
+    "en": "Scooty"
+  },
+  "rides.kind.ERICKSHAW": {
+    "hi": "बैटरी रिक्शा",
+    "en": "Battery rickshaw"
+  },
   "rides.kind.AUTO": {
     "hi": "ऑटो",
     "en": "Auto"
   },
   "rides.kind.TAXI": {
-    "hi": "टैक्सी",
-    "en": "Taxi"
+    "hi": "कार",
+    "en": "Car"
+  },
+  "rides.kind.BOLERO": {
+    "hi": "बोलेरो",
+    "en": "Bolero"
   },
   "rides.pickup": {
     "hi": "कहाँ से",
@@ -3590,8 +3842,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Straight-line estimate — road route unavailable"
   },
   "rides.noRiders": {
-    "hi": "अभी कोई राइडर ड्यूटी पर नहीं है — थोड़ी देर बाद देखें।",
-    "en": "No rider is on duty right now — check again a little later."
+    "hi": "अभी कोई राइडर ड्यूटी पर नहीं दिख रहा — बुक करने पर हम राइडर ढूँढेंगे; न मिले तो पूरा पैसा वापस।",
+    "en": "No rider shows on duty right now — book and we will look for one; if none is found you get all your money back."
   },
   "rides.payOnline": {
     "hi": "ऑनलाइन (UPI / कार्ड)",
@@ -4470,8 +4722,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "My items"
   },
   "shopPanel.dueHelp": {
-    "hi": "डिलीवर हुए ऑर्डर का पैसा (कमीशन काट कर) 24–48 घंटे में आपके बैंक में भेजा जाता है।",
-    "en": "Money for delivered orders (after commission) is sent to your bank within 24–48 hours."
+    "hi": "डिलीवर हुए ऑर्डर का पैसा (कमीशन काट कर) 12–24 घंटे में आपके बैंक में भेजा जाता है।",
+    "en": "Money for delivered orders (after commission) is sent to your bank within 12–24 hours."
   },
   "shopPanel.adjust": {
     "hi": "सुधार",

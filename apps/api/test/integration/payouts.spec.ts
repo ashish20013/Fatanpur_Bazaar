@@ -96,13 +96,13 @@ describe('partner payouts (P7b)', () => {
     assert.equal(hist.body.data!.length, 1);
   });
 
-  test('PAY-03 rider payout = wallet PAYOUT (up to the balance); 24 h reminder, 48 h red alert, once a day; permission', async () => {
+  test('PAY-03 rider payout = wallet PAYOUT (up to the balance); 12 h reminder, 24 h red alert, once a day; permission', async () => {
     const s = await delivered();
     const bal = String((await t.db('wallets').where({ user_id: s.riderId }).first('balance')).balance);
     assert.equal((await post(t, '/admin/payouts', { token: s.adminTok, body: { party: 'RIDER', partyId: s.riderId, amount: '9999.00', method: 'CASH', paidOn: new Date().toISOString().slice(0, 10) } })).status, 422, 'more than owed');
-    // The shop's row is two days old, the rider's one day: ALERT and REMIND.
+    // The shop's row is two days old, the rider's 15 hours: ALERT and REMIND.
     await t.db('seller_ledger').update({ earned_at: t.db.raw('NOW() - INTERVAL 50 HOUR') });
-    await t.db('wallet_transactions').where({ source: 'RIDER_EARNING' }).update({ created_at: t.db.raw('NOW() - INTERVAL 30 HOUR') });
+    await t.db('wallet_transactions').where({ source: 'RIDER_EARNING' }).update({ created_at: t.db.raw('NOW() - INTERVAL 15 HOUR') });
     const due = (await get<PayoutDue[]>(t, '/admin/payouts/due', { token: s.adminTok })).body.data!;
     assert.equal(due[0]!.party, 'SELLER', 'oldest first');
     assert.equal(due[0]!.level, 'ALERT');

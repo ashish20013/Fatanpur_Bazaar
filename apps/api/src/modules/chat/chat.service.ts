@@ -36,6 +36,8 @@ export type ConvRow = {
   assignment_id: number | null;
   /** v2 P10c — RIDE conversations */
   ride_id?: number | null;
+  /** v2 P14d — DEAL conversations */
+  deal_id?: number | null;
   status: 'OPEN' | 'CLOSED';
   assigned_to: number | null;
   unread_user: number;
@@ -94,6 +96,10 @@ export class ChatService implements OnModuleInit {
       const r = (await trx('rides').where({ id: c.ride_id }).first('status', 'rider_id')) as { status: string; rider_id: number | null } | undefined;
       return !!r && ['ACCEPTED', 'ARRIVED', 'STARTED'].includes(r.status) && Number(r.rider_id) === c.partner_id;
     }
+    if (c.kind === 'DEAL') {
+      const d = c.deal_id ? ((await trx('deals').where({ id: c.deal_id }).first('status')) as { status: string } | undefined) : undefined;
+      return !!d && ['TALK', 'AGREED', 'PAID', 'STARTED'].includes(d.status);
+    }
     if (!c.order_id) return false;
     const o = (await trx('orders').where({ id: c.order_id }).first('status')) as { status: OrderStatus } | undefined;
     if (!o || !isActiveStatus(o.status)) return false;
@@ -112,12 +118,13 @@ export class ChatService implements OnModuleInit {
   /** Calls: customer ↔ customer care, customer care → anyone, rider ↔ customer (either side — C135). */
   static canStartCall(c: ConvRow, seat: Seat): boolean {
     void seat;
-    return c.kind === 'SUPPORT' || c.kind === 'ORDER_RIDER' || c.kind === 'RIDE';
+    return c.kind === 'SUPPORT' || c.kind === 'ORDER_RIDER' || c.kind === 'RIDE' || c.kind === 'DEAL';
   }
 
   async state(c: ConvRow, seat: Seat): Promise<{ active: boolean; online: boolean; canSend: boolean; canCall: boolean; blocked: ChatView['blocked'] }> {
     const [active, online, offlineOk, callsOn] = await Promise.all([this.isActive(c), this.peerOnline(c, seat), this.settings.bool('chat_offline_send_enabled', false), this.settings.feature('voice_call')]);
-    const canSend = active && (online || offlineOk);
+    // a booking for later is talked over in hours, not seconds: the other side need not be online
+    const canSend = active && (online || offlineOk || c.kind === 'DEAL');
     return { active, online, canSend, canCall: callsOn && active && online && ChatService.canStartCall(c, seat), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
   }
 
@@ -173,6 +180,17 @@ export class ChatService implements OnModuleInit {
     if (Number(r.customer_id) !== u.id && Number(r.rider_id) !== u.id) throw notFound();
     const ukey = `RD:${r.id}:${r.rider_id}`;
     await this.db.raw('INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, ride_id) VALUES (?, ?, ?, ?, ?)', ['RIDE', ukey, r.customer_id, r.rider_id, r.id]);
+    const c = (await this.db('conversations').where({ ukey }).first('id')) as { id: number };
+    return this.view(c.id, u, null);
+  }
+
+  /** v2 P14d (C192) — the talk of a deal, for its two people only. */
+  async openDealChat(u: AuthUser, dealNumber: string): Promise<ChatView> {
+    await this.gate();
+    const d = (await this.db('deals').where({ deal_number: dealNumber }).first('id', 'customer_id', 'provider_id')) as { id: number; customer_id: number; provider_id: number } | undefined;
+    if (!d || (Number(d.customer_id) !== u.id && Number(d.provider_id) !== u.id)) throw notFound();
+    const ukey = `DL:${d.id}`;
+    await this.db.raw('INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, deal_id) VALUES (?, ?, ?, ?, ?)', ['DEAL', ukey, d.customer_id, d.provider_id, d.id]);
     const c = (await this.db('conversations').where({ ukey }).first('id')) as { id: number };
     return this.view(c.id, u, null);
   }
@@ -363,7 +381,8 @@ export class ChatService implements OnModuleInit {
     }
     const to = seat === 'USER' ? Number(c.partner_id) : c.user_id;
     const title = seat === 'STAFF' ? 'कस्टमर केयर का जवाब' : 'नया संदेश';
-    const linkUrl = seat === 'USER' ? (c.kind === 'RIDE' ? '/delivery/rides' : c.kind === 'ORDER_RIDER' ? '/delivery' : '/seller') : c.kind === 'SUPPORT' ? '/mera/help' : '/mera/chats';
+    const deal = c.kind === 'DEAL' ? ((await this.db('deals').where({ id: c.deal_id }).first('deal_number')) as { deal_number: string }) : null;
+    const linkUrl = deal ? `/${seat === 'USER' ? 'delivery' : 'mera'}/deals/${deal.deal_number}` : seat === 'USER' ? (c.kind === 'RIDE' ? '/delivery/rides' : c.kind === 'ORDER_RIDER' ? '/delivery' : '/seller') : c.kind === 'SUPPORT' ? '/mera/help' : '/mera/chats';
     await this.notify.send({ userId: to, type: seat === 'STAFF' ? 'support.reply' : 'chat.new', title, body: body.slice(0, 120), linkUrl, channels: ['IN_APP', 'PUSH'], dedupeKey });
   }
 

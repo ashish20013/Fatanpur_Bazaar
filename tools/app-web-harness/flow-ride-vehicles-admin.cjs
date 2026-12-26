@@ -37,7 +37,7 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.getByText('Ride vehicles', { exact: true }).first().click();
     await page.waitForTimeout(3000);
     check(await page.getByText(/UP72AD9090/).first().isVisible().catch(() => false), 'pending bike listed');
-    check(await page.getByText('Missing / out of date: RC, INSURANCE, LICENCE').first().isVisible().catch(() => false), 'shows missing papers');
+    check(await page.getByText(/Missing \/ out of date: RC, INSURANCE/).first().isVisible().catch(() => false), 'shows missing papers');
     check(await page.getByText('Save legal check', { exact: true }).count() > 0, 'owner sees the legal-check form');
     await page.getByText('Accept', { exact: true }).first().click();
     await page.waitForTimeout(2500);

@@ -502,7 +502,7 @@ export class AlertsService implements OnModuleDestroy {
       if (c.riderUserIds.length === 0) return [];
       return (await this.db('users').whereIn('id', c.riderUserIds).where({ role: 'DELIVERY_BOY', status: 'ACTIVE' }).pluck('id')) as number[];
     }
-    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.role', 'DELIVERY_BOY').where('u.status', 'ACTIVE');
+    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.ride_only': 0 });
     if (c.riderMode === 'ON_DUTY') q.where('s.is_available', 1);
     return (await q.pluck('u.id')) as number[];
   }

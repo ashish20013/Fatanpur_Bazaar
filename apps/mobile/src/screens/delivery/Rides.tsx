@@ -5,6 +5,7 @@ import type { RideVehicleKind, RiderRideView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
 import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
+import { DealList } from '../../components/deals';
 import { Button } from '../../components/Button';
 import { RideSos } from '../../components/RideSos';
 import { clearWatch, watchPosition } from '../../services/geo';
@@ -101,6 +102,7 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
   }, [activeNo]);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], gap: space[3] }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}>
+      <DealList lang={staffLang === 'en' ? 'en' : 'hi'} side="PROVIDER" onOpen={(number) => navigation.navigate('RiderDeal', { number })} />
       <Text style={styles.h1}>{r.board}</Text>
       {msg ? <Text style={msg.ok ? styles.ok : styles.err}>{msg.text}</Text> : null}
       {b && !b.ready.length ? (

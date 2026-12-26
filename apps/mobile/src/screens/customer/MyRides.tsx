@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RideView } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api } from '../../services/api';
+import { DealList } from '../../components/deals';
 import { Button } from '../../components/Button';
 import { useLang } from '../../store/lang';
 import { ridesDict } from '../../i18n/rides';
@@ -22,6 +23,7 @@ export default function MyRidesScreen({ navigation }: Props): React.JSX.Element 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: layout.bagBarH + space[8], gap: space[2] }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}>
       <Text style={styles.h1}>{r.mine}</Text>
+      <DealList lang={lang === 'en' ? 'en' : 'hi'} side="CUSTOMER" onOpen={(number) => navigation.navigate('Deal', { number })} />
       {list && list.length === 0 ? (
         <>
           <Text style={styles.body}>{r.noneMine}</Text>

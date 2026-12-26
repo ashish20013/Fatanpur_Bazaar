@@ -791,3 +791,11 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 - `GET /users/me/shelf?all=1` → 24 tak (home ki row bina `all`).
 - `ProductCard.variantId` — card jis pack ka daam dikhata hai; cart me wahi bhejein. `null` = asli pack.
 - `POST/PUT /users/me/addresses`: `line1`, `landmark` ab zaroori nahi; na bhejein to purana bana rehta hai, naye me "{अभिभावक} का घर".
+
+### Sawari (C189–C193)
+- `POST /admin/ride-vehicles/riders/:id/work` `{rideOnly}` (rides.verify). `GET /admin/rides/:no/riders` me `onDuty`.
+- `GET /ride-later/vehicles?kind=` (public) → `RideVehicleCard[]`.
+- `POST /deals` `{vehicleId}` · `GET /deals/mine` · `GET /deals/:no` · `POST /deals/:no/{offer,accept,pay,check,start,finish,cancel}` — sirf us booking ke do log; doosre ko 404. `accept` me `version` zaroori. `pay` `{payMethod}`: ONLINE par `session`.
+- `POST /chats/deal/:no` · `GET /admin/deals` · `POST /admin/deals/:no/cancel` (rides.verify).
+- Cashfree ref `DL-…` sawari ki tarah usi webhook se.
+

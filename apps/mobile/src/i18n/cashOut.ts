@@ -1,7 +1,7 @@
 /** v2 P13 (C181 — wallet money to the bank). The website (ns/cashOut.ts) and the app (i18n/cashOut.ts) have the same words. */
 const hi = {
   title: 'पैसा बैंक में मंगाएँ',
-  lead: (a: string) => `${a} तक बैंक या UPI में मंगा सकते हैं। हमारी टीम 24–48 घंटे में भेजती है।`,
+  lead: (a: string) => `${a} तक बैंक या UPI में मंगा सकते हैं। हमारी टीम 12–24 घंटे में भेजती है।`,
   bonus: 'इनाम और कैशबैक के पैसे सिर्फ़ ख़रीदारी में चलते हैं।',
   open: 'पैसा बैंक में मंगाएँ',
   amount: 'कितना मंगाना है (₹)',
@@ -24,7 +24,7 @@ const hi = {
 type Words = typeof hi;
 const en: Words = {
   title: 'Get money in your bank',
-  lead: (a) => `Up to ${a} can go to your bank or UPI. Our team sends it within 24–48 hours.`,
+  lead: (a) => `Up to ${a} can go to your bank or UPI. Our team sends it within 12–24 hours.`,
   bonus: 'Rewards and cashback are for shopping only.',
   open: 'Get money in your bank',
   amount: 'How much (₹)',

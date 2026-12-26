@@ -9,6 +9,8 @@ type Target = { name: string; params?: object };
 const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/mera\/orders?\/([A-Z0-9-]+)/, (m) => ({ name: 'OrderTracking', params: { orderNumber: m[1] } })],
   [/^\/mera\/rides\/(RD-[\d-]+)/, (m) => ({ name: 'RideDetail', params: { number: m[1] } })],
+  [/^\/mera\/deals\/(DL-[\d-]+)/, (m) => ({ name: 'Deal', params: { number: m[1] } })],
+  [/^\/delivery\/deals\/(DL-[\d-]+)/, (m) => ({ name: 'RiderDeal', params: { number: m[1] } })],
   [/^\/mera\/rides/, () => ({ name: 'MyRides' })],
   [/^\/mera\/consultations\/(DC-[\d-]+)/, (m) => ({ name: 'Consultation', params: { number: m[1] } })],
   [/^\/mera\/consultations/, () => ({ name: 'MyConsultations' })],
@@ -32,7 +34,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/(?:admin|supervisor)\/orders/, () => ({ name: 'StaffTabs', params: { screen: 'Orders' } })],
   [/^\/(?:admin|supervisor)\/delivery/, () => ({ name: 'StaffTabs', params: { screen: 'DeliveryBoard' } })],
   [/^\/(?:admin|supervisor)\/rides\?sos/, () => ({ name: 'AdminRideSos' })],
-  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|withdrawals|plans|referrals|rides|sellers|escalations|audit)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
+  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|withdrawals|plans|deals|referrals|rides|sellers|escalations|audit)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
   [/^\/(?:admin|supervisor)\/ride-vehicles/, () => ({ name: 'AdminRideVehicles' })],
 ];
 

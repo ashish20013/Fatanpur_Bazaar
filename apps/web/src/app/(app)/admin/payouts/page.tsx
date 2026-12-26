@@ -12,7 +12,7 @@ export default async function Page(): Promise<ReactNode> {
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Partner payouts</h1>
       <p className="text-base text-ink-3">
-        Shops (after commission) and riders, oldest first. Yellow after 24 h, red after 48 h (Settings → Order). Pay from your bank within 24–48 h, then record it here — the
+        Shops (after commission) and riders, oldest first. Yellow after 12 h, red after 24 h (Settings → Order). Pay from your bank within 24–48 h, then record it here — the
         partner gets a notification and sees it in their statement.
       </p>
       <PayoutsBoard initialDue={due} initialHistory={hist} />

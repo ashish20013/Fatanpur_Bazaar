@@ -41,6 +41,7 @@ import { BulkModule } from './modules/bulk/bulk.module';
 import { ShoppingModule } from './modules/shopping/shopping.module';
 import { ShelfModule } from './modules/shelf/shelf.module';
 import { RidesModule } from './modules/rides/rides.module';
+import { DealsModule } from './modules/deals/deals.module';
 import { ContentModule } from './modules/content/content.module';
 import { LocationModule } from './modules/location/location.module';
 import { AdminModule } from './modules/admin/admin.module';
@@ -97,6 +98,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     WorkersModule,
     DoctorsModule,
     RidesModule,
+    DealsModule,
     ShelfModule,
     ShoppingModule,
     BulkModule,

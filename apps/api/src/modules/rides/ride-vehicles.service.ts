@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, type RideDocKind, type RideLegalCheck, type RideVehicle, type RideVehicleDoc, type RideVehicleKind } from '@fb/shared-types';
+import { PAPERS_WITH_NUMBER, RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, RIDE_MAX_SEATS, RIDE_PERSON_DOCS, cleanPaperNumber, paperNumberError, type RideDocKind, type RideLegalCheck, type RideVehicle, type RideVehicleDoc, type RideVehicleKind } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -25,8 +25,8 @@ const MAX_DOCS_PER_VEHICLE = 20;
 const REG_NO = /^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}|\d{2}BH\d{4}[A-Z]{1,2})$/;
 export const normaliseRegNo = (s: string): string => s.toUpperCase().replace(/[\s\-.]/g, '');
 
-type VehicleRow = { id: number; rider_id: number; kind: RideVehicleKind; reg_no: string; model: string; colour: string | null; seats: number; status: RideVehicle['status']; review_note: string | null; rider_name?: string | null };
-type DocRow = { id: number; vehicle_id: number; kind: RideDocKind; doc_no: string | null; expires_on: unknown; status: RideVehicleDoc['status']; review_note: string | null; created_at: unknown };
+type VehicleRow = { id: number; rider_id: number; kind: RideVehicleKind; reg_no: string; model: string; colour: string | null; seats: number; status: RideVehicle['status']; review_note: string | null; rider_name?: string | null; ride_only?: number | null };
+type DocRow = { id: number; vehicle_id: number; rider_id: number; kind: RideDocKind; doc_no: string | null; expires_on: unknown; status: RideVehicleDoc['status']; review_note: string | null; created_at: unknown };
 
 /**
  * v2 P10a (C161, C162) — a rider's ride vehicles and their papers, the reviewer's checks, and the owner's legal record.
@@ -74,9 +74,9 @@ export class RideVehiclesService implements OnModuleInit {
   private async build(rows: VehicleRow[], viewer: AuthUser, withRider: boolean): Promise<RideVehicle[]> {
     if (!rows.length) return [];
     const docs = (await this.db('ride_vehicle_docs')
-      .whereIn('vehicle_id', rows.map((r) => r.id))
+      .whereIn('rider_id', [...new Set(rows.map((r) => r.rider_id))])
       .orderBy('id', 'desc')
-      .select('id', 'vehicle_id', 'kind', 'doc_no', 'expires_on', 'status', 'review_note', 'created_at')) as DocRow[];
+      .select('id', 'vehicle_id', 'rider_id', 'kind', 'doc_no', 'expires_on', 'status', 'review_note', 'created_at')) as DocRow[];
     const today = istDate();
     const warnDays = Math.min(90, Math.max(1, await this.settings.int('ride_doc_warn_days', 15)));
     const warnBy = istDate(new Date(Date.now() + warnDays * 86_400_000));
@@ -88,7 +88,7 @@ export class RideVehiclesService implements OnModuleInit {
       const expiringSoon: { kind: RideDocKind; expiresOn: string }[] = [];
       for (const k of need) {
         // the newest accepted paper of that kind that is still in date
-        const ok = mine.find((d) => d.kind === k && d.status === 'ACCEPTED' && (d.expires_on === null || dateOnly(d.expires_on) >= today));
+        const ok = (RIDE_PERSON_DOCS.includes(k) ? docs.filter((d) => Number(d.rider_id) === Number(r.rider_id)) : mine).find((d) => d.kind === k && d.status === 'ACCEPTED' && (d.expires_on === null || dateOnly(d.expires_on) >= today));
         if (!ok) missing.push(k);
         else if (ok.expires_on !== null && dateOnly(ok.expires_on) <= warnBy) expiringSoon.push({ kind: k, expiresOn: dateOnly(ok.expires_on) });
       }
@@ -114,7 +114,7 @@ export class RideVehiclesService implements OnModuleInit {
         ready: r.status === 'APPROVED' && missing.length === 0,
         missing,
         expiringSoon,
-        ...(withRider ? { riderId: Number(r.rider_id), riderName: r.rider_name ?? undefined } : {}),
+        ...(withRider ? { riderId: Number(r.rider_id), riderName: r.rider_name ?? undefined, rideOnly: Number(r.ride_only ?? 0) === 1 } : {}),
       });
     }
     return out;
@@ -122,36 +122,57 @@ export class RideVehiclesService implements OnModuleInit {
 
   /**
    * P10b — on-duty, active riders whose vehicle of this kind is ready right now (same rule as `ready` above).
-   * Returns one ready vehicle per rider (the oldest).
+   * Returns one ready vehicle per rider (the oldest). `anyDuty` — the admin may also call one who is off duty (C191).
    */
-  async readyRiders(kind: RideVehicleKind, riderId?: number, conn: Knex | Knex.Transaction = this.db): Promise<{ riderId: number; vehicleId: number }[]> {
+  async readyRiders(kind: RideVehicleKind, riderId?: number, conn: Knex | Knex.Transaction = this.db, anyDuty = false): Promise<{ riderId: number; vehicleId: number; rideOnly: boolean }[]> {
     const q = conn('ride_vehicles as v')
       .join('users as u', 'u.id', 'v.rider_id')
       .join('staff_profiles as s', 's.user_id', 'u.id')
-      .where({ 'v.kind': kind, 'v.status': 'APPROVED', 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.is_available': 1 })
+      .where({ 'v.kind': kind, 'v.status': 'APPROVED', 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE' })
       .orderBy('v.id', 'asc')
-      .select('v.id', 'v.rider_id');
+      .select('v.id', 'v.rider_id', 's.ride_only');
+    if (!anyDuty) q.where('s.is_available', 1);
     if (riderId) q.where('v.rider_id', riderId);
-    const rows = (await q) as { id: number; rider_id: number }[];
+    const rows = (await q) as { id: number; rider_id: number; ride_only: number }[];
     if (!rows.length) return [];
     const need = await this.requiredDocs(kind);
     const today = istDate();
     const docs = (await conn('ride_vehicle_docs')
-      .whereIn('vehicle_id', rows.map((r) => r.id))
+      .whereIn('rider_id', [...new Set(rows.map((r) => r.rider_id))])
       .where('status', 'ACCEPTED')
       .where((w) => w.whereNull('expires_on').orWhere('expires_on', '>=', today))
-      .select('vehicle_id', 'kind')) as { vehicle_id: number; kind: RideDocKind }[];
-    const out: { riderId: number; vehicleId: number }[] = [];
+      .select('vehicle_id', 'rider_id', 'kind')) as { vehicle_id: number; rider_id: number; kind: RideDocKind }[];
+    const out: { riderId: number; vehicleId: number; rideOnly: boolean }[] = [];
     const seen = new Set<number>();
     for (const r of rows) {
       if (seen.has(Number(r.rider_id))) continue;
-      const have = new Set(docs.filter((d) => Number(d.vehicle_id) === Number(r.id)).map((d) => d.kind));
+      const have = new Set(docs.filter((d) => Number(d.vehicle_id) === Number(r.id) || (RIDE_PERSON_DOCS.includes(d.kind) && Number(d.rider_id) === Number(r.rider_id))).map((d) => d.kind));
       if (need.every((k) => have.has(k))) {
-        out.push({ riderId: Number(r.rider_id), vehicleId: Number(r.id) });
+        out.push({ riderId: Number(r.rider_id), vehicleId: Number(r.id), rideOnly: Number(r.ride_only) === 1 });
         seen.add(Number(r.rider_id));
       }
     }
     return out;
+  }
+
+  /** C192 — every vehicle that may carry passengers by its papers (duty does not matter: it is for a later time). */
+  async readyVehicleIds(kind?: RideVehicleKind): Promise<number[]> {
+    const rows = (await this.db('ride_vehicles as v')
+      .join('users as u', 'u.id', 'v.rider_id')
+      .where({ 'v.status': 'APPROVED', 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE' })
+      .modify((q) => (kind ? q.where('v.kind', kind) : q))
+      .select('v.id', 'v.rider_id', 'v.kind')) as { id: number; rider_id: number; kind: RideVehicleKind }[];
+    if (!rows.length) return [];
+    const docs = (await this.db('ride_vehicle_docs')
+      .whereIn('rider_id', [...new Set(rows.map((r) => r.rider_id))])
+      .where('status', 'ACCEPTED')
+      .where((w) => w.whereNull('expires_on').orWhere('expires_on', '>=', istDate()))
+      .select('vehicle_id', 'rider_id', 'kind')) as { vehicle_id: number; rider_id: number; kind: RideDocKind }[];
+    const need = new Map<RideVehicleKind, RideDocKind[]>();
+    for (const k of new Set(rows.map((r) => r.kind))) need.set(k, await this.requiredDocs(k));
+    return rows
+      .filter((r) => need.get(r.kind)!.every((k) => docs.some((d) => d.kind === k && (Number(d.vehicle_id) === Number(r.id) || (RIDE_PERSON_DOCS.includes(k) && Number(d.rider_id) === Number(r.rider_id))))))
+      .map((r) => Number(r.id));
   }
 
   // ── rider ──
@@ -165,8 +186,7 @@ export class RideVehiclesService implements OnModuleInit {
     await this.riderGate(user);
     const regNo = normaliseRegNo(b.regNo);
     if (!REG_NO.test(regNo)) throw bad('regNo', 'गाड़ी नंबर सही नहीं — जैसे UP72AB1234', 'Vehicle number not valid — like UP72AB1234');
-    const maxSeats = b.kind === 'BIKE' ? 1 : b.kind === 'AUTO' ? 6 : 8;
-    if (b.seats < 1 || b.seats > maxSeats) throw new AppError('VALIDATION_FAILED', {}, { field: 'seats' });
+    if (b.seats < 1 || b.seats > RIDE_MAX_SEATS[b.kind]) throw new AppError('VALIDATION_FAILED', {}, { field: 'seats' });
     const [{ n }] = (await this.db('ride_vehicles').where({ rider_id: user.id }).whereNot('status', 'ARCHIVED').count({ n: '*' })) as { n: number }[];
     if (Number(n) >= MAX_VEHICLES) throw conflict(`ज़्यादा से ज़्यादा ${MAX_VEHICLES} गाड़ियाँ`, undefined, `At most ${MAX_VEHICLES} vehicles`);
     const taken = await this.db('ride_vehicles').where({ reg_no: regNo }).first('id', 'rider_id', 'status');
@@ -179,8 +199,11 @@ export class RideVehiclesService implements OnModuleInit {
 
   async addDoc(user: AuthUser, vehicleId: number, b: { kind: RideDocKind; docNo?: string; expiresOn?: string }, buf: Buffer, ip: string): Promise<RideVehicle> {
     await this.riderGate(user);
-    const v = await this.db('ride_vehicles').where({ id: vehicleId, rider_id: user.id }).whereNot('status', 'ARCHIVED').first('id');
+    const v = await this.db('ride_vehicles').where({ id: vehicleId, rider_id: user.id }).whereNot('status', 'ARCHIVED').first('id', 'reg_no');
     if (!v) throw notFound();
+    const no = b.docNo ? cleanPaperNumber(b.docNo) : '';
+    const wrong = PAPERS_WITH_NUMBER.includes(b.kind) ? paperNumberError(b.kind, no, v.reg_no as string) : null;
+    if (wrong) throw bad('docNo', wrong.hi, wrong.en);
     const needsExpiry = RIDE_DOCS_WITH_EXPIRY.includes(b.kind);
     if (needsExpiry && !b.expiresOn) throw bad('expiresOn', 'इस काग़ज़ की आख़िरी तारीख़ डालें', 'Enter this paper’s expiry date');
     if (b.expiresOn && b.expiresOn < istDate()) throw bad('expiresOn', 'इस काग़ज़ की मियाद ख़त्म हो चुकी है — नया काग़ज़ डालें', 'This paper has expired — upload the new one');
@@ -203,7 +226,7 @@ export class RideVehiclesService implements OnModuleInit {
       vehicle_id: vehicleId,
       rider_id: user.id,
       kind: b.kind,
-      doc_no: b.docNo?.trim().toUpperCase() || null,
+      doc_no: no || null,
       expires_on: b.expiresOn ?? null,
       file_path: rel,
       file_mime: ext === 'jpg' ? 'image/jpeg' : 'application/pdf',
@@ -218,11 +241,20 @@ export class RideVehiclesService implements OnModuleInit {
   async adminList(viewer: AuthUser, status?: RideVehicle['status']): Promise<RideVehicle[]> {
     const q = this.db('ride_vehicles as v')
       .leftJoin('users as u', 'u.id', 'v.rider_id')
+      .leftJoin('staff_profiles as s', 's.user_id', 'v.rider_id')
       .orderByRaw("FIELD(v.status, 'PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED'), v.id DESC")
       .limit(200)
-      .select('v.id', 'v.rider_id', 'v.kind', 'v.reg_no', 'v.model', 'v.colour', 'v.seats', 'v.status', 'v.review_note', 'u.name as rider_name');
+      .select('v.id', 'v.rider_id', 'v.kind', 'v.reg_no', 'v.model', 'v.colour', 'v.seats', 'v.status', 'v.review_note', 'u.name as rider_name', 's.ride_only');
     if (status) q.where('v.status', status);
     return this.build((await q) as VehicleRow[], viewer, true);
+  }
+
+  /** C191 — "only rides": deliveries never ring him; a ride rings him after the delivery riders had their turn. */
+  async setRideOnly(riderId: number, rideOnly: boolean, actor: AuthUser, ip: string): Promise<void> {
+    const p = await this.db('staff_profiles as s').join('users as u', 'u.id', 's.user_id').where({ 's.user_id': riderId, 'u.role': 'DELIVERY_BOY' }).first('s.ride_only');
+    if (!p) throw notFound();
+    await this.db('staff_profiles').where({ user_id: riderId }).update({ ride_only: rideOnly ? 1 : 0 });
+    await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'rider.ride_only', entityType: 'user', entityId: riderId, before: { rideOnly: Number(p.ride_only) === 1 }, after: { rideOnly }, ip });
   }
 
   async reviewVehicle(id: number, status: 'APPROVED' | 'REJECTED' | 'ARCHIVED', note: string | undefined, actor: AuthUser, ip: string): Promise<void> {

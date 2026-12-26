@@ -41,7 +41,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
     void load();
   }, [load]);
 
-  const act = (key: string, path: string, body: Record<string, string | undefined>, msg: string): void => {
+  const act = (key: string, path: string, body: Record<string, string | boolean | undefined>, msg: string): void => {
     void run(key, () => api.post(path, body), msg, () => void load());
   };
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
@@ -56,6 +56,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
         <Card key={v.id}>
           <Row label={v.kind} value={`${v.regNo} · ${v.model}${v.colour ? ` · ${v.colour}` : ''}`} strong />
           <Row label="Rider" value={v.riderName ?? `#${v.riderId}`} />
+          <Btn label={v.rideOnly ? 'Only rides — allow deliveries too' : 'Deliveries + rides — make him ride-only'} tone="secondary" busy={busy === `w${v.id}`} onPress={() => act(`w${v.id}`, `/admin/ride-vehicles/riders/${v.riderId}/work`, { rideOnly: !v.rideOnly }, 'Saved')} />
           <Row label="Status" value={<Pill text={v.status} tone={v.status === 'APPROVED' ? 'ok' : v.status === 'PENDING' ? 'warn' : 'muted'} />} />
           <Text style={[styles.verdict, { color: v.ready ? colors.ok : colors.danger }]}>{v.ready ? 'Ready for rides' : v.missing.length ? `Missing / out of date: ${v.missing.join(', ')}` : 'Papers OK — approve the vehicle'}</Text>
           {v.expiringSoon.map((e) => (

@@ -605,4 +605,8 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - Chhota registration button: web/app `JoinButton`.
 - Photo ka kinara: `common/utils/image.ts` `productSquare`; purani photo `database/tighten-photos.ts`.
 - Google Maps link: shared `google-link.ts` (sirf text padhta hai) + `location.service.ts` `fromGoogleLink` (chhota link; allowlist har hop par — SSRF nahi). `MapPicker` / `MapPin` dono me, isliye jahan bhi naksha khulta hai wahan link chalta hai (sawari, dukaan ka pin bhi).
+- Ghanti ka kram: `rides.service.ts` `ring()` — `rides.ring_step` + `next_ring_at`; har minute ka cron aage badhata hai, step pehle pakda jaata hai phir ghanti (do baar nahi).
+- Kaagaz ke number: shared `paper-number.ts` (server, website, app ek hi).
+- Aage ki booking: `modules/deals` (table `deals`, `kind` RIDE; WORK bijli/mistri ke liye agla). Website `components/deals`, app `components/deals.tsx`.
+- Bhugtan ke baad wapasi ka page: `web/src/lib/pay-back.ts`.
 

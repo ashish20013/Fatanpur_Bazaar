@@ -21,7 +21,7 @@ export default function AdminRidesScreen(): React.JSX.Element {
   const [rows, setRows] = useState<Ride[] | null>(null);
   const [filter, setFilter] = useState<F>('ALL');
   const [open, setOpen] = useState<string | null>(null);
-  const [riders, setRiders] = useState<{ riderId: number; name: string | null }[]>([]);
+  const [riders, setRiders] = useState<{ riderId: number; name: string | null; onDuty: boolean }[]>([]);
   const [reason, setReason] = useState('');
   const { busy, err, ok, setErr, run } = useAdminAction();
 
@@ -38,7 +38,7 @@ export default function AdminRidesScreen(): React.JSX.Element {
   const openRow = async (no: string): Promise<void> => {
     setOpen(no);
     setReason('');
-    setRiders(await api.get<{ riderId: number; name: string | null }[]>(`/admin/rides/${no}/riders`).catch(() => []));
+    setRiders(await api.get<{ riderId: number; name: string | null; onDuty: boolean }[]>(`/admin/rides/${no}/riders`).catch(() => []));
   };
 
   return (
@@ -64,13 +64,14 @@ export default function AdminRidesScreen(): React.JSX.Element {
                   riders.length ? (
                     riders.map((r) => (
                       <Pressable key={r.riderId} accessibilityRole="button" style={styles.rider} onPress={() => void run(`a${r.riderId}`, () => api.post(`/admin/rides/${x.rideNumber}/assign`, { riderId: r.riderId }), `${x.rideNumber} given to ${r.name ?? 'the rider'}`, () => void load())}>
-                        <Text style={styles.riderText}>Give to {r.name ?? `#${r.riderId}`}</Text>
+                        <Text style={styles.riderText}>Give to {r.name ?? `#${r.riderId}`}{r.onDuty ? '' : ' (off duty — call first)'}</Text>
                       </Pressable>
                     ))
                   ) : (
-                    <Text style={styles.muted}>No ready rider on duty right now.</Text>
+                    <Text style={styles.muted}>No rider with a ready vehicle.</Text>
                   )
                 ) : null}
+                {x.status === 'SEARCHING' ? <Btn label="All riders busy — full refund" tone="danger" busy={busy === 'b'} onPress={() => void run('b', () => api.post(`/admin/rides/${x.rideNumber}/cancel`, { reason: 'अभी सभी राइडर व्यस्त हैं' }), `${x.rideNumber} closed — full refund`, () => void load())} /> : null}
                 <TextField label="Reason to cancel (customer sees it)" value={reason} onChangeText={setReason} />
                 <Btn label="Cancel + full refund" tone="danger" disabled={reason.trim().length < 3} busy={busy === 'c'} onPress={() => void run('c', () => api.post(`/admin/rides/${x.rideNumber}/cancel`, { reason: reason.trim() }), `${x.rideNumber} cancelled — full refund`, () => void load())} />
               </View>

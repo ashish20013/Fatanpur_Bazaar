@@ -51,7 +51,7 @@ describe('ride vehicles (P10a)', () => {
     assert.equal(r.status, 201, JSON.stringify(r.body));
     assert.equal(r.body.data!.regNo, 'UP72AB1234', 'stored without spaces or dashes');
     assert.equal(r.body.data!.ready, false);
-    assert.deepEqual(r.body.data!.missing, ['RC', 'INSURANCE', 'LICENCE']);
+    assert.deepEqual(r.body.data!.missing, ['RC', 'INSURANCE', 'LICENCE', 'PAN', 'AADHAAR']);
     const other = (await issueToken(t.app, await createStaff(t.db, 'DELIVERY_BOY'))).accessToken;
     assert.equal((await post(t, '/rider/ride-vehicles', { token: other, body: { ...bike, regNo: 'UP72AB1234' } })).status, 409, 'number already registered');
   });
@@ -61,11 +61,12 @@ describe('ride vehicles (P10a)', () => {
     const rider = await createStaff(t.db, 'DELIVERY_BOY');
     const tok = (await issueToken(t.app, rider)).accessToken;
     const v = (await post<RideVehicle>(t, '/rider/ride-vehicles', { token: tok, body: { kind: 'BIKE', regNo: 'UP72AB4321', model: 'Platina', seats: 1 } })).body.data!;
-    assert.equal((await up(tok, v.id, { kind: 'INSURANCE' })).status, 422, 'insurance needs an expiry date');
-    assert.equal((await up(tok, v.id, { kind: 'INSURANCE', expiresOn: day(-1) })).status, 422, 'expired paper refused');
+    assert.equal((await up(tok, v.id, { kind: 'INSURANCE', docNo: 'OG241101' })).status, 422, 'insurance needs an expiry date');
+    assert.equal((await up(tok, v.id, { kind: 'INSURANCE', docNo: 'OG241101', expiresOn: day(-1) })).status, 422, 'expired paper refused');
+    for (const f of [{ kind: 'RC', docNo: '' }, { kind: 'RC', docNo: 'UP72AB9999' }, { kind: 'PAN', docNo: 'ABC' }, { kind: 'AADHAAR', docNo: '123456784321' }]) assert.equal((await up(tok, v.id, f)).status, 422, JSON.stringify(f));
     const other = (await issueToken(t.app, await createStaff(t.db, 'DELIVERY_BOY'))).accessToken;
     assert.equal((await up(other, v.id, { kind: 'RC' })).status, 404, 'not your vehicle');
-    const papers: Record<string, string>[] = [{ kind: 'RC' }, { kind: 'INSURANCE', expiresOn: day(300) }, { kind: 'LICENCE', expiresOn: day(10), docNo: 'up7220190012345' }];
+    const papers: Record<string, string>[] = [{ kind: 'RC', docNo: 'UP72 AB 4321' }, { kind: 'INSURANCE', expiresOn: day(300), docNo: 'OG-24-1101-1802' }, { kind: 'PAN', docNo: 'abcde1234f' }, { kind: 'AADHAAR', docNo: '4321' }, { kind: 'LICENCE', expiresOn: day(10), docNo: 'up7220190012345' }];
     for (const f of papers) assert.equal((await up(tok, v.id, f)).status, 201);
 
     const admin = await reviewer();
@@ -75,7 +76,7 @@ describe('ride vehicles (P10a)', () => {
     assert.equal(lr.status, 200, JSON.stringify(lr.body));
     let list = lr.body.data!;
     let row = list.find((x) => x.id === v.id)!;
-    assert.equal(row.docs.length, 3);
+    assert.equal(row.docs.length, 5);
     assert.equal(row.docs.find((d) => d.kind === 'LICENCE')!.docNo, 'UP7220190012345');
     // the rider's link does not open for the admin, the admin's does
     const riderLink = (await get<RideVehicle[]>(t, '/rider/ride-vehicles', { token: tok })).body.data![0]!.docs[0]!.fileUrl;
@@ -94,6 +95,9 @@ describe('ride vehicles (P10a)', () => {
     row = list.find((x) => x.id === v.id)!;
     assert.equal(row.ready, true);
     assert.deepEqual(row.expiringSoon.map((e) => e.kind), ['LICENCE'], 'licence runs out within 15 days');
+    // his own papers count for his second vehicle too
+    const v2 = (await post<RideVehicle>(t, '/rider/ride-vehicles', { token: tok, body: { kind: 'SCOOTY', regNo: 'UP72AB5555', model: 'Activa', seats: 1 } })).body.data!;
+    assert.deepEqual(v2.missing, ['RC', 'INSURANCE']);
     // an auto needs a permit as well (panel list)
     assert.ok((await t.db('audit_logs').where({ action: 'ride_vehicle.approved' }).first('id')));
     // a paper that ran out makes the vehicle not ready, without anyone touching it
