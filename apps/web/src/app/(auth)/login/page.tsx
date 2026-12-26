@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { isFeatureOn } from '@fb/shared-types';
 import { Icon } from '@/components/icons';
 import { LoginForm } from '@/components/LoginForm';
 import { SafeImg } from '@/components/SafeImg';
@@ -25,6 +26,7 @@ const HOME: Record<string, string> = {
   ADMIN: '/admin',
   SUPERVISOR: '/supervisor',
   DELIVERY_BOY: '/delivery',
+  SELLER: '/seller',
 };
 
 export default async function LoginPage({
@@ -78,9 +80,8 @@ export default async function LoginPage({
       <section className="flex items-start justify-center px-4 py-8 sm:items-center">
         <div className="w-full max-w-[420px] space-y-5">
           <div className="fb-card p-5 shadow-2 sm:p-7">
-            <LoginForm lang={lang} next={next ?? undefined} />
+            <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} />
           </div>
-          <p className="text-center text-sm text-ink-3">{t.auth.staffNote}</p>
           {settings.supportPhone ? (
             <p className="text-center text-base text-ink-2">
               {/* <a href={`tel:+91${settings.supportPhone}`} className="inline-flex items-center gap-1.5 font-semibold text-em-700 no-underline">

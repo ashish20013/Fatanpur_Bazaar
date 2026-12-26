@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { foot as nsFoot } from '@/lib/i18n/ns/foot';
 import { Icon } from './icons';
 
 const DISMISSED = 'fb_callstrip';
@@ -42,7 +45,7 @@ export function CallStrip({
   supportPhone: string;
   playStoreUrl: string;
 }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { common: nsCommon, foot: nsFoot });
   const [hidden, setHidden] = useState(true);
   const [soon, setSoon] = useState(false);
 

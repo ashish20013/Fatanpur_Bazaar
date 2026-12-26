@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './ref';
 import { linking } from './linking';
+import { flushLink, openLink } from './openLink';
+import { onPushOpened } from '../services/fcm';
 import { useAuth } from '../store/auth';
 import { RoleNavigator } from './RoleNavigator';
 import { colors, space, type as t } from '../theme/tokens';
@@ -37,8 +39,10 @@ function Splash(): React.JSX.Element {
  */
 export function RootNavigator(): React.JSX.Element {
   const { status } = useAuth();
+  // a tap on a push with the app closed or in the background opens what the push is about
+  useEffect(() => onPushOpened(openLink), []);
   return (
-    <NavigationContainer ref={navigationRef} linking={linking}>
+    <NavigationContainer ref={navigationRef} linking={linking} onReady={flushLink} onStateChange={flushLink}>
       {/*
         * ⚠️ ONE tree for guest and signed-in, deliberately.
         *

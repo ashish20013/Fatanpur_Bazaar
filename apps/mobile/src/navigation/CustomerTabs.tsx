@@ -1,15 +1,17 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import type { JoinRole } from '@fb/shared-types';
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
-import { useT } from '../store/lang';
+import { useSite, useT } from '../store/lang';
 import { useCart } from '../store/cart';
 import { useAuth } from '../store/auth';
 import { BagBar } from '../components/BagBar';
 
+import { ShopStrip } from '../components/ShopStrip';
 import HomeScreen from '../screens/customer/Home';
 import CategoriesScreen from '../screens/customer/Categories';
 import SearchScreen from '../screens/customer/Search';
@@ -19,11 +21,40 @@ import CartScreen from '../screens/customer/Cart';
 import CheckoutScreen from '../screens/customer/Checkout';
 import OrdersScreen from '../screens/customer/Orders';
 import OrderTrackingScreen from '../screens/customer/OrderTracking';
+import MyShelfScreen from '../screens/customer/MyShelf';
 import WalletScreen from '../screens/customer/Wallet';
-import PrescriptionsScreen from '../screens/customer/Prescriptions';
+// import PrescriptionsScreen from '../screens/customer/Prescriptions';
 import ProfileScreen from '../screens/customer/Profile';
 // FIX H2: Add Notifications screen
 import NotificationsScreen from '../screens/customer/Notifications';
+import JoinScreen from '../screens/customer/Join';
+import PartnerApplyScreen from '../screens/customer/PartnerApply';
+import ReferScreen from '../screens/customer/Refer';
+import RateBoardScreen from '../screens/customer/RateBoard';
+import SchoolsScreen from '../screens/customer/Schools';
+import DoctorsScreen from '../screens/customer/Doctors';
+import DoctorBookScreen from '../screens/customer/DoctorBook';
+import ConsultationScreen from '../screens/customer/Consultation';
+import MyConsultationsScreen from '../screens/customer/MyConsultations';
+import BulkOrderScreen from '../screens/customer/BulkOrder';
+import MyBulkOrdersScreen from '../screens/customer/MyBulkOrders';
+import BulkDetailScreen from '../screens/customer/BulkDetail';
+import ListShopScreen from '../screens/customer/ListShop';
+import RideBookScreen from '../screens/customer/RideBook';
+import RideDetailScreen from '../screens/customer/RideDetail';
+import MyRidesScreen from '../screens/customer/MyRides';
+import DealScreen from '../screens/customer/Deal';
+import SchoolScreen from '../screens/customer/School';
+import SchoolAddScreen from '../screens/customer/SchoolAdd';
+import EnquiryScreen from '../screens/customer/Enquiry';
+import ReviewsScreen from '../screens/customer/Reviews';
+import ShopScreen from '../screens/customer/Shop';
+import PlansScreen from '../screens/customer/Plans';
+import MyPlansScreen from '../screens/customer/MyPlans';
+import PlanDetailScreen from '../screens/customer/PlanDetail';
+import HelpScreen from '../screens/customer/Help';
+import ChatsScreen from '../screens/customer/Chats';
+import ChatScreen from '../screens/customer/Chat';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
@@ -41,11 +72,47 @@ export type CustomerStackParamList = {
   Product: { slug: string };
   Service: { slug: string };
   Checkout: undefined;
-  OrderTracking: { orderNumber: string };
+  OrderTracking: { orderNumber: string; say?: boolean };
   Wallet: undefined;
-  Prescriptions: undefined;
+  MyShelf: undefined;
+  // Prescriptions: undefined;
   // FIX H2: Notifications route
   Notifications: undefined;
+  /** v2 P2.1 — become a seller / worker / rider (same API as the website's /mera/partner). */
+  PartnerApply: { category?: { slug: string; name: string }; role?: 'SELLER' | 'DELIVERY_BOY' | 'WORKER' | 'DOCTOR' } | undefined;
+  /** v2 P12c — registration by category (website: /judein) */
+  Join: { role?: JoinRole } | undefined;
+  Refer: undefined;
+  RateBoard: { slug: string };
+  /** P3b (MASTER §6) — "पूछताछ करें" for a product whose buying is switched off. */
+  Enquiry: { slug?: string; productId?: number; name?: string } | undefined;
+  /** P3b-2 — every review of one product. */
+  Reviews: { productId: number; name: string };
+  Shop: { slug: string };
+  // v2 P5d
+  Plans: undefined;
+  MyPlans: undefined;
+  PlanDetail: { subNumber: string };
+  Help: { prefill?: string } | undefined;
+  Schools: undefined;
+  School: { slug: string };
+  SchoolAdd: undefined;
+  // v2 P9d-2 — doctor consultations
+  Doctors: undefined;
+  DoctorBook: { id: number };
+  Consultation: { number: string };
+  MyConsultations: undefined;
+  ListShop: { photo?: number } | undefined;
+  // v2 P11d — weddings and pujas
+  BulkOrder: { photo?: number } | undefined;
+  MyBulkOrders: undefined;
+  BulkDetail: { number: string };
+  RideBook: undefined;
+  RideDetail: { number: string };
+  MyRides: undefined;
+  Deal: { number: string };
+  Chats: undefined;
+  Chat: { id: number };
 };
 export type CustomerTabParamList = {
   Home: undefined;
@@ -58,7 +125,9 @@ const Tab = createBottomTabNavigator<CustomerTabParamList>();
 const Stack = createNativeStackNavigator<CustomerStackParamList>();
 
 function icon(emoji: string) {
-  return ({ focused }: { focused: boolean }): React.JSX.Element => <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>;
+  return ({ focused }: { focused: boolean }): React.JSX.Element => (
+    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>
+  );
 }
 
 function CartTabIcon({ focused }: { focused: boolean }): React.JSX.Element {
@@ -75,6 +144,14 @@ function Tabs(): React.JSX.Element {
   const tabBarStyle = useTabBarStyle();
   return (
     <Tab.Navigator
+      // the bag has its own pay bar there
+      tabBar={(p) => (
+        <View>
+          <BagBar place="tabs" />
+          {p.state.routes[p.state.index]?.name === 'Cart' ? null : <ShopStrip onShop={(s) => (p.navigation.navigate as (n: string, q: object) => void)('Shop', { slug: s.slug })} />}
+          <BottomTabBar {...p} />
+        </View>
+      )}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.g700,
@@ -83,10 +160,26 @@ function Tabs(): React.JSX.Element {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: hi.nav.home, tabBarIcon: icon('🏠') }} />
-      <Tab.Screen name="Cart" component={CartScreen} options={{ title: hi.nav.cart, tabBarIcon: CartTabIcon }} />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: hi.nav.orders, tabBarIcon: icon('📦') }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: hi.nav.profile, tabBarIcon: icon('👤') }} />
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ title: hi.nav.home, tabBarIcon: icon('🏠') }}
+      />
+      <Tab.Screen
+        name="Cart"
+        component={CartScreen}
+        options={{ title: hi.nav.cart, tabBarIcon: CartTabIcon }}
+      />
+      <Tab.Screen
+        name="Orders"
+        component={OrdersScreen}
+        options={{ title: hi.nav.orders, tabBarIcon: icon('📦') }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ title: hi.nav.profile, tabBarIcon: icon('👤') }}
+      />
     </Tab.Navigator>
   );
 }
@@ -102,31 +195,73 @@ export function CustomerNavigator(): React.JSX.Element {
    * is exactly the moment the decision has to be made, so this is the right place for it.
    */
   const { justRegistered } = useAuth();
+  const site = useSite();
   return (
     <View style={{ flex: 1 }}>
       <Stack.Navigator
         initialRouteName={justRegistered ? 'Setup' : 'Tabs'}
-        screenOptions={{ headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.ink, headerTitleStyle: { fontSize: 16 } }}
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.card },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontSize: 16 },
+        }}
       >
-      <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-      <Stack.Screen name="Setup" component={SetupScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Otp" component={OtpScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: hi.nav.categories }} />
-      <Stack.Screen name="Search" component={SearchScreen} options={{ title: hi.nav.search }} />
-      <Stack.Screen name="Product" component={ProductScreen} options={{ title: '' }} />
-      <Stack.Screen name="Service" component={ServiceScreen} options={{ title: '' }} />
-      <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: hi.checkout.title }} />
-      <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} options={{ title: hi.tracking.title }} />
-      <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: hi.wallet.title }} />
-      <Stack.Screen name="Prescriptions" component={PrescriptionsScreen} options={{ title: hi.prescriptions.title }} />
-      {/* FIX H2: Notifications screen added to stack */}
-      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: hi.notifications.title }} />
+        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+        <Stack.Screen name="Setup" component={SetupScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Otp" component={OtpScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: hi.nav.categories }} />
+        <Stack.Screen name="Search" component={SearchScreen} options={{ title: hi.nav.search }} />
+        <Stack.Screen name="Product" component={ProductScreen} options={{ title: '' }} />
+        <Stack.Screen name="Service" component={ServiceScreen} options={{ title: '' }} />
+        <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: hi.checkout.title }} />
+        <Stack.Screen
+          name="OrderTracking"
+          component={OrderTrackingScreen}
+          options={{ title: hi.tracking.title }}
+        />
+        <Stack.Screen name="MyShelf" component={MyShelfScreen} options={{ title: site.sections.forYou }} />
+        <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: hi.wallet.title }} />
+
+        {/* FIX H2: Notifications screen added to stack */}
+        <Stack.Screen
+          name="Notifications"
+          component={NotificationsScreen}
+          options={{ title: hi.notifications.title }}
+        />
+        <Stack.Screen name="Join" component={JoinScreen} options={{ title: '' }} />
+        <Stack.Screen name="PartnerApply" component={PartnerApplyScreen} options={{ title: '' }} />
+        <Stack.Screen name="Refer" component={ReferScreen} options={{ title: '' }} />
+        <Stack.Screen name="RateBoard" component={RateBoardScreen} options={{ title: '' }} />
+        <Stack.Screen name="Schools" component={SchoolsScreen} options={{ title: '' }} />
+        <Stack.Screen name="School" component={SchoolScreen} options={{ title: '' }} />
+        <Stack.Screen name="SchoolAdd" component={SchoolAddScreen} options={{ title: '' }} />
+        <Stack.Screen name="Doctors" component={DoctorsScreen} options={{ title: '' }} />
+        <Stack.Screen name="DoctorBook" component={DoctorBookScreen} options={{ title: '' }} />
+        <Stack.Screen name="Consultation" component={ConsultationScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyConsultations" component={MyConsultationsScreen} options={{ title: '' }} />
+        <Stack.Screen name="BulkOrder" component={BulkOrderScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyBulkOrders" component={MyBulkOrdersScreen} options={{ title: '' }} />
+        <Stack.Screen name="BulkDetail" component={BulkDetailScreen} options={{ title: '' }} />
+        <Stack.Screen name="ListShop" component={ListShopScreen} options={{ title: '' }} />
+        <Stack.Screen name="RideBook" component={RideBookScreen} options={{ title: '' }} />
+        <Stack.Screen name="RideDetail" component={RideDetailScreen} options={{ title: '' }} />
+        <Stack.Screen name="Deal" component={DealScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyRides" component={MyRidesScreen} options={{ title: '' }} />
+        <Stack.Screen name="Enquiry" component={EnquiryScreen} options={{ title: '' }} />
+        <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: '' }} />
+        <Stack.Screen name="Shop" component={ShopScreen} options={{ title: '' }} />
+        <Stack.Screen name="Plans" component={PlansScreen} options={{ title: hi.plans.title }} />
+        <Stack.Screen name="MyPlans" component={MyPlansScreen} options={{ title: hi.plans.mine }} />
+        <Stack.Screen name="PlanDetail" component={PlanDetailScreen} options={{ title: hi.plans.mine }} />
+        <Stack.Screen name="Help" component={HelpScreen} options={{ title: hi.support.title }} />
+        <Stack.Screen name="Chats" component={ChatsScreen} options={{ title: hi.support.chats }} />
+        <Stack.Screen name="Chat" component={ChatScreen} options={{ title: '' }} />
       </Stack.Navigator>
 
-      {/* Mounted ONCE over the whole stack, like the website's shell does it — one bar that knows
+      {/* Mounted ONCE under the whole stack, like the website's shell does it — one bar that knows
           which screen is on top, not a copy pasted into every screen. */}
-      <BagBar />
+      <BagBar place="page" />
     </View>
   );
 }

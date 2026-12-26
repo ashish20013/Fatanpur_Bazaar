@@ -23,15 +23,18 @@ const apiOrigin = origin(process.env.NEXT_PUBLIC_API_URL || '');
 const wsOrigin = apiOrigin.replace(/^http/, 'ws');
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+  // P4 — Cashfree's checkout script (loaded only on /pay/s)
+  `script-src 'self' 'unsafe-inline' https://sdk.cashfree.com${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://tile.openstreetmap.org ${apiOrigin}`.trim(),
+  `img-src 'self' data: blob: ${process.env.MAP_TILE_ORIGIN ?? 'https://tile.openstreetmap.org'} ${apiOrigin}`.trim(),
   "font-src 'self'",
-  `connect-src 'self' ${apiOrigin} ${wsOrigin}${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
+  `connect-src 'self' ${apiOrigin} ${wsOrigin} https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
   "media-src 'self'",
+  // P3c — a shop's video, loaded only when the customer taps it
+  'frame-src https://www.youtube-nocookie.com https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com',
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://api.cashfree.com https://sandbox.cashfree.com",
   "frame-ancestors 'none'",
   "manifest-src 'self'",
   "worker-src 'self' blob:",
@@ -42,8 +45,9 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  // Location for the address form, microphone for voice search — our own pages only.
-  { key: 'Permissions-Policy', value: 'geolocation=(self), microphone=(self), camera=(), payment=(), usb=()' },
+  // Location for the address form, microphone for voice search and calls, camera for the doctor's video
+  // consultation (v2 P9d-3) — our own pages only, never an embedded frame.
+  { key: 'Permissions-Policy', value: 'geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()' },
   ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
 ];
 
@@ -57,7 +61,6 @@ const nextConfig = {
   // counts (HOSTING_CAPACITY — 4 Node apps in 3 GB). Disk reads of a few KB are cheap.
   cacheMaxMemorySize: 0,
   productionBrowserSourceMaps: false,
-  eslint: { ignoreDuringBuilds: true },
   images: {
     // Sab images upload pe hi resize ho chuki hain (A27) — request-time resize kabhi nahi.
     unoptimized: true,
@@ -103,6 +106,8 @@ const nextConfig = {
     const api = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3000';
     return [
       { source: '/socket/:path*', destination: `${api}/socket/:path*` },
+      // v2 P8c — Android App Links: fatanpurbazaar.com/r/CODE opens the app when it is installed
+      { source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' },
     ];
   },
 };

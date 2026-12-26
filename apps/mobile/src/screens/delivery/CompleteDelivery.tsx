@@ -7,13 +7,14 @@ import { LocationTracker } from '../../services/location';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { colors, space, type as t } from '../../theme/tokens';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
 
 const MAX_ATTEMPTS = 3;
 
 /** GATE-OTP (A15 §8) from the rider's side — the server is the real gate; this only shows what
  * it says, including the lockout after 3 wrong tries. */
 export default function CompleteDeliveryScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'CompleteDelivery'>): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const { assignmentId, orderNumber } = route.params;
   const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);

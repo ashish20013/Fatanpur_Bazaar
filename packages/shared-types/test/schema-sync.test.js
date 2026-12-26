@@ -11,6 +11,10 @@ const sql = readFileSync(join(MIG, '001_init.sql'), 'utf8');
 const allSql = readdirSync(MIG).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort().map((f) => readFileSync(join(MIG, f), 'utf8')).join('\n');
 
 function enumOf(table, column) {
+  // A later additive migration may widen an ENUM (`ALTER TABLE t MODIFY col ENUM(...)`, e.g. 019
+  // adds SELLER/WORKER to users.role) — the LAST such statement is the live definition.
+  const mods = [...allSql.matchAll(new RegExp(`ALTER TABLE ${table}\\s+MODIFY ${column}\\s+ENUM\\(([^)]*)\\)`, 'g'))];
+  if (mods.length) return mods[mods.length - 1][1].split(',').map((s) => s.trim().replace(/'/g, ''));
   const block = sql.slice(sql.indexOf(`CREATE TABLE ${table} (`));
   const m = new RegExp(`\\n\\s*${column}\\s+ENUM\\(([^)]*)\\)`).exec(block);
   assert.ok(m, `${table}.${column} enum not found`);
@@ -21,13 +25,13 @@ test('57 tables and 54 foreign keys in schema.sql', () => {
   assert.equal((sql.match(/^CREATE TABLE /gm) || []).length, 57);
   assert.equal((sql.match(/CONSTRAINT \w+ FOREIGN KEY/g) || []).length, 54);
 });
-test('permission seed (all migrations) == shared ALL_PERMISSIONS (35)', () => {
+test('permission seed (all migrations) == shared ALL_PERMISSIONS (42)', () => {
   const codes = new Set();
   for (const m of allSql.matchAll(/INSERT (?:IGNORE )?INTO permissions[^;]*;/g)) {
     for (const c of m[0].matchAll(/\('([a-z_]+\.[a-z_]+)'/g)) codes.add(c[1]);
   }
   assert.deepEqual([...codes].sort(), [...t.ALL_PERMISSIONS].sort());
-  assert.equal(t.ALL_PERMISSIONS.length, 35);
+  assert.equal(t.ALL_PERMISSIONS.length, 42);
 });
 test('SUPERVISOR / DELIVERY_BOY role seed == shared defaults', () => {
   const rp = [...allSql.matchAll(/\('(SUPERVISOR|DELIVERY_BOY)',\s*'([a-z_.]+)'\)/g)];
@@ -52,4 +56,15 @@ test('vertical kill-switch settings exist with the exact key casing', () => {
 });
 test('categories.vertical enum == CATEGORY_VERTICALS (six licence-gated + OTHER)', () => {
   assert.deepEqual(enumOf('categories', 'vertical').sort(), [...t.CATEGORY_VERTICALS].sort());
+});
+test('every feature flag has a settings row (any migration) with the same default', () => {
+  for (const f of t.FEATURES) {
+    const key = t.featureSettingKey(f.key);
+    const m = new RegExp(`\\('${key}',\\s*'([01])'`).exec(allSql);
+    assert.ok(m, `missing settings row for ${key}`);
+    assert.equal(m[1], f.defaultOn ? '1' : '0', `${key} default differs from FEATURES`);
+    assert.ok(t.isGlobalOnlySetting(key), `${key} must be global-admin only`);
+  }
+  assert.ok(t.isGlobalOnlySetting('vertical_PHARMACY_enabled'));
+  assert.ok(!t.isGlobalOnlySetting('delivery_fee'));
 });

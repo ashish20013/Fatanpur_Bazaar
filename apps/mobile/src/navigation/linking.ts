@@ -39,8 +39,27 @@ export const linking: LinkingOptions<CustomerStackParamList> = {
       Checkout: 'checkout',
       OrderTracking: 'mera/order/:orderNumber',
       Wallet: 'mera/wallet',
-      Prescriptions: 'mera/prescriptions',
+      // Prescriptions: 'mera/prescriptions',
       Notifications: 'mera/notifications',
+      Join: 'judein',
+      ListShop: 'list',
+      BulkOrder: 'bada-order',
+      Plans: 'plans',
+      Shop: 'dukan/:slug',
+      // the address carries a role and a category's short name; only a role we know is taken, the category needs its name too
+      PartnerApply: { path: 'mera/partner', parse: { role: (r: string) => (['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR'].includes(r) ? r : undefined), category: () => undefined } },
+      Refer: 'mera/refer',
+      Help: 'mera/help',
+      MyRides: 'mera/rides',
+      MyPlans: 'mera/plans',
+      MyConsultations: 'mera/consultations',
+      MyBulkOrders: 'mera/bada-order',
+      // v2 P9a — rate boards
+      RateBoard: 'bhav/:slug',
+      // v2 P9b-2 — schools / coaching
+      Schools: 'school',
+      SchoolAdd: 'school/add',
+      School: 'school/:slug',
     },
   },
 };

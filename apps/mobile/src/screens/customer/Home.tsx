@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, VillageOption } from '@fb/shared-types';
+import type { HomeResponse, ProductCard, RootCategory, ServiceabilityResult, ShelfView, Testimonial, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { getLastVillage, setLastVillage } from '../../services/storage';
+import { useAuth } from '../../store/auth';
 import { useCart } from '../../store/cart';
 import { useBuy } from '../../hooks/useBuy';
 import { SiteHeader } from '../../components/SiteHeader';
@@ -18,8 +19,13 @@ import { ProductCardSkeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { VillagePicker } from '../../components/VillagePicker';
 import { Icon } from '../../components/Icon';
+import { JoinLinks } from '../../components/JoinLinks';
+import { keepRail, openCategory, useRail } from '../../services/rail';
+import { ShopBand } from '../../components/ShopBand';
+import { useSettings } from '../../store/settings';
+import { lineOf } from '../../utils/cart';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
-import { useName, useSite } from '../../store/lang';
+import { useLang, useName, useSite } from '../../store/lang';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Home'>, NativeStackScreenProps<CustomerStackParamList>>;
 
@@ -47,6 +53,7 @@ const EAGER_SECTIONS = 5;
 export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const pick = useName();
   const site = useSite();
+  const { lang } = useLang();
   const { cart, itemCount, refresh: refreshCart } = useCart();
   const { buy, setQuantity } = useBuy(() => navigation.navigate('Phone'));
   const [data, setData] = useState<HomeResponse | null>(null);
@@ -56,6 +63,19 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const [village, setVillage] = useState<{ id: number; name: string; nameHi: string | null } | null>(null);
   const [area, setArea] = useState<ServiceabilityResult | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // v2 P3d — customers' words, social links
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const settings = useSettings();
+  // v2 P11a (A44) — the signed-in person's own row; worked out on the server every night
+  const { user } = useAuth();
+  const [shelf, setShelf] = useState<ProductCard[]>([]);
+  const userId = user?.id ?? null;
+  const loadShelf = useCallback((): void => {
+    if (!userId || !settings.shelfOn) return setShelf([]);
+    void api.get<ShelfView>('/users/me/shelf').then((r) => setShelf(r.items), () => setShelf([]));
+  }, [userId, settings.shelfOn]);
+  // again every time the home opens: what he has just ordered must not be offered any more
+  useFocusEffect(loadShelf);
 
   const load = useCallback(async () => {
     setError(null);
@@ -73,6 +93,8 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         api.get<{ villages: VillageOption[] }>('/service-area/villages').catch(() => ({ villages: [] as VillageOption[] })),
       ]);
       setData(home);
+      keepRail(home);
+      void api.get<Testimonial[]>('/content/testimonials').then(setTestimonials).catch(() => setTestimonials([]));
       setVillages(vlist.villages ?? []);
       setVillage(lastVillage);
       if (lastVillage) {
@@ -99,14 +121,26 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     setArea(r);
   };
 
-  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId)?.quantity ?? 0;
+  const quantityFor = (p: ProductCard): number => lineOf(cart, p)?.quantity ?? 0;
 
   const openProduct = (p: ProductCard): void => {
     navigation.navigate(p.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: p.slug });
   };
-  const openCategory = (c: RootCategory): void => {
-    navigation.navigate('Categories', { slug: c.slug });
-  };
+  const rail = useRail();
+  const open = (c: RootCategory): void => openCategory(navigation.navigate, c);
+
+  const row = (items: ProductCard[]): React.JSX.Element => (
+    <Row
+      items={items}
+      quantityFor={quantityFor}
+      onOpen={openProduct}
+      onAdd={(p) => void buy(p.id, 1, undefined, undefined, p.offerId, p.variantId)}
+      onQty={(p, q) => {
+        const it = lineOf(cart, p);
+        return it ? setQuantity(it.id, q) : Promise.resolve();
+      }}
+    />
+  );
 
   const header = (
     <SiteHeader
@@ -131,7 +165,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
 
   const listHeader = (
     <>
-      <CategoryRail roots={data?.roots ?? []} onPress={openCategory} />
+      <CategoryRail roots={rail} onPress={open} />
 
       {/* Auto-rotating, pause-on-touch, cross-fading — the website's own strip (BannerStrip.tsx). */}
       <BannerStrip
@@ -142,6 +176,20 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
           if (slug) navigation.navigate('Categories', { slug });
         }}
       />
+
+      {data && shelf.length ? (
+        <>
+          <View style={[styles.section, { paddingTop: space[2] }]}>
+            {/* C184 (owner 26 Dec) — one row, no heading; the rest is behind "सब देखें" */}
+            <Pressable accessibilityRole="button" hitSlop={8} style={styles.seeAll} onPress={() => navigation.navigate('MyShelf')}>
+              <Text style={styles.seeAllText}>{site.sections.all}</Text>
+              <Icon name="chevron-right" size={14} color={colors.em800} />
+            </Pressable>
+            {row(shelf)}
+          </View>
+          <Breaker />
+        </>
+      ) : null}
 
       {data ? null : (
         <View style={styles.section}>
@@ -191,12 +239,35 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
               <View key={v.id} style={styles.chip}>
                 <Icon name="map-pin" size={13} color={colors.au600} />
                 <Text style={styles.chipText}>{pick(v.name, v.nameHi)}</Text>
-                {v.distanceKm !== null ? <Text style={styles.chipKm}>· {v.distanceKm} किमी</Text> : null}
               </View>
             ))}
           </View>
         </View>
       ) : null}
+
+      {settings.otherBazaar ? (
+        // v2 P9e — opens the owner's link outside the app (switch on + https only; shared helper checks it)
+        <View style={styles.other}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              const u = settings.otherBazaar?.url;
+              if (u) Linking.openURL(u).catch(() => undefined);
+            }}
+            style={styles.chip}
+          >
+            <Icon name="external-link" size={13} color={colors.g700} />
+            <Text style={styles.chipText}>{lang === 'en' ? settings.otherBazaar.nameEn : settings.otherBazaar.nameHi}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <ShopBand testimonials={testimonials} social={settings.social} />
+
+      {/* v2 P12c — every registration, like the website's footer */}
+      <View style={styles.section}>
+        <JoinLinks />
+      </View>
 
       <View style={{ height: space[8] }} />
     </>
@@ -219,6 +290,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
+              loadShelf();
               void load().finally(() => setRefreshing(false));
             }}
             colors={[colors.em700]}
@@ -235,18 +307,9 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
                 title={pick(sec.category.name, sec.category.nameHi)}
                 sub={`${site.sections.aToZ} · ${sec.total}`}
                 more={site.sections.seeAll(sec.total)}
-                onPressMore={() => openCategory(sec.category)}
+                onPressMore={() => open(sec.category)}
               />
-              <Row
-                items={sec.items}
-                quantityFor={quantityFor}
-                onOpen={openProduct}
-                onAdd={(p) => void buy(p.id, 1)}
-                onQty={(p, q) => {
-                  const it = cart?.items.find((x) => x.productId === p.id);
-                  return it ? setQuantity(it.id, q) : Promise.resolve();
-                }}
-              />
+              {row(sec.items)}
             </View>
           </View>
         )}
@@ -266,7 +329,7 @@ function Row({
   onQty,
 }: {
   items: ProductCard[];
-  quantityFor: (id: number) => number;
+  quantityFor: (p: ProductCard) => number;
   onOpen: (p: ProductCard) => void;
   onAdd: (p: ProductCard) => void;
   onQty: (p: ProductCard, q: number) => Promise<void> | void;
@@ -275,7 +338,7 @@ function Row({
     <View style={styles.rowWrap}>
       {items.slice(0, COLS).map((p) => (
         <View key={p.id} style={styles.cell}>
-          <ProductTile p={p} quantityInCart={quantityFor(p.id)} onPress={() => onOpen(p)} onAdd={() => onAdd(p)} onQtyChange={(q) => onQty(p, q)} />
+          <ProductTile p={p} quantityInCart={quantityFor(p)} onPress={() => onOpen(p)} onAdd={() => onAdd(p)} onQtyChange={(q) => onQty(p, q)} />
         </View>
       ))}
       {/* Keep the last row aligned when a category has fewer than three items. */}
@@ -289,6 +352,8 @@ function Row({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   section: { paddingHorizontal: space[4] },
+  seeAll: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  seeAllText: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.em800 },
   rowWrap: { flexDirection: 'row', gap: GAP, marginTop: 4 },
   cell: { flex: 1, minWidth: 0 },
   h2: { fontFamily: font.display, fontSize: t.xl, color: colors.ink, marginBottom: space[3] },
@@ -319,5 +384,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   chipText: { fontSize: t.body, color: colors.ink2 },
-  chipKm: { fontSize: t.xs, color: colors.ink3 },
+  other: { flexDirection: 'row', paddingHorizontal: space[4], paddingTop: space[4] },
 });

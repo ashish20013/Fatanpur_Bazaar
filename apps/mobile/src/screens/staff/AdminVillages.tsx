@@ -21,7 +21,21 @@ export interface VillageRow {
   isPopular: 0 | 1 | boolean;
   orderCount30d: number;
   aliases: string[];
+  // A30 rules (NULL = from above)
+  ruleEtaMinutes?: number | null;
+  ruleMinOrder?: string | number | null;
+  ruleDeliveryFee?: string | number | null;
+  ruleCodEnabled?: boolean | null;
 }
+
+/** Text in the three rule boxes; blank means "from above" (zone → global). */
+type RuleDraft = { eta: string; min: string; fee: string };
+const draftOf = (v: VillageRow): RuleDraft => ({
+  eta: v.ruleEtaMinutes ? String(v.ruleEtaMinutes) : '',
+  min: v.ruleMinOrder === null || v.ruleMinOrder === undefined ? '' : String(Number(v.ruleMinOrder)),
+  fee: v.ruleDeliveryFee === null || v.ruleDeliveryFee === undefined ? '' : String(Number(v.ruleDeliveryFee)),
+});
+const numOrNull = (x: string): number | null => (x.trim() === '' ? null : Number(x));
 
 const on = (v: 0 | 1 | boolean): boolean => v === 1 || v === true;
 
@@ -33,6 +47,7 @@ const on = (v: 0 | 1 | boolean): boolean => v === 1 || v === true;
 export default function AdminVillagesScreen(): React.JSX.Element {
   const [rows, setRows] = useState<VillageRow[] | null>(null);
   const [alias, setAlias] = useState<Record<number, string>>({});
+  const [rule, setRule] = useState<Record<number, RuleDraft>>({});
   const { busy, err, ok, setErr, run } = useAdminAction();
 
   const load = useCallback(async () => {
@@ -104,6 +119,26 @@ export default function AdminVillagesScreen(): React.JSX.Element {
           <View style={{ height: 1, backgroundColor: colors.line, marginVertical: space[1] }} />
           <Check label="Active (shown in the village picker)" checked={on(v.isActive)} onChange={(n) => toggle(v, n)} disabled={busy === String(v.id)} />
           <Check label="Popular (pinned to the top)" checked={on(v.isPopular)} onChange={(n) => patch(v, { isPopular: n }, 'Saved')} disabled={busy === String(v.id)} />
+          {/* A30 — this village's own rules; blank = from above */}
+          <Field label="Delivery time (min)" hint="Blank = from the zone / global setting. Shown as “कम से कम … मिनट”.">
+            <TextField value={(rule[v.id] ?? draftOf(v)).eta} onChangeText={(x) => setRule((p) => ({ ...p, [v.id]: { ...(p[v.id] ?? draftOf(v)), eta: x.replace(/\D/g, '') } }))} keyboardType="number-pad" />
+          </Field>
+          <Field label="Minimum order (₹)" hint="0 = no minimum. Blank = from above.">
+            <TextField value={(rule[v.id] ?? draftOf(v)).min} onChangeText={(x) => setRule((p) => ({ ...p, [v.id]: { ...(p[v.id] ?? draftOf(v)), min: x.replace(/[^\d.]/g, '') } }))} keyboardType="decimal-pad" />
+          </Field>
+          <Field label="Delivery fee (₹)" hint="Blank = from above.">
+            <TextField value={(rule[v.id] ?? draftOf(v)).fee} onChangeText={(x) => setRule((p) => ({ ...p, [v.id]: { ...(p[v.id] ?? draftOf(v)), fee: x.replace(/[^\d.]/g, '') } }))} keyboardType="decimal-pad" />
+          </Field>
+          <Check label="Cash on delivery allowed here" checked={v.ruleCodEnabled !== false} onChange={(n) => patch(v, { ruleCodEnabled: n ? null : false }, n ? 'COD from above' : 'COD off for this village')} disabled={busy === String(v.id)} />
+          <Btn
+            label="Save rules"
+            tone="secondary"
+            busy={busy === String(v.id)}
+            onPress={() => {
+              const d = rule[v.id] ?? draftOf(v);
+              patch(v, { ruleEtaMinutes: numOrNull(d.eta), ruleMinOrder: numOrNull(d.min), ruleDeliveryFee: numOrNull(d.fee) }, 'Rules saved');
+            }}
+          />
           <Field label="Add a spelling alias" hint="The picker's search matches these — add how people actually write it.">
             <TextField value={alias[v.id] ?? ''} onChangeText={(x) => setAlias((p) => ({ ...p, [v.id]: x }))} placeholder="e.g. Rani Ganj" />
           </Field>

@@ -3,8 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AuthUser, OtpSendResponse } from '@fb/shared-types';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { safeNext } from '@/lib/safe-next';
+import { GuideBar } from './GuideBar';
 import { Icon } from './icons';
 import { buttonClass } from './ui';
 
@@ -41,14 +46,23 @@ async function post<T>(action: string, body: Record<string, unknown>): Promise<T
   return json.data;
 }
 
-export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.ReactNode {
-  const t = dict(lang);
+export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: string; guideOn?: boolean }): React.ReactNode {
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon, v: nsVoiceGuide });
   const router = useRouter();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [referral, setReferral] = useState('');
+  // v2 P8b — a code that came with an invite link (/r/CODE → cookie fb_ref) is filled in and marked LINK
+  const [refFromLink, setRefFromLink] = useState(false);
+  useEffect(() => {
+    const m = /(?:^|;\s*)fb_ref=([A-Z2-9]{6,12})/.exec(document.cookie);
+    if (m) {
+      setReferral(m[1]!);
+      setRefFromLink(true);
+    }
+  }, []);
   const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -94,7 +108,9 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
   }
 
   async function verify(): Promise<void> {
-    if (!/^\d{6}$/.test(otp)) {
+    // 6 digits for every customer; 8 only for the Play-review / staging test numbers (the API
+    // accepts 6–8 and decides). A 6-only box made those fixed codes impossible to type.
+    if (!/^\d{6,8}$/.test(otp)) {
       setErr(t.auth.otp);
       return;
     }
@@ -106,6 +122,7 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
         otp,
         name: name.trim() || undefined,
         referralCode: referral.trim() || undefined,
+        referralSource: referral.trim() ? (refFromLink ? 'LINK' : 'CODE') : undefined,
       });
       // ⚠️ Redirect backend ke role se aata hai — client apna role tay nahi karta.
       // ⚠️ `next` is sanitised: only same-site paths (no //host, no scheme) — no open redirect.
@@ -142,13 +159,13 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
         </div>
         <button type="button" onClick={() => go(choice.redirect)} className="fb-choice">
           <span className="fb-choice-ico">
-            <Icon name={isAdmin ? 'layout-dashboard' : 'clipboard-list'} size={20} />
+            <Icon name={isAdmin ? 'layout-dashboard' : choice.user.role === 'SELLER' ? 'building-store' : 'clipboard-list'} size={20} />
           </span>
           <span className="min-w-0">
             <span className="block text-body font-semibold text-ink">
               {isAdmin ? t.auth.goPanel : t.auth.goPanelStaff}
             </span>
-            <span className="block text-sm text-ink-3">{t.auth.goPanelHint}</span>
+            <span className="block text-sm text-ink-3">{choice.user.role === 'SELLER' ? t.auth.goPanelHintSeller : t.auth.goPanelHint}</span>
           </span>
           <Icon name="chevron-right" size={18} className="ml-auto shrink-0 text-ink-3" />
         </button>
@@ -173,6 +190,7 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
         <h1 className="fb-display text-3xl text-ink">{t.auth.login}</h1>
         <p className="mt-1 text-base text-ink-2">{t.auth.lead}</p>
       </div>
+      {guideOn ? <GuideBar lang={lang} text={step === 'phone' ? t.v.phone : t.v.otp} step={step} words={t.v} /> : null}
 
       {step === 'phone' ? (
         <form
@@ -233,14 +251,14 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
             id="fb-otp"
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={6}
+            maxLength={8}
             autoFocus
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
             placeholder="• • • • • •"
             className={`${field} h-14 text-center text-2xl tabular-nums tracking-[0.5em]`}
           />
-          <details className="group rounded border border-line bg-paper/60 px-3 py-2">
+          <details open={refFromLink ? true : undefined} className="group rounded border border-line bg-paper/60 px-3 py-2">
             <summary className="cursor-pointer list-none text-base font-semibold text-em-800">
               <Icon name="user-plus" size={16} className="mr-1 inline" /> {t.auth.firstTime}
             </summary>
@@ -255,7 +273,10 @@ export function LoginForm({ lang, next }: { lang: Lang; next?: string }): React.
               />
               <input
                 value={referral}
-                onChange={(e) => setReferral(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setReferral(e.target.value.toUpperCase());
+                  setRefFromLink(false);
+                }}
                 placeholder={t.auth.referral}
                 aria-label={t.auth.referral}
                 className={field}

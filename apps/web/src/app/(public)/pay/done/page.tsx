@@ -1,0 +1,32 @@
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { buttonClass } from '@/components/ui';
+import { dict } from '@/lib/i18n';
+import { payBackHref } from '@/lib/pay-back';
+import { currentLang } from '@/lib/session';
+
+export const metadata: Metadata = { title: 'भुगतान — फतनपुर बाज़ार', robots: { index: false, follow: false } };
+export const dynamic = 'force-dynamic';
+
+/**
+ * v2 P4 — where Cashfree sends an APP customer after paying. Says nothing about success: the app
+ * asks our server (which asks Cashfree) when he goes back, so a forged URL here proves nothing.
+ */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }): Promise<ReactNode> {
+  const sp = await searchParams;
+  const lang = await currentLang();
+  const t = dict(lang);
+  const back = payBackHref(sp.o);
+  return (
+    <div className="mx-auto max-w-lg space-y-4 px-4 py-10 text-center">
+      <h1 className="fb-display text-2xl">{t.pay.backTitle}</h1>
+      <p className="text-lg text-ink-2">{t.pay.backBody}</p>
+      {back ? (
+        <Link href={back} className={buttonClass('secondary', 'md')}>
+          {t.pay.seeOrder}
+        </Link>
+      ) : null}
+    </div>
+  );
+}

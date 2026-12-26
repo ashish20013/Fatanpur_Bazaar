@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { PagedResult } from '../../common/interceptors/transform.interceptor';
+import { pageArgs } from '../../common/types';
 import { z } from 'zod';
 import { CurrentUser, Public, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -18,8 +20,16 @@ export class ReviewsController {
 
   @Public()
   @Get('catalog/products/:id/reviews')
-  list(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
-    return this.reviews.forProduct(id);
+  async list(@Param('id', ParseIntPipe) id: number, @Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
+    const { page, perPage } = pageArgs(q, 10, 50);
+    const r = await this.reviews.forProduct(id, page, perPage);
+    return new PagedResult(r.items, page, perPage, r.total);
+  }
+
+  @Public()
+  @Get('catalog/products/:id/reviews/summary')
+  summary(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.reviews.summary(id);
   }
 
   @Get('admin/reviews/flagged')

@@ -161,7 +161,7 @@ async function doRefresh(): Promise<boolean> {
 }
 
 /** Single-flight: concurrent 401s all await the SAME refresh call instead of racing it. */
-async function refreshOnce(): Promise<boolean> {
+export async function refreshOnce(): Promise<boolean> {
   if (!refreshInFlight) refreshInFlight = doRefresh().finally(() => (refreshInFlight = null));
   return refreshInFlight;
 }

@@ -1,0 +1,38 @@
+# Maestro regex poore text se milta hai, isliye .* dono taraf. Rider ON ya OFF duty dono me duty card dikhta hai.
+# Rider login → "अपना पैनल खोलें" → duty card + available orders (API + socket ke saath rider panel chalta hai).
+appId: com.fatanpurbazaar.app
+name: 04 rider panel
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- tapOn: "प्रोफ़ाइल"
+- tapOn: "लॉगिन करें"
+- tapOn: "98765 43210"
+- inputText: ${RIDER_PHONE}
+- tapOn: "OTP भेजें"
+- extendedWaitUntil:
+    visible: "000000"
+    timeout: 30000
+- tapOn: "000000"
+- inputText: ${OTP}
+- hideKeyboard
+- tapOn: "लॉगिन करें"
+- extendedWaitUntil:
+    visible: "अपना पैनल खोलें"
+    timeout: 30000
+- tapOn: "अपना पैनल खोलें"
+# C28 — the rider panel opens in Hindi by default…
+- extendedWaitUntil:
+    visible: "ड्यूटी पर.*"
+    timeout: 30000
+- takeScreenshot: 04-rider
+# …and its own हिं / EN switch turns it to English.
+- tapOn:
+    text: "EN"
+- extendedWaitUntil:
+    visible: "(?i).*(on duty|off duty).*"
+    timeout: 15000
+- takeScreenshot: 04-rider-en

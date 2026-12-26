@@ -1,10 +1,11 @@
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, LocationPing, ServerToClientEvents } from '@fb/shared-types';
 import { CONFIG } from '../config';
-import { accessTokenValue } from './api';
+import { accessTokenValue, refreshOnce } from './api';
 
 type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 let socket: AppSocket | null = null;
+let retry: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * A20: the token is sent in the handshake `auth` payload (never the query string), as a
@@ -22,10 +23,31 @@ export function connectSocket(): AppSocket {
     reconnectionDelayMax: 10000,
     auth: (cb) => cb({ token: accessTokenValue() }),
   });
-  return socket;
+  const s = socket;
+  // v2 P12b (C173) — refused by the server (a login token older than 15 min) or closed by it: the library stops for good in
+  // both cases, and from then on no ring, chat or order alert came until the app was opened again.
+  let wait = 1000;
+  s.on('connect', () => {
+    wait = 1000;
+  });
+  const again = (): void => {
+    if (s.active || retry) return;
+    retry = setTimeout(() => {
+      void refreshOnce().then(() => {
+        retry = null;
+        if (socket === s) s.connect();
+      });
+    }, wait);
+    wait = Math.min(wait * 2, 30_000);
+  };
+  s.on('connect_error', again);
+  s.on('disconnect', again);
+  return s;
 }
 
 export function disconnectSocket(): void {
+  if (retry) clearTimeout(retry);
+  retry = null;
   socket?.disconnect();
   socket = null;
 }

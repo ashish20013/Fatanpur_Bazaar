@@ -154,7 +154,8 @@ export class StaffService {
     return result;
   }
 
-  private async nextEmployeeCode(trx: Knex.Transaction): Promise<string> {
+  /** Also used by PartnersService when an approved rider application needs a staff profile. */
+  async nextEmployeeCode(trx: Knex.Transaction): Promise<string> {
     const [{ n }] = (await trx('staff_profiles').count({ n: '*' })) as { n: number }[];
     for (let i = Number(n) + 1; i < Number(n) + 50; i++) {
       const code = `EMP-${String(i).padStart(3, '0')}`;

@@ -1,0 +1,27 @@
+# Shared road-routing service (Valhalla, all-India tiles) for ALL projects on this VPS (C143). Lives in /srv/georoute,
+# outside every app project. Projects reach it as http://georoute:8002 on the internal docker network `georoute`
+# (no internet, no public port). Managed only with georoute.sh, by the OWNER.
+# Low resources: tiles are one memory-mapped file — only the parts a route touches are read; RAM cache capped.
+name: georoute
+services:
+  georoute:
+    image: ghcr.io/valhalla/valhalla:3.9.3@sha256:cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d
+    restart: unless-stopped
+    entrypoint: ["valhalla_service"]
+    command: ["/data/valhalla.json", "${GEO_THREADS:-2}"]
+    volumes:
+      - ./current:/data:ro
+    mem_limit: ${GEO_MEM:-512m}
+    cpus: ${GEO_CPUS:-1.0}
+    pids_limit: 200
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [georoute]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+networks:
+  georoute:
+    external: true   # created by georoute.sh / vps-setup: `docker network create --internal georoute`

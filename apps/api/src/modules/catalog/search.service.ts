@@ -7,6 +7,7 @@ import { Log } from '../../common/logger';
 import { booleanQuery, expandTerms, likePattern, normalizeQuery, terms } from '../../domain/search';
 import { ComplianceService } from './compliance.service';
 import { CatalogService } from './catalog.service';
+import { OffersService } from './offers.service';
 import { CARD_COLUMNS, supplierNameCol, IMG_SUBQUERIES, cardBase, toCard, type CardRow } from './product-mapper';
 
 /** A10 — synonyms → FULLTEXT (fast path) → LIKE fallback (short/Devanagari terms) → log. */
@@ -17,6 +18,7 @@ export class SearchService {
     @Inject(CACHE) private readonly cache: ICacheProvider,
     private readonly compliance: ComplianceService,
     private readonly catalog: CatalogService,
+    private readonly offers: OffersService,
   ) {}
 
   private synonyms(): Promise<Map<string, string>> {
@@ -67,7 +69,9 @@ export class SearchService {
         .limit(limit)) as CardRow[];
       for (const r of rows) if (!seen.has(Number(r.id))) seen.set(Number(r.id), r);
     }
-    const items = [...seen.values()].slice(0, limit).map(toCard);
+    const picked = [...seen.values()].slice(0, limit);
+    await this.offers.decorateCards(picked);
+    const items = picked.map(toCard);
     // search_logs is the "what to stock next" list — log every query (async, never blocks the response)
     void this.db('search_logs').insert({ query: q.slice(0, 160), results_count: items.length, user_id: userId }).catch((e) => Log.warn('search.log_failed', { err: String(e) }));
     const suggestions: ProductCard[] = items.length === 0 ? (await this.catalog.listProducts({ sort: 'popular' }, 1, 6)).items : [];

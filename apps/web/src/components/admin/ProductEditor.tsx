@@ -29,7 +29,7 @@ function Section({ title, children }: { title: string; children: ReactNode }): R
 }
 
 function BasicSection({ f, set, categories, suppliers }: SectionProps & { categories: CategoryOption[]; suppliers: SupplierOption[] }): ReactNode {
-  const roots = categories.filter((c) => c.parent_id === null);
+  const roots = categories.filter((c) => c.parent_id === null && !c.feature_key);
   const kids = (id: number): CategoryOption[] => categories.filter((c) => c.parent_id === id);
   const label = (c: CategoryOption): string => `${c.name}${c.name_hi ? ` · ${c.name_hi}` : ''}${c.is_active ? '' : ' (off)'}`;
   return (
@@ -86,7 +86,7 @@ function BasicSection({ f, set, categories, suppliers }: SectionProps & { catego
 }
 
 function PriceSection({ f, set, isNew }: SectionProps & { isNew: boolean }): ReactNode {
-  const money = (k: 'mrp' | 'price' | 'costPrice'): ((e: React.ChangeEvent<HTMLInputElement>) => void) => (e) => set(k, e.target.value.replace(/[^\d.]/g, ''));
+  const money = (k: 'price' | 'costPrice'): ((e: React.ChangeEvent<HTMLInputElement>) => void) => (e) => set(k, e.target.value.replace(/[^\d.]/g, ''));
   const num = (k: 'unitValue' | 'stockQty' | 'lowStockAt' | 'maxQtyPerOrder'): ((e: React.ChangeEvent<HTMLInputElement>) => void) => (e) => set(k, e.target.value.replace(/[^\d.]/g, ''));
   return (
     <Section title="Unit, price & stock">
@@ -100,9 +100,6 @@ function PriceSection({ f, set, isNew }: SectionProps & { isNew: boolean }): Rea
       </Field>
       <Field label="Unit value" hint="e.g. 1 kg, 500 g, 6 piece">
         <input required inputMode="decimal" value={f.unitValue} onChange={num('unitValue')} className={inputCls} />
-      </Field>
-      <Field label="MRP (₹)">
-        <input required inputMode="decimal" value={f.mrp} onChange={money('mrp')} className={`${inputCls} tabular-nums`} placeholder="30.00" />
       </Field>
       <Field label="Selling price (₹)">
         <input required inputMode="decimal" value={f.price} onChange={money('price')} className={`${inputCls} tabular-nums`} placeholder="25.00" />

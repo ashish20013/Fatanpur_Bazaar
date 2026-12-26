@@ -6,14 +6,14 @@ Play Store pe publish karne ke liye step-by-step guide.
 
 ## Prerequisites (पहले ये install करें)
 
-1. **Node.js 24 LTS** — https://nodejs.org
-2. **Java 17 JDK** — https://adoptium.net/temurin/releases (Temurin 17)
+1. **Node.js 26 LTS** — https://nodejs.org (P2.0, Dec 2026)
+2. **Java 17 या 21 JDK** — https://adoptium.net/temurin/releases (Gradle 9.4 + AGP 9)
 3. **Android Studio** — https://developer.android.com/studio
-   - Install करते वक्त ये components चुनें:
-     - Android SDK (API 35)
-     - Android SDK Build-Tools 35.0.0
-     - Android NDK 27.1.12297006
-     - CMake
+   - SDK Manager में ये components चुनें (React Native 0.88):
+     - Android SDK Platform **37** (compile) — Play के लिए targetSdk 36 ही है
+     - Android SDK Build-Tools **37.0.0**
+     - Android NDK **27.1.12297006**
+     - CMake **3.22.1**
 4. **Environment variables** set करें (Windows):
    ```
    ANDROID_HOME = C:\Users\<YourName>\AppData\Local\Android\Sdk
@@ -27,23 +27,20 @@ Play Store pe publish karne ke liye step-by-step guide.
 
 ```bash
 cd fatanpur-bazaar
-npm install
+npm ci                      # website + API workspace
+cd apps/mobile && npm ci    # app ka apna lockfile (alag)
 ```
 
 ---
 
-## Step 2: Gradle Wrapper generate करें
+## Step 2: Gradle Wrapper
 
-Android Studio से project open करने पर ये automatically बन जाएगा, 
-या manually:
+Repo में `gradlew` + `gradle/wrapper` (Gradle **9.4.1**) पहले से है — अलग से install नहीं करना।
+पहली build में Gradle खुद download होता है।
 
-```bash
-cd apps/mobile/android
-gradle wrapper --gradle-version 8.10.2
-```
-
-(इसके लिए Gradle 8.10 globally install होना चाहिए: `choco install gradle` या
-https://gradle.org/releases/)
+> ⚠️ P2.0 से app **New Architecture** पर है (React Native 0.82+ में बंद नहीं हो सकता)। पुराने
+> `node_modules` या `android/build` से build न करें: पहले `apps/mobile` में `npm ci`, फिर
+> `cd android && gradlew clean`।
 
 ---
 

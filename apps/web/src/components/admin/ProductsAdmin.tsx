@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import type { PageMeta } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { PUBLIC_API_URL } from '@/lib/env';
-import { imageUrl, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import { imageUrl } from '@/lib/format';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Pagination } from '../list';
 import { Icon } from '../icons';
 import { SafeImg } from '../SafeImg';
@@ -22,7 +24,6 @@ export interface AdminProductRow {
   sku: string | null;
   itemType: 'PRODUCT' | 'SERVICE';
   price: string;
-  mrp: string;
   stockQty: number;
   lowStockAt: number;
   isAvailable: 0 | 1;
@@ -37,7 +38,7 @@ export interface AdminProductRow {
  * Poora form, photos aur delete /admin/products/[id] pe hain; naya product /admin/products/new pe.
  */
 export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: AdminProductRow[]; meta: PageMeta; search: string }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { staff: nsStaff });
   const router = useRouter();
   const [q, setQ] = useState(search);
   const [busy, setBusy] = useState<number | null>(null);
@@ -119,7 +120,6 @@ export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: 
                         onBlur={(e) => e.target.value !== p.price && void patch(p.id, 'price', { price: e.target.value })}
                         className="h-10 w-24 rounded border border-line px-2 text-right text-base"
                       />
-                      <span className="block text-sm text-ink-3">MRP {rupees(p.mrp)}</span>
                     </Td>
                     <Td align="right">
                       {p.itemType === 'PRODUCT' ? (

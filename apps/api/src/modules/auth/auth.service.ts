@@ -9,6 +9,7 @@ import { AppError, isDuplicateKey } from '../../common/errors';
 import { Log } from '../../common/logger';
 import { localPhone, maskPhone } from '../../common/utils/phone';
 import { loginOtp, referralCode as newReferralCode } from '../../common/utils/ids';
+import { hmacSha256 } from '../../common/utils/hash';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { RateLimitService } from '../identity/rate-limit.service';
@@ -68,7 +69,8 @@ export class AuthService {
   async sendOtp(dto: OtpSendDto, ip: string): Promise<{ sent: true; expiresIn: number; resendAfter: number }> {
     const phone = `91${dto.phone}`;
     await this.limiter.hit(`otp:send:${phone}`, 3, 900);
-    await this.limiter.hit(`otp:send:ip:${ip}`, 10, 900);
+    // C175 (owner 24 Dec): 10 → 30. A whole village on one mobile tower shares one address; one number still gets only 3.
+    await this.limiter.hit(`otp:send:ip:${ip}`, 30, 900);
 
     const resendSec = await this.settings.int('otp_resend_cooldown_sec', 60);
     const ttlSec = await this.settings.int('otp_ttl_seconds', 300);
@@ -115,7 +117,8 @@ export class AuthService {
      * It also forces the courier path (`minimoth = null`), because MiniMoth owns its own codes: on
      * that driver our fixed code would be checked against MiniMoth's, which has never heard of it.
      */
-    const reviewCode = this.playReviewCode(phone, dto.purpose);
+    const fixed = this.fixedCode(phone, dto.purpose);
+    const reviewCode = fixed?.code ?? null;
     const driverName = this.env.SMS_DRIVER;
     const minimoth = reviewCode ? null : driverName === 'minimoth' ? this.minimothProvider() : null;
 
@@ -151,7 +154,7 @@ export class AuthService {
          * that may well belong to a stranger — texting them our login code (and paying the
          * courier for it) would be both a leak and a bill.
          */
-        await this.audit.log({ actorId: null, action: 'login.play_review_otp', entityType: 'phone', entityId: maskPhone(phone), ip });
+        await this.audit.log({ actorId: null, action: fixed?.kind === 'test' ? 'login.staging_test_otp' : 'login.play_review_otp', entityType: 'phone', entityId: maskPhone(phone), ip });
       } else if (minimoth) {
         const challenge = await minimoth.send(localPhone(phone));
         await this.db('otp_requests').where({ id: otpId }).update({ provider_ref: challenge.ref });
@@ -212,6 +215,29 @@ export class AuthService {
     return code;
   }
 
+  /**
+   * The fixed code for this number, or null (= the ordinary random code). Play review first; then
+   * the staging test numbers. Env validation already guarantees the test list can only exist on a
+   * staging/local deployment, so this does not re-check the host.
+   *
+   * Unlike Play review, a staging test number may use STAFF_LOGIN: the point is to test the admin,
+   * rider and seller panels. The account still has to exist with that role — a fixed code never
+   * creates staff (the STAFF_LOGIN gate above runs before this, unchanged).
+   */
+  private fixedCode(phone: string, purpose: string): { code: string; kind: 'review' | 'test' } | null {
+    const review = this.playReviewCode(phone, purpose);
+    if (review) return { code: review, kind: 'review' };
+    const code = this.env.TEST_LOGIN_OTP;
+    const until = this.env.TEST_LOGIN_UNTIL;
+    if (!code || !until || (purpose !== 'LOGIN' && purpose !== 'STAFF_LOGIN')) return null;
+    if (!this.env.TEST_LOGIN_PHONES.includes(localPhone(phone))) return null;
+    if (Date.now() > new Date(`${until}T23:59:59+05:30`).getTime()) {
+      Log.warn('auth.test_login_expired', { until });
+      return null;
+    }
+    return { code, kind: 'test' };
+  }
+
   /** Null when no key is configured — the caller then falls back to the courier path. */
   private minimothProvider(): MiniMothProvider | null {
     if (!this.env.MINIMOTH_API_KEY) {
@@ -270,7 +296,7 @@ export class AuthService {
 
     const { user, isNewUser } = await this.db.transaction(async (trx) => {
       const existing = (await trx('users').where({ phone }).forUpdate().first('id', 'phone', 'name', 'role', 'status', 'phone_verified', 'referral_code')) as UserRow | undefined;
-      if (!existing) return { user: await this.createCustomer(trx, phone, dto.name, dto.referralCode, device.ip ?? null), isNewUser: true };
+      if (!existing) return { user: await this.createCustomer(trx, phone, dto.name, dto.referralCode, device.ip ?? null, dto.referralSource), isNewUser: true };
       if (existing.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
       if (row.purpose === 'STAFF_LOGIN' && existing.role === 'CUSTOMER') throw new AppError('STAFF_NOT_FOUND');
       await trx('users')
@@ -299,7 +325,7 @@ export class AuthService {
    * kar deta hai — isliye yahan us pattern ko comment me likhna bhi mana hai, warna check
    * apne hi comment par atak jaata hai.
    */
-  private async createCustomer(trx: Knex.Transaction, phone: string, name: string | undefined, referral: string | undefined, ip: string | null): Promise<UserRow> {
+  private async createCustomer(trx: Knex.Transaction, phone: string, name: string | undefined, referral: string | undefined, ip: string | null, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<UserRow> {
     let userId = 0;
     let code = '';
     for (let attempt = 0; attempt < 5 && !userId; attempt++) {
@@ -320,10 +346,15 @@ export class AuthService {
     }
     if (!userId) throw new Error('Could not allocate a unique referral code');
     await trx('wallets').insert({ user_id: userId, balance: 0 });
-    if (referral) {
+    // v2 P2.2 — with Refer & earn switched off, a code in the signup link is simply not recorded.
+    if (referral && (await this.settings.feature('referral'))) {
       const referrer = await trx('users').where({ referral_code: referral, status: 'ACTIVE' }).first('id');
       // Reward is NOT paid here — only after the first genuine delivered order (A22).
-      if (referrer && referrer.id !== userId) await trx('referrals').insert({ referrer_id: referrer.id, referred_id: userId, signup_ip: ip });
+      if (referrer && referrer.id !== userId) {
+        await trx('referrals').insert({ referrer_id: referrer.id, referred_id: userId, signup_ip: ip, source: referralSource ?? 'CODE' });
+        // v2 P8b (A43) — the funnel's SIGNUP step; the address only as a keyed hash
+        await trx('referral_events').insert({ code: referral, referrer_id: referrer.id, referred_id: userId, event: 'SIGNUP', source: referralSource ?? 'CODE', ip_hash: ip ? hmacSha256(ip, this.env.APP_SECRET) : null });
+      }
     }
     return { id: userId, phone, name: name ?? null, role: 'CUSTOMER', status: 'ACTIVE', phone_verified: 1, referral_code: code };
   }

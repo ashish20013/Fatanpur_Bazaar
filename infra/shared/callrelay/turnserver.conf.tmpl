@@ -1,0 +1,42 @@
+# Rendered by callrelay.sh from /srv/callrelay/.env — never edit by hand, never commit the rendered file.
+listening-ip=__PUBLIC_IP__
+relay-ip=__PUBLIC_IP__
+listening-port=3478
+min-port=__MIN_PORT__
+max-port=__MAX_PORT__
+realm=__DOMAIN__
+server-name=__DOMAIN__
+# Short-lived credentials only (TURN REST API): each tenant's server signs "expiry:tenant-user" with its own secret.
+# Secrets live in the SQLite db (one per tenant) — add / revoke one without touching the others.
+use-auth-secret
+userdb=/var/lib/coturn/turndb
+fingerprint
+no-tls
+no-dtls
+no-cli
+no-multicast-peers
+no-tcp-relay
+stale-nonce=600
+max-allocate-lifetime=3600
+# Limits (bytes/s): per session, and for the whole relay so the other services on the VPS keep their bandwidth.
+user-quota=__USER_QUOTA__
+total-quota=__TOTAL_QUOTA__
+max-bps=__SESSION_BPS__
+bps-capacity=__TOTAL_BPS__
+# Never relay into private / internal networks (no SSRF through the relay, no reaching the VPS's own containers).
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=224.0.0.0-255.255.255.255
+denied-peer-ip=::1
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+pidfile=/tmp/turnserver.pid
+log-file=stdout
+simple-log

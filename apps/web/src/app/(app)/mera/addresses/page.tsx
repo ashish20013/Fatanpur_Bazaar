@@ -16,7 +16,7 @@ export default async function AddressesPage({ searchParams }: { searchParams: Pr
         initial={s.addresses}
         supportPhone={s.settings.supportPhone}
         startAdding={sp.new === '1'}
-        defaults={{ receiverName: s.me?.name ?? '', phone: s.me?.phone ?? '', district: s.settings.defaultDistrict, pincode: s.settings.defaultPincode, requireLocation: s.settings.requireLocation }}
+        defaults={{ receiverName: s.me?.name ?? '', phone: s.me?.phone ?? '', district: s.settings.defaultDistrict, pincode: s.settings.defaultPincode, requireLocation: s.settings.requireLocation, map: s.settings.map }}
       />
     </div>
   );

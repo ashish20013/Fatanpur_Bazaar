@@ -8,16 +8,17 @@ import { BRAND, SITE_URL } from '@/lib/env';
  * built from live data so it never drifts from the site: what the shop is, where it delivers,
  * what it sells, how to order and how to reach it.
  */
-export const revalidate = 3600;
+// Per request (API answers cached 1 h by safeApi): a build-time copy would be built without the API — empty villages/categories.
+export const dynamic = 'force-dynamic';
 
 export async function GET(): Promise<Response> {
   const [settings, areas, home] = await Promise.all([
     getSettings(),
     safeApi<{ villages: VillageOption[] }>('/catalog/areas', { villages: [] }, 3600),
-    safeApi<{ roots?: RootCategory[] }>('/catalog/home?lang=hi', { roots: [] }, 3600),
+    safeApi<{ rail?: RootCategory[] }>('/catalog/home?lang=hi', {}, 3600),
   ]);
   const villages = areas.villages ?? [];
-  const roots = (home.roots ?? []).filter((r) => !r.upcoming);
+  const roots = (home.rail ?? []).filter((r) => !r.upcoming);
   const lines = [
     `# ${BRAND.nameEn} (${BRAND.nameHi})`,
     '',
@@ -32,7 +33,7 @@ export async function GET(): Promise<Response> {
     ...villages.map((v) => `- ${v.name} (${v.nameHi ?? v.name})${v.distanceKm !== null && Number(v.distanceKm) > 0 ? ` — about ${v.distanceKm} km from Fatanpur Bazaar` : ''}: ${SITE_URL}/area/${v.slug}`),
     '',
     '## What is sold',
-    ...roots.map((r) => `- ${r.name} (${r.nameHi ?? r.name}): ${SITE_URL}/${r.slug}`),
+    ...roots.map((r) => `- ${r.name} (${r.nameHi ?? r.name}): ${SITE_URL}${r.href ?? `/${r.slug}`}`),
     '',
     '## Useful pages',
     `- How ordering works (FAQ): ${SITE_URL}/faq`,

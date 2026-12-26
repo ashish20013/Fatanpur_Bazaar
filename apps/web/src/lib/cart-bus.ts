@@ -33,18 +33,18 @@ export function useCart(initial: CartView | null): CartView | null {
   return cart;
 }
 
-export function useCartLine(productId: number, initial?: { itemId: number; quantity: number }): { itemId: number; quantity: number } | null {
+export function useCartLine(productId: number, initial?: { itemId: number; quantity: number }, variantId?: number | null): { itemId: number; quantity: number } | null {
   const [line, setLine] = useState(initial ?? null);
   useEffect(() => setLine(initial ?? null), [initial?.itemId, initial?.quantity]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const l: Listener = (c) => {
-      const it = c.items.find((i) => i.productId === productId);
+      const it = c.items.find((i) => i.productId === productId && (i.variantId ?? null) === (variantId ?? null));
       setLine(it ? { itemId: it.id, quantity: it.quantity } : null);
     };
     listeners.add(l);
     return () => {
       listeners.delete(l);
     };
-  }, [productId]);
+  }, [productId, variantId]);
   return line;
 }

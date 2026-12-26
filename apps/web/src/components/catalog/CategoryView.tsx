@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { PageMeta, ProductCard } from '@fb/shared-types';
+import type { DoorKey, JoinRole, PageMeta, ProductCard } from '@fb/shared-types';
 import { Breadcrumbs, Pagination } from '@/components/list';
+import { JoinButton } from '@/components/JoinButton';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductGrid } from '@/components/product';
 import { SectionHead } from '@/components/SectionHead';
@@ -23,9 +24,21 @@ export interface CategoryPayload {
   introHtml: string | null;
   parent: { name: string; nameHi: string | null; slug: string } | null;
   children: { id: number; name: string; nameHi: string | null; slug: string; icon: string | null }[];
+  /** v2 P9d-1 — a doctor category: its page carries "डॉक्टर के रूप में जुड़ें" */
+  doctorBooking?: boolean;
+  /** v2 P12c — who can register from this page */
+  joinRole?: JoinRole | null;
+  /** v2 P12c — opens a feature's own page instead */
+  feature?: DoorKey | null;
 }
 
 export const SORT_KEYS = ['az', 'price_asc', 'price_desc', 'popular'] as const;
+/** P3b-2 — price filter steps (₹ up to) and "4★ और ऊपर"; links only, no script. */
+export const PRICE_STEPS = [50, 100, 200, 500] as const;
+export interface ListFilter {
+  maxPrice: number | null;
+  minRating: number | null;
+}
 export type SortKey = (typeof SORT_KEYS)[number];
 const SORT_LABEL: Record<SortKey, { hi: string; en: string }> = {
   az: { hi: 'अ से ज्ञ', en: 'A to Z' },
@@ -46,6 +59,8 @@ export function CategoryView({
   sort,
   cartMap,
   rootSlug,
+  filter = { maxPrice: null, minRating: null },
+  consultOn = false,
 }: {
   lang: Lang;
   c: CategoryPayload;
@@ -54,6 +69,8 @@ export function CategoryView({
   sort: SortKey;
   cartMap: Map<number, { itemId: number; quantity: number }>;
   rootSlug: string;
+  filter?: ListFilter;
+  consultOn?: boolean;
 }): ReactNode {
   const t = dict(lang);
   const nm = (x: { name: string; nameHi: string | null }): string => (lang === 'hi' ? (x.nameHi ?? x.name) : x.name);
@@ -66,11 +83,29 @@ export function CategoryView({
   const on = `${chipBase} border-em-700 bg-em-700 font-semibold text-white`;
   const off = `${chipBase} border-line-2 bg-card text-ink-2 hover:border-em-300`;
   const siblings = c.parent ? null : c.children;
-  const q = (s: SortKey): string => (s === 'az' ? '' : `?sort=${s}`);
+  // Every link keeps the other choices: sort + price + rating (P3b-2).
+  const qs = (s: SortKey, f: ListFilter): string => {
+    const p = new URLSearchParams();
+    if (s !== 'az') p.set('sort', s);
+    if (f.maxPrice) p.set('price', String(f.maxPrice));
+    if (f.minRating) p.set('rating', String(f.minRating));
+    return p.toString();
+  };
+  const q = (s: SortKey): string => {
+    const x = qs(s, filter);
+    return x ? `?${x}` : '';
+  };
+  const fq = (f: ListFilter): string => {
+    const x = qs(sort, f);
+    return `/${c.slug}${x ? `?${x}` : ''}`;
+  };
+  const fon = 'inline-flex h-9 shrink-0 items-center rounded-full border border-em-700 bg-em-50 px-3.5 text-sm font-semibold text-em-800 no-underline';
+  const foff = 'inline-flex h-9 shrink-0 items-center rounded-full border border-line-2 bg-card px-3.5 text-sm text-ink-2 no-underline';
 
   return (
     <div className="fb-container pt-4">
       <Breadcrumbs items={crumbs} />
+      {c.joinRole && (c.joinRole !== 'SELLER' || c.vertical === 'SERVICE') ? <div className="mb-2 flex"><JoinButton lang={lang} role={c.joinRole} slug={c.slug} /></div> : null}
       <SectionHead as="h1" slug={rootSlug} icon={c.icon} image={c.image} title={nm(c)} sub={`${SORT_LABEL[sort][lang]} · ${meta.total}`} />
 
       {siblings && siblings.length ? (
@@ -103,10 +138,22 @@ export function CategoryView({
         ))}
       </div>
 
+      {/* P3b-2 — filters: tap again to clear */}
+      <nav aria-label={lang === 'hi' ? 'छाँटें' : 'Filter'} className="fb-scroll-x -mt-2 mb-4 flex gap-2">
+        {PRICE_STEPS.map((n) => (
+          <Link key={n} href={fq({ ...filter, maxPrice: filter.maxPrice === n ? null : n })} aria-current={filter.maxPrice === n ? 'true' : undefined} className={filter.maxPrice === n ? fon : foff}>
+            {lang === 'hi' ? `₹${n} तक` : `Up to ₹${n}`}
+          </Link>
+        ))}
+        <Link href={fq({ ...filter, minRating: filter.minRating ? null : 4 })} aria-current={filter.minRating ? 'true' : undefined} className={filter.minRating ? fon : foff}>
+          {lang === 'hi' ? '4★ और ऊपर' : '4★ & up'}
+        </Link>
+      </nav>
+
       {items.length ? (
         <>
           <ProductGrid items={items} lang={lang} cartMap={cartMap} />
-          <Pagination lang={lang} basePath={`/${c.slug}`} meta={meta} query={sort === 'az' ? '' : `sort=${sort}`} />
+          <Pagination lang={lang} basePath={`/${c.slug}`} meta={meta} query={qs(sort, filter)} />
         </>
       ) : (
         <EmptyState
@@ -119,6 +166,15 @@ export function CategoryView({
           }
         />
       )}
+
+      {consultOn && c.doctorBooking ? (
+        <section className="fb-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-base text-ink-2">{t.partner.consultLead}</p>
+          <Link href="/doctors" prefetch={false} className={buttonClass('primary', 'md')}>
+            {t.partner.consultCta}
+          </Link>
+        </section>
+      ) : null}
 
       {c.introHtml ? <section className="fb-card fb-prose mt-8 p-5 text-body text-ink-2" dangerouslySetInnerHTML={{ __html: c.introHtml }} /> : null}
       <JsonLd data={[breadcrumbLd(crumbs), itemListLd(items.map((p) => ({ name: p.nameHi ?? p.name, path: `/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}` })))]} />

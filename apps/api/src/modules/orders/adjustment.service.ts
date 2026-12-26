@@ -32,16 +32,22 @@ export class AdjustmentService {
     changes: (AdjustChange & { note?: string })[],
     actor: AuthUser,
     ip: string,
+    /**
+     * v2 P8a (A42) — the same A16 money rules for goods handed back AT THE DOOR by the rider: only while the
+     * rider has the parcel, restocked only when the goods are fine (not damaged / wrong), never "everything"
+     * (that is a failed delivery, not a return), no customer cancel window afterwards.
+     */
+    door?: { reasonText: string; restock: boolean },
   ): Promise<unknown> {
-    if (!(await this.settings.bool('order_adjust_enabled', true)))
+    if (!door && !(await this.settings.bool('order_adjust_enabled', true)))
       throw new AppError('BUSINESS_RULE', { reason: 'ऑर्डर बदलाव अभी बंद है' });
     let cancelAll = false;
     const result = await this.db.transaction(async (trx) => {
       const order = await trx('orders').where({ order_number: orderNumber }).forUpdate().first();
       if (!order) throw notFound();
-      if (!['CONFIRMED', 'PREPARING'].includes(order.status))
+      if (door ? !['PICKED_UP', 'OUT_FOR_DELIVERY'].includes(order.status) : !['CONFIRMED', 'PREPARING'].includes(order.status))
         throw new AppError('BUSINESS_RULE', {
-          reason: 'सिर्फ पक्के या तैयार हो रहे ऑर्डर में बदलाव हो सकता है',
+          reason: door ? 'सामान वापस सिर्फ डिलीवरी के समय (OTP से पहले) लिया जा सकता है' : 'सिर्फ पक्के या तैयार हो रहे ऑर्डर में बदलाव हो सकता है',
         });
       const items = (await trx('order_items as oi')
         .leftJoin('products as p', 'p.id', 'oi.product_id')
@@ -66,6 +72,8 @@ export class AdjustmentService {
         if (e instanceof AdjustError) throw new AppError('BUSINESS_RULE', { reason: e.reason });
         throw e;
       }
+      if (r.allRemoved && door)
+        throw new AppError('BUSINESS_RULE', { reason: 'ग्राहक ने पूरा सामान नहीं लिया — "डिलीवरी नहीं हुई" चुनें, ऑर्डर वापस जाएगा' });
       if (r.allRemoved) {
         cancelAll = true; // everything gone → full cancel (A15), not an adjustment
         return null;
@@ -82,7 +90,7 @@ export class AdjustmentService {
             is_removed: l.removed ? 1 : 0,
             adjust_note: note?.slice(0, 160) ?? null,
           });
-        if (it.product_id && it.item_type === 'PRODUCT' && l.returnedQty > 0)
+        if (it.product_id && it.item_type === 'PRODUCT' && l.returnedQty > 0 && (!door || door.restock))
           await this.inventory.restock(
             trx,
             Number(it.product_id),
@@ -90,10 +98,12 @@ export class AdjustmentService {
             'ADJUSTMENT',
             orderNumber,
             actor.id,
+            (it.offer_id as number | null) ?? null,
+            (it.variant_id as number | null) ?? null,
           );
         const name = (it.product_name_hi as string) ?? String(it.product_name);
         notes.push(
-          l.removed ? `${name} उपलब्ध नहीं था` : note ? `${name}: ${note}` : `${name} की मात्रा/रकम बदली`,
+          door ? `${name} दरवाज़े पर वापस (${door.reasonText})` : l.removed ? `${name} उपलब्ध नहीं था` : note ? `${name}: ${note}` : `${name} की मात्रा/रकम बदली`,
         );
       }
       // Coupon re-worked on the new total with the same rule placement used: below its minimum →
@@ -157,7 +167,7 @@ export class AdjustmentService {
         {
           actorId: actor.id,
           actorRole: actor.role,
-          action: 'order.adjust',
+          action: door ? 'order.return_at_door' : 'order.adjust',
           entityType: 'order',
           entityId: orderNumber,
           before: { grand: fromPaise(oldGrand) },
@@ -171,8 +181,10 @@ export class AdjustmentService {
         {
           userId: order.customer_id,
           type: 'order.adjusted',
-          title: 'आपके ऑर्डर में बदलाव',
-          body: `${notes.join('। ')}। नया कुल ${formatInr(newGrand)} (पहले ${formatInr(oldGrand)})। मंज़ूर न हो तो ${window} मिनट में रद्द कर सकते हैं।`,
+          title: door ? 'सामान वापस लिया गया' : 'आपके ऑर्डर में बदलाव',
+          body: door
+            ? `${notes.join('। ')}। नया कुल ${formatInr(newGrand)} (पहले ${formatInr(oldGrand)})।`
+            : `${notes.join('। ')}। नया कुल ${formatInr(newGrand)} (पहले ${formatInr(oldGrand)})। मंज़ूर न हो तो ${window} मिनट में रद्द कर सकते हैं।`,
           linkUrl: `/mera/order/${orderNumber}`,
           channels: ['IN_APP', 'PUSH'],
         },

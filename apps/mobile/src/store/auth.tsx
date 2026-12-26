@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import type { MeResponse } from '@fb/shared-types';
 import { setStaffMode } from '../services/storage';
 import { AuthApi } from '../services/auth';
-import { onUnauthorized, restoreTokens } from '../services/api';
+import { api, onUnauthorized, restoreTokens } from '../services/api';
 import { connectSocket, disconnectSocket } from '../services/socket';
 import { registerDeviceToken } from '../services/fcm';
 
@@ -31,7 +31,7 @@ interface AuthContextValue {
   clearJustRegistered: () => void;
   /** A2 send OTP. Throws ApiError on failure — the screen shows `messageHi` directly. */
   sendOtp: (phone: string, purpose?: 'LOGIN' | 'STAFF_LOGIN') => Promise<{ expiresIn: number; resendAfter: number }>;
-  verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string) => Promise<VerifyResult>;
+  verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult>;
   logout: () => Promise<void>;
   /** Re-pulls /auth/me — used on resume and after anything that could change role/permissions. */
   refreshMe: () => Promise<void>;
@@ -82,6 +82,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     });
   }, []);
 
+  // v2 P6a-2 — "online" while the app is open: the socket says so, and a small ping every 45 s covers the
+  // moments the socket cannot connect (weak network). Stops in the background and when logged out.
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    const ping = (): void => {
+      if (AppState.currentState === 'active') void api.post('/presence/ping', {}).catch(() => undefined);
+    };
+    ping();
+    const timer = setInterval(ping, 45_000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') ping();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [status]);
+
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
       if (next === 'active' && status === 'authenticated') void loadMe();
@@ -109,8 +127,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
    * afterwards, best-effort. If that fetch fails the person is in the shop with a provisional
    * profile and the next resume refreshes it.
    */
-  const verifyOtp = useCallback(async (phone: string, otp: string, name?: string, referralCode?: string): Promise<VerifyResult> => {
-    const res = await AuthApi.verifyOtp(phone, otp, name, referralCode);
+  const verifyOtp = useCallback(async (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult> => {
+    const res = await AuthApi.verifyOtp(phone, otp, name, referralCode, referralSource);
 
     // Provisional: everything /auth/me adds is either cosmetic (referral code) or permission
     // data that only staff screens read, and those re-read it on mount.

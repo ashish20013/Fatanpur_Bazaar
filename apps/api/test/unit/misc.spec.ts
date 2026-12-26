@@ -97,10 +97,19 @@ test('SEC-13 magic-byte sniffing: .php renamed to .jpg is rejected', () => {
 });
 
 import { sanitizeHtml } from '../../src/common/utils/sanitize';
+import { dateOnly } from '../../src/common/utils/time';
 test('SEC-11 admin HTML sanitiser: scripts/handlers/js: links removed, allowlist kept', () => {
   assert.equal(sanitizeHtml('<p onclick="x()">हाँ</p><script>alert(1)</script>'), '<p>हाँ</p>');
   assert.equal(sanitizeHtml('<a href="javascript:alert(1)">x</a>'), '<a>x</a>');
   assert.equal(sanitizeHtml('<a href="/sabzi">सब्ज़ी</a>'), '<a href="/sabzi">सब्ज़ी</a>');
   assert.equal(sanitizeHtml('<img src=x onerror=alert(1)><h2>शीर्षक</h2>'), '<h2>शीर्षक</h2>');
   assert.match(sanitizeHtml('<a href="https://x.com">x</a>'), /rel="nofollow noopener"/);
+});
+
+// v2 P9c-2 — a DATE column comes back as a Date at IST midnight; String(d).slice(0, 10) gave "Wed Feb 10".
+test('dateOnly: Date at IST midnight → YYYY-MM-DD; strings pass through', () => {
+  assert.equal(dateOnly(new Date('2027-02-10T00:00:00+05:30')), '2027-02-10');
+  assert.equal(dateOnly(new Date('2027-02-10T23:30:00+05:30')), '2027-02-10');
+  assert.equal(dateOnly('2027-02-10'), '2027-02-10');
+  assert.equal(dateOnly('2027-02-10 00:00:00'), '2027-02-10');
 });

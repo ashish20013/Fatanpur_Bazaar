@@ -11,6 +11,7 @@ import { runMigrations } from './database/migrate';
  *   node dist/cli.js seed-admin --phone=9XXXXXXXXX --name="Ashish"   FIRST admin only (needs SETUP_TOKEN)
  *   node dist/cli.js set-role --phone=9XXXXXXXXX --role=ADMIN|SUPERVISOR|DELIVERY_BOY [--name="…"]   (needs SETUP_TOKEN)
  *   node dist/cli.js play-review             prepare the Google Play review account + print the Console text
+ *   node dist/cli.js tighten-photos [--apply|--undo]   cut the white border from old products' card photos (counts only without --apply)
  *   node dist/cli.js cron                    the ONE hPanel cron entry (every 5 min)
  *   node dist/cli.js queue                   drain the job queue once
  *   node dist/cli.js vapid                   print a new Web Push VAPID key pair
@@ -34,6 +35,19 @@ async function main(): Promise<void> {
     try {
       const applied = await runMigrations(db, join(__dirname, 'database', 'migrations'), (m) => console.log(m));
       console.log(applied.length ? `✅ applied: ${applied.join(', ')}` : '✅ database already up to date');
+    } finally {
+      await db.destroy();
+    }
+    return;
+  }
+  if (cmd === 'tighten-photos') {
+    const db = createKnex(env);
+    try {
+      const { tightenPhotos } = await import('./database/tighten-photos.js');
+      const apply = process.argv.includes('--apply');
+      const undo = process.argv.includes('--undo');
+      const r = await tightenPhotos(db, { storage: env.STORAGE_PATH, base: env.PUBLIC_UPLOAD_URL, apply, undo });
+      console.log(`${undo ? 'undone' : apply ? 'changed' : 'would change'}: ${r.done} of ${r.total} · left as they are: ${r.skipped} · file missing: ${r.missing}`);
     } finally {
       await db.destroy();
     }

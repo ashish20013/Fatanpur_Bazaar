@@ -11,6 +11,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import { EmptyState } from '../../components/EmptyState';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
+import { lineOf } from '../../utils/cart';
 import { colors, space, type as t } from '../../theme/tokens';
 import { useName, useT } from '../../store/lang';
 import { useSite } from '../../store/lang';
@@ -67,7 +68,7 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
     }
   };
 
-  const quantityFor = (productId: number): number => cart?.items.find((i) => i.productId === productId)?.quantity ?? 0;
+  const quantityFor = (p: ProductCardType): number => lineOf(cart, p)?.quantity ?? 0;
 
   return (
     <View style={styles.screen}>
@@ -91,7 +92,7 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
           key="search-empty"
           data={[]}
           keyExtractor={() => 'x'}
-          renderItem={null}
+          renderItem={() => null}
           ListHeaderComponent={
             <View style={styles.emptyWrap}>
               <Text style={styles.emptyTitle}>{site.search.zero}</Text>
@@ -132,11 +133,11 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
             <View style={{ flex: 1 }}>
               <ProductTile
                 p={item}
-                quantityInCart={quantityFor(item.id)}
+                quantityInCart={quantityFor(item)}
                 onPress={() => navigation.navigate(item.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: item.slug })}
-                onAdd={() => void buy(item.id, 1)}
+                onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId, item.variantId)}
                 onQtyChange={(qty) => {
-                  const it = cart?.items.find((i) => i.productId === item.id);
+                  const it = lineOf(cart, item);
                   return it ? setQuantity(it.id, qty) : Promise.resolve();
                 }}
               />

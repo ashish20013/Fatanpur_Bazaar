@@ -59,6 +59,10 @@ const KEYS = {
   locationQueue: 'fb.locationQueue', // offline rider pings, capped at 20 (A19)
   staffMode: 'fb.staffMode', // 'customer' | 'staff' — which side a staff member last used
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
+  textOverrides: 'fb.textOverrides',
+  autoSay: 'fb.autoSay', // v2 P11c — '1' = speak on every screen by itself
+  staffLang: 'fb.staffLang', // rider panel language (C28) — separate from the shop's
+ // owner's text overrides (A32), last copy for offline starts
 } as const;
 
 function randomId(): string {
@@ -217,4 +221,53 @@ export async function setLangPref(lang: string): Promise<void> {
   } catch {
     // Remembering it for next launch is a bonus; the switch itself has already happened.
   }
+}
+
+/** A32 — the last text-override list from the API, so an offline start still shows the owner's words. */
+export async function getTextOverridesCache(): Promise<string | null> {
+  try {
+    return await withTimeout(AsyncStorage.getItem(KEYS.textOverrides), 1500);
+  } catch {
+    return null;
+  }
+}
+
+export async function setTextOverridesCache(json: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.textOverrides, json);
+  } catch {
+    // best effort
+  }
+}
+
+/** C28 — the rider panel's own language ('hi' | 'en'); null = not chosen (Hindi default for riders). */
+export async function getStaffLang(): Promise<string | null> {
+  try {
+    return await withTimeout(AsyncStorage.getItem(KEYS.staffLang), 1500);
+  } catch {
+    return null;
+  }
+}
+
+export async function setStaffLangPref(lang: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.staffLang, lang);
+  } catch {
+    // best effort
+  }
+}
+
+/** v2 P11c — "speak on every screen by itself"; on this phone only. */
+let autoSayCache: boolean | null = null;
+export async function getAutoSay(): Promise<boolean> {
+  if (autoSayCache !== null) return autoSayCache;
+  try {
+    return (autoSayCache = (await withTimeout(AsyncStorage.getItem(KEYS.autoSay), 1500)) === '1');
+  } catch {
+    return false;
+  }
+}
+export async function setAutoSay(on: boolean): Promise<void> {
+  autoSayCache = on;
+  await AsyncStorage.setItem(KEYS.autoSay, on ? '1' : '0').catch(() => undefined);
 }

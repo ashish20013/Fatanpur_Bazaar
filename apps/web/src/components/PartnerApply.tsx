@@ -1,0 +1,269 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { call, errText } from '@/lib/client';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { partner as nsPartner } from '@/lib/i18n/ns/partner';
+import { join as nsJoin } from '@/lib/i18n/ns/join';
+import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
+import { ShopPinField, type ShopPin } from './ShopPinField';
+import { KycDocs } from './KycDocs';
+import { formatDate } from '@/lib/format';
+import { Badge, buttonClass } from './ui';
+
+export type PartnerRoleKey = 'SELLER' | 'WORKER' | 'DELIVERY_BOY' | 'DOCTOR';
+export type AppStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+
+export interface MyApplication {
+  id: number;
+  requestedRole: PartnerRoleKey;
+  status: AppStatus;
+  fullName: string;
+  businessName: string | null;
+  villageText: string;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: 'warn', APPROVED: 'ok', REJECTED: 'danger', WITHDRAWN: 'muted' };
+
+/**
+ * v2 P2.1 — the customer's side of "become a seller / worker / rider".
+ *
+ * ⚠️ The form only ASKS. It sends `requestedRole`, never `role`, and the API stores it as a request;
+ * the account's role changes only when an admin approves it. So nothing here is a security gate.
+ */
+export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null }): React.ReactNode {
+  const t = pickNs(lang, { partner: nsPartner }).partner;
+  const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
+  const j = pickNs(lang, { join: nsJoin }).join;
+  // v2 P7c — a shop's KYC
+  const [kyc, setKyc] = useState({ address: '', gstin: '', fssai: '', aadhaarLast4: '', holder: '', account: '', ifsc: '' });
+  const [pin, setPin] = useState<ShopPin | null>(null);
+  const router = useRouter();
+  // v2 P9d-1 — doctors come only through a doctor category's door (MASTER §4), so the choice shows only then
+  const [role, setRole] = useState<PartnerRoleKey>(only ?? 'SELLER');
+  const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', speciality: '', experience: '', fee: '' });
+  const [fullName, setFullName] = useState(defaultName);
+  const [business, setBusiness] = useState('');
+  const [village, setVillage] = useState('');
+  const [about, setAbout] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const pending = apps.find((a) => a.status === 'PENDING');
+  const roleName = (r: PartnerRoleKey): string => (r === 'SELLER' ? t.roleSeller : r === 'WORKER' ? t.roleWorker : r === 'DOCTOR' ? t.roleDoctor : t.roleRider);
+  const businessLabel = role === 'SELLER' ? t.businessSeller : role === 'WORKER' ? t.businessWorker : t.businessRider;
+  const doctor =
+    role === 'DOCTOR'
+      ? { regNo: doc.regNo.trim(), council: doc.council.trim(), qualification: doc.qualification.trim(), speciality: doc.speciality.trim(), experienceYears: doc.experience ? Number(doc.experience) : undefined, fee: Number(doc.fee) }
+      : undefined;
+  const field = 'h-12 w-full rounded border border-line px-3 text-body outline-none focus:border-g-600';
+
+  async function act(fn: () => Promise<unknown>, okText: string): Promise<void> {
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await fn();
+      setMsg(okText);
+      router.refresh();
+    } catch (e) {
+      setErr(errText(e, lang));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(e: React.FormEvent): void {
+    e.preventDefault();
+    if (role === 'SELLER' && !pin) {
+      setErr(k.pinNeed);
+      return;
+    }
+    const shop =
+      role === 'SELLER' && pin
+        ? {
+            address: kyc.address.trim(),
+            gstin: kyc.gstin.trim() || undefined,
+            fssai: kyc.fssai.trim() || undefined,
+            aadhaarLast4: kyc.aadhaarLast4.trim() || undefined,
+            pin: { lat: pin.lat, lng: pin.lng, deviceFixId: pin.deviceFixId },
+            bank: { holder: kyc.holder.trim(), account: kyc.account.replace(/\s/g, ''), ifsc: kyc.ifsc.trim().toUpperCase() },
+          }
+        : undefined;
+    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: category?.slug, doctor };
+    void act(() => call('/partners/applications', { method: 'POST', body }), t.sent);
+  }
+
+  const roles: { key: PartnerRoleKey; label: string; hint: string }[] = [
+    { key: 'SELLER', label: t.roleSeller, hint: t.roleSellerHint },
+    { key: 'WORKER', label: t.roleWorker, hint: t.roleWorkerHint },
+    { key: 'DELIVERY_BOY', label: t.roleRider, hint: t.roleRiderHint },
+    ...(doctorDoor ? [{ key: 'DOCTOR' as const, label: t.roleDoctor, hint: t.roleDoctorHint }] : []),
+  ];
+
+  return (
+    <div className="space-y-4">
+      {msg ? <p aria-live="polite" className="text-base text-ok">{msg}</p> : null}
+      {err ? <p aria-live="polite" className="text-base text-danger">{err}</p> : null}
+
+      {pending ? (
+        <div className="fb-card space-y-3 p-4">
+          <p className="text-body">{t.pending}</p>
+          <p className="text-base text-ink-2">
+            {roleName(pending.requestedRole)} · {pending.fullName}
+          </p>
+          <button type="button" disabled={busy} onClick={() => void act(() => call(`/partners/applications/${pending.id}/withdraw`, { method: 'PATCH' }), t.withdrawn)} className={buttonClass('secondary', 'md', true)}>
+            {t.withdraw}
+          </button>
+          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : null}
+        </div>
+      ) : (
+        <form onSubmit={submit} className="fb-card space-y-4 p-4">
+          {only ? (
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold">{j.role[only]}</h2>
+              {category ? <p className="inline-block rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{j.forCategory(category.name)}</p> : null}
+              <p>
+                <Link href="/judein" prefetch={false} className="inline-flex min-h-11 items-center text-base font-semibold text-em-700">{j.otherWork}</Link>
+              </p>
+            </div>
+          ) : (
+          <fieldset>
+            <legend className="mb-2 text-base font-semibold">{t.chooseRole}</legend>
+            <div className="space-y-2">
+              {roles.map((r) => (
+                <label key={r.key} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded border px-3 py-2 ${role === r.key ? 'border-g-600 bg-g-50' : 'border-line'}`}>
+                  <input type="radio" name="prole" className="h-5 w-5 shrink-0" checked={role === r.key} onChange={() => setRole(r.key)} />
+                  <span>
+                    <span className="block text-body font-semibold">{r.label}</span>
+                    <span className="block text-base text-ink-2">{r.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          )}
+          <div>
+            <label htmlFor="pa-name" className="mb-1 block text-base font-semibold">{t.fullName} *</label>
+            <input id="pa-name" required minLength={2} maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} className={field} autoComplete="name" />
+          </div>
+          {role !== 'DOCTOR' ? (
+            <div>
+              <label htmlFor="pa-biz" className="mb-1 block text-base font-semibold">{businessLabel}</label>
+              <input id="pa-biz" maxLength={120} value={business} onChange={(e) => setBusiness(e.target.value)} className={field} />
+            </div>
+          ) : null}
+          <div>
+            <label htmlFor="pa-village" className="mb-1 block text-base font-semibold">{t.village} *</label>
+            <input id="pa-village" required minLength={2} maxLength={120} value={village} onChange={(e) => setVillage(e.target.value)} className={field} />
+          </div>
+          {!only && role === 'SELLER' && category ? <p className="rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{t.forCategory(category.name)}</p> : null}
+          {role === 'SELLER' ? (
+            <fieldset className="space-y-3 rounded border border-line p-3">
+              <legend className="px-1 text-base font-semibold">{k.kycTitle}</legend>
+              <div>
+                <label htmlFor="pa-addr" className="mb-1 block text-base font-semibold">{k.address}</label>
+                <input id="pa-addr" required minLength={5} maxLength={300} value={kyc.address} onChange={(e) => setKyc({ ...kyc, address: e.target.value })} className={field} />
+              </div>
+              <ShopPinField lang={lang} value={pin} onChange={setPin} />
+              <p className="pt-2 text-base font-semibold">{k.bankTitle}</p>
+              <div>
+                <label htmlFor="pa-holder" className="mb-1 block text-base">{k.holder}</label>
+                <input id="pa-holder" required minLength={2} maxLength={100} value={kyc.holder} onChange={(e) => setKyc({ ...kyc, holder: e.target.value })} className={field} autoComplete="off" />
+              </div>
+              <div>
+                <label htmlFor="pa-acct" className="mb-1 block text-base">{k.account}</label>
+                <input id="pa-acct" required inputMode="numeric" pattern="[0-9 ]{9,22}" maxLength={22} value={kyc.account} onChange={(e) => setKyc({ ...kyc, account: e.target.value })} className={field} autoComplete="off" />
+              </div>
+              <div>
+                <label htmlFor="pa-ifsc" className="mb-1 block text-base">{k.ifsc}</label>
+                <input id="pa-ifsc" required pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" maxLength={11} value={kyc.ifsc} onChange={(e) => setKyc({ ...kyc, ifsc: e.target.value.toUpperCase() })} className={`${field} uppercase`} autoComplete="off" />
+              </div>
+              <p className="text-sm text-ink-3">{k.bankSafe}</p>
+              <div>
+                <label htmlFor="pa-gst" className="mb-1 block text-base">{k.gstin}</label>
+                <input id="pa-gst" maxLength={15} value={kyc.gstin} onChange={(e) => setKyc({ ...kyc, gstin: e.target.value.toUpperCase() })} className={`${field} uppercase`} />
+              </div>
+              <div>
+                <label htmlFor="pa-fssai" className="mb-1 block text-base">{k.fssai}</label>
+                <input id="pa-fssai" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} value={kyc.fssai} onChange={(e) => setKyc({ ...kyc, fssai: e.target.value })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="pa-aad" className="mb-1 block text-base">{k.aadhaar}</label>
+                <input id="pa-aad" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={kyc.aadhaarLast4} onChange={(e) => setKyc({ ...kyc, aadhaarLast4: e.target.value.replace(/\D/g, '').slice(0, 4) })} className={field} />
+                <p className="mt-1 text-sm text-ink-3">{k.aadhaarHelp}</p>
+              </div>
+            </fieldset>
+          ) : null}
+          {role === 'DOCTOR' ? (
+            <fieldset className="space-y-3 rounded border border-line p-3">
+              <legend className="px-1 text-base font-semibold">{t.docTitle}</legend>
+              <div>
+                <label htmlFor="pa-reg" className="mb-1 block text-base">{t.docRegNo} *</label>
+                <input id="pa-reg" required minLength={3} maxLength={40} pattern="[A-Za-z0-9/.\- ]{3,40}" value={doc.regNo} onChange={(e) => setDoc({ ...doc, regNo: e.target.value.toUpperCase() })} className={`${field} uppercase`} autoComplete="off" />
+              </div>
+              <div>
+                <label htmlFor="pa-council" className="mb-1 block text-base">{t.docCouncil} *</label>
+                <input id="pa-council" required minLength={3} maxLength={80} value={doc.council} onChange={(e) => setDoc({ ...doc, council: e.target.value })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="pa-qual" className="mb-1 block text-base">{t.docQual} *</label>
+                <input id="pa-qual" required minLength={2} maxLength={120} value={doc.qualification} onChange={(e) => setDoc({ ...doc, qualification: e.target.value })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="pa-spec" className="mb-1 block text-base">{t.docSpec} *</label>
+                <input id="pa-spec" required minLength={2} maxLength={80} value={doc.speciality} onChange={(e) => setDoc({ ...doc, speciality: e.target.value })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="pa-exp" className="mb-1 block text-base">{t.docExp}</label>
+                <input id="pa-exp" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={doc.experience} onChange={(e) => setDoc({ ...doc, experience: e.target.value.replace(/\D/g, '') })} className={field} />
+              </div>
+              <div>
+                <label htmlFor="pa-fee" className="mb-1 block text-base">{t.docFee} *</label>
+                <input id="pa-fee" required inputMode="numeric" pattern="[0-9]{1,5}" maxLength={5} value={doc.fee} onChange={(e) => setDoc({ ...doc, fee: e.target.value.replace(/\D/g, '') })} className={`${field} tabular-nums`} />
+                <p className="mt-1 text-sm text-ink-3">{t.docFeeHelp}</p>
+              </div>
+              <p className="text-sm text-ink-3">{t.docCheck}</p>
+            </fieldset>
+          ) : null}
+          <div>
+            <label htmlFor="pa-about" className="mb-1 block text-base font-semibold">{t.about}</label>
+            <textarea id="pa-about" maxLength={1000} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} className="w-full rounded border border-line px-3 py-2 text-body outline-none focus:border-g-600" />
+          </div>
+          <button type="submit" disabled={busy} className={buttonClass('primary', 'md', true)}>
+            {t.submit}
+          </button>
+        </form>
+      )}
+
+      {apps.length ? (
+        <section>
+          <h2 className="mb-2 text-lg">{t.myApps}</h2>
+          <ul className="space-y-2">
+            {apps.map((a) => (
+              <li key={a.id} className="fb-card space-y-1 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-body font-semibold">{roleName(a.requestedRole)}</span>
+                  <Badge tone={TONE[a.status]}>{t.status[a.status]}</Badge>
+                </div>
+                <p className="text-sm text-ink-3">{formatDate(a.createdAt, lang)}</p>
+                {a.status === 'APPROVED' ? <p className="text-base text-ok">{t.approvedRelogin}</p> : null}
+                {a.reviewNote ? (
+                  <p className="text-base text-ink-2">
+                    {t.note}: {a.reviewNote}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

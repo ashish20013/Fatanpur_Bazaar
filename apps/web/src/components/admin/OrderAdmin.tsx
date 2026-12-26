@@ -5,7 +5,11 @@ import { useRouter } from 'next/navigation';
 import { ORDER_STATUS_LABEL_EN, ORDER_TRANSITIONS, type OrderDetail, type OrderStatus } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { buttonClass } from '../ui';
 
 interface Rider {
@@ -22,7 +26,7 @@ interface Rider {
  * ⚠️ Adjustment me matra sirf GHAT sakti hai, aur delivery fee kabhi nahi badhti (A16).
  */
 export function OrderAdmin({ lang, order, riders }: { lang: Lang; order: OrderDetail; riders: Rider[] }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

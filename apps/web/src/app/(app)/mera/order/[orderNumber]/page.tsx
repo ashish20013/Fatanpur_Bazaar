@@ -1,13 +1,19 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import type { OrderDetail, TrackingSnapshot } from '@fb/shared-types';
+import { isFeatureOn, ORDER_STATUS_LABEL_EN, spokenMoney, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
 import { DeliveryTimer } from '@/components/DeliveryTimer';
 import { Icon } from '@/components/icons';
 import { OrderActions } from '@/components/OrderActions';
+import { ComplaintBox } from '@/components/ComplaintBox';
+import { OpenOrderChat } from '@/components/chat/OpenOrderChat';
 import { OrderTracking } from '@/components/OrderTracking';
 import { ProductVisual } from '@/components/ProductVisual';
 import { UpiPay } from '@/components/UpiPay';
+import { GatewayPay } from '@/components/GatewayPay';
+import { GuideBar } from '@/components/GuideBar';
+import { pickNs } from '@/lib/i18n/pick';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { Badge, buttonClass } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { authed, getSettings } from '@/lib/data';
@@ -33,7 +39,7 @@ export default async function OrderDetailPage({
   searchParams,
 }: {
   params: Promise<{ orderNumber: string }>;
-  searchParams: Promise<{ placed?: string }>;
+  searchParams: Promise<{ placed?: string; check?: string; say?: string }>;
 }): Promise<ReactNode> {
   const [{ orderNumber }, sp] = await Promise.all([params, searchParams]);
   const [lang, settings] = await Promise.all([currentLang(), getSettings()]);
@@ -50,13 +56,32 @@ export default async function OrderDetailPage({
 
   const live = LIVE_STATUSES.has(order.status);
   const snapshot = live ? await authed<TrackingSnapshot>(`/orders/${encodeURIComponent(orderNumber)}/track`).catch(() => null) : null;
+  // v2 P6a-2 — the rider chat of this order (only while his delivery is on); the customer can start it too (C135)
+  const chatOn = isFeatureOn(settings.raw, 'support_chat');
+  const chats = chatOn && live ? await authed<ChatListItem[]>(`/chats/order/${encodeURIComponent(orderNumber)}`).catch(() => [] as ChatListItem[]) : [];
   const adjusted = order.finalGrandTotal !== null && order.finalGrandTotal !== order.grandTotal;
   const done = order.status === 'DELIVERED' || order.status === 'COMPLETED';
   const dead = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'].includes(order.status);
   const ship = order.ship;
 
+  // P3a (C80) — name the shop per item only when the order has more than one shop.
+  const multiShop = new Set(order.items.map((i) => i.sellerName).filter(Boolean)).size > 1;
+  // v2 P11c — the code itself is never spoken: people standing around would hear it
+  const tv = pickNs(lang, { v: nsVoiceGuide }).v;
+  const due = order.finalGrandTotal ?? order.grandTotal;
+  const cashDue = order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING' && !done && !dead;
+  const spoken = [
+    sp.placed && !dead ? tv.placed : '',
+    tv.order(lang === 'hi' ? order.statusLabelHi : ORDER_STATUS_LABEL_EN[order.status]),
+    Number(order.walletUsed) > 0 && !dead ? tv.paidWallet(spokenMoney(order.walletUsed, lang)) : '',
+    Number(due) > 0 ? (cashDue ? tv.payCashAll : tv.orderTotal)(spokenMoney(due, lang)) : '',
+    live && order.orderType !== 'SERVICE' ? tv.code : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div className="space-y-4">
+      {isFeatureOn(settings.raw, 'voice_guide') ? <GuideBar lang={lang} text={spoken} step={order.status} now={Boolean(sp.placed && sp.say)} words={{ listen: tv.listen, stop: tv.stop, auto: tv.auto, noVoice: tv.noVoice }} /> : null}
       {sp.placed && !dead ? (
         <section className="flex items-start gap-3 rounded-[22px] border border-em-200 bg-em-50 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-em-700 text-au-200">
@@ -65,6 +90,12 @@ export default async function OrderDetailPage({
           <div>
             <p className="fb-display text-xl text-em-800">{t.order.placedTitle}</p>
             <p className="text-base text-ink-2">{t.order.placedSub}</p>
+            {order.slotLabel ? (
+              // P5c — the success page says when it will come (the slot promised at checkout)
+              <p className="mt-1 flex items-center gap-1 text-base font-semibold text-em-800">
+                <Icon name="clock" size={18} /> {order.promisedBy ? `${order.slotLabel} · ${t.order.by(order.promisedBy)}` : order.slotLabel}
+              </p>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -79,6 +110,21 @@ export default async function OrderDetailPage({
         </div>
         <Badge tone={done ? 'ok' : dead ? 'danger' : 'info'}>{order.statusLabelHi}</Badge>
       </header>
+
+      {chats.length ? (
+        <nav aria-label={lang === 'en' ? 'Chats for this order' : 'इस ऑर्डर की बातचीत'} className="flex flex-wrap gap-2">
+          {chats.map((c) => (
+            <Link key={c.id} href={`/mera/chats/${c.id}`} className={buttonClass('secondary', 'sm')}>
+              <span aria-hidden="true" className={`mr-1.5 inline-block h-2 w-2 rounded-full ${c.peerOnline ? 'bg-em-600' : 'bg-ink-3/40'}`} />
+              {c.peerName}{c.unread ? ` · ${c.unread}` : ''}
+            </Link>
+          ))}
+        </nav>
+      ) : chatOn && order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(order.status) ? (
+        <div>
+          <OpenOrderChat lang={lang} orderNumber={order.orderNumber} label={lang === 'en' ? 'Talk to the rider' : 'राइडर से बात करें'} base="/mera/chats" />
+        </div>
+      ) : null}
 
       {/* Owner's rule: 30 min green → 30 min yellow → "delivered" the moment the rider marks it. */}
       <DeliveryTimer
@@ -123,6 +169,9 @@ export default async function OrderDetailPage({
       {snapshot || live ? <OrderTracking lang={lang} orderNumber={order.orderNumber} initial={snapshot} /> : null}
 
       {order.upi && order.paymentStatus === 'PENDING' && !dead ? <UpiPay lang={lang} orderNumber={order.orderNumber} upi={order.upi} /> : null}
+      {order.paymentMethod === 'GATEWAY' && order.paymentStatus === 'PENDING' && !dead ? (
+        <GatewayPay orderNumber={order.orderNumber} autoCheck={sp.check === '1'} s={{ pending: t.pay.pending, checking: t.pay.checking, payAgain: t.pay.payAgain, checkAgain: t.pay.checkAgain, failed: t.pay.failed }} />
+      ) : null}
       {order.paymentStatus === 'PAID' ? (
         <p className="flex items-center gap-2 rounded-xl bg-em-100 px-4 py-2.5 text-base font-semibold text-em-800">
           <Icon name="circle-check" size={18} /> {t.payment.verified}
@@ -149,6 +198,8 @@ export default async function OrderDetailPage({
                   <span className="block text-sm text-ink-3">
                     {i.unit} × {i.finalQuantity ?? i.quantity}
                     {i.supplierName ? ` · ${i.supplierName}` : ''}
+                    {/* P3a — several shops in one order: say which shop packs which item (C80) */}
+                    {multiShop && i.sellerName ? ` · ${i.sellerName}` : ''}
                   </span>
                 </span>
                 <span className="fb-price text-body">{rupees(i.finalLineTotal ?? i.lineTotal)}</span>
@@ -162,7 +213,8 @@ export default async function OrderDetailPage({
             {Number(order.discount) > 0 ? <Row label={t.cart.discount} value={`− ${rupees(order.discount)}`} tone="ok" /> : null}
             {Number(order.walletUsed) > 0 ? <Row label={t.cart.wallet} value={`− ${rupees(order.walletUsed)}`} /> : null}
             <Row label={t.cart.grandTotal} value={rupees(order.payable)} strong />
-            <Row label={t.order.payMode} value={order.paymentMethod === 'COD' ? t.order.cod : t.order.upi} />
+            <Row label={t.order.payMode} value={order.paymentMethod === 'COD' ? t.order.cod : order.paymentMethod === 'GATEWAY' ? t.checkout.online : t.order.upi} />
+            {order.slotLabel ? <Row label={t.checkout.when} value={order.promisedBy ? `${order.slotLabel} · ${t.order.by(order.promisedBy)}` : order.slotLabel} /> : null}
           </dl>
         </section>
 
@@ -200,6 +252,10 @@ export default async function OrderDetailPage({
         </div>
       </div>
 
+      {/* v2 P8a — complaint after delivery (A42): the box asks the server whether the window is open */}
+      {done && order.orderType !== 'SERVICE' ? (
+        <ComplaintBox lang={lang} orderNumber={order.orderNumber} items={order.items} policy={(lang === 'hi' ? settings.raw.complaint_policy_hi : settings.raw.complaint_policy_en) ?? null} />
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`/mera/order/${encodeURIComponent(order.orderNumber)}/bill`} className={buttonClass('secondary', 'sm')}>
           <Icon name="receipt" size={16} /> {t.order.bill}

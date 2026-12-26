@@ -1,3 +1,5 @@
+import { istClock } from '../../common/utils/time';
+import { lineKey } from '../catalog/catalog.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { ROLE_HOME, type PlaceOrderResponse } from '@fb/shared-types';
@@ -8,6 +10,7 @@ import { Log } from '../../common/logger';
 import { fromPaise, mulQty, toPaise } from '../../common/utils/money';
 import { orderNumber as makeOrderNumber } from '../../common/utils/ids';
 import { istYmd } from '../../common/utils/time';
+import { LocationService } from '../location/location.service';
 import { SettingsService } from '../settings/settings.service';
 import { InventoryService } from '../catalog/inventory.service';
 import { WalletService } from '../wallet/wallet.service';
@@ -16,6 +19,7 @@ import { CartService } from '../cart/cart.service';
 import { NotificationService } from '../notifications/notification.service';
 import { RateLimitService } from '../identity/rate-limit.service';
 import { PaymentRecordsService } from '../payments/payment-records.service';
+import { PaymentMethodsService } from '../payments/payment-methods.service';
 import { BookingRecordsService } from '../services/booking-records.service';
 import { PrescriptionRecordsService } from '../prescriptions/prescription-records.service';
 import { QuoteService, type QuoteInput } from './quote.service';
@@ -27,6 +31,8 @@ export interface PlaceInput extends QuoteInput {
   prescriptionId?: number;
   note?: string;
   slot?: { date: string; start: string };
+  /** v2 P11c / P11f (C171) — the total and wallet amounts on his screen when he said "yes" or pressed the button */
+  expected?: { total: string; wallet: string; voice?: boolean };
 }
 
 /** A14 — idempotent, transaction-safe order placement. */
@@ -36,6 +42,7 @@ export class OrderPlacementService {
     @Inject(KNEX) private readonly db: Knex,
     @Inject(ENV) private readonly env: Env,
     private readonly settings: SettingsService,
+    private readonly location: LocationService,
     private readonly quotes: QuoteService,
     private readonly inventory: InventoryService,
     private readonly wallet: WalletService,
@@ -46,6 +53,7 @@ export class OrderPlacementService {
     private readonly payments: PaymentRecordsService,
     private readonly bookings: BookingRecordsService,
     private readonly rx: PrescriptionRecordsService,
+    private readonly payMethods: PaymentMethodsService,
     private readonly events: OrderEvents,
     private readonly state: OrderStateService,
   ) {}
@@ -105,8 +113,15 @@ export class OrderPlacementService {
     }
     // 6. payment method availability
     if (input.paymentMethod === 'COD' && !(await this.settings.bool('cod_enabled', true))) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
-    if (input.paymentMethod === 'UPI' && (!(await this.settings.bool('upi_enabled', true)) || !(await this.settings.str('upi_vpa')))) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
-    if (input.paymentMethod === 'GATEWAY' && !(await this.settings.bool('gateway_enabled', false))) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
+    // P4 — one rule for both (PaymentMethodsService): UPI direct closes once Cashfree is live; gateway needs keys + an option on
+    if (input.paymentMethod === 'UPI' && !(await this.payMethods.upiDirectAvailable())) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
+    if (input.paymentMethod === 'GATEWAY' && !(await this.payMethods.gatewayReady()).ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
+
+    // The quote runs again inside the transaction below. Building it once here first fills every cached table it reads
+    // (villages, zones, area rules, settings…) from the pool. Inside the transaction those reads are cache hits — so ten
+    // orders at once can never each hold a transaction connection while waiting for another pool connection (pool
+    // starvation → "Timeout acquiring a connection", seen in CI). It also turns away a bad cart before any row lock.
+    await this.quotes.build(userId, input);
 
     const created = await this.db.transaction(async (trx) => {
       /*
@@ -122,6 +137,15 @@ export class OrderPlacementService {
       // 4. quote — recomputed inside the transaction (address/geo/stock/coupon all re-checked: GEO-11)
       const q = await this.quotes.build(userId, input, trx);
       if (q.orderType === 'SERVICE' && !input.slot) throw new AppError('SLOT_UNAVAILABLE');
+      // A52 / §11.3 — the customer looked at the saved pin and said "deliver HERE" for this order.
+      if (input.locationConfirmed === false && q.address.latitude !== null) {
+        throw new AppError('BUSINESS_RULE', { reason: 'पहले नक्शे पर अपनी जगह देखकर "इसी जगह डिलीवरी" पर टिक करें', reasonEn: 'Check your location on the map and tick "Deliver here" first' }, { field: 'locationConfirmed' });
+      }
+
+      // v2 P11c, P11f — he agreed to exact amounts; anything else needs a new yes. With a full wallet the total is 0 at any price, so both are compared. A spoken yes is for cash only.
+      if (input.expected && ((input.expected.voice && input.paymentMethod !== 'COD') || fromPaise(q.out.grandTotal) !== input.expected.total || fromPaise(q.out.walletUsed) !== input.expected.wallet)) {
+        throw new AppError('BUSINESS_RULE', { reason: 'कुल रकम बदल गई है — नई रकम देखकर दोबारा पक्का करें', reasonEn: 'The total has changed — please check it and confirm again' }, { field: 'expected' });
+      }
 
       // 5. prescription gate
       let rxStatus: 'PENDING_REVIEW' | 'APPROVED' | null = null;
@@ -134,12 +158,12 @@ export class OrderPlacementService {
 
       // 8. stock — locked in product_id ASC order, oversell impossible
       const lineInfo = input.items.map((i) => {
-        const p = q.products.get(i.productId);
+        const p = q.products.get(lineKey(i.productId, i.variantId));
         if (!p) throw new AppError('PRODUCT_UNAVAILABLE', { item: `#${i.productId}` });
         return { p, quantity: i.quantity };
       });
       const orderNo = await this.nextOrderNumber(trx);
-      await this.inventory.reserveForOrder(trx, lineInfo.map((l) => ({ productId: l.p.id, quantity: l.quantity, itemType: l.p.item_type, label: l.p.name_hi ?? l.p.name })), orderNo, userId);
+      await this.inventory.reserveForOrder(trx, lineInfo.map((l) => ({ productId: l.p.id, variantId: l.p.variant_id ?? null, offerId: l.p.offer_id ?? null, quantity: l.quantity, itemType: l.p.item_type, label: l.p.name_hi ?? l.p.name })), orderNo, userId);
 
       // 10. order row — COD goes straight to CONFIRMED (unless an rx still needs review)
       const o = q.out;
@@ -178,7 +202,32 @@ export class OrderPlacementService {
         prescription_status: !q.out.needsPrescription ? 'NONE' : rxStatus === 'APPROVED' ? 'APPROVED' : 'PENDING_REVIEW',
         customer_note: input.note?.slice(0, 500) ?? null,
         eta_minutes: q.etaMinutes,
+        // P5a — the slot as promised at checkout (a later slot edit never changes this order)
+        slot_id: q.slot?.chosen.id ?? null,
+        slot_label: q.slot?.chosen.label_hi ?? null,
+        promised_by: q.slot ? trx.raw('NOW() + INTERVAL ? MINUTE', [Math.max(Number(q.slot.chosen.max_minutes), q.etaMinutes)]) : null,
+        slot_needs_admin: q.slot && Number(q.slot.chosen.requires_admin) === 1 ? 1 : 0,
         confirmed_at: status === 'CONFIRMED' ? trx.fn.now() : null,
+      });
+
+      // 10a. location snapshot (A52, §11.10) — written once; a later address edit never changes this order.
+      //      Coordinates copied DB → DB as strings: no rounding, no geocoding, no road-snap (§11.7).
+      const store = (await trx('settings').whereIn('key', ['center_lat', 'center_lng', 'store_pin_source']).select('key', 'value')) as { key: string; value: string }[];
+      const sv = (k: string): string | null => store.find((r) => r.key === k)?.value || null;
+      await trx('order_location_snapshots').insert({
+        order_id: orderId,
+        pin_lat: a.latitude,
+        pin_lng: a.longitude,
+        pin_source: (a.pin_source as string | null) ?? null,
+        pin_confirmed_at: (a.pin_confirmed_at as Date | null) ?? null,
+        confirmed_for_order: input.locationConfirmed === true && a.latitude !== null ? 1 : 0,
+        address_text: [a.line1, a.landmark, q.villageName].filter(Boolean).join(', ').slice(0, 600),
+        village_id: (a.village_id as number | null) ?? null,
+        locality_id: (a.locality_id as number | null) ?? null,
+        approach_point_id: await this.location.verifiedApproachFor(a.id, trx),
+        pickup_lat: sv('center_lat'),
+        pickup_lng: sv('center_lng'),
+        pickup_source: sv('store_pin_source') ?? 'SETTINGS',
       });
 
       // 10b. rural details snapshot (guardian, alt phone, route, note) — rider sees what was true at order time
@@ -206,6 +255,13 @@ export class OrderPlacementService {
           quantity: l.quantity,
           line_total: fromPaise(mulQty(toPaise(l.p.price), l.quantity)),
           prescription_required: l.p.prescription_required,
+          // P3a — which shop packs it (C80: one order, one rider, many pickups)
+          seller_id: l.p.seller_id ?? null,
+          offer_id: l.p.offer_id ?? null,
+          seller_name: l.p.seller_name ?? null,
+          // P3b — the pack (A36); unit/unit_value/price above are already that pack's
+          variant_id: l.p.variant_id ?? null,
+          variant_label: l.p.variant_label ?? null,
         })),
       );
       // 12. status log
@@ -225,8 +281,14 @@ export class OrderPlacementService {
       // 19. cart
       await this.cart.clear({ userId }, trx);
       // 21. notifications written in-trx (dedupe'd), pushes delivered by the queue after commit
-      await this.notify.send({ userId, type: 'order.placed', title: 'ऑर्डर मिल गया', body: `ऑर्डर मिल गया — ${orderNo}। ₹${Number(fromPaise(o.grandTotal))}`, linkUrl: `/mera/order/${orderNo}`, dedupeKey: `order:${orderNo}:placed` }, trx);
-      await this.notify.sendToPermission('orders.view_all', { type: 'order.placed', title: 'नया ऑर्डर', body: `${orderNo} · ₹${Number(fromPaise(o.grandTotal))} · ${q.villageName ?? ''}`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:placed` }, trx);
+      // P5c — every order message says when, and who (names only — never a phone number)
+      const when = istClock();
+      const slotTxt = q.slot ? ` · ${q.slot.chosen.label_hi}` : '';
+      await this.notify.send({ userId, type: 'order.placed', title: 'ऑर्डर मिल गया', body: `ऑर्डर मिल गया — ${orderNo} · ₹${Number(fromPaise(o.grandTotal))}${slotTxt} · ${when}`, linkUrl: `/mera/order/${orderNo}`, dedupeKey: `order:${orderNo}:placed` }, trx);
+      await this.notify.sendToPermission('orders.view_all', { type: 'order.placed', title: 'नया ऑर्डर', body: `${orderNo} · ${a.receiver_name ?? 'ग्राहक'} · ${q.villageName ?? ''} · ₹${Number(fromPaise(o.grandTotal))}${slotTxt} · ${when}`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:placed` }, trx);
+      if (q.slot && Number(q.slot.chosen.requires_admin) === 1) {
+        await this.notify.sendToPermission('orders.view_all', { type: 'order.slot', title: 'समय तय करें', body: `${orderNo}: ग्राहक ने "${q.slot.chosen.label_hi}" चुना — डिलीवरी का समय तय करें`, linkUrl: `/admin/orders/${orderNo}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `order:${orderNo}:slot` }, trx);
+      }
       if (needsReview) await this.notify.sendToPermission('prescriptions.review', { type: 'rx.pending', title: 'पर्ची जाँचें', body: `${orderNo} की पर्ची जाँच बाकी है`, linkUrl: '/admin/prescriptions', channels: ['IN_APP', 'PUSH'], dedupeKey: `rx:${orderNo}` }, trx);
       return { orderId, orderNo, status, grandTotal: fromPaise(o.grandTotal), villageName: q.villageName, orderType: q.orderType };
     });

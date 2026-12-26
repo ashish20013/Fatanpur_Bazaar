@@ -1,0 +1,274 @@
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RideOptionsView, RideQuote, RideVehicleKind, RideView } from '@fb/shared-types';
+import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
+import { api, errText } from '../../services/api';
+import { openRidePayment } from '../../services/gateway';
+import { requestLocationPermission } from '../../services/location';
+import { acquireFix, registerFix } from '../../services/pin';
+import { Button } from '../../components/Button';
+import { MapPin } from '../../components/MapPin';
+import { useAuth } from '../../store/auth';
+import { useLang, useSite } from '../../store/lang';
+import { useSettings } from '../../store/settings';
+import { ridesDict } from '../../i18n/rides';
+import { RideLater } from '../../components/deals';
+import { JoinButton } from '../../components/JoinButton';
+import { colors, font, layout, radius, space, type as t } from '../../theme/tokens';
+
+type Props = NativeStackScreenProps<CustomerStackParamList, 'RideBook'>;
+type Addr = { id: number; label: string; line1: string; villageId: number | null; villageName: string | null; villageNameHi: string | null; lat: number | null; lng: number | null; isServiceable: boolean; isDefault: boolean };
+type Pt = { lat: number; lng: number; fixId?: number | null; villageId?: number | null; label: string };
+const CENTER = { lat: 25.742, lng: 81.954 };
+
+/** v2 P10b (C163) — book a ride: same steps and rules as the website (/sawari). The fare is the server's. */
+export default function RideBookScreen({ navigation }: Props): React.JSX.Element {
+  const { lang } = useLang();
+  const site = useSite();
+  const settings = useSettings();
+  const { user } = useAuth();
+  const r = ridesDict[lang === 'en' ? 'en' : 'hi'];
+  const [opts, setOpts] = useState<RideOptionsView | null>(null);
+  const [addrs, setAddrs] = useState<Addr[]>([]);
+  const [kind, setKind] = useState<RideVehicleKind>('BIKE');
+  const [from, setFrom] = useState<'saved' | 'other'>('other');
+  const [addrId, setAddrId] = useState<number | null>(null);
+  const [pickup, setPickup] = useState<Pt | null>(null);
+  const [pickupName, setPickupName] = useState('');
+  const [drop, setDrop] = useState<{ lat: number; lng: number } | null>(null);
+  const [dropName, setDropName] = useState('');
+  const [note, setNote] = useState('');
+  const [mapFor, setMapFor] = useState<'pickup' | 'drop' | null>(null);
+  const [mapStart, setMapStart] = useState(CENTER);
+  const [mapNote, setMapNote] = useState<string | null>(null);
+  const [suggest, setSuggest] = useState<{ fixId: number | null } | null>(null);
+  const [quote, setQuote] = useState<RideQuote | null>(null);
+  const [pay, setPay] = useState<'WALLET' | 'ONLINE'>('WALLET');
+  const [wallet, setWallet] = useState('0.00');
+  const [online, setOnline] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    void api.get<RideOptionsView>('/rides/options').then((o) => {
+      setOpts(o);
+      if (o.kinds[0]) setKind(o.kinds[0].kind);
+    }, () => setOpts(null));
+    if (user) {
+      void api.get<Addr[]>('/users/me/addresses').then((a) => {
+        const ok = a.filter((x) => x.lat !== null && x.lng !== null && x.isServiceable);
+        setAddrs(ok);
+        if (ok.length) {
+          setFrom('saved');
+          setAddrId((ok.find((x) => x.isDefault) ?? ok[0]!).id);
+        }
+      }, () => undefined);
+      void api.get<{ balance: string }>('/users/me/wallet?perPage=1').then((w) => setWallet(w.balance), () => undefined);
+      void api.get<{ gateway: boolean }>('/payments/methods').then((m) => setOnline(Boolean(m.gateway)), () => undefined);
+    }
+  }, [user]);
+  useEffect(() => setQuote(null), [kind, from, addrId, pickup, drop]);
+  useEffect(() => {
+    if (quote && Number(wallet) < Number(quote.fare) && online) setPay('ONLINE');
+  }, [quote, wallet, online]);
+
+  const thePickup = (): Pt | null => {
+    if (from === 'saved') {
+      const a = addrs.find((x) => x.id === addrId);
+      return a ? { lat: a.lat!, lng: a.lng!, villageId: a.villageId, label: [a.line1, a.villageNameHi ?? a.villageName].filter(Boolean).join(', ').slice(0, 200) } : null;
+    }
+    return pickup ? { ...pickup, label: pickupName.trim() || pickup.label } : null;
+  };
+  const body = (): Record<string, unknown> | null => {
+    const p = thePickup();
+    if (!p || !drop || dropName.trim().length < 2) return null;
+    return { kind, pickup: { lat: p.lat, lng: p.lng, label: p.label, villageId: p.villageId ?? null }, drop: { lat: drop.lat, lng: drop.lng, label: dropName.trim() } };
+  };
+
+  const openPickupMap = async (): Promise<void> => {
+    setBusy(true);
+    setMapNote(null);
+    setSuggest(null);
+    try {
+      if (await requestLocationPermission()) {
+        const m = settings.map;
+        const g = await acquireFix({ readings: m.gpsReadings, timeoutMs: 15_000, maxAgeMs: m.gpsMaxAgeSec * 1000, thresholdM: m.gpsThresholdM });
+        if (g.ok) {
+          const fixId = await registerFix(g.reading, 'OTHER');
+          setSuggest({ fixId });
+          setMapStart({ lat: g.reading.lat, lng: g.reading.lng });
+          setMapNote(site.loc.gpsSuggest(g.reading.accuracyM));
+        } else setMapNote(g.reason === 'TOO_INACCURATE' && g.accuracyM !== null ? site.loc.weak(g.accuracyM) : site.loc.denied);
+      } else setMapNote(site.loc.denied);
+    } catch {
+      setMapNote(site.loc.denied);
+    } finally {
+      setBusy(false);
+      setMapFor('pickup');
+    }
+  };
+
+  const getQuote = async (): Promise<void> => {
+    const b = body();
+    if (!b) return;
+    setErr(null);
+    setBusy(true);
+    try {
+      setQuote(await api.post<RideQuote>('/rides/quote', b));
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const book = async (): Promise<void> => {
+    const b = body();
+    if (!b || !quote) return;
+    if (!user) return navigation.navigate('Phone');
+    setErr(null);
+    setBusy(true);
+    try {
+      const p = thePickup();
+      const v = await api.post<RideView>('/rides', { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, note: note.trim() || undefined });
+      if (v.status === 'PENDING_PAYMENT') await openRidePayment(v.rideNumber);
+      navigation.replace('RideDetail', { number: v.rideNumber });
+    } catch (e) {
+      setErr(errText(e));
+      void getQuote();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (opts && !opts.on) return <Text style={[styles.body, { padding: space[4] }]}>{r.off}</Text>;
+  const p = thePickup();
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: layout.bagBarH + space[8], gap: space[3] }} keyboardShouldPersistTaps="handled">
+      <JoinButton role="DELIVERY_BOY" />
+      <Text style={styles.h1}>{r.title}</Text>
+      <Text style={styles.help}>{r.intro}</Text>
+      <View style={styles.row}>
+        {(opts?.kinds ?? []).map((k) => (
+          <Pressable key={k.kind} accessibilityRole="radio" accessibilityState={{ selected: kind === k.kind }} onPress={() => setKind(k.kind)} style={[styles.chip, kind === k.kind && styles.chipOn]}>
+            <Text style={[styles.chipText, kind === k.kind && styles.chipTextOn]}>{r.kind[k.kind]}</Text>
+            <Text style={styles.help}>{r.perKm(k.ratePerKm)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {opts ? <Text style={styles.help}>{r.minFare(opts.minFare)}</Text> : null}
+
+      <View style={styles.card}>
+        <Text style={styles.h2}>{r.pickup}</Text>
+        {addrs.length ? (
+          <View style={styles.row}>
+            <Pressable accessibilityRole="radio" accessibilityState={{ selected: from === 'saved' }} onPress={() => setFrom('saved')} style={[styles.chip, from === 'saved' && styles.chipOn]}>
+              <Text style={[styles.chipText, from === 'saved' && styles.chipTextOn]}>{r.pickupSaved}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="radio" accessibilityState={{ selected: from === 'other' }} onPress={() => setFrom('other')} style={[styles.chip, from === 'other' && styles.chipOn]}>
+              <Text style={[styles.chipText, from === 'other' && styles.chipTextOn]}>{r.pickupOther}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {from === 'saved' && addrs.length ? (
+          addrs.map((a) => (
+            <Pressable key={a.id} accessibilityRole="radio" accessibilityState={{ selected: addrId === a.id }} onPress={() => setAddrId(a.id)} style={[styles.addr, addrId === a.id && styles.chipOn]}>
+              <Text style={styles.body}>
+                {a.label} — {a.line1}
+                {a.villageNameHi || a.villageName ? `, ${a.villageNameHi ?? a.villageName}` : ''}
+              </Text>
+            </Pressable>
+          ))
+        ) : (
+          <>
+            {pickup ? <Text style={styles.ok}>{r.pickupDone}</Text> : null}
+            <Button label={pickup ? r.pickupChange : r.pickupPick} variant={pickup ? 'secondary' : 'primary'} loading={busy && mapFor === null} onPress={() => void openPickupMap()} />
+            <Text style={styles.label}>{r.pickupName}</Text>
+            <TextInput style={styles.input} value={pickupName} onChangeText={setPickupName} maxLength={200} accessibilityLabel={r.pickupName} />
+          </>
+        )}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.h2}>{r.drop}</Text>
+        {drop ? <Text style={styles.ok}>{r.dropDone}</Text> : null}
+        <Button
+          label={drop ? r.dropChange : r.dropPick}
+          variant={drop ? 'secondary' : 'primary'}
+          disabled={!p}
+          onPress={() => {
+            setMapStart(drop ?? (p ? { lat: p.lat, lng: p.lng } : CENTER));
+            setMapNote(null);
+            setMapFor('drop');
+          }}
+        />
+        <Text style={styles.label}>{r.dropName}</Text>
+        <TextInput style={styles.input} value={dropName} onChangeText={setDropName} maxLength={200} accessibilityLabel={r.dropName} />
+        <Text style={styles.label}>{r.note}</Text>
+        <TextInput style={styles.input} value={note} onChangeText={setNote} maxLength={200} accessibilityLabel={r.note} />
+      </View>
+
+      {!quote ? (
+        <Button label={r.getFare} disabled={!body()} loading={busy} onPress={() => void getQuote()} />
+      ) : (
+        <View style={[styles.card, { borderColor: colors.g600 }]}>
+          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+            <Text style={styles.body}>
+              {r.fare} · {r.dist((quote.distanceM / 1000).toFixed(1))}
+            </Text>
+            <Text style={styles.fare}>₹{quote.fare}</Text>
+          </View>
+          {quote.distanceKind === 'STRAIGHT' ? <Text style={styles.help}>{r.straight}</Text> : null}
+          <Text style={quote.ridersOnline ? styles.ok : styles.help}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</Text>
+          {user ? (
+            <>
+              <Pressable accessibilityRole="radio" accessibilityState={{ selected: pay === 'WALLET' }} onPress={() => setPay('WALLET')} style={[styles.addr, pay === 'WALLET' && styles.chipOn]}>
+                <Text style={styles.body}>{r.payWallet(wallet)}</Text>
+              </Pressable>
+              {online ? (
+                <Pressable accessibilityRole="radio" accessibilityState={{ selected: pay === 'ONLINE' }} onPress={() => setPay('ONLINE')} style={[styles.addr, pay === 'ONLINE' && styles.chipOn]}>
+                  <Text style={styles.body}>{r.payOnline}</Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : null}
+          <Button label={user ? r.book(quote.fare) : r.login} loading={busy} onPress={() => void book()} />
+        </View>
+      )}
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+      <RideLater lang={lang === 'en' ? 'en' : 'hi'} loggedIn={!!user} onLogin={() => navigation.navigate('Phone')} onOpen={(number) => navigation.navigate('Deal', { number })} />
+      <MapPin
+        visible={mapFor !== null}
+        start={mapStart}
+        note={mapNote}
+        onClose={() => setMapFor(null)}
+        onPick={(x) => {
+          if (mapFor === 'pickup') setPickup({ lat: x.lat, lng: x.lng, fixId: suggest?.fixId ?? null, label: lang === 'en' ? 'Pin on the map' : 'नक्शे पर लगाई जगह' });
+          else setDrop({ lat: x.lat, lng: x.lng });
+          setMapFor(null);
+        }}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.paper },
+  h1: { fontFamily: font.bodySemi, fontSize: t.xl, color: colors.ink },
+  h2: { fontFamily: font.bodySemi, fontSize: t.lg, color: colors.ink },
+  body: { fontSize: t.body, color: colors.ink },
+  help: { fontSize: t.sm, color: colors.ink3 },
+  label: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
+  ok: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ok },
+  err: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.danger },
+  fare: { fontFamily: font.bodySemi, fontSize: t.xl, color: colors.ink },
+  card: { gap: space[2], borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space[3], backgroundColor: colors.card },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
+  chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space[3], paddingVertical: space[1], borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, backgroundColor: colors.card },
+  chipOn: { borderColor: colors.g700, backgroundColor: colors.g50 },
+  chipText: { fontSize: t.body, color: colors.ink },
+  chipTextOn: { fontFamily: font.bodySemi, color: colors.g800 },
+  addr: { minHeight: 48, justifyContent: 'center', padding: space[2], borderWidth: 1, borderColor: colors.line, borderRadius: radius.md },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, paddingHorizontal: space[3], fontSize: t.body, color: colors.ink, backgroundColor: colors.card },
+});

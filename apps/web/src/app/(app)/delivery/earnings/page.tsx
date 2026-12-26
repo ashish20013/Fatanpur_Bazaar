@@ -24,8 +24,8 @@ export default async function Page(): Promise<ReactNode> {
       <h1 className="text-xl font-bold">{t.staff.earnings}</h1>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t.account.wallet} value={rupees(e.walletBalance)} />
-        <StatCard label={t.staff.codInHand} value={rupees(e.codInHand)} tone={Number(e.codInHand) > 3000 ? 'danger' : 'default'} hint="Deposit at the shop" />
-        <StatCard label="Total deliveries" value={e.totalDeliveries} />
+        <StatCard label={t.staff.codInHand} value={rupees(e.codInHand)} tone={Number(e.codInHand) > 3000 ? 'danger' : 'default'} hint={t.staff.depositAtShop} />
+        <StatCard label={t.staff.totalDeliveries} value={e.totalDeliveries} />
         <StatCard label="Rating" value={e.rating} />
       </div>
       <p className="text-base text-ink-2">

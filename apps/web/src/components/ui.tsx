@@ -8,23 +8,23 @@ import { Icon } from './icons';
 type ButtonVariant = 'primary' | 'gold' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
+/**
+ * Buttons are CSS component classes (globals.css → `.fb-btn*`), not a long utility string: the same
+ * look, but a product grid of 30 "खरीदें" buttons now sends ~30 bytes of class per button instead of
+ * ~420 — in the HTML and again in the page data. Variant/size names map 1:1 to the classes.
+ */
+// Written out in full (not `fb-btn-${variant}`) so Tailwind's content scan sees every class name and keeps it.
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-em-700 text-[#fffaf0] shadow-1 hover:bg-em-600 active:bg-em-800 disabled:bg-em-200 disabled:text-ink-3 disabled:shadow-none',
-  gold: 'bg-[linear-gradient(180deg,#efdba2_0%,#d9b965_55%,#cba954_100%)] text-em-900 shadow-gold hover:brightness-[1.04] active:brightness-95 disabled:opacity-60',
-  secondary: 'bg-card text-em-800 border border-line-2 hover:bg-em-50 hover:border-em-300 active:bg-em-100 disabled:text-ink-3',
-  ghost: 'bg-transparent text-ink-2 hover:bg-paper-2 active:bg-line',
-  danger: 'bg-danger text-white hover:opacity-90 active:opacity-100 disabled:opacity-50',
+  primary: 'fb-btn-primary',
+  gold: 'fb-btn-gold',
+  secondary: 'fb-btn-secondary',
+  ghost: 'fb-btn-ghost',
+  danger: 'fb-btn-danger',
 };
-const SIZE: Record<Size, string> = { sm: 'h-10 px-3.5 text-base', md: 'h-12 px-5 text-body', lg: 'h-14 px-6 text-lg' };
+const SIZE: Record<Size, string> = { sm: 'fb-btn-sm', md: 'fb-btn-md', lg: 'fb-btn-lg' };
 
 export function buttonClass(variant: ButtonVariant = 'primary', size: Size = 'md', full = false): string {
-  return [
-    'inline-flex select-none items-center justify-center gap-2 rounded font-semibold no-underline transition duration-150 active:scale-[0.985]',
-    'disabled:cursor-not-allowed disabled:active:scale-100',
-    VARIANT[variant],
-    SIZE[size],
-    full ? 'w-full' : '',
-  ].join(' ');
+  return `fb-btn ${VARIANT[variant]} ${SIZE[size]}${full ? ' w-full' : ''}`;
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }): ReactNode {

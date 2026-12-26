@@ -3,7 +3,7 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import type { VillageOption } from '@fb/shared-types';
 import { api, ApiError } from '../services/api';
 import { requestLocationPermission } from '../services/location';
-import Geolocation from 'react-native-geolocation-service';
+import { getCurrentPosition } from '../services/geo';
 import { colors, layout, radius, space, type as t } from '../theme/tokens';
 import { useName, useT } from '../store/lang';
 import { Icon } from './Icon';
@@ -77,13 +77,13 @@ export function VillagePicker({
     debounceRef.current = setTimeout(() => void load(v.trim() || undefined), 250);
   };
 
-  const useGps = async (): Promise<void> => {
+  const locateByGps = async (): Promise<void> => {
     setLocating(true);
     try {
       const granted = await requestLocationPermission();
       if (!granted) return;
       const pos = await new Promise<{ lat: number; lng: number }>((resolve, reject) => {
-        Geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }), reject, { enableHighAccuracy: true, timeout: 15000 });
+        getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }), reject, { enableHighAccuracy: true, timeout: 15000 });
       });
       // Rule 4: GPS pins the nearest 3 to the top — it never auto-selects; the customer confirms.
       await load(undefined, pos.lat, pos.lng);
@@ -125,7 +125,7 @@ export function VillagePicker({
             style={styles.search}
           />
         ) : null}
-        <Pressable onPress={() => void useGps()} style={styles.gpsRow} disabled={locating}>
+        <Pressable onPress={() => void locateByGps()} style={styles.gpsRow} disabled={locating}>
           <Text style={styles.gpsText}>{locating ? hi.village.locating : hi.village.useLocation}</Text>
         </Pressable>
         {pinned.size > 0 ? <Text style={styles.sectionLabel}>{hi.village.nearestLabel}</Text> : null}
@@ -155,6 +155,11 @@ export function VillagePicker({
                 <Text style={styles.rowName} numberOfLines={1}>
                   {pick(item.name, item.nameHi)}
                 </Text>
+                {/* A30 — the time (and minimum order, if any) instead: what the customer can act on. */}
+                <View style={styles.rowRule}>
+                  <Text style={styles.rowRuleText}>{hi.village.atLeast(item.etaMinutes)}</Text>
+                  {item.minOrder && Number(item.minOrder) > 0 ? <Text style={styles.rowRuleText}>{hi.village.aboveRs(String(Number(item.minOrder)))}</Text> : null}
+                </View>
               </Pressable>
             )}
             ListFooterComponent={
@@ -171,6 +176,8 @@ export function VillagePicker({
 }
 
 const styles = StyleSheet.create({
+  rowRule: { alignItems: 'flex-end', marginLeft: 8 },
+  rowRuleText: { fontSize: 13, color: colors.ink3 },
   backdrop: { flex: 1, backgroundColor: 'rgba(6,32,24,0.4)' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[6] },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, alignSelf: 'center', marginBottom: space[3] },

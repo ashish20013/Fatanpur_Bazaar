@@ -76,7 +76,7 @@ export default async function Page({ params }: { params: Promise<{ orderNumber: 
             <li key={i.id} className={`flex justify-between gap-2 py-2 ${i.isRemoved ? 'text-ink-3 line-through' : ''}`}>
               <span>
                 {i.name}{i.nameHi && i.nameHi !== i.name ? <span className="text-ink-3"> · {i.nameHi}</span> : null}
-                <span className="block text-sm text-ink-3">{i.unit} × {i.finalQuantity ?? i.quantity}{i.supplierName ? ` · ${i.supplierName}` : ''}</span>
+                <span className="block text-sm text-ink-3">{i.unit} × {i.finalQuantity ?? i.quantity}{i.supplierName ? ` · ${i.supplierName}` : ''}{i.sellerName ? ` · ${i.sellerName}` : ''}</span>
               </span>
               <span className="fb-price">{rupees(i.finalLineTotal ?? i.lineTotal)}</span>
             </li>

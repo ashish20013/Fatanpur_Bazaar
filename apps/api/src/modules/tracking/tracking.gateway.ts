@@ -18,10 +18,13 @@ interface SocketUser {
   role: Role;
   perms: Set<Permission>;
   isGlobalAdmin: boolean;
+  sid?: number;
 }
 const ALLOWED_CLIENT_EVENTS = new Set(['delivery.location', 'client.ping']);
-const MAX_SOCKETS_PER_USER = 3;
+const MAX_SOCKETS_PER_USER = 5; // P6b: a page + the call listener + a second tab
 const MAX_STRIKES = 3;
+/** messages in ten seconds from one page or phone; a rider sends one every few seconds */
+const FLOOD = 100;
 
 /**
  * A20 — Socket.IO. Auth in the handshake (token in `auth`, never the query string), user reloaded
@@ -77,7 +80,10 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
         })
         .catch(() => next(new Error('UNAUTHORIZED')));
     });
-    this.staleTimer = setInterval(() => void this.staleSweep().catch((e) => Log.warn('socket.stale_sweep_failed', { err: String(e) })), 30_000);
+    this.staleTimer = setInterval(() => {
+      void this.staleSweep().catch((e) => Log.warn('socket.stale_sweep_failed', { err: String(e) }));
+      void this.recheck().catch((e) => Log.warn('socket.recheck_failed', { err: String(e) }));
+    }, 30_000);
     this.staleTimer.unref();
   }
 
@@ -89,7 +95,26 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     if (!(await this.identity.isSessionLive(payload.sid))) return null; // revoked session → no socket either
     const user = await this.identity.loadAuthUser(Number(payload.sub)); // ⚠️ DB, not the token
     if (!user || user.status !== 'ACTIVE') return null;
-    return { id: user.id, role: user.role, perms: user.permissions, isGlobalAdmin: user.isGlobalAdmin };
+    return { id: user.id, role: user.role, perms: user.permissions, isGlobalAdmin: user.isGlobalAdmin, sid: payload.sid };
+  }
+
+  /**
+   * v2 P12b — the door is checked when a page connects, and a page can stay connected for days: somebody whose account was
+   * switched off, who was logged out or whose rights were changed went on hearing the shop. Now asked again every 30 s;
+   * whoever changed is disconnected (his page comes back by itself, into the rooms he has now — or not at all).
+   */
+  private async recheck(): Promise<number> {
+    let out = 0;
+    for (const s of [...(this.server?.sockets.sockets.values() ?? [])]) {
+      const u = s.data.user as SocketUser | undefined;
+      if (!u) continue;
+      const now = (await this.identity.isSessionLive(u.sid)) ? await this.identity.loadAuthUser(u.id) : null;
+      const same = now && now.status === 'ACTIVE' && now.role === u.role && now.isGlobalAdmin === u.isGlobalAdmin && now.permissions.size === u.perms.size && [...now.permissions].every((p) => u.perms.has(p));
+      if (same) continue;
+      out++;
+      s.disconnect(true);
+    }
+    return out;
   }
 
   async handleConnection(socket: Socket): Promise<void> {
@@ -99,6 +124,20 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       return;
     }
     this.enforceSocketCap(u.id, socket);
+    let since = Date.now();
+    let n = 0;
+    socket.use((_packet, next) => {
+      if (Date.now() - since > 10_000) {
+        since = Date.now();
+        n = 0;
+      }
+      n++;
+      if (n <= FLOOD) return next();
+      if (n === FLOOD + 1) {
+        Log.warn('security.socket_flood', { userId: u.id });
+        socket.disconnect(true);
+      }
+    });
     socket.onAny((event: string) => {
       if (ALLOWED_CLIENT_EVENTS.has(event)) return;
       const n = (this.strikes.get(socket.id) ?? 0) + 1;
@@ -160,6 +199,8 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     // admin joins them only if he was actually granted those two permissions.
     if (u.isGlobalAdmin || u.perms.has('delivery.track')) await socket.join('ops:delivery');
     if (u.isGlobalAdmin || u.perms.has('orders.view_all')) await socket.join('ops:orders');
+    // v2 P6a — customer care sees every chat line live; only with the permission (the API checks again).
+    if ((u.role === 'ADMIN' || u.role === 'SUPERVISOR') && (u.isGlobalAdmin || u.perms.has('support.manage'))) await socket.join('ops:support');
   }
 
   private async onLocation(socket: Socket, u: SocketUser, raw: unknown): Promise<void> {
@@ -267,6 +308,21 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
    */
   emitAlert(room: 'ops:pool' | 'ops:orders' | 'ops:delivery', event: string, payload: Record<string, unknown>): void {
     this.server?.to(room).emit(event, payload);
+  }
+
+  /** v2 P6a — a chat event to one person (userId) or to everyone in customer care (null → `ops:support`). */
+  emitChat(userId: number | null, event: 'chat.message' | 'chat.receipt' | 'call.ring' | 'call.answer' | 'call.signal' | 'call.end' | 'seller.order' | 'worker.offer' | 'ride.offer' | 'ride.update' | 'deal.update' | 'ride.location', payload: Record<string, unknown>, exceptUserId?: number): void {
+    const to = this.server?.to(userId === null ? 'ops:support' : `user:${userId}`);
+    (exceptUserId ? to?.except(`user:${exceptUserId}`) : to)?.emit(event, payload);
+  }
+
+  /** v2 P6a-2 — presence: the app keeps a socket while it is open. */
+  isConnected(userId: number): boolean {
+    return (this.userSockets.get(userId)?.length ?? 0) > 0;
+  }
+
+  supportStaffConnected(): boolean {
+    return (this.server?.sockets?.adapter?.rooms?.get('ops:support')?.size ?? 0) > 0;
   }
 
   /** The same, to specific people — used when the owner picks individual recipients. */

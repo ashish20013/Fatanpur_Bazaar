@@ -109,3 +109,21 @@ export function imageRuleHint(kind: ImageKind, lang: 'hi' | 'en' = 'hi'): string
     ? `${shape} फ़ोटो · ${r.minWidth}×${r.minHeight} से ${r.maxWidth}×${r.maxHeight} · ${mb} MB तक · JPG/PNG/WebP`
     : `${shape} · ${r.minWidth}×${r.minHeight} to ${r.maxWidth}×${r.maxHeight} · up to ${mb} MB · JPG/PNG/WebP`;
 }
+
+/**
+ * P3c — what the server makes of a product photo, and what makes a good one (owner 10 Dec: one 600×600 WebP
+ * of 15–20 KB + a 300×300 thumb). Shown under every product photo uploader, web and app.
+ */
+export function productPhotoGuide(lang: 'hi' | 'en' = 'hi'): string[] {
+  return lang === 'hi'
+    ? [
+        'सर्वर खुद 600×600 WebP (15–20 KB) और 300×300 छोटी फ़ोटो बनाएगा — आप बड़ी फ़ोटो डालें, घटाएं नहीं।',
+        'सामान बीच में, सादी हल्की पृष्ठभूमि, अच्छी रोशनी, धुंधली नहीं। कोई लिखावट, दाम या लोगो नहीं।',
+        'पहली फ़ोटो ही कार्ड पर दिखती है। कितनी फ़ोटो डाल सकते हैं — ग्लोबल एडमिन की सेटिंग (शुरू में 1)।',
+      ]
+    : [
+        'The server makes a 600×600 WebP (15–20 KB) and a 300×300 thumb — upload a large photo, do not shrink it.',
+        'Item in the middle, plain light background, good light, sharp. No text, price or logo on it.',
+        'The first photo is the card photo. How many photos are allowed is a Global Admin setting (1 to start).',
+      ];
+}

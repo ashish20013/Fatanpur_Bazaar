@@ -28,6 +28,8 @@ interface StaffLink {
   group: string;
   /** Only ADMIN sees it (the website's `adminOnly`). */
   adminOnly?: boolean;
+  /** Only the owner (global admin) sees it — v2 P2.2 Features. */
+  globalOnly?: boolean;
   /**
    * Hidden FROM admin — the website drops /supervisor/riders from an admin's sidebar because the
    * admin takes a rider's cash from the delivery board instead. The page still works for them.
@@ -37,28 +39,62 @@ interface StaffLink {
 }
 
 const LINKS: StaffLink[] = [
+  // v2 P11e — photos of written lists
+  { route: 'AdminListPhotos', label: 'List photos', icon: 'photo', group: 'Sales', perm: 'support.manage' },
+  // v2 P11d — weddings and pujas
+  { route: 'AdminBulk', label: 'Big orders', icon: 'gift', group: 'Sales', perm: 'bulk.manage' },
+  // v2 P9c (C155) — escalation record + chart
+  { route: 'AdminEscalations', label: 'Escalations', icon: 'alert-triangle', group: 'Sales', perm: 'orders.view' },
+  { route: 'AdminConsultations', label: 'Doctor consultations', icon: 'calendar', group: 'Sales', perm: 'doctors.verify' },
   { route: 'AdminPayments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
+  { route: 'AdminCodWindows', label: 'COD off times', icon: 'clock', group: 'Sales', perm: 'settings.manage' },
+  { route: 'AdminSupport', label: 'Customer care', icon: 'headset', group: 'Sales', perm: 'support.manage' },
+  { route: 'AdminComplaints', label: 'Complaints', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
+  { route: 'AdminReferrals', label: 'Refer & earn', icon: 'user-plus', group: 'Sales', perm: 'customers.manage' },
+  { route: 'AdminPayouts', label: 'Partner payouts', icon: 'wallet', group: 'Sales', perm: 'payouts.manage' },
+  { route: 'AdminWithdrawals', label: 'Wallet to bank', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
   { route: 'AdminCustomers', label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
 
   { route: 'AdminProducts', label: 'Products', icon: 'basket', group: 'Catalog', adminOnly: true },
   { route: 'AdminCategories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },
+  // v2 P3a — shops and their offers (A33–A35)
+  { route: 'AdminSellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', adminOnly: true },
+  // v2 P11a (A44)
+  { route: 'AdminShelf', label: 'For you row', icon: 'basket', group: 'Catalog', perm: 'products.manage' },
+  { route: 'AdminEnquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', adminOnly: true },
   { route: 'AdminInventory', label: 'Inventory / stock', icon: 'box', group: 'Catalog', perm: 'inventory.manage' },
 
   { route: 'AdminVillages', label: 'Villages', icon: 'map-pin', group: 'Service area', perm: 'villages.manage' },
   { route: 'AdminServiceArea', label: 'Delivery boundary', icon: 'map-2', group: 'Service area', adminOnly: true },
+  { route: 'AdminLocations', label: 'Locations', icon: 'current-location', group: 'Service area', adminOnly: true },
   { route: 'AdminAreaRequests', label: 'Area requests', icon: 'flag', group: 'Service area', adminOnly: true },
 
   { route: 'AdminCoupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },
   { route: 'AdminBanners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },
 
+  // v2 P9a — admin + supervisor (rates.manage)
+  { route: 'AdminRates', label: "Today's rates", icon: 'chart-bar', group: 'Content', perm: 'rates.manage' },
+  { route: 'AdminListings', label: 'Schools & coaching', icon: 'article', group: 'Content', perm: 'content.manage' },
   { route: 'AdminContent', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
+  { route: 'AdminTestimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
+  { route: 'AdminSlots', label: 'Delivery slots', icon: 'clock', group: 'Service area', adminOnly: true },
+  { route: 'AdminPlans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', adminOnly: true },
 
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
+  { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
+  { route: 'AdminDoctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
+  { route: 'AdminRides', label: 'Rides', icon: 'motorbike', group: 'Sales', perm: 'rides.verify' },
+  { route: 'AdminDeals', label: 'Bookings for later', icon: 'calendar', group: 'Sales', perm: 'rides.verify' },
+  { route: 'AdminRideSos', label: 'Ride SOS', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
+  { route: 'AdminRideVehicles', label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
   { route: 'AdminRiders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders', hideForAdmin: true },
 
   { route: 'Reports', label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
-  { route: 'AdminAudit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
+  { route: 'AdminAudit', label: 'Records', icon: 'shield-check', group: 'System', adminOnly: true },
   { route: 'AdminSettings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
+  { route: 'AdminFeatures', label: 'Features (owner)', icon: 'bolt', group: 'System', adminOnly: true, globalOnly: true },
+  // v2 P2.4 (A32) — change any UI wording, Hindi or English.
+  { route: 'AdminTexts', label: 'Text / शब्द (owner)', icon: 'language', group: 'System', adminOnly: true, globalOnly: true },
   { route: 'AdminAlerts', label: 'Alerts & notifications', icon: 'bell', group: 'System', adminOnly: true },
 ];
 
@@ -69,7 +105,9 @@ export default function StaffMenuScreen(): React.JSX.Element {
   const isAdmin = user?.role === 'ADMIN';
   const perms = new Set(user?.permissions ?? []);
 
-  const visible = LINKS.filter((l) => (l.adminOnly ? isAdmin : isAdmin || !l.perm || perms.has(l.perm))).filter((l) => !(isAdmin && l.hideForAdmin));
+  const visible = LINKS.filter((l) => (l.adminOnly ? isAdmin : isAdmin || !l.perm || perms.has(l.perm)))
+    .filter((l) => !(isAdmin && l.hideForAdmin))
+    .filter((l) => !l.globalOnly || user?.isGlobalAdmin === true);
   const groups = [...new Set(visible.map((l) => l.group))];
 
   return (
@@ -86,7 +124,7 @@ export default function StaffMenuScreen(): React.JSX.Element {
             {visible
               .filter((l) => l.group === g)
               .map((l) => (
-                <Pressable key={l.route} style={styles.item} onPress={() => navigation.navigate(l.route)}>
+                <Pressable key={l.route} style={styles.item} onPress={() => navigation.navigate(l.route as never)}>
                   <Icon name={l.icon} size={18} color={colors.em700} />
                   <Text style={styles.itemLabel}>{l.label}</Text>
                   <Icon name="chevron-right" size={16} color={colors.ink3} />

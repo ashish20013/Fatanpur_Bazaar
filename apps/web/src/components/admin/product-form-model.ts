@@ -14,7 +14,6 @@ export interface ProductDetail {
   brand: string | null;
   unit: string;
   unit_value: string | number;
-  mrp: string;
   price: string;
   cost_price: string | null;
   stock_qty: number;
@@ -57,6 +56,8 @@ export interface CategoryOption {
   vertical: string;
   item_type: 'PRODUCT' | 'SERVICE';
   is_active: 0 | 1;
+  /** v2 P12c — a feature's page: no goods in it */
+  feature_key?: string | null;
 }
 
 export interface SupplierOption {
@@ -78,7 +79,6 @@ export interface ProductForm {
   description: string;
   unit: string;
   unitValue: string;
-  mrp: string;
   price: string;
   costPrice: string;
   stockQty: string;
@@ -111,7 +111,6 @@ export const EMPTY_PRODUCT: ProductForm = {
   description: '',
   unit: 'kg',
   unitValue: '1',
-  mrp: '',
   price: '',
   costPrice: '',
   stockQty: '0',
@@ -147,7 +146,6 @@ export function productToForm(p: ProductDetail): ProductForm {
     description: s(p.description),
     unit: p.unit,
     unitValue: String(Number(p.unit_value)),
-    mrp: p.mrp,
     price: p.price,
     costPrice: s(p.cost_price),
     stockQty: s(p.stock_qty),
@@ -186,7 +184,6 @@ export function toProductBody(f: ProductForm, isNew: boolean): Record<string, un
     brand: nul(f.brand),
     unit: f.unit.trim(),
     unitValue: Number(f.unitValue),
-    mrp: f.mrp.trim(),
     price: f.price.trim(),
     costPrice: nul(f.costPrice),
     ...(isNew && !service ? { stockQty: int(f.stockQty, 0) } : {}),
@@ -217,8 +214,7 @@ export function validateProduct(f: ProductForm): string | null {
   if (f.name.trim().length < 2) return 'Name must be at least 2 characters.';
   if (!f.unit.trim()) return 'Unit is required (e.g. kg, piece).';
   if (!(Number(f.unitValue) > 0)) return 'Unit value must be more than 0.';
-  if (!MONEY.test(f.mrp.trim()) || !MONEY.test(f.price.trim())) return 'Enter MRP and price as amounts, e.g. 25 or 25.50.';
-  if (Number(f.mrp) > 0 && Number(f.price) > Number(f.mrp)) return 'Selling price cannot be more than MRP.';
+  if (!MONEY.test(f.price.trim())) return 'Enter the price as an amount, e.g. 25 or 25.50.';
   if (f.costPrice.trim() && !MONEY.test(f.costPrice.trim())) return 'Cost price must be an amount, e.g. 18.00.';
   if (f.itemType === 'SERVICE' && f.visitingCharge.trim() && !MONEY.test(f.visitingCharge.trim())) return 'Visiting charge must be an amount.';
   if (!/^\d{1,2}(\.\d{1,2})?$/.test(f.taxRate.trim() || '0')) return 'GST rate must be a number like 5 or 12.';

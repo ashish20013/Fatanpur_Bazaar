@@ -1,3 +1,5 @@
+import { SettingsService } from '../settings/settings.service';
+import { EscalationsService } from '../escalations/escalations.service';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
@@ -63,6 +65,8 @@ export class AlertsService implements OnModuleDestroy {
     private readonly notify: NotificationService,
     private readonly audit: AuditService,
     private readonly gateway: TrackingGateway,
+    private readonly settings: SettingsService,
+    private readonly escalations: EscalationsService,
   ) {}
 
   onModuleDestroy(): void {
@@ -227,6 +231,12 @@ export class AlertsService implements OnModuleDestroy {
     this.timers.delete(orderNumber);
     this.gateway.emitAlert('ops:orders', 'alert.escalation.resolved', { orderNumber, how });
     this.gateway.emitAlert('ops:delivery', 'alert.escalation.resolved', { orderNumber, how });
+    // v2 P9c (C155) — close the record; the sweep would anyway, this keeps the time exact
+    void this.db('orders')
+      .where({ order_number: orderNumber })
+      .first('id')
+      .then((o: { id: number } | undefined) => (o ? this.escalations.resolve('ORDER_RIDER', Number(o.id), how.startsWith('claimed') ? 'CLAIMED' : how.startsWith('assigned') ? 'ASSIGNED' : 'RESOLVED') : undefined))
+      .catch(() => undefined);
   }
 
   /**
@@ -288,6 +298,9 @@ export class AlertsService implements OnModuleDestroy {
     if (sent === 0) return false; // every watcher already had this cycle's alert
 
     await this.audit.log({ actorId: null, actorRole: 'SYSTEM', action: 'alert.escalated', entityType: 'order', entityId: orderNumber, after: { cause, cycle, watchers: watchers.length } });
+    // v2 P9c (C155) — one record per wait (repeats of the same wait do not add rows)
+    const times = await this.db('orders').where({ id: row.id }).first('ready_at', 'confirmed_at', 'placed_at');
+    await this.escalations.open('ORDER_RIDER', { type: 'order', id: Number(row.id), label: orderNumber }, cause, times?.ready_at ?? times?.confirmed_at ?? times?.placed_at ?? null);
     const ack = await this.arrangingBy(orderNumber);
     this.gateway.emitAlert('ops:orders', 'alert.order_unassigned', { ...order, cause, actions: ['ASSIGN', 'ARRANGE'], arrangingBy: ack?.name ?? null, ringtone: config.ringtone, vibration: config.vibration });
     this.gateway.emitAlert('ops:delivery', 'alert.order_unassigned', { ...order, cause, arrangingBy: ack?.name ?? null });
@@ -489,7 +502,7 @@ export class AlertsService implements OnModuleDestroy {
       if (c.riderUserIds.length === 0) return [];
       return (await this.db('users').whereIn('id', c.riderUserIds).where({ role: 'DELIVERY_BOY', status: 'ACTIVE' }).pluck('id')) as number[];
     }
-    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.role', 'DELIVERY_BOY').where('u.status', 'ACTIVE');
+    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.ride_only': 0 });
     if (c.riderMode === 'ON_DUTY') q.where('s.is_available', 1);
     return (await q.pluck('u.id')) as number[];
   }
@@ -550,7 +563,8 @@ export class AlertsService implements OnModuleDestroy {
     return {
       orderNumber: o.order_number as string,
       customer: (o.ship_name as string | null) ?? (o.customer_name as string | null) ?? 'ग्राहक',
-      customerPhone: (o.ship_phone as string | null) ?? '',
+      // C75 — riders get rung with this; the customer's number only while the owner allows it
+      customerPhone: (await this.settings.sharePhones()) ? ((o.ship_phone as string | null) ?? '') : '',
       address: [o.ship_line1, o.ship_landmark, o.ship_village].filter(Boolean).join(', '),
       village: (o.ship_village as string | null) ?? null,
       amount: String(o.final_grand_total ?? o.grand_total ?? '0.00'),

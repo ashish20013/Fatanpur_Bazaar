@@ -43,8 +43,8 @@ android {
         applicationId "com.fatanpurbazaar.app"
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 5
+        versionName "2.0"
 
         // react-native-config: makes .env vars available in BuildConfig
         resValue "string", "build_config_package", "com.fatanpurbazaar.app"
@@ -137,10 +137,17 @@ dependencies {
      * — which is not transitive — so `FirebaseMessagingService` cannot be subclassed from here
      * without naming it. It has to be subclassed: a data-only push arriving while the app is
      * terminated is handled by a native service or not at all, and that is precisely the case a
-     * delivery partner's alert has to survive. The version matches the one the plugin resolves,
-     * so nothing else moves.
+     * delivery partner's alert has to survive. The version comes from the same Firebase BOM the plugin
+     * uses, so nothing else moves.
      */
-    implementation 'com.google.firebase:firebase-messaging:24.0.3'
+    // Same BOM react-native-firebase resolves (node_modules/@react-native-firebase/app sdkVersions), so
+    // the two never disagree after an upgrade.
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    // v2 P8c — Google Play Install Referrer: the friend's invite code after an install from /r/CODE (free, Google)
+    implementation 'com.android.installreferrer:installreferrer:2.2'
+    // v2 P11e — reads a photo of a list on the phone (free, Google; the Hindi model itself comes from Play services)
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.2'
     // Draws the site's own Tabler icon paths and the coloured category art.
 }
 

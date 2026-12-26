@@ -2,12 +2,18 @@
 
 import { useState } from 'react';
 import { call } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { product as nsProduct } from '@/lib/i18n/ns/product';
+import { sorry as nsSorry } from '@/lib/i18n/ns/sorry';
 import { buttonClass } from './ui';
 
 /** A9 — stock 0 pe page 200 rehta hai aur customer "आने पर बताएं" chhod sakta hai (stock_alerts). */
 export function NotifyMe({ lang, productId }: { lang: Lang; productId: number }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, auth: nsAuth, common: nsCommon, product: nsProduct, sorry: nsSorry });
   const [phone, setPhone] = useState('');
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);

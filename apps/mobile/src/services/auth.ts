@@ -9,13 +9,14 @@ export const AuthApi = {
     return api.post<OtpSendResponse>('/auth/otp/send', { phone, purpose });
   },
 
-  async verifyOtp(phone: string, otp: string, name?: string, referralCode?: string): Promise<AuthResponse> {
+  async verifyOtp(phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<AuthResponse> {
     const deviceId = await getOrCreateDeviceId();
     const res = await api.post<AuthResponse>('/auth/otp/verify', {
       phone,
       otp,
       name: name || undefined,
       referralCode: referralCode || undefined,
+      referralSource: referralCode ? referralSource : undefined,
       deviceId,
       platform: 'ANDROID',
     });

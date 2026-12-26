@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onForegroundMessage } from '../services/fcm';
+import { openLink } from '../navigation/openLink';
 import { useAuth } from '../store/auth';
 import { colors, radius, shadow2, space, type as t } from '../theme/tokens';
 
@@ -22,7 +23,7 @@ let nextId = 0;
  * - DELIVERY_BOY / ADMIN / SUPERVISOR: strong vibration pattern + banner
  *   (the "ringing alert" the owner asked for on new-order events)
  *
- * Auto-dismisses after 5 seconds, or tap to dismiss immediately.
+ * Auto-dismisses after 5 seconds, or tap to open what it is about.
  */
 export function NotificationBanner(): React.JSX.Element | null {
   const { status, user } = useAuth();
@@ -75,7 +76,14 @@ export function NotificationBanner(): React.JSX.Element | null {
 
   return (
     <Animated.View style={[styles.wrapper, { transform: [{ translateY: slideAnim }], paddingTop: insets.top + 4 }]}>
-      <Pressable style={styles.banner} onPress={dismiss}>
+      <Pressable
+        style={styles.banner}
+        accessibilityRole="button"
+        onPress={() => {
+          openLink(item.linkUrl);
+          dismiss();
+        }}
+      >
         <View style={styles.indicator} />
         <View style={styles.textArea}>
           <Text style={styles.title} numberOfLines={1}>{item.title}</Text>

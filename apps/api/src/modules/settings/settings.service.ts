@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { ALL_VERTICALS, VERTICAL_SETTING_KEY, type Vertical } from '@fb/shared-types';
+import { ALL_VERTICALS, FEATURES, SETTINGS_REGISTRY, VERTICAL_SETTING_KEY, checkSettingValue, featureSettingKey, isGlobalOnlySetting, settingSpec, type FeatureKey, type Vertical } from '@fb/shared-types';
+import { AppError } from '../../common/errors';
 import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { toPaise, type Paise } from '../../common/utils/money';
 import { hhmmToMinutes } from '../../common/utils/time';
-import { MASK, isSet, open as openSecret, seal } from '../../common/utils/secretbox';
+import { MASK, isSet, openSetting, sealSetting } from '../../common/utils/secretbox';
 
 export interface SettingRow {
   key: string;
@@ -52,10 +53,41 @@ const LOCKED: Record<string, string> = {
  * that is not listed here goes into the settings table in plain text and is handed to whoever can
  * open Admin → Settings.
  */
-const SECRET_KEYS = new Set(['cashfree_secret_key', 'cashfree_webhook_secret']);
+const SECRET_KEYS = new Set([
+  'cashfree_secret_key',
+  'cashfree_webhook_secret',
+  // v2 P2.6 — everything the registry marks secret (push keys, SMTP password, TURN secret…)
+  ...Object.entries(SETTINGS_REGISTRY).filter(([, v]) => v.secret).map(([k]) => k),
+]);
+
+/**
+ * v2 P2.6 — refused from the settings form, with the reason: `.env`-only keys (MASTER §5.3 / rule 6) and
+ * values the system writes itself (the shop pin goes through Admin → Locations, which checks the zone).
+ */
+function refusal(key: string): string | null {
+  if (LOCKED[key]) return LOCKED[key];
+  const spec = settingSpec(key);
+  if (spec?.envOnly) return 'यह सर्वर की .env फ़ाइल से तय होता है — यहाँ से नहीं बदला जा सकता।';
+  if (spec?.system) return 'यह अपने-आप सहेजा जाता है (दुकान की जगह: Admin → Locations में नक्शे पर) — यहाँ से नहीं बदला जा सकता।';
+  return null;
+}
+
+/** Keys whose change the person must confirm ("are you sure") — the API refuses the save without it. */
+export function needsConfirm(key: string): boolean {
+  return settingSpec(key)?.confirm === true;
+}
 
 @Injectable()
 export class SettingsService {
+  /**
+   * v2 P10a (C162) — a switch that may only go ON when something else is true (rides: a current legal-check record).
+   * Modules register a check; `update()` runs it before anything is written. Returns the Hindi reason to refuse, or null.
+   */
+  private readonly enableGuards = new Map<string, () => Promise<string | null>>();
+  registerEnableGuard(key: string, check: () => Promise<string | null>): void {
+    this.enableGuards.set(key, check);
+  }
+
   constructor(
     @Inject(KNEX) private readonly db: Knex,
     @Inject(CACHE) private readonly cache: ICacheProvider,
@@ -84,8 +116,7 @@ export class SettingsService {
   async secret(key: string): Promise<string> {
     const stored = await this.raw(key);
     if (!isSet(stored)) return '';
-    const appSecret = process.env.APP_SECRET ?? '';
-    return openSecret(stored, appSecret) ?? '';
+    return openSetting(stored) ?? '';
   }
 
   /** Is a secret set, without reading it? This is what the admin screen is allowed to know. */
@@ -94,11 +125,11 @@ export class SettingsService {
   }
 
   /** Rows for the admin screen, with every secret replaced by dots. */
-  async adminRows(): Promise<(SettingRow & { locked: boolean; secret: boolean; isSet: boolean })[]> {
-    const locked = new Set(SettingsService.lockedKeys());
+  async adminRows(): Promise<(SettingRow & { locked: boolean; secret: boolean; isSet: boolean; globalOnly: boolean })[]> {
+    const locked = new Set([...SettingsService.lockedKeys(), ...[...(await this.all()).keys()].filter((k) => refusal(k) !== null)]);
     return [...(await this.all()).values()].map((r) => {
       const secret = SECRET_KEYS.has(r.key);
-      return { ...r, value: secret ? (isSet(r.value) ? MASK : '') : r.value, locked: locked.has(r.key), secret, isSet: secret ? isSet(r.value) : r.value !== null && r.value !== '' };
+      return { ...r, value: secret ? (isSet(r.value) ? MASK : '') : r.value, locked: locked.has(r.key), secret, isSet: secret ? isSet(r.value) : r.value !== null && r.value !== '', globalOnly: isGlobalOnlySetting(r.key) };
     });
   }
   async str(key: string, fallback = ''): Promise<string> {
@@ -123,6 +154,22 @@ export class SettingsService {
     return Number.isFinite(n) ? n : fallback;
   }
 
+  /**
+   * v2 P2.2 — is this feature switched on? The ONE read every gate uses (API 404s, sitemap, the
+   * signup referral). A missing row falls back to the catalogue default in shared-types.
+   */
+  /**
+   * C75 (owner 17 Dec 2026) — may a rider and a customer see each other's number? ON until in-app calling (P6).
+   * Every API that sends one party's number to the other asks this; off = the number is not in the response.
+   */
+  async sharePhones(): Promise<boolean> {
+    return this.bool('share_phone_rider_customer', true);
+  }
+
+  async feature(k: FeatureKey): Promise<boolean> {
+    return this.bool(featureSettingKey(k), FEATURES.find((f) => f.key === k)?.defaultOn ?? false);
+  }
+
   /** Compliance helper — the ONE place that decides which verticals exist on the site. */
   async enabledVerticals(): Promise<Vertical[]> {
     const map = await this.all();
@@ -132,27 +179,59 @@ export class SettingsService {
   async publicSettings(): Promise<Record<string, string | null>> {
     const out: Record<string, string | null> = {};
     // Belt and braces: a secret must never be public even if someone flips is_public by hand.
-    for (const [k, r] of await this.all()) if (Number(r.is_public) === 1 && !SECRET_KEYS.has(k)) out[k] = r.value;
+    const all = await this.all();
+    for (const [k, r] of all) if (Number(r.is_public) === 1 && !SECRET_KEYS.has(k)) out[k] = r.value;
+    // MASTER §2 / C75 — the shop number leaves the server only while the owner has switched it on.
+    // Enforced here, so no client (old app build included) can show it when it is off.
+    // P6c — a WhatsApp number IS a phone number: it follows the same switch (owner: no number anywhere; chat + in-app call).
+    if (all.get('show_support_phone')?.value !== '1') {
+      delete out.support_phone;
+      delete out.whatsapp_number;
+    }
     return out;
   }
 
   /** Validates by declared type; returns previous values for the audit log. */
-  async update(changes: Record<string, string>, actorId: number): Promise<{ before: Record<string, string | null>; after: Record<string, string> }> {
+  async update(changes: Record<string, string>, actorId: number, actorIsGlobalAdmin = false, confirmed = false): Promise<{ before: Record<string, string | null>; after: Record<string, string> }> {
+    /*
+     * Feature flags and vertical switches make whole parts of the shop appear or vanish, so they
+     * belong to the owner (global admin) alone — even a scoped admin he has given settings.manage
+     * cannot touch them. Checked here, before anything is written, so a mixed save changes nothing.
+     */
+    const globalOnly = Object.keys(changes).filter(isGlobalOnlySetting);
+    if (globalOnly.length && !actorIsGlobalAdmin) {
+      throw new AppError('FORBIDDEN', {}, { hi: 'फ़ीचर और कैटेगरी चालू/बंद सिर्फ़ मुख्य एडमिन (Global Admin) कर सकते हैं', data: { keys: globalOnly } });
+    }
     const map = await this.all();
     const before: Record<string, string | null> = {};
     const after: Record<string, string> = {};
     for (const [key, value] of Object.entries(changes)) {
-      const locked = LOCKED[key];
+      const locked = refusal(key);
       if (locked) throw new SettingError(locked);
       const row = map.get(key);
       if (!row) throw new SettingError(`Unknown setting ${key}`);
+      if (SECRET_KEYS.has(key) && (value === MASK || value === '')) continue;
       validateSetting(row.type, value);
+      const bad = checkSettingValue(key, value);
+      if (bad) throw new SettingError(`${settingSpec(key)?.labelHi ?? key}: ${bad.hi}`);
       // The screen shows dots for a secret, so the browser sends dots back on any save that did
       // not touch that field. Taking it literally would overwrite the real key with '••••••••'
       // and break payments on the next unrelated settings change.
-      if (SECRET_KEYS.has(key) && (value === MASK || value === '')) continue;
       before[key] = row.value;
-      after[key] = SECRET_KEYS.has(key) ? seal(value, process.env.APP_SECRET ?? '') : value;
+      after[key] = SECRET_KEYS.has(key) ? sealSetting(value) : value;
+    }
+    for (const [key, value] of Object.entries(after)) {
+      const guard = this.enableGuards.get(key);
+      if (guard && value === '1' && map.get(key)?.value !== '1') {
+        const why = await guard();
+        if (why) throw new SettingError(why);
+      }
+    }
+    // v2 P2.6 — risky keys (COD, gateway mode/keys, maintenance, number privacy…) need an explicit "yes".
+    // Checked on the server so the website, the app and any script all have to ask first.
+    const risky = Object.keys(after).filter(needsConfirm);
+    if (risky.length && !confirmed) {
+      throw new AppError('CONFIRM_REQUIRED', { reason: 'ये बदलाव ज़रूरी हैं — पक्का करें: ' + risky.map((k) => settingSpec(k)?.labelHi ?? k).join(', ') }, { data: { keys: risky } });
     }
     await this.db.transaction(async (trx) => {
       for (const [key, value] of Object.entries(after)) await trx('settings').where({ key }).update({ value, updated_by: actorId });

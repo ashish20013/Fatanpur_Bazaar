@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { EmptyState, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
 
@@ -20,7 +23,7 @@ export interface RequestGroup {
  * Yahi list agli expansion decide karti hai.
  */
 export function AreaRequests({ lang, groups }: { lang: Lang; groups: RequestGroup[] }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);

@@ -1,9 +1,11 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
-import { CurrentUser, Owns, RequirePermission, Resource, Roles } from '../../common/decorators';
+import { CurrentUser, Owns, RateLimit, RequirePermission, Resource, Roles } from '../../common/decorators';
+import type { ReturnReason } from '@fb/shared-types';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
 import { DeliveryService } from './delivery.service';
+import { RiderMapsService } from './rider-maps.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 
 type A = { id: number; rider_id: number; status: string; order_id: number };
@@ -17,6 +19,7 @@ export class DeliveryController {
   constructor(
     private readonly delivery: DeliveryService,
     private readonly gateway: TrackingGateway,
+    private readonly maps: RiderMapsService,
   ) {}
 
   @Get('assignments')
@@ -51,6 +54,13 @@ export class DeliveryController {
   claim(@Param('orderNumber') no: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.delivery.claim(no, u, clientIp(req));
   }
+  /** P5b — the rider's two maps: pickup pin(s), the customer's exact pin, the approach point and the route. */
+  @Get('assignments/:id/maps')
+  @Owns('assignment')
+  riderMaps(@Resource() a: A): Promise<unknown> {
+    return this.maps.forAssignment(a);
+  }
+
   @Post('assignments/:id/accept')
   @HttpCode(200)
   @Owns('assignment')
@@ -81,6 +91,19 @@ export class DeliveryController {
   @Owns('assignment')
   complete(@Resource() a: A, @CurrentUser() u: AuthUser, @Body(new ZodPipe(z.object({ otp: z.string().regex(/^\d{4}$/, 'OTP 4 अंकों का होता है') }))) b: { otp: string }): Promise<unknown> {
     return this.delivery.complete(a, b.otp, u);
+  }
+  /** v2 P8a — items handed back at the door, before the OTP (A42). */
+  @Post('assignments/:id/return-items')
+  @HttpCode(200)
+  @Owns('assignment')
+  @RateLimit({ bucket: 'rider_return', by: 'user', limit: 30, windowSec: 3600 })
+  returnItems(
+    @Resource() a: A,
+    @CurrentUser() u: AuthUser,
+    @Req() req: AppRequest,
+    @Body(new ZodPipe(z.object({ items: z.array(z.object({ itemId: z.number().int().positive(), quantity: z.number().int().positive() }).strict()).min(1).max(50), reason: z.enum(['DAMAGED', 'WRONG_ITEM', 'NOT_WANTED', 'QUALITY']) }).strict())) b: { items: { itemId: number; quantity: number }[]; reason: ReturnReason },
+  ): Promise<unknown> {
+    return this.delivery.returnItems(a, b.items, b.reason, u, clientIp(req));
   }
   @Post('assignments/:id/fail')
   @HttpCode(200)

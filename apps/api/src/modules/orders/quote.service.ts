@@ -1,3 +1,5 @@
+import { displayEta, evaluateCod, istNow, openState, resolveItemRules, type CodDecision } from '@fb/shared-types';
+import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { QuoteResponse } from '@fb/shared-types';
@@ -9,28 +11,45 @@ import { computeQuote, quoteBreakdown, QuoteError, type QuoteOutput } from '../.
 import type { CheckResult } from '../../domain/serviceability';
 import { SettingsService } from '../settings/settings.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
-import { CatalogService, type ProductForOrder } from '../catalog/catalog.service';
+import { CatalogService, type ProductForOrder, lineKey } from '../catalog/catalog.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { WalletService } from '../wallet/wallet.service';
+import { PaymentMethodsService } from '../payments/payment-methods.service';
+import { SlotsService, type SlotChoice } from './slots.service';
 
 export interface QuoteInput {
   addressId: number;
-  items: { productId: number; quantity: number }[];
+  /** offerId: P3a — the shop the customer chose (null/absent = default seller, C79). */
+  items: { productId: number; quantity: number; offerId?: number | null; variantId?: number | null }[];
   couponCode?: string;
   useWallet?: boolean;
   paymentMethod: 'COD' | 'UPI' | 'WALLET' | 'GATEWAY';
   orderType?: 'DELIVERY' | 'SERVICE';
+  /** P5a — the delivery slot the customer picked (none = the default slot). */
+  slotId?: number | null;
+  /**
+   * A52 / §10 — "इसी जगह डिलीवरी" ticked for THIS order (saved pin shown on a small map). New clients always send it;
+   * `false` blocks the order; missing = an older app build (C69) — allowed, recorded as not confirmed.
+   */
+  locationConfirmed?: boolean;
 }
 export interface QuoteContext {
   out: QuoteOutput;
   address: Record<string, unknown> & { id: number; receiver_name: string; phone: string; line1: string; landmark: string | null; latitude: string | null; longitude: string | null };
   villageName: string | null;
   check: CheckResult;
-  products: Map<number, ProductForOrder>;
+  /** Keyed by `lineKey(product, pack)` (P3b). */
+  products: Map<string, ProductForOrder>;
   couponId: number | null;
   etaMinutes: number;
   orderType: 'DELIVERY' | 'SERVICE';
   warnings: string[];
+  /** A31 decision for this cart, now (v2 P2.5a) */
+  cod: CodDecision;
+  online: { upi: boolean; gateway: boolean; gatewayOptions: string[] };
+  slot: SlotChoice | null;
+  /** A53 items closed now and when they open */
+  closedItems: { productId: number; opensAt: string }[];
 }
 
 /** A12 — server-only pricing. Nothing monetary is read from the client. */
@@ -38,12 +57,26 @@ export interface QuoteContext {
 export class QuoteService {
   constructor(
     @Inject(KNEX) private readonly db: Knex,
+    @Inject(CACHE) private readonly cache: ICacheProvider,
     private readonly settings: SettingsService,
     private readonly sa: ServiceAreaService,
     private readonly catalog: CatalogService,
     private readonly coupons: CouponsService,
     private readonly wallet: WalletService,
+    private readonly payMethods: PaymentMethodsService,
+    private readonly slots: SlotsService,
   ) {}
+
+  /** A31 — active COD-off windows (IST), cached 60 s; any save clears `rules:cod-windows`. */
+  private async codWindows(trx?: Knex.Transaction): Promise<{ start: string; end: string; daysMask: number }[]> {
+    return this.cache.wrap('rules:cod-windows', 60_000, async () =>
+      ((await (trx ?? this.db)('cod_blackout_windows').where({ is_active: 1 }).select('start_time', 'end_time', 'days_mask')) as { start_time: string; end_time: string; days_mask: number }[]).map((w) => ({
+        start: String(w.start_time),
+        end: String(w.end_time),
+        daysMask: Number(w.days_mask),
+      })),
+    );
+  }
 
   async build(userId: number, input: QuoteInput, trx?: Knex.Transaction): Promise<QuoteContext> {
     const conn = trx ?? this.db;
@@ -56,6 +89,7 @@ export class QuoteService {
       lat: address.latitude !== null ? Number(address.latitude) : undefined,
       lng: address.longitude !== null ? Number(address.longitude) : undefined,
       accuracyM: address.gps_accuracy_m ?? undefined,
+      localityId: address.locality_id ?? null,
     });
     const villageName = check.village ? check.village.nameHi ?? check.village.name : null;
     if (!check.serviceable) throw this.sa.outOfAreaError(check, villageName ?? 'इस पते');
@@ -76,8 +110,8 @@ export class QuoteService {
     }
 
     // 5. products — ONE IN query
-    const ids = [...new Set(input.items.map((i) => i.productId))];
-    const products = await this.catalog.productsForOrder(ids, trx);
+    // P3b — one entry per line (product + pack + shop)
+    const products = await this.catalog.linesForOrder(input.items.map((i) => ({ productId: i.productId, variantId: i.variantId ?? null, offerId: i.offerId ?? null })), trx);
     const orderType = input.orderType ?? ([...products.values()].some((p) => p.item_type === 'SERVICE') ? 'SERVICE' : 'DELIVERY');
     if ([...products.values()].some((p) => (p.item_type === 'SERVICE') !== (orderType === 'SERVICE'))) {
       throw new AppError('BUSINESS_RULE', { reason: 'सामान और सेवा का ऑर्डर अलग-अलग करें' });
@@ -85,7 +119,7 @@ export class QuoteService {
 
     // 8. coupon (discount is on items only)
     const itemsPreview = input.items.reduce<Paise>((s, i) => {
-      const p = products.get(i.productId);
+      const p = products.get(lineKey(i.productId, i.variantId));
       return p ? s + mulQty(toPaise(p.price), i.quantity) : s;
     }, 0);
     let discount: Paise = 0;
@@ -100,6 +134,23 @@ export class QuoteService {
       couponId = r.coupon.id;
     }
 
+    // A53 / C61 item rules (product → category → global), needed by the slot floor and COD below
+    const now = istNow();
+    const itemRules = new Map(
+      [...products.values()].map((p) => [
+        p.id,
+        resolveItemRules([
+          { codEnabled: nb(p.p_cod), etaMinutes: p.p_eta, openTime: p.p_open, closeTime: p.p_close, daysMask: p.p_days },
+          { codEnabled: nb(p.c_cod), etaMinutes: p.c_eta, openTime: p.c_open, closeTime: p.c_close, daysMask: p.c_days },
+        ]),
+      ]),
+    );
+    // 14. ETA (A8.8 — never empty): the LONGER of the area time and every item's own time (A53)
+    const etaMinutes = displayEta(check.etaMinutes, [...itemRules.values()].map((r) => r.etaMinutes));
+    // P5a — delivery slot (A38/A54): only slots that can be kept; a slot's own fee REPLACES the area fee (C114)
+    const slot = orderType === 'DELIVERY' ? await this.slots.choose([...products.values()].map((p) => (p.slot_set ? Number(p.slot_set) : null)), etaMinutes, input.slotId, trx) : null;
+    const deliveryFee = slot?.chosen.fee !== null && slot?.chosen.fee !== undefined ? toPaise(slot.chosen.fee) : check.deliveryFee;
+
     // 12. trust facts
     const user = await conn('users').where({ id: userId }).first('phone_verified');
     const [{ delivered }] = (await conn('orders').where({ customer_id: userId }).whereIn('status', ['DELIVERED', 'COMPLETED']).count({ delivered: '*' })) as { delivered: number }[];
@@ -108,11 +159,11 @@ export class QuoteService {
     let out: QuoteOutput;
     try {
       out = computeQuote({
-        lines: input.items,
-        products: new Map([...products].map(([id, p]) => [id, { ...p, stock_qty: Number(p.stock_qty) }])),
+        lines: input.items.map((i) => ({ productId: i.productId, quantity: i.quantity, key: lineKey(i.productId, i.variantId) })),
+        products: new Map([...products].map(([k, p]) => [k, { ...p, stock_qty: Number(p.stock_qty) }])),
         orderType,
         minOrder: check.minOrder,
-        deliveryFee: check.deliveryFee,
+        deliveryFee,
         freeDeliveryAbove: await this.settings.money('free_delivery_above', 0),
         discount,
         walletBalance,
@@ -130,9 +181,30 @@ export class QuoteService {
       throw e;
     }
     if (input.paymentMethod === 'WALLET' && out.grandTotal > 0) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
-    // 13. ETA (A8.8 — never empty)
-    const etaMinutes = check.etaMinutes;
-    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings };
+
+    // 13. A53 / C61 item rules (product → category → global) and A31 COD — decided here, so the quote
+    //     and POST /orders (which rebuilds this) can never disagree: a quote at 7:59 and an order at 8:01
+    //     get different answers, and the order gets the right one.
+    // v2 P9c-2 (C156, A49) — a worker booking (mazdoor/karigar category) is paid first: no COD on those items
+    const workerIds = await this.workerProducts([...new Set([...products.values()].map((p) => Number(p.id)))], conn);
+    const cod = evaluateCod({
+      globalCod: await this.settings.bool('cod_enabled', true),
+      items: [...products.values()].map((p) => ({ name: p.name_hi ?? p.name, codEnabled: (itemRules.get(p.id)?.codEnabled ?? true) && !workerIds.has(Number(p.id)), vertical: p.vertical })),
+      areaCod: check.codEnabled,
+      windows: await this.codWindows(trx), // inside the order's transaction: a second pool connection here can starve under load
+      now,
+      trustOk: true, // the v1 trust gate is computeQuote's (COD_LIMIT error above, unchanged)
+      riskOk: true,
+    });
+    if (input.paymentMethod === 'COD' && !cod.allowed) throw new AppError('BUSINESS_RULE', { reason: cod.reasonHi ?? '' });
+    const closedItems: { productId: number; opensAt: string }[] = [];
+    for (const [id, r] of itemRules) {
+      const st = openState(now, r.hours);
+      if (!st.open && st.opensAt) closedItems.push({ productId: id, opensAt: st.opensAt });
+    }
+
+    const online = await this.payMethods.online();
+    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems, online, slot };
   }
 
   toResponse(ctx: QuoteContext): QuoteResponse {
@@ -146,8 +218,34 @@ export class QuoteService {
       grandTotal: fromPaise(o.grandTotal),
       needsPrescription: o.needsPrescription,
       etaMinutes: ctx.etaMinutes,
+      cod: ctx.cod,
+      online: ctx.online,
+      closedItems: ctx.closedItems,
+      slots: ctx.slot
+        ? {
+            selectedId: ctx.slot.chosen.id,
+            options: ctx.slot.options.map((x) => ({ id: x.id, labelHi: x.label_hi, labelEn: x.label_en, maxMinutes: Number(x.max_minutes), fee: x.fee, isDefault: Number(x.is_default) === 1 })),
+          }
+        : null,
       breakdown: quoteBreakdown(o),
       warnings: ctx.warnings,
     };
   }
+
+  /** v2 P9c-2 — products whose category (or its parent) is a worker-booking category. */
+  private async workerProducts(ids: number[], conn: Knex | Knex.Transaction): Promise<Set<number>> {
+    if (!ids.length) return new Set();
+    const rows = (await conn('products as p')
+      .join('categories as c', 'c.id', 'p.category_id')
+      .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
+      .whereIn('p.id', ids)
+      .where((w) => w.where('c.worker_booking', 1).orWhere('pc.worker_booking', 1))
+      .select('p.id')) as { id: number }[];
+    return new Set(rows.map((r) => Number(r.id)));
+  }
+}
+
+/** NULL-able TINYINT → boolean | null */
+function nb(v: number | null | undefined): boolean | null {
+  return v === null || v === undefined ? null : Number(v) === 1;
 }

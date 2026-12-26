@@ -9,9 +9,11 @@ import { Breaker, SectionHead } from '@/components/SectionHead';
 import { EmptyState } from '@/components/ui';
 import { JsonLd } from '@/components/JsonLd';
 
+import { isFeatureOn, type ShelfView } from '@fb/shared-types';
 import { dict } from '@/lib/i18n';
 import { buildMetadata, itemListLd } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
+import { authed, getMe, getSettings } from '@/lib/data';
 
 export const metadata: Metadata = buildMetadata({
   title: 'फतनपुर बाज़ार | Fatanpur Bazaar',
@@ -20,16 +22,26 @@ export const metadata: Metadata = buildMetadata({
   path: '/',
 });
 
+/** v2 P11a (A44) — the signed-in person's own row; asked for only when it is switched on and somebody is signed in. */
+async function myShelf(): Promise<ShelfView['items']> {
+  const [settings, me] = await Promise.all([getSettings(), getMe()]);
+  if (!me || !isFeatureOn(settings.raw, 'smart_shelf')) return [];
+  return authed<ShelfView>('/users/me/shelf').then(
+    (r) => r.items,
+    () => [],
+  );
+}
+
 /**
  * Home = owner's wireframe: a short welcome, then EVERY category one after another in his order,
  * each showing its items अ→ज्ञ (A→Z in English), separated by a gold breaker line.
  */
 export default async function HomePage(): Promise<ReactNode> {
-  const s = await getShell();
+  const [s, shelf] = await Promise.all([getShell(), myShelf()]);
   const { lang, home, settings, cart, villages } = s;
   const t = dict(lang);
   const cartMap = new Map(
-    (cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
+    (cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]),
   );
   const name = (x: { name: string; nameHi: string | null }): string =>
     lang === 'hi' ? (x.nameHi ?? x.name) : x.name;
@@ -45,6 +57,21 @@ export default async function HomePage(): Promise<ReactNode> {
           empty band where an advert would have been. */}
       {settings.banner.enabled && home.banners.length ? (
         <BannerStrip lang={lang} banners={home.banners} seconds={settings.banner.seconds} />
+      ) : null}
+
+      {shelf.length ? (
+        <>
+          {/* C184 (owner 26 Dec) — one row, no heading; the rest is behind "सब देखें" */}
+          <section aria-label={t.sections.forYou} className="fb-container pt-1">
+            <div className="mb-1 flex justify-end">
+              <Link href="/mera/khas" prefetch={false} className="inline-flex items-center gap-1 rounded-full border border-line-2 bg-card px-3 py-1 text-[13px] font-semibold text-em-800 no-underline">
+                {t.sections.all} <Icon name="chevron-right" size={16} />
+              </Link>
+            </div>
+            <ProductGridHome items={shelf} lang={lang} cartMap={cartMap} />
+          </section>
+          <Breaker />
+        </>
       ) : null}
 
       {home.sections.length ? (
@@ -119,11 +146,6 @@ export default async function HomePage(): Promise<ReactNode> {
                 >
                   <Icon name="map-pin" size={15} className="text-au-600" />
                   {lang === 'hi' ? (v.nameHi ?? v.name) : v.name}
-                  {v.distanceKm !== null ? (
-                    <span className="text-xs text-ink-3">
-                      · {v.distanceKm} {lang === 'hi' ? 'किमी' : 'km'}
-                    </span>
-                  ) : null}
                 </Link>
               </li>
             ))}

@@ -17,10 +17,24 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- v2 P9d-3: doctor video consultation (camera only during the call, never recorded); not required to install -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- v2 P6b: in-app voice call (audio only, never recorded) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- v2 P11b: Android 11+ hides the phone's speech recognition service from an app that does not name it here -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- v2 P11c: and the phone's own voice -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:name=".MainApplication"
@@ -31,6 +45,9 @@
         android:theme="@style/AppTheme"
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config">
+
+        <!-- v2 P11e: Play services fetches the Hindi reading model with the install, not at the first photo -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr_devanagari" />
 
         <activity
             android:name=".MainActivity"
@@ -56,7 +73,27 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <!-- v2 P8c (C151): only the shop's own paths open in the app once Android verifies the
+                     site (/.well-known/assetlinks.json, fingerprint from the panel). Staff pages
+                     (/admin, /seller, /delivery …) stay in the browser. -->
                 <data android:scheme="https" android:host="fatanpurbazaar.com" />
+                <data android:path="/" />
+                <data android:pathPrefix="/r/" />
+                <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/product/" />
+                <data android:pathPrefix="/service/" />
+                <data android:pathPrefix="/mera" />
+                <data android:pathPrefix="/cart" />
+                <data android:pathPrefix="/checkout" />
+                <data android:pathPrefix="/khoj" />
+                <!-- C179: /sawari and /doctors stay in the browser: those have an app switch of their own that may be off -->
+                <data android:pathPrefix="/judein" />
+                <data android:path="/list" />
+                <data android:path="/bada-order" />
+                <data android:path="/plans" />
+                <data android:pathPrefix="/bhav/" />
+                <data android:pathPrefix="/school" />
+                <data android:pathPrefix="/dukan/" />
             </intent-filter>
         </activity>
 
@@ -71,6 +108,9 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- C179: the call library brings a screen-sharing service. We never share a screen, and Play would ask us to declare it. -->
+        <service android:name="com.oney.WebRTCModule.MediaProjectionService" tools:node="remove" />
 
         <service
             android:name=".FGLocationService"

@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ServiceabilityResult, VillageOption } from '@fb/shared-types';
 import { call, getPosition, savePrefs } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
-import { Icon } from './icons';
-import { Sheet } from './Sheet';
-import { buttonClass } from './ui';
-import { VillagePicker, type PickResult } from './VillagePicker';
+import type { Lang } from '@/lib/i18n';
+import dynamic from 'next/dynamic';
+import type { PickResult } from './VillagePicker';
+
+// The sheet + village picker load only when there is something to show (see AutoLocatePrompt).
+const AutoLocatePrompt = dynamic(() => import('./AutoLocatePrompt'), { ssr: false });
 
 const ASKED = 'fb_autolocate';
 
@@ -27,9 +28,10 @@ const ASKED = 'fb_autolocate';
  * with the header chip still there for anyone who wants to set it by hand.
  */
 export function AutoLocate({ lang, hasAddress }: { lang: Lang; hasAddress: boolean }): React.ReactNode {
-  const t = dict(lang);
   const router = useRouter();
-  const [found, setFound] = useState<{ village: VillageOption; check: ServiceabilityResult | null } | null>(null);
+  const [found, setFound] = useState<{ village: VillageOption; check: ServiceabilityResult | null } | null>(
+    null,
+  );
   const [picker, setPicker] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -48,8 +50,13 @@ export function AutoLocate({ lang, hasAddress }: { lang: Lang; hasAddress: boole
       // A8.3 rule 2: a weak fix means "we don't know", never "you are outside".
       if (!alive || !fix || fix.accuracyM > 500) return;
       const [list, check] = await Promise.all([
-        call<{ villages?: VillageOption[] } | VillageOption[]>(`/service-area/villages?lat=${fix.lat}&lng=${fix.lng}`).catch(() => null),
-        call<ServiceabilityResult>('/service-area/check', { method: 'POST', body: { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM } }).catch(() => null),
+        call<{ villages?: VillageOption[] } | VillageOption[]>(
+          `/service-area/villages?lat=${fix.lat}&lng=${fix.lng}`,
+        ).catch(() => null),
+        call<ServiceabilityResult>('/service-area/check', {
+          method: 'POST',
+          body: { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM },
+        }).catch(() => null),
       ]);
       if (!alive) return;
       const villages = Array.isArray(list) ? list : (list?.villages ?? []);
@@ -85,34 +92,17 @@ export function AutoLocate({ lang, hasAddress }: { lang: Lang; hasAddress: boole
     }
   }
 
-  const name = found ? (found.village.nameHi ?? found.village.name) : '';
-
+  if (!found && !picker) return null;
   return (
-    <>
-      <Sheet open={Boolean(found)} onClose={() => setFound(null)} title={t.area.autoTitle} closeLabel={t.common.close}>
-        <div className="space-y-4 px-5 py-5">
-          <p className="flex items-start gap-2 text-body text-ink-2">
-            <Icon name="map-pin" size={20} className="mt-0.5 shrink-0 text-au-600" />
-            <span>{t.area.autoBody(name)}</span>
-          </p>
-          <div className="flex flex-col gap-2">
-            <button type="button" disabled={busy} onClick={() => void accept()} className={buttonClass('primary', 'lg', true)}>
-              {t.area.autoYes}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFound(null);
-                setPicker(true);
-              }}
-              className={buttonClass('secondary', 'md', true)}
-            >
-              {t.area.autoNo}
-            </button>
-          </div>
-        </div>
-      </Sheet>
-      <VillagePicker lang={lang} open={picker} onClose={() => setPicker(false)} onPicked={(r) => void onPicked(r)} />
-    </>
+    <AutoLocatePrompt
+      lang={lang}
+      found={found}
+      setFound={setFound}
+      picker={picker}
+      setPicker={setPicker}
+      busy={busy}
+      accept={accept}
+      onPicked={onPicked}
+    />
   );
 }

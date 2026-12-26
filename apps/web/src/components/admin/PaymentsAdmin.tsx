@@ -5,7 +5,12 @@ import { useAreaBase } from './area-base';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
 import { formatDate, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
 
@@ -33,7 +38,7 @@ export interface PendingPayments {
 
 export function PaymentsAdmin({ lang, data, canVerify }: { lang: Lang; data: PendingPayments; canVerify: boolean }): React.ReactNode {
   const base = useAreaBase();
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, cart: nsCart, order: nsOrder, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -102,6 +107,28 @@ export function PaymentsAdmin({ lang, data, canVerify }: { lang: Lang; data: Pen
                         </button>
                       </>
                     ) : null}
+                    {kind === 'stuck' && p.method === 'GATEWAY' && canVerify ? (
+                      // P4 — ask Cashfree itself (webhook lost?) — never marks paid without their word
+                      <button
+                        type="button"
+                        disabled={busy === p.id}
+                        onClick={async () => {
+                          setBusy(p.id);
+                          setErr(null);
+                          try {
+                            await call(`/admin/payments/gateway-check/${p.orderNumber}`, { method: 'POST', body: {} });
+                            router.refresh();
+                          } catch (e) {
+                            setErr(errText(e, lang));
+                          } finally {
+                            setBusy(null);
+                          }
+                        }}
+                        className={buttonClass('secondary', 'sm')}
+                      >
+                        Ask Cashfree
+                      </button>
+                    ) : null}
                     {kind === 'refunds' && canVerify ? <RefundControls row={p} busy={busy === p.id} onRefund={(body) => act(p.id, 'refund', body)} /> : null}
                   </div>
                 </Td>
@@ -158,6 +185,19 @@ function RefundControls({ row, busy, onRefund }: { row: PayRow; busy: boolean; o
       >
         Sent by UPI
       </button>
+      {row.method === 'GATEWAY' ? (
+        // P4 — back to the customer's own card/UPI/bank through Cashfree (full or part)
+        <button
+          type="button"
+          disabled={busy || !valid}
+          onClick={() => {
+            if (window.confirm(`Send ₹${amount} back through Cashfree to the customer's card / UPI / bank?`)) void onRefund({ method: 'GATEWAY', amount });
+          }}
+          className={buttonClass('secondary', 'sm')}
+        >
+          Back via Cashfree
+        </button>
+      ) : null}
     </div>
   );
 }

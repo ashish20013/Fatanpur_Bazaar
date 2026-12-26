@@ -1,18 +1,23 @@
+import { BusyScreen } from '@/components/BusyScreen';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import type { MeResponse, Permission } from '@fb/shared-types';
+import { JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, isFeatureOn, type MeResponse, type Permission } from '@fb/shared-types';
 import { StaffNav, type StaffLink } from '@/components/admin/StaffNav';
 import { BagBar } from '@/components/BagBar';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/icons';
-import { getMe } from '@/lib/data';
+import { getMeOrFail, getSettings } from '@/lib/data';
+import { PresencePing } from '@/components/PresencePing';
+import { CallSlot } from '@/components/call/CallSlot';
 import { dict, type Lang } from '@/lib/i18n';
 import { getShell } from '@/lib/shell';
+import { staffLang } from '@/lib/session';
+import { StaffLangToggle } from '@/components/admin/StaffLangToggle';
 
 /** Dashboards are never indexed (§11 robots). */
 export const metadata: Metadata = { robots: { index: false, follow: false, nocache: true } };
@@ -22,14 +27,19 @@ export const dynamic = 'force-dynamic';
  * ⚠️ These menus are UX only — a hidden link is not security.
  * The real gate is the API guards (JwtAuth → Roles → Permissions → Ownership).
  */
-function staffLinks(me: MeResponse): StaffLink[] {
+function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false): StaffLink[] {
   const has = (p: Permission): boolean => me.role === 'ADMIN' || me.permissions.includes(p);
+  const r = dict(lang).staff;
   if (me.role === 'DELIVERY_BOY') {
     return [
-      { href: '/delivery', label: 'Today', icon: 'layout-dashboard', group: 'Deliveries' },
-      { href: '/delivery/assignments', label: 'My deliveries', icon: 'truck-delivery', group: 'Deliveries' },
-      { href: '/delivery/history', label: 'History', icon: 'history', group: 'Deliveries' },
-      { href: '/delivery/earnings', label: 'Earnings', icon: 'wallet', group: 'Deliveries' },
+      { href: '/delivery', label: r.navToday, icon: 'layout-dashboard', group: r.navGroupDeliveries },
+      { href: '/delivery/assignments', label: r.navMyDeliveries, icon: 'truck-delivery', group: r.navGroupDeliveries },
+      { href: '/delivery/history', label: r.navHistory, icon: 'history', group: r.navGroupDeliveries },
+      { href: '/delivery/earnings', label: r.navEarnings, icon: 'wallet', group: r.navGroupDeliveries },
+      // v2 P10a — ride vehicle + papers (flag `rides`)
+      ...(ridesOn ? [{ href: '/delivery/rides', label: lang === 'en' ? 'Rides' : 'सवारी', icon: 'motorbike', group: r.navGroupDeliveries }, { href: '/delivery/vehicles', label: lang === 'en' ? 'Ride vehicle' : 'सवारी गाड़ी', icon: 'file-text', group: r.navGroupDeliveries }] : []),
+      // v2 P6a — customer care chat (no phone numbers anywhere)
+      ...(chatOn ? [{ href: '/delivery/help', label: r.navHelp, icon: 'message', group: r.navGroupDeliveries }] : []),
     ];
   }
   const b = me.role === 'ADMIN' ? '/admin' : '/supervisor';
@@ -37,27 +47,77 @@ function staffLinks(me: MeResponse): StaffLink[] {
     { href: b, label: 'Dashboard', icon: 'layout-dashboard', group: 'Overview' },
     { href: `${b}/orders`, label: 'Orders', icon: 'package', group: 'Sales', perm: 'orders.view_all' },
     { href: `${b}/delivery`, label: 'Delivery board', icon: 'truck-delivery', group: 'Sales', perm: 'delivery.assign' },
+    // v2 P11d — weddings and pujas
+    { href: `${b}/bulk`, label: 'Big orders', icon: 'gift', group: 'Sales', perm: 'bulk.manage' },
+    // v2 P9c (C155) — escalation record + chart
+    { href: `${b}/escalations`, label: 'Escalations', icon: 'alert-triangle', group: 'Sales', perm: 'orders.view' },
     { href: '/admin/payments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
+    // v2 P8b — Refer & earn funnel (A43)
+    { href: '/admin/referrals', label: 'Refer & earn', icon: 'user-plus', group: 'Sales', perm: 'customers.manage' },
+    // v2 P11e — photos of written lists
+    { href: `${b}/list-photos`, label: 'List photos', icon: 'photo', group: 'Sales', perm: 'support.manage' },
+    // v2 P8a — complaints after delivery (A42)
+    { href: `${b}/complaints`, label: 'Complaints', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
+    // v2 P7b — shops and riders to pay (A41)
+    { href: '/admin/payouts', label: 'Partner payouts', icon: 'wallet', group: 'Sales', perm: 'payouts.manage' },
+    // v2 P13 (C181) — wallet money customers want in their bank
+    { href: '/admin/withdrawals', label: 'Wallet to bank', icon: 'cash-banknote', group: 'Sales', perm: 'payments.refund', adminOnly: true },
+    // v2 P2.5a (A31) — times when cash on delivery is off
+    { href: '/admin/cod-windows', label: 'COD off times', icon: 'clock', group: 'Sales', adminOnly: true },
+    // v2 P5d — weekly / monthly plans and their refunds
+    { href: '/admin/plans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', adminOnly: true },
+    // v2 P6a — every chat with customers, sellers and riders
+    { href: `${b}/support`, label: 'Customer care', icon: 'headset', group: 'Sales', perm: 'support.manage' },
     { href: `${b}/customers`, label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
     { href: '/admin/products', label: 'Products', icon: 'basket', group: 'Catalog', adminOnly: true },
     { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },
+    // v2 P3a — shops and their offers (A33–A35)
+    { href: '/admin/sellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', adminOnly: true },
+    // v2 P11a (A44) — each customer's own home row + festival lists
+    { href: '/admin/shelf', label: 'For you row', icon: 'basket', group: 'Catalog', adminOnly: true },
+    { href: '/admin/enquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', adminOnly: true },
     { href: `${b}/inventory`, label: 'Inventory / stock', icon: 'box', group: 'Catalog', perm: 'inventory.manage' },
     { href: `${b}/villages`, label: 'Villages', icon: 'map-pin', group: 'Service area', perm: 'villages.manage' },
     { href: '/admin/service-area', label: 'Delivery boundary', icon: 'map-2', group: 'Service area', adminOnly: true },
+    // v2 P2.5b (A52) — shop pin, pins to review, approach points
+    { href: '/admin/locations', label: 'Locations', icon: 'current-location', group: 'Service area', adminOnly: true },
+    { href: '/admin/slots', label: 'Delivery slots', icon: 'clock', group: 'Service area', adminOnly: true },
     { href: '/admin/area-requests', label: 'Area requests', icon: 'flag', group: 'Service area', adminOnly: true },
     { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },
     { href: '/admin/banners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },
+    // v2 P9a — farm / mandi / gold-silver rates, typed daily by admin or supervisor
+    { href: `${b}/rates`, label: "Today's rates", icon: 'chart-bar', group: 'Content', perm: 'rates.manage' },
+    // v2 P9b-2 — school / coaching listings to review
+    { href: '/admin/listings', label: 'Schools & coaching', icon: 'article', group: 'Content', perm: 'content.manage' },
     { href: '/admin/content', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
+    { href: '/admin/testimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
     { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
     { href: '/supervisor/riders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders' },
+    // v2 P10a — ride vehicles, papers, the owner's legal check
+    { href: `${b}/rides`, label: 'Rides', icon: 'motorbike', group: 'Sales', perm: 'rides.verify' },
+    { href: `${b}/deals`, label: 'Bookings for later', icon: 'calendar', group: 'Sales', perm: 'rides.verify' },
+    // v2 P10c — ride SOS: customer care sees it (rides.verify users reach it from the Rides page)
+    { href: `${b}/ride-sos`, label: 'Ride SOS', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
+    { href: `${b}/ride-vehicles`, label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
+    { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
+    { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
+    { href: '/admin/consultations', label: 'Doctor consultations', icon: 'calendar', group: 'Sales', perm: 'doctors.verify' },
     { href: `${b}/reports`, label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
     { href: '/admin/audit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
     { href: '/admin/settings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
+    // v2 P2.2 — the owner's switchboard. Only the global admin sees it; the API enforces the same.
+    ...(me.isGlobalAdmin
+      ? [
+          { href: '/admin/features', label: 'Features (owner)', icon: 'bolt', group: 'System' },
+          // v2 P2.4 (A32) — change any UI wording, Hindi or English.
+          { href: '/admin/texts', label: 'Text / शब्द (owner)', icon: 'language', group: 'System' },
+        ]
+      : []),
   ];
   return all.filter((l) => (l.adminOnly ? me.role === 'ADMIN' : !l.perm || has(l.perm))).filter((l) => !(me.role === 'ADMIN' && l.href === '/supervisor/riders'));
 }
 
-function customerTabs(lang: Lang): { href: string; label: string; icon: string }[] {
+function customerTabs(lang: Lang, chatOn = false): { href: string; label: string; icon: string }[] {
   const t = dict(lang);
   return [
     { href: '/mera', label: t.account.title, icon: 'user-circle' },
@@ -66,11 +126,13 @@ function customerTabs(lang: Lang): { href: string; label: string; icon: string }
     { href: '/mera/wallet', label: t.menu.wallet, icon: 'wallet' },
     { href: '/mera/notifications', label: t.menu.notifications, icon: 'bell' },
     { href: '/mera/profile', label: t.menu.profile, icon: 'settings' },
+    ...(chatOn ? [{ href: '/mera/chats', label: lang === 'en' ? 'Chats' : 'बातचीत', icon: 'message' }] : []),
   ];
 }
 
 export default async function AppLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
-  const me = await getMe();
+  const me = await getMeOrFail().catch(() => 'BUSY' as const);
+  if (me === 'BUSY') return <BusyScreen />;
   if (!me) redirect('/login');
 
   /*
@@ -88,11 +150,27 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   const path = (await headers()).get('x-fb-path') ?? '';
   const inCustomerArea = path === '/mera' || path.startsWith('/mera/');
 
-  if (me.role !== 'CUSTOMER' && !inCustomerArea) {
-    const title = me.role === 'ADMIN' ? 'Admin' : me.role === 'SUPERVISOR' ? 'Supervisor' : 'Delivery';
+  // Only real staff get the staff shell. A SELLER / WORKER (v2) keeps the customer shell until
+  // their own panels exist — the staff sidebar would only show them links the API refuses.
+  const isStaff = me.role === 'ADMIN' || me.role === 'SUPERVISOR' || me.role === 'DELIVERY_BOY';
+  if (isStaff && !inCustomerArea) {
+    // C28 — both languages, toggle; default Hindi for riders, English for admin/supervisor.
+    const slang = await staffLang(me.role);
+    const st = dict(slang);
+    const title = me.role === 'ADMIN' ? st.staff.panelAdmin : me.role === 'SUPERVISOR' ? st.staff.panelSupervisor : st.staff.panelDelivery;
+    const staffRaw = (await getSettings()).raw;
+    const labels = { store: st.nav.home, logout: st.nav.logout, menu: st.header.menu, openMenu: st.header.menu, close: st.common.close };
     return (
-      <div lang="en" className="min-h-dvh bg-[#f3f1ea] lg:flex">
-        <StaffNav links={staffLinks(me)} title={title} who={`${me.name ?? ''} · ${me.phone}`} />
+      <div lang={slang} className="min-h-dvh bg-paper lg:flex">
+        <PresencePing />
+        {isFeatureOn(staffRaw, 'support_chat') && isFeatureOn(staffRaw, 'voice_call') ? <CallSlot lang={slang} /> : null}
+        <StaffNav
+          links={staffLinks(me, slang, isFeatureOn(staffRaw, 'support_chat'), isFeatureOn(staffRaw, 'rides'))}
+          title={title}
+          who={`${me.name ?? ''} · ${me.phone}`}
+          langToggle={<StaffLangToggle lang={slang} title={st.staff.langToggle} />}
+          labels={labels}
+        />
         <main id="main" className="min-w-0 flex-1 px-3 py-5 pb-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1180px]">{children}</div>
         </main>
@@ -101,11 +179,14 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   }
 
   const s = await getShell();
+  const joins = JOIN_ROLES.filter((r) => joinOpen(r, s.settings.raw));
   return (
     <>
       <Header
         lang={s.lang}
-        roots={s.home.roots}
+        roots={s.home.rail}
+        joins={joins}
+        doors={MENU_DOORS.filter((d) => doorOpen(d, s.settings.raw))}
         addressLabel={s.addressLabel}
         addressId={s.addressId}
         isLoggedIn
@@ -115,11 +196,14 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         deliveryWindow={s.settings.deliveryWindow}
         cartCount={s.cart?.itemCount ?? 0}
         showRail={false}
+        showBlog={isFeatureOn(s.settings.raw, 'blog')}
+        // v2 P9d-3 — the call layer also carries the doctor consultation's video call
+        callsOn={(isFeatureOn(s.settings.raw, 'support_chat') && isFeatureOn(s.settings.raw, 'voice_call')) || isFeatureOn(s.settings.raw, 'doctor')}
       />
       <div className="fb-container pb-28 pt-4">
         <nav aria-label={dict(s.lang).nav.myAccount} className="fb-scroll-x -mx-[14px] mb-5 px-[14px]">
           <ul className="flex gap-2">
-            {customerTabs(s.lang).map((l) => (
+            {customerTabs(s.lang, isFeatureOn(s.settings.raw, 'support_chat')).map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line-2 bg-card px-4 text-base text-ink-2 no-underline hover:border-em-300 hover:text-em-800">
                   <Icon name={l.icon} size={16} className="text-au-600" /> {l.label}
@@ -130,7 +214,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         </nav>
         <main id="main">{children}</main>
       </div>
-      <Footer lang={s.lang} credit={s.settings.credit} />
+      <Footer lang={s.lang} credit={s.settings.credit} joins={joins} />
       <ErrorReporter />
       <BagBar lang={s.lang} initial={s.cart} />
     </>

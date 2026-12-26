@@ -1,3 +1,5 @@
+import { dateOnly } from '../../common/utils/time';
+import { SettingsService } from '../settings/settings.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { CUSTOMER_CANCELLABLE, ORDER_STATUS_LABEL_HI, type OrderDetail, type OrderStatus, type OrderSummary } from '@fb/shared-types';
@@ -24,6 +26,7 @@ export class OrdersQueryService {
     @Inject(KNEX) private readonly db: Knex,
     @Inject(ENV) private readonly env: Env,
     private readonly payments: PaymentRecordsService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(f: OrderListFilters, page: number, perPage: number): Promise<{ items: OrderSummary[]; total: number }> {
@@ -94,7 +97,7 @@ export class OrdersQueryService {
       village: (order.ship_village as string | null) ?? null,
       items: (items as Record<string, unknown>[]).map((i) => ({
         id: Number(i.id), productId: i.product_id === null ? null : Number(i.product_id), name: String(i.product_name), nameHi: (i.product_name_hi as string) ?? null,
-        supplierName: (i.supplier_name as string) ?? null, image: (i.image_url as string) ?? null, unit: `${Number(i.unit_value)} ${i.unit}`, unitPrice: String(i.unit_price),
+        supplierName: (i.supplier_name as string) ?? null, sellerName: (i.seller_name as string) ?? null, variantLabel: (i.variant_label as string) ?? null, image: (i.image_url as string) ?? null, unit: `${Number(i.unit_value)} ${i.unit}`, unitPrice: String(i.unit_price),
         quantity: String(i.quantity), finalQuantity: i.final_quantity === null ? null : String(i.final_quantity), lineTotal: String(i.line_total),
         finalLineTotal: (i.final_line_total as string) ?? null, isRemoved: Number(i.is_removed) === 1, itemType: i.item_type as 'PRODUCT' | 'SERVICE',
       })),
@@ -108,19 +111,22 @@ export class OrdersQueryService {
       adjustmentNote: (order.adjustment_note as string) ?? null,
       prescriptionStatus: order.prescription_status as OrderDetail['prescriptionStatus'],
       etaMinutes: order.eta_minutes === null ? null : Number(order.eta_minutes),
+      slotLabel: (order.slot_label as string | null) ?? null,
+      promisedBy: order.promised_by ? istStamp(order.promised_by) : null,
       ship: {
         name: String(order.ship_name), phone: localPhone(String(order.ship_phone)), line1: String(order.ship_line1), landmark: (order.ship_landmark as string) ?? null,
         village: (order.ship_village as string) ?? null, lat: shipLat, lng: shipLng, mapsUrl: mapsUrl(shipLat, shipLng), ...extrasView((extras as Record<string, unknown>) ?? {}),
       },
       timeline: (logs as { to_status: OrderStatus; created_at: string }[]).map((l) => ({ status: l.to_status, labelHi: ORDER_STATUS_LABEL_HI[l.to_status] ?? l.to_status, at: new Date(l.created_at).toISOString() })),
-      rider: assignment ? { name: assignment.name, phone: localPhone(assignment.phone) } : null,
+      // C75 — the rider's number reaches the customer only while the owner allows it
+      rider: assignment ? { name: assignment.name, phone: (await this.settings.sharePhones()) ? localPhone(assignment.phone) : null } : null,
       // Deliberately plain & short-lived: shown to the customer only, never to ops rooms (A18).
       deliveryOtp: showOtp ? assignment.delivery_otp : null,
       canCancel: viewer === 'CUSTOMER' && (CUSTOMER_CANCELLABLE as readonly string[]).includes(status),
       canReview: viewer === 'CUSTOMER' && canReview,
       upi: order.payment_method === 'UPI' && payment?.status === 'PENDING' && !['CANCELLED', 'PAYMENT_FAILED'].includes(status) ? await this.payments.upiDetails(String(order.order_number), payable, this.env.API_URL) : null,
       service: booking
-        ? { date: String(booking.scheduled_date).slice(0, 10), slotStart: String(booking.slot_start).slice(0, 5), slotEnd: String(booking.slot_end).slice(0, 5), completionOtp: viewer === 'CUSTOMER' && !booking.otp_verified_at && ['ASSIGNED', 'IN_PROGRESS'].includes(status) ? booking.completion_otp : null }
+        ? { date: dateOnly(booking.scheduled_date), slotStart: String(booking.slot_start).slice(0, 5), slotEnd: String(booking.slot_end).slice(0, 5), completionOtp: viewer === 'CUSTOMER' && !booking.otp_verified_at && ['ASSIGNED', 'IN_PROGRESS'].includes(status) ? booking.completion_otp : null }
         : null,
       clockStartAt: new Date((order.confirmed_at ?? order.placed_at) as string).toISOString(),
       deliveredAt: deliveredAt ? new Date(deliveredAt as string).toISOString() : null,
@@ -143,3 +149,13 @@ export class OrdersQueryService {
     return { ...d, deliveryOtp: null, service: d.service ? { ...d.service, completionOtp: null } : null };
   }
 }
+
+/** DATETIME from the DB (session timezone is +05:30) → "YYYY-MM-DD HH:mm". */
+function istStamp(v: unknown): string {
+  if (v instanceof Date) {
+    const d = new Date(v.getTime() + 5.5 * 3600_000);
+    return d.toISOString().slice(0, 16).replace('T', ' ');
+  }
+  return String(v).slice(0, 16);
+}
+

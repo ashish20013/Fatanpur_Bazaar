@@ -1,12 +1,18 @@
 'use client';
 
+import { ContactLinks } from './ContactLinks';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { OrderDetail, OrderStatus } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import { formatDate } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
+import { payment as nsPayment } from '@/lib/i18n/ns/payment';
+import { timer as nsTimer } from '@/lib/i18n/ns/timer';
 import { Icon } from './icons';
+
 
 const DONE: OrderStatus[] = ['DELIVERED', 'COMPLETED'];
 const DEAD: OrderStatus[] = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED', 'RETURNED'];
@@ -41,7 +47,7 @@ export function DeliveryTimer({
   minutes: number;
   supportPhone: string;
 }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { order: nsOrder, payment: nsPayment, timer: nsTimer });
   const router = useRouter();
   const offset = useRef(new Date(serverNow).getTime() - Date.now());
   const [now, setNow] = useState(() => Date.now() + offset.current);
@@ -120,17 +126,19 @@ export function DeliveryTimer({
             <a href={`tel:+91${supportPhone}`} className="inline-flex h-11 items-center gap-2 rounded-full bg-em-700 px-5 text-base font-semibold text-white no-underline">
               <Icon name="phone" size={18} /> {t.timer.callShop}
             </a>
-          ) : null}
+          ) : (
+            <ContactLinks lang={lang} size="md" tone="primary" />
+          )}
         </div>
       ) : (
         <div className="mt-2 flex items-center gap-5">
           <svg suppressHydrationWarning width="128" height="128" viewBox="0 0 128 128" className="shrink-0" role="img" aria-label={`${mm}:${ss} ${t.timer.left}`}>
             <circle cx="64" cy="64" r={R} fill="none" stroke="#e8e2d0" strokeWidth="10" />
             <circle cx="64" cy="64" r={R} fill="none" stroke={color.ring} strokeWidth="10" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 64 64)" />
-            <text suppressHydrationWarning x="64" y="62" textAnchor="middle" fontSize="28" fontWeight="600" fill="#16261c" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            <text suppressHydrationWarning x="64" y="62" textAnchor="middle" fontSize="28" fontWeight="600" fill="var(--ink)" style={{ fontVariantNumeric: 'tabular-nums' }}>
               {mm}:{ss}
             </text>
-            <text x="64" y="84" textAnchor="middle" fontSize="12" fill="#5f6b62">
+            <text x="64" y="84" textAnchor="middle" fontSize="12" fill="var(--ink-3)">
               {t.timer.left}
             </text>
           </svg>

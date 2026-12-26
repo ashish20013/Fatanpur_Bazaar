@@ -54,11 +54,11 @@ export function formatDate(iso: string | Date | null | undefined, lang: 'hi' | '
 }
 
 /** "2 मिनट पहले" — tracking ke stale label ke liye. */
-export function minutesAgo(iso: string | null | undefined): number | null {
+export function minutesAgo(iso: string | null | undefined, now: number = Date.now()): number | null {
   if (!iso) return null;
   const t = new Date(iso).getTime();
   if (Number.isNaN(t)) return null;
-  return Math.max(0, Math.round((Date.now() - t) / 60000));
+  return Math.max(0, Math.round((now - t) / 60000));
 }
 
 export function km(v: number | null | undefined): string {

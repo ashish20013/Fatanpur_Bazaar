@@ -1,4 +1,6 @@
+import { istClock } from '../../common/utils/time';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import type { ReturnReason } from '@fb/shared-types';
 import type { Knex } from 'knex';
 import { CLAIMABLE_STATUSES, isClaimableStatus, type AvailableOrder } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
@@ -17,8 +19,10 @@ import { NotificationService } from '../notifications/notification.service';
 import { OrderStateService, SYSTEM_ACTOR, type Actor, type TransitionCtx } from '../orders/order-state.service';
 import { OrderEvents } from '../orders/order-events';
 import { CronService } from '../jobs/cron.service';
+import { SellerService } from '../seller/seller.service';
 import { TrackingService } from '../tracking/tracking.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
+import { AdjustmentService } from '../orders/adjustment.service';
 import { AlertsService } from '../alerts/alerts.service';
 
 const ACTIVE = ['OFFERED', 'ACCEPTED', 'PICKED_UP'];
@@ -42,9 +46,11 @@ export class DeliveryService implements OnModuleInit {
     private readonly state: OrderStateService,
     private readonly events: OrderEvents,
     private readonly cron: CronService,
+    private readonly sellers: SellerService,
     private readonly tracking: TrackingService,
     private readonly gateway: TrackingGateway,
     private readonly alerts: AlertsService,
+    private readonly adjust: AdjustmentService,
   ) {}
 
   onModuleInit(): void {
@@ -53,6 +59,8 @@ export class DeliveryService implements OnModuleInit {
     // (it never imports delivery). UPI/rx orders reach CONFIRMED through the state machine and are
     // announced from the afterTransition hook below — so every path into CONFIRMED hits the pool.
     this.events.onOrderConfirmed((no) => void this.announceToPool(no).catch((e) => Log.warn('pool.announce_failed', { orderNumber: no, err: String(e) })));
+    // P7a — the last shop finished packing: now the riders are rung (announceToPool re-checks everything).
+    this.events.onOrderPacked((no) => void this.announceToPool(no).catch((e) => Log.warn('pool.announce_failed', { orderNumber: no, err: String(e) })));
     // A pool order nobody takes within pool_unclaimed_alert_min → re-ring the riders and alert the admin.
     this.cron.register({ name: 'delivery:pool-alert', schedule: { every: true }, run: () => this.poolAlert() });
     /*
@@ -118,7 +126,7 @@ export class DeliveryService implements OnModuleInit {
       const cod = order.payment_method === 'COD' ? collected : 0;
       await trx('delivery_assignments').where({ id: a.id }).update({ status: 'DELIVERED', delivered_at: trx.fn.now(), cod_collected: fromPaise(cod) });
       await trx('staff_profiles').where({ user_id: a.rider_id }).update({ total_deliveries: trx.raw('total_deliveries + 1'), cod_in_hand: trx.raw('cod_in_hand + ?', [fromPaise(cod)]) });
-      await this.wallet.credit(trx, a.rider_id, toPaise(a.earning), 'RIDER_EARNING', no, 'डिलीवरी कमाई');
+      await this.wallet.credit(trx, a.rider_id, toPaise(a.earning), 'RIDER_EARNING', no, a.job_type === 'SERVICE_VISIT' ? 'काम की कमाई' : 'डिलीवरी कमाई');
       await this.tracking.endSession(trx, a.id, 'DELIVERED');
       this.tracking.invalidateAssignment(a.id, a.rider_id);
       /*
@@ -160,6 +168,7 @@ export class DeliveryService implements OnModuleInit {
 
   // ───────────── admin / supervisor ─────────────
   async assign(orderNumber: string, riderId: number, actor: AuthUser, ip: string, reassign = false): Promise<unknown> {
+    const share = await this.settings.sharePhones(); // C75 — rider↔customer numbers
     const earning = await this.settings.str('rider_per_delivery', '20.00');
     const afterCommit: (() => void)[] = [];
     const result = await this.db.transaction(async (trx) => {
@@ -174,7 +183,8 @@ export class DeliveryService implements OnModuleInit {
       if (reassign && !existing && !isGlobalAdmin(actor) && !actor.permissions.has('delivery.assign')) throw new AppError('FORBIDDEN');
       const isService = order.order_type === 'SERVICE';
       const rider = await trx('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.id', riderId).first('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 's.is_available');
-      const roleOk = rider && (rider.role === 'DELIVERY_BOY' || (isService && rider.role === 'SUPERVISOR'));
+      // v2 P9c-2 — a service job may also go to a worker (karigar) the admin picks
+      const roleOk = rider && (rider.role === 'DELIVERY_BOY' || (isService && (rider.role === 'SUPERVISOR' || rider.role === 'WORKER')));
       if (!roleOk || rider.status !== 'ACTIVE') throw new AppError('BUSINESS_RULE', { reason: 'यह व्यक्ति डिलीवरी पार्टनर नहीं है या उसका खाता बंद है', reasonEn: 'This person is not an active delivery partner' });
       if (!Number(rider.is_available)) throw new AppError('BUSINESS_RULE', { reason: 'यह डिलीवरी पार्टनर अभी ड्यूटी पर नहीं है', reasonEn: 'This delivery partner is off duty right now' });
       if (existing) {
@@ -192,12 +202,14 @@ export class DeliveryService implements OnModuleInit {
         afterCommit.push(...ac.map((f) => () => void f()));
       }
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: existing ? 'delivery.reassign' : 'delivery.assign', entityType: 'order', entityId: orderNumber, before: existing ? { riderId: existing.rider_id } : null, after: { riderId, assignmentId }, ip }, trx);
-      await this.notify.send({ userId: riderId, type: 'delivery.assigned', title: isService ? 'नया सेवा काम' : 'नई डिलीवरी', body: `${orderNumber} · ${order.ship_village ?? ''} — ऐप में स्वीकार करें`, linkUrl: `/delivery/${assignmentId}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}` }, trx);
-      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${rider.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे।${isService ? '' : ` डिलीवरी कोड: ${otp}`}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
+      // P5c — rider sees whom and from which shop(s), customer sees who; both see when. Never a number.
+      const shops = await this.shopNames(trx, order.id);
+      await this.notify.send({ userId: riderId, type: 'delivery.assigned', title: isService ? 'नया सेवा काम' : 'नई डिलीवरी', body: `${orderNumber} · ${order.ship_name ?? ''} · ${order.ship_village ?? ''}${shops ? ` · दुकान: ${shops}` : ''} · ${istClock()} — ऐप में स्वीकार करें`, linkUrl: `/delivery/${assignmentId}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}` }, trx);
+      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${rider.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे।${isService ? '' : ` डिलीवरी कोड: ${otp}`} · ${istClock()}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
       afterCommit.push(() => {
         this.alerts.resolve(orderNumber, `assigned to #${riderId}`);
         this.gateway.joinRiderToAssignment(riderId, assignmentId, orderNumber);
-        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: rider.name, phone: localPhone(rider.phone) }, isService ? null : otp);
+        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: rider.name, phone: share ? localPhone(rider.phone) : '' }, isService ? null : otp);
         // Admin took it off the board → it leaves every rider's pool too.
         this.gateway.emitPoolGone(orderNumber, rider.name ?? null);
       });
@@ -220,6 +232,7 @@ export class DeliveryService implements OnModuleInit {
       .where('o.order_type', 'DELIVERY')
       .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
+      .whereNotExists(this.sellers.pendingSubquery()) // P7a — a shop still packing
       .orderByRaw('COALESCE(o.confirmed_at, o.placed_at) ASC')
       .orderBy('o.id', 'asc')
       .limit(50)
@@ -251,6 +264,7 @@ export class DeliveryService implements OnModuleInit {
    * the second gets a clean 409 (GEO-style). No admin in the loop; the admin only gets told.
    */
   async claim(orderNumber: string, rider: AuthUser, ip: string): Promise<unknown> {
+    const share = await this.settings.sharePhones(); // C75 — rider↔customer numbers
     // Only delivery boys pull from the pool; a supervisor reaches the same screens but delivers only
     // what the admin hands him (keeps the rider flow — earnings, COD-in-hand — to actual riders).
     if (rider.role !== 'DELIVERY_BOY') throw forbidden();
@@ -264,7 +278,9 @@ export class DeliveryService implements OnModuleInit {
       // one ACTIVE assignment per order — the race gate, under the order's row lock
       const existing = await trx('delivery_assignments').where({ order_id: order.id }).whereIn('status', ACTIVE).forUpdate().first('id');
       if (existing) throw conflict('यह ऑर्डर किसी और ने ले लिया', undefined, 'Another rider already took this order');
-      const prof = await trx('staff_profiles').where({ user_id: rider.id }).first('is_available');
+      if (await this.sellers.isPacking(Number(order.id), trx)) throw conflict('दुकान अभी सामान पैक कर रही है', { reason: 'PACKING' }, 'The shop is still packing this order');
+      const prof = await trx('staff_profiles').where({ user_id: rider.id }).first('is_available', 'ride_only');
+      if (Number(prof?.ride_only)) throw conflict('आप सिर्फ़ सवारी वाले राइडर हैं — डिलीवरी का काम चाहिए तो एडमिन से कहें', undefined, 'You are a ride-only rider — ask the admin for delivery work');
       if (!prof || !Number(prof.is_available)) throw new AppError('BUSINESS_RULE', { reason: 'पहले ड्यूटी चालू करें, फिर ऑर्डर लें', reasonEn: 'Turn duty on before taking an order' });
       const otp = fourDigitCode();
       // Self-claimed → straight to ACCEPTED (no OFFERED step; he chose it). assigned_by NULL = self.
@@ -276,13 +292,13 @@ export class DeliveryService implements OnModuleInit {
       await this.tracking.startSession(trx, assignmentId, rider.id);
       await this.audit.log({ actorId: rider.id, actorRole: rider.role, action: 'delivery.claim', entityType: 'order', entityId: orderNumber, after: { riderId: rider.id, assignmentId }, ip }, trx);
       const riderRow = (await trx('users').where({ id: rider.id }).first('name', 'phone')) as { name: string | null; phone: string } | undefined;
-      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${riderRow?.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे। डिलीवरी कोड: ${otp}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
+      await this.notify.send({ userId: order.customer_id, type: 'delivery.assigned', title: 'डिलीवरी पार्टनर तय हुआ', body: `${riderRow?.name ?? 'डिलीवरी पार्टनर'} आपका ऑर्डर लाएंगे। डिलीवरी कोड: ${otp} · ${istClock()}`, linkUrl: `/mera/order/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `assign:${assignmentId}:c` }, trx);
       // The admin only watches — a quiet line on the monitor, not a job to do.
       await this.notify.sendToPermission('orders.view_all', { type: 'delivery.claimed', title: 'राइडर ने ऑर्डर लिया', body: `${orderNumber}${order.ship_village ? ` · ${order.ship_village}` : ''} · ${riderRow?.name ?? 'राइडर'}`, linkUrl: `/admin/orders/${orderNumber}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `claimed:${assignmentId}` }, trx);
       afterCommit.push(() => {
         this.alerts.resolve(orderNumber, `claimed by #${rider.id}`);
         this.gateway.joinRiderToAssignment(rider.id, assignmentId, orderNumber);
-        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: riderRow?.name ?? null, phone: localPhone(String(riderRow?.phone ?? '')) }, otp);
+        this.gateway.emitAssigned(orderNumber, order.customer_id, { name: riderRow?.name ?? null, phone: share ? localPhone(String(riderRow?.phone ?? '')) : '' }, otp);
         this.gateway.emitPoolGone(orderNumber, riderRow?.name ?? null);
       });
       return { assignmentId, orderNumber, status: 'ACCEPTED' };
@@ -304,6 +320,8 @@ export class DeliveryService implements OnModuleInit {
     if (!order || order.order_type !== 'DELIVERY' || !isClaimableStatus(order.status)) return;
     const active = await this.db('delivery_assignments').where({ order_id: order.id }).whereIn('status', ACTIVE).first('id');
     if (active) return;
+    // P7a — a shop is still packing its part: ring the shop(s), not the riders. The last "ready" brings us back here.
+    if (await this.sellers.holdForPacking(Number(order.id), orderNumber)) return;
     const itemCount = Number(((await this.db('order_items').where({ order_id: order.id, is_removed: 0 }).count({ n: '*' }).first()) as { n: number | string } | undefined)?.n ?? 0);
     const cod = order.payment_method === 'COD';
     const collect = cod ? String(order.final_grand_total ?? order.grand_total) : '0.00';
@@ -340,6 +358,7 @@ export class DeliveryService implements OnModuleInit {
       .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
       .whereRaw('COALESCE(o.confirmed_at, o.placed_at) < NOW() - INTERVAL ? MINUTE', [mins])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
+      .whereNotExists(this.sellers.pendingSubquery()) // P7a — a shop still packing
       .limit(50)
       .select('o.order_number', 'o.ship_village')) as { order_number: string; ship_village: string | null }[];
     const bucket = Math.floor(Date.now() / (Math.max(1, mins) * 60000));
@@ -403,6 +422,26 @@ export class DeliveryService implements OnModuleInit {
     const o = await this.db('orders').where({ id: a.order_id }).first('order_number', 'order_type');
     return this.state.changeStatus(o.order_number, o.order_type === 'SERVICE' ? 'COMPLETED' : 'DELIVERED', actorOf(rider), { otp });
   }
+  /**
+   * v2 P8a (A42) — the customer opened the parcel at the door and handed some items back. Same money rules as
+   * A16 (totals only go down; paid → difference to the wallet; COD → rider collects the new total). Goods come
+   * back to stock only when they are fine (NOT_WANTED); damaged / wrong / poor goods do not.
+   */
+  async returnItems(a: { id: number; order_id: number }, items: { itemId: number; quantity: number }[], reason: ReturnReason, rider: AuthUser, ip: string): Promise<unknown> {
+    const o = await this.db('orders').where({ id: a.order_id }).first('order_number');
+    const lines = (await this.db('order_items').where({ order_id: a.order_id }).whereIn('id', items.map((i) => i.itemId)).select('id', 'quantity', 'final_quantity', 'is_removed')) as { id: number; quantity: number; final_quantity: number | null; is_removed: number }[];
+    const changes = items.map((i) => {
+      const l = lines.find((x) => Number(x.id) === i.itemId);
+      if (!l || Number(l.is_removed) === 1) throw new AppError('VALIDATION_FAILED', {}, { field: 'items' });
+      const have = l.final_quantity ?? l.quantity;
+      if (i.quantity < 1 || i.quantity > have) throw new AppError('BUSINESS_RULE', { reason: 'जितना भेजा था उससे ज़्यादा वापस नहीं हो सकता' });
+      const left = have - i.quantity;
+      return left === 0 ? { itemId: i.itemId, remove: true } : { itemId: i.itemId, finalQuantity: left };
+    });
+    const text: Record<ReturnReason, string> = { DAMAGED: 'खराब / टूटा', WRONG_ITEM: 'गलत सामान', NOT_WANTED: 'ग्राहक ने नहीं लिया', QUALITY: 'क्वालिटी ठीक नहीं' };
+    return this.adjust.adjust(o.order_number, changes, rider, ip, { reasonText: text[reason], restock: reason === 'NOT_WANTED' });
+  }
+
   async fail(a: { id: number; order_id: number }, reason: string, rider: AuthUser): Promise<unknown> {
     const o = await this.db('orders').where({ id: a.order_id }).first('order_number');
     const r = await this.state.changeStatus(o.order_number, 'DELIVERY_FAILED', actorOf(rider), { note: reason });
@@ -416,6 +455,7 @@ export class DeliveryService implements OnModuleInit {
   }
 
   async myAssignments(riderId: number): Promise<unknown[]> {
+    const share = await this.settings.sharePhones(); // C75 — rider↔customer numbers
     const rows = (await this.db('delivery_assignments as da')
       .join('orders as o', 'o.id', 'da.order_id')
       .leftJoin('order_ship_extras as x', 'x.order_id', 'o.id')
@@ -425,20 +465,20 @@ export class DeliveryService implements OnModuleInit {
       .select(EXTRA_COLUMNS.map((c) => `x.${c}`))
       .select('da.id', 'da.status', 'da.job_type', 'da.earning', 'da.offered_at', 'o.id as order_id', 'o.order_number', 'o.status as order_status', 'o.payment_method', 'o.payment_status', 'o.grand_total', 'o.final_grand_total', 'o.ship_name', 'o.ship_phone', 'o.ship_line1', 'o.ship_landmark', 'o.ship_village', 'o.ship_lat', 'o.ship_lng')) as Record<string, unknown>[];
     const ids = rows.map((r) => Number(r.order_id));
-    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value')) as Record<string, unknown>[]) : [];
+    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('id', 'order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'seller_name')) as Record<string, unknown>[]) : [];
     return rows.map((r) => ({
       id: r.id, orderNumber: r.order_number, status: r.status, jobType: r.job_type, orderStatus: r.order_status, earning: r.earning,
       // ⚠️ rider collects final_grand_total ?? grand_total — never the stale pre-adjustment total (A16)
       collectAmount: r.payment_method === 'COD' ? String(r.final_grand_total ?? r.grand_total) : '0.00',
       paymentMethod: r.payment_method, paymentStatus: r.payment_status,
       customer: {
-        name: r.ship_name, phone: localPhone(String(r.ship_phone)), line1: r.ship_line1, landmark: r.ship_landmark, village: r.ship_village,
+        name: r.ship_name, phone: share ? localPhone(String(r.ship_phone)) : null, line1: r.ship_line1, landmark: r.ship_landmark, village: r.ship_village,
         lat: r.ship_lat === null ? null : Number(r.ship_lat), lng: r.ship_lng === null ? null : Number(r.ship_lng),
         mapsUrl: mapsUrl(r.ship_lat as string | null, r.ship_lng as string | null),
         // The rider gets navigation, not a pin — see navUrl.
         navUrl: navUrl(r.ship_lat as string | null, r.ship_lng as string | null), ...extrasView(r),
       },
-      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: `${Number(i.unit_value)} ${i.unit}` })),
+      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ itemId: Number(i.id), name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: `${Number(i.unit_value)} ${i.unit}`, shop: (i.seller_name as string | null) ?? null })),
       offeredAt: new Date(r.offered_at as string).toISOString(),
     }));
   }
@@ -505,5 +545,11 @@ export class DeliveryService implements OnModuleInit {
       await this.notify.sendToRole('ADMIN', { type: 'cod.high', title: 'राइडर के पास ज़्यादा नकद', body: `${r.name}: ₹${Number(r.cod_in_hand)} जमा करवाएं`, linkUrl: '/admin/cod', channels: ['IN_APP', 'PUSH'], dedupeKey: `cod:${r.id}:${new Date().toISOString().slice(0, 10)}` });
     }
     return rows.length;
+  }
+
+  /** P5c — the shops in an order ("Fatanpur Bazaar, Sharma Kirana") for the rider's message. */
+  private async shopNames(trx: Knex.Transaction, orderId: number): Promise<string> {
+    const rows = (await trx('order_items').where({ order_id: orderId, is_removed: 0 }).distinct(trx.raw("COALESCE(seller_name, 'Fatanpur Bazaar') AS s")).limit(4)) as { s: string }[];
+    return rows.map((r) => r.s).join(', ');
   }
 }

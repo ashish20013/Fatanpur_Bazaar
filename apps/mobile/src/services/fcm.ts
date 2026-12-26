@@ -1,4 +1,14 @@
-import messaging from '@react-native-firebase/messaging';
+import {
+  getInitialNotification,
+  onNotificationOpenedApp,
+  AuthorizationStatus,
+  getMessaging,
+  getToken,
+  hasPermission,
+  onMessage,
+  onTokenRefresh,
+  requestPermission,
+} from '@react-native-firebase/messaging';
 import { Platform, Vibration } from 'react-native';
 import { api } from './api';
 import { getOrCreateDeviceId } from './storage';
@@ -26,13 +36,13 @@ let unsubscribeRefresh: (() => void) | null = null;
  * again later (it should not — a decline here is respected).
  */
 export async function requestNotificationPermission(): Promise<boolean> {
-  const status = await messaging().requestPermission();
-  return status === messaging.AuthorizationStatus.AUTHORIZED || status === messaging.AuthorizationStatus.PROVISIONAL;
+  const status = await requestPermission(getMessaging());
+  return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
 }
 
 export async function hasNotificationPermission(): Promise<boolean> {
-  const status = await messaging().hasPermission();
-  return status === messaging.AuthorizationStatus.AUTHORIZED || status === messaging.AuthorizationStatus.PROVISIONAL;
+  const status = await hasPermission(getMessaging());
+  return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
 }
 
 /** Registers the current FCM token with the backend and keeps it fresh (POST /notifications/device-token). */
@@ -41,12 +51,12 @@ export async function registerDeviceToken(): Promise<void> {
   try {
     const granted = await hasNotificationPermission();
     if (!granted) return;
-    const token = await messaging().getToken();
+    const token = await getToken(getMessaging());
     lastKnownToken = token;
     const deviceId = await getOrCreateDeviceId();
     await api.post('/notifications/device-token', { token, platform: 'ANDROID', deviceId });
     if (!unsubscribeRefresh) {
-      unsubscribeRefresh = messaging().onTokenRefresh(async (next) => {
+      unsubscribeRefresh = onTokenRefresh(getMessaging(), async (next) => {
         lastKnownToken = next;
         await api.post('/notifications/device-token', { token: next, platform: 'ANDROID', deviceId }).catch(() => undefined);
       });
@@ -59,7 +69,7 @@ export async function registerDeviceToken(): Promise<void> {
 /** Called on logout so a stale token does not keep receiving another user's pushes. */
 export async function deactivateDeviceToken(): Promise<void> {
   try {
-    const token = lastKnownToken ?? (await messaging().getToken().catch(() => null));
+    const token = lastKnownToken ?? (await getToken(getMessaging()).catch(() => null));
     if (token) await api.post('/notifications/device-token/deactivate', { token });
   } finally {
     lastKnownToken = null;
@@ -70,15 +80,31 @@ export async function deactivateDeviceToken(): Promise<void> {
   }
 }
 
+/** Work somebody loses if he does not notice it (same list as the server's LOUD_KINDS). */
+const LOUD = new Set(['pool', 'seller_order', 'worker_offer', 'ride_offer']);
+
+/** The server sends the website path as data.link. */
+const linkOf = (data?: Record<string, unknown>): string | undefined => (typeof data?.link === 'string' ? data.link : undefined);
+
+/** A tap on a push while the app was in the background, or the tap that started the app. */
+export function onPushOpened(cb: (link: string) => void): () => void {
+  const go = (msg: { data?: Record<string, unknown> } | null): void => {
+    const link = linkOf(msg?.data);
+    if (link) cb(link);
+  };
+  void getInitialNotification(getMessaging()).then(go).catch(() => undefined);
+  return onNotificationOpenedApp(getMessaging(), go);
+}
+
 /** Foreground pushes: OS does not show a banner automatically — surface it as an in-app toast. */
 export function onForegroundMessage(cb: (title: string, body: string, linkUrl?: string) => void): () => void {
-  return messaging().onMessage(async (msg) => {
+  return onMessage(getMessaging(), async (msg) => {
     const title = msg.notification?.title ?? '';
     const body = msg.notification?.body ?? '';
-    const linkUrl = (msg.data?.linkUrl as string | undefined) ?? undefined;
+    const linkUrl = linkOf(msg.data);
     // A pool order in the foreground: the OS shows no banner, so buzz the phone and surface the toast
     // loudly — a rider staring at the app should still feel a new order land.
-    if (msg.data?.kind === 'pool') Vibration.vibrate([0, 300, 150, 300]);
+    if (LOUD.has(String(msg.data?.kind ?? ''))) Vibration.vibrate([0, 300, 150, 300]);
     if (title || body) cb(title, body, linkUrl);
   });
 }

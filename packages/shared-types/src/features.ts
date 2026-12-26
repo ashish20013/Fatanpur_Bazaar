@@ -1,0 +1,207 @@
+import { RIDE_VEHICLE_KINDS, type RideVehicleKind } from './api';
+import { settingSpec } from './settings-registry';
+/**
+ * v2 P2.2 — feature flags (owner: "global admin kuch bhi disable kar sake — tab/feature UI se gayab").
+ *
+ * One catalogue, read by the API, the website and the app. Each flag is a `settings` row
+ * `feature_<key>_enabled` ('1' / '0'), is_public = 1 so the website can hide its links without a
+ * login. ONLY the global admin may change these rows (SettingsService enforces it — not the UI).
+ *
+ * OFF means GONE, not greyed out: no link, no page (404), no API (404), nothing in the sitemap or
+ * JSON-LD. Verticals keep their own `vertical_*` rows (ComplianceService) and are global-admin-only
+ * in exactly the same way.
+ *
+ * Adding a feature: add it here, add its INSERT IGNORE row in a migration with the same default,
+ * then gate its API with `SettingsService.feature()` and its pages with `isFeatureOn()`.
+ */
+export const FEATURES = [
+  {
+    key: 'partner_apply',
+    defaultOn: false,
+    labelHi: 'सेलर / वर्कर / राइडर आवेदन',
+    labelEn: 'Seller / worker / rider applications',
+    hintEn: 'The public "become a seller / worker / rider" form and its card in the customer account.',
+  },
+  {
+    key: 'blog',
+    defaultOn: true,
+    labelHi: 'ब्लॉग',
+    labelEn: 'Blog',
+    hintEn: 'Blog pages, footer link, blog entries in the sitemap.',
+  },
+  {
+    key: 'referral',
+    defaultOn: true,
+    labelHi: 'रेफ़र करें और कमाएँ',
+    labelEn: 'Refer & earn',
+    hintEn: 'Referral code in the customer account; new sign-ups with a code are recorded and rewarded.',
+  },
+  {
+    key: 'plans',
+    defaultOn: false,
+    labelHi: 'साप्ताहिक / मासिक प्लान',
+    labelEn: 'Weekly / monthly plans',
+    hintEn: 'Plan pages, "मेरे प्लान" in the customer account, plan deliveries every morning/evening.',
+  },
+  {
+    key: 'support_chat',
+    defaultOn: false,
+    labelHi: 'कस्टमर केयर चैट',
+    labelEn: 'Customer care chat',
+    hintEn: '"मदद / चैट" for customers, sellers, riders; the Customer care hub for staff with support.manage.',
+  },
+  {
+    key: 'voice_call',
+    defaultOn: false,
+    labelHi: 'ऐप/वेबसाइट के अंदर कॉल',
+    labelEn: 'In-app voice call',
+    hintEn: 'Audio only, max length from "Voice call: maximum length". Needs customer care chat on, and the TURN relay (Integrations) for village networks.',
+  },
+  {
+    key: 'kheti_rates',
+    defaultOn: false,
+    labelHi: 'खेती के भाव (बीज, खाद, दवा)',
+    labelEn: 'Farm input rates (seed, fertiliser)',
+    hintEn: 'Public page /bhav/kheti with today\'s rates typed by admin/supervisor (permission rates.manage), a home link and sitemap entry.',
+  },
+  {
+    key: 'mandi_rates',
+    defaultOn: false,
+    labelHi: 'मंडी भाव (फ़सल)',
+    labelEn: 'Mandi crop rates',
+    hintEn: 'Public page /bhav/mandi — what traders pay for crops today. Typed by admin/supervisor; no outside price feed.',
+  },
+  {
+    key: 'jewellery_rates',
+    defaultOn: false,
+    labelHi: 'सोना-चाँदी का भाव',
+    labelEn: 'Gold & silver rates',
+    hintEn: 'Public page /bhav/sona-chandi — today\'s gold/silver rate typed by admin/supervisor.',
+  },
+  {
+    key: 'schools',
+    defaultOn: false,
+    labelHi: 'स्कूल और कोचिंग',
+    labelEn: 'Schools & coaching',
+    hintEn: 'Public list /school (approved listings only), "अपना स्कूल जोड़ें" for signed-in users, admin approval. Listing only — enquiries go to customer care; no phone numbers.',
+  },
+  {
+    key: 'doctor',
+    defaultOn: false,
+    labelHi: 'डॉक्टर से परामर्श (वेबसाइट)',
+    labelEn: 'Doctor consultation (website)',
+    hintEn: 'Doctors apply from a "Doctor booking" category page (registration number checked by someone with doctors.verify), set their own fee; public doctor list. Bookings and video come in later slices.',
+  },
+  {
+    key: 'doctor_app',
+    defaultOn: false,
+    labelHi: 'डॉक्टर से परामर्श (ऐप)',
+    labelEn: 'Doctor consultation (Android app)',
+    hintEn: 'The same inside the Android app. Separate so a Google Play health-policy objection can switch off only the app. Needs "Doctor consultation (website)" on too.',
+  },
+  {
+    key: 'rides',
+    defaultOn: false,
+    labelHi: 'सवारी — बाइक / ऑटो / टैक्सी (वेबसाइट)',
+    labelEn: 'Rides — bike / auto / taxi (website)',
+    hintEn: 'Riders add their ride vehicle + papers, someone with rides.verify checks them. Needs a current legal-check record (Admin → Ride vehicles → Legal check) before it can be switched on. Customers book only vehicle types switched on in Settings → Rides with a fare above 0.',
+  },
+  {
+    key: 'rides_app',
+    defaultOn: false,
+    labelHi: 'सवारी (ऐप)',
+    labelEn: 'Rides (Android app)',
+    hintEn: 'Ride booking inside the Android app. Separate so the app can stay off while the website runs. Needs "Rides (website)" on too.',
+  },
+  {
+    key: 'smart_shelf',
+    defaultOn: false,
+    labelHi: '"आपके लिए" शेल्फ़',
+    labelEn: '"For you" shelf',
+    hintEn: 'Home page row for a signed-in customer from his own past orders (due again, often bought, bought together, season). Worked out every night. Medicines are never shown.',
+  },
+  {
+    key: 'list_shopping',
+    defaultOn: false,
+    labelHi: 'बोलकर / लिखकर लिस्ट से खरीदें',
+    labelEn: 'Shop from a spoken / typed list',
+    hintEn: '"2 kilo aloo, aadha kilo pyaaz" → the customer checks what was understood → cart. Nothing is added without his yes. Microphone: Settings → Catalog.',
+  },
+  {
+    key: 'voice_guide',
+    defaultOn: false,
+    labelHi: 'बोलकर मदद और बोलकर "हाँ"',
+    labelEn: 'Spoken help and a spoken "yes"',
+    hintEn: 'A "Listen" button tells the customer what to do on each screen; he can switch on automatic speaking. Cash orders can be confirmed by saying "haan" after the total is read out (Settings → Orders). The phone speaks and listens; no sound reaches our server.',
+  },
+  {
+    key: 'bulk_order',
+    defaultOn: false,
+    labelHi: 'शादी / पूजा का बड़ा ऑर्डर',
+    labelEn: 'Big orders (wedding / puja)',
+    hintEn: 'The customer sends a list and a date; you talk to him, send a final price, he pays it all first. Panel: Big orders. Works without the "list shopping" switch.',
+  },
+  {
+    key: 'list_photo',
+    defaultOn: false,
+    labelHi: 'पर्ची की फ़ोटो से लिस्ट',
+    labelEn: 'List from a photo',
+    hintEn: 'On the list and big-order screens. The Android app reads a clear photo on the phone itself; other photos go to customer care (panel: List photos), who write the list for him. Needs list shopping or big orders.',
+  },
+  {
+    key: 'other_bazaar',
+    defaultOn: false,
+    labelHi: 'दूसरे बाज़ार से खरीदें (लिंक)',
+    labelEn: 'Shop at another bazaar (link out)',
+    hintEn: 'Shows a "दूसरे बाज़ार से खरीदें" link on the website and app that sends people to the link set in Settings → Brand → "Another bazaar: link" (https only, owner only). Nothing is sold here; the page /dusra-bazaar only redirects.',
+  },
+  {
+    key: 'pharmacy_app',
+    defaultOn: false,
+    labelHi: 'दवाइयाँ (ऐप)',
+    labelEn: 'Medicines in the Android app',
+    hintEn: 'Pharmacy categories inside the Android app (the website pharmacy follows its own vertical switch). Off until the Play health declaration is accepted.',
+  },
+] as const;
+
+export type FeatureKey = (typeof FEATURES)[number]['key'];
+
+export function featureSettingKey(k: FeatureKey): string {
+  return `feature_${k}_enabled`;
+}
+
+/** Settings keys only the global admin may change: every feature flag and every vertical switch. */
+/** Owner-only settings that are not feature switches. */
+const GLOBAL_ONLY_KEYS: ReadonlySet<string> = new Set(['activity_log_retention_days']);
+
+export function isGlobalOnlySetting(key: string): boolean {
+  // v2 P2.6: the settings registry marks owner-only keys too (privacy switches, login lifetimes, maintenance…)
+  return /^feature_[a-z0-9_]+_enabled$/.test(key) || /^vertical_[A-Z_]+_enabled$/.test(key) || GLOBAL_ONLY_KEYS.has(key) || settingSpec(key)?.globalOnly === true;
+}
+
+/** Read a flag from a settings map (public settings on the web, the full map on the API). */
+export function isFeatureOn(settings: Readonly<Record<string, string | null | undefined>>, k: FeatureKey): boolean {
+  const v = settings[featureSettingKey(k)];
+  if (v === undefined || v === null || v === '') return FEATURES.find((f) => f.key === k)?.defaultOn ?? false;
+  return v === '1' || v.toLowerCase() === 'true';
+}
+
+/** v2 P9e (C160): the "another bazaar" link, or null when the switch is off or the link is not a plain https URL. */
+export function otherBazaarLink(settings: Readonly<Record<string, string | null | undefined>>): { url: string; nameHi: string; nameEn: string } | null {
+  if (!isFeatureOn(settings, 'other_bazaar')) return null;
+  const url = (settings.other_bazaar_url ?? '').trim();
+  if (!/^https:\/\/[^\s/?#@]+\.[^\s/?#@]+(?:[/?#]\S*)?$/.test(url)) return null;
+  const nameHi = (settings.other_bazaar_name_hi ?? '').trim() || 'दूसरे बाज़ार से खरीदें';
+  const nameEn = (settings.other_bazaar_name_en ?? '').trim() || 'Shop at another bazaar';
+  return { url, nameHi: nameHi.slice(0, 40), nameEn: nameEn.slice(0, 40) };
+}
+
+/** v2 P10b (C163): vehicle kinds a customer can book now — switch `rides` on, the kind switched on, its fare > 0. */
+export function rideKindsOn(settings: Readonly<Record<string, string | null | undefined>>): RideVehicleKind[] {
+  if (!isFeatureOn(settings, 'rides')) return [];
+  return RIDE_VEHICLE_KINDS.filter((k) => {
+    const on = settings[`ride_${k.toLowerCase()}_enabled`];
+    const rate = Number(settings[`ride_rate_${k.toLowerCase()}_per_km`] ?? 0);
+    return (on === '1' || on === 'true') && Number.isFinite(rate) && rate > 0;
+  });
+}

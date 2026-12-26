@@ -4,17 +4,53 @@ import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
+import { notFound } from '../../common/errors';
+import { SettingsService } from '../settings/settings.service';
 import { ContentService } from './content.service';
+import { TestimonialsService } from './testimonials.service';
+import { TextOverridesService, type PublicOverrides, type TextRow } from './text-overrides.service';
+import { forbidden } from '../../common/errors';
+import { isGlobalAdmin } from '../../common/types';
 
 const Contact = z.object({ name: z.string().trim().min(1).max(120), phone: z.string().trim().regex(/^[6-9]\d{9}$/), subject: z.string().max(180).optional(), message: z.string().trim().min(5).max(2000), orderNumber: z.string().regex(/^FB-\d{8}-\d{4,6}$/).optional() });
 const Page = z.object({ title: z.string().min(2).max(180), bodyHtml: z.string().max(200000), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), isPublished: z.boolean().optional() });
 const Post_ = z.object({ title: z.string().min(3).max(220), excerpt: z.string().max(400).optional(), bodyHtml: z.string().max(400000), coverUrl: z.string().max(255).optional(), status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), categoryId: z.number().int().positive().nullable().optional() });
+const Testi = z.object({
+  name: z.string().trim().min(1).max(80),
+  village: z.string().trim().max(80).nullable().optional(),
+  textHi: z.string().trim().min(5).max(400),
+  textEn: z.string().trim().max(400).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().int().min(-999).max(999).optional(),
+});
 const Faq = z.object({ question: z.string().min(3).max(300), answer: z.string().min(2).max(5000), pageScope: z.string().max(60).optional(), sortOrder: z.number().int().optional(), isActive: z.boolean().optional() });
 
 @Controller('content')
 @Public()
 export class ContentController {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly testimonials: TestimonialsService,
+    private readonly cfg: SettingsService,
+    private readonly texts: TextOverridesService,
+  ) {}
+  /** P3d — customers' words above the footer (empty when the owner switched them off). */
+  @Get('testimonials')
+  testimonialList(): Promise<unknown> {
+    return this.testimonials.publicList();
+  }
+
+  /** A32 — the owner's text overrides (web + app merge them over their own shabdkosh). */
+  @Get('i18n')
+  i18n(): Promise<PublicOverrides> {
+    return this.texts.publicList();
+  }
+
+  /** v2 P2.2 — while the owner keeps the blog OFF it does not exist: 404, not an empty list. */
+  private async blogOn(): Promise<void> {
+    if (!(await this.cfg.feature('blog'))) throw notFound();
+  }
   @Get('pages/:slug')
   page(@Param('slug') slug: string): Promise<unknown> {
     return this.content.page(slug);
@@ -25,12 +61,14 @@ export class ContentController {
   }
   @Get('blog')
   async blog(@Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
+    await this.blogOn();
     const { page, perPage } = pageArgs(q, 12, 50);
     const r = await this.content.blogList(page, perPage);
     return new PagedResult(r.items, page, perPage, r.total);
   }
   @Get('blog/:slug')
-  post(@Param('slug') slug: string): Promise<unknown> {
+  async post(@Param('slug') slug: string): Promise<unknown> {
+    await this.blogOn();
     return this.content.blogPost(slug);
   }
   /**
@@ -43,8 +81,9 @@ export class ContentController {
   }
 
   @Get('sitemap')
-  sitemap(): Promise<unknown> {
-    return this.content.sitemap();
+  async sitemap(): Promise<unknown> {
+    const s = await this.content.sitemap();
+    return (await this.cfg.feature('blog')) ? s : { ...s, blog: [] };
   }
   @Post('contact')
   @RateLimit({ bucket: 'contact', by: 'ip', limit: 3, windowSec: 3600 })
@@ -57,7 +96,23 @@ export class ContentController {
 @Roles('ADMIN', 'SUPERVISOR')
 @RequirePermission('content.manage')
 export class AdminContentController {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly testimonials: TestimonialsService,
+  ) {}
+  /** P3d — testimonials: list, add, edit, on/off (archive), order. No hard delete from the panel. */
+  @Get('testimonials')
+  testimonialAdmin(): Promise<unknown> {
+    return this.testimonials.adminList();
+  }
+  @Post('testimonials')
+  testimonialAdd(@Body(new ZodPipe(Testi)) b: z.infer<typeof Testi>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.testimonials.save(null, b, u, clientIp(req));
+  }
+  @Patch('testimonials/:id')
+  testimonialEdit(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(Testi.partial())) b: Partial<z.infer<typeof Testi>>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.testimonials.save(id, b, u, clientIp(req));
+  }
   @Get('pages')
   pages(): Promise<unknown> {
     return this.content.adminPages();
@@ -117,6 +172,66 @@ export class AdminContentController {
   @HttpCode(200)
   async message(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ status: z.enum(['NEW', 'IN_PROGRESS', 'RESOLVED']), note: z.string().max(500).optional() }))) b: { status: 'NEW' | 'IN_PROGRESS' | 'RESOLVED'; note?: string }, @CurrentUser() u: AuthUser): Promise<{ ok: true }> {
     await this.content.setMessageStatus(id, b.status, b.note, u.id);
+    return { ok: true };
+  }
+}
+
+// ── A32 / C32: text overrides — GLOBAL admin only ──────────────────────────────
+const TextKey = z.string().regex(/^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)+$/).max(120);
+const TextLangZ = z.enum(['hi', 'en']);
+/** Plain text: markup and control characters are refused, not cleaned, so nothing surprising is saved. */
+const TextBody = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .refine((v) => !/[<>]/.test(v), { message: 'plain text only (no < or >)' })
+    // eslint-disable-next-line no-control-regex -- refusing control characters is the point
+    .refine((v) => !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v), { message: 'no control characters' }),
+});
+
+@Controller('admin/texts')
+@Roles('ADMIN')
+export class AdminTextsController {
+  constructor(private readonly texts: TextOverridesService) {}
+
+  private only(u: AuthUser): void {
+    if (!isGlobalAdmin(u)) throw forbidden();
+  }
+
+  @Get()
+  async list(@CurrentUser() u: AuthUser, @Query() q: Record<string, string>): Promise<PagedResult<TextRow>> {
+    this.only(u);
+    const { page, perPage } = pageArgs(q, 50, 100);
+    const r = await this.texts.adminList(String(q.q ?? '').slice(0, 80), page, perPage);
+    return new PagedResult(r.items, page, perPage, r.total);
+  }
+
+  @Put(':key/:lang')
+  @RateLimit({ bucket: 'text_override', by: 'user', limit: 120, windowSec: 3600 })
+  async set(
+    @CurrentUser() u: AuthUser,
+    @Param('key', new ZodPipe(TextKey)) key: string,
+    @Param('lang', new ZodPipe(TextLangZ)) lang: 'hi' | 'en',
+    @Body(new ZodPipe(TextBody)) b: z.infer<typeof TextBody>,
+    @Req() req: AppRequest,
+  ): Promise<{ ok: true }> {
+    this.only(u);
+    await this.texts.set(key, lang, b.text, { id: u.id, role: u.role }, clientIp(req));
+    return { ok: true };
+  }
+
+  @Delete(':key/:lang')
+  @RateLimit({ bucket: 'text_override', by: 'user', limit: 120, windowSec: 3600 })
+  async reset(
+    @CurrentUser() u: AuthUser,
+    @Param('key', new ZodPipe(TextKey)) key: string,
+    @Param('lang', new ZodPipe(TextLangZ)) lang: 'hi' | 'en',
+    @Req() req: AppRequest,
+  ): Promise<{ ok: true }> {
+    this.only(u);
+    await this.texts.reset(key, lang, { id: u.id, role: u.role }, clientIp(req));
     return { ok: true };
   }
 }

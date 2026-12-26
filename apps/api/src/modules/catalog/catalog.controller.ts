@@ -35,10 +35,13 @@ import { CatalogService } from './catalog.service';
 import { SearchService } from './search.service';
 import { AdminCatalogService, type ProductInput } from './admin-catalog.service';
 import { InventoryService } from './inventory.service';
+import { SellersAdminService } from './sellers-admin.service';
+import { VariantsAdminService } from './variants-admin.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { ComplianceService } from './compliance.service';
+import { ShopsService } from './shops.service';
 
 const money = z.string().regex(/^\d{1,7}(\.\d{1,2})?$/, 'रकम सही लिखें (जैसे 25.00)');
 const phone = z
@@ -50,7 +53,12 @@ const ListQuery = z.object({
   vertical: z.string().max(20).optional(),
   type: z.enum(['PRODUCT', 'SERVICE']).optional(),
   sort: z.enum(['popular', 'price_asc', 'price_desc', 'new', 'az', 'az_en']).optional(),
+  // P3b-2 — filters
+  maxPrice: z.coerce.number().int().min(1).max(100000).optional(),
+  minRating: z.coerce.number().int().min(1).max(5).optional(),
   q: z.string().max(60).optional(),
+  // P3d — a shop's page
+  shop: z.string().max(140).regex(/^[a-z0-9-]+$/).optional(),
   page: z.coerce.number().optional(),
   perPage: z.coerce.number().optional(),
 });
@@ -64,6 +72,7 @@ export class CatalogController {
     private readonly sa: ServiceAreaService,
     private readonly compliance: ComplianceService,
     @Inject(KNEX) private readonly db: Knex,
+    private readonly shops: ShopsService,
   ) {}
 
   @Get('home')
@@ -89,12 +98,29 @@ export class CatalogController {
       vertical = verticalFromSlug(q.vertical) ?? (q.vertical.toUpperCase() as Vertical);
       if (!(await this.compliance.isEnabled(vertical))) throw notFound();
     }
+    const shop = q.shop ? await this.shops.bySlug(q.shop) : undefined;
     const r = await this.catalog.listProducts(
-      { vertical, categorySlug: q.category, itemType: q.type, sort: q.sort },
+      { vertical, categorySlug: q.category, itemType: q.type, sort: q.sort, maxPrice: q.maxPrice, minRating: q.minRating, shop: shop ? { id: shop.id, isDefault: shop.isDefault } : undefined },
       page,
       perPage,
     );
     return new PagedResult(r.items, page, perPage, r.total);
+  }
+
+  /** P3d — the shops for the dukan patti and the shop list. */
+  @Get('shops')
+  shopList(): Promise<unknown> {
+    return this.shops.publicList();
+  }
+
+  @Get('shops/:slug')
+  async shop(@Param('slug') slug: string): Promise<unknown> {
+    return (await this.shops.bySlug(slug.slice(0, 140))).card;
+  }
+
+  @Get('products/:id/variants')
+  packs(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.catalog.packs(id);
   }
 
   @Get('products/:slug')
@@ -112,13 +138,14 @@ export class CatalogController {
 
   @Get('search')
   @OptionalAuth()
-  @RateLimit({ bucket: 'search', by: 'ip', limit: 120, windowSec: 300 })
+  // C175: suggestions come with every letter typed, and one mobile address is many people (was 120)
+  @RateLimit({ bucket: 'search', by: 'ip', limit: 600, windowSec: 300 })
   doSearch(@Query('q') q: string | undefined, @MaybeUser() u: AuthUser | undefined): Promise<unknown> {
     return this.search.search(String(q ?? ''), u?.id ?? null);
   }
 
   @Get('search/suggest')
-  @RateLimit({ bucket: 'search', by: 'ip', limit: 120, windowSec: 300 })
+  @RateLimit({ bucket: 'search', by: 'ip', limit: 600, windowSec: 300 })
   suggest(@Query('q') q: string | undefined): Promise<unknown> {
     return this.search.suggest(String(q ?? ''));
   }
@@ -204,7 +231,8 @@ const ProductSchema = z
     brand: z.string().trim().max(120).nullable().optional(),
     unit: z.string().trim().min(1).max(30),
     unitValue: z.number().positive().max(100000),
-    mrp: money,
+    /** C46 — not asked any more; an older app or import may still send it */
+    mrp: money.optional(),
     price: money,
     costPrice: money.nullable().optional(),
     stockQty: z.number().int().min(0).max(1000000).optional(),
@@ -228,7 +256,7 @@ const ProductSchema = z
     metaDescription: z.string().max(320).nullable().optional(),
     isFeatured: z.boolean().optional(),
   })
-  .refine((p) => Number(p.price) <= Number(p.mrp) || Number(p.mrp) === 0, {
+  .refine((p) => p.mrp === undefined || Number(p.price) <= Number(p.mrp) || Number(p.mrp) === 0, {
     message: 'दाम MRP से ज़्यादा नहीं हो सकता',
     path: ['price'],
   });
@@ -252,7 +280,28 @@ const CategorySchema = z.object({
   seoDescription: z.string().max(320).optional(),
   introHtml: z.string().max(20000).optional(),
   icon: z.string().max(40).optional(),
+  /** v2 P9c-2 (C156) — SERVICE categories only: bookings go to workers (karigar), paid first */
+  workerBooking: z.boolean().optional(),
+  doctorBooking: z.boolean().optional(),
+  /** v2 P12c — who registers from this page; null = worked out from the kind of category */
+  joinRole: z.enum(['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL', 'NONE']).nullable().optional(),
 });
+// A53 / C61 — per-category and per-product rules. null = "from the level above" (category → vertical → global).
+const HhmmZ = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const ItemRulesSchema = z
+  .object({
+    codEnabled: z.boolean().nullable().optional(),
+    /** P3b (MASTER §6) — products only: false = "पूछताछ करें" instead of buying. */
+    buyEnabled: z.boolean().optional(),
+    etaMinutes: z.number().int().min(1).max(1440).nullable().optional(),
+    openTime: HhmmZ.nullable().optional(),
+    closeTime: HhmmZ.nullable().optional(),
+    daysMask: z.number().int().min(1).max(127).nullable().optional(),
+  })
+  .refine((v) => (v.openTime === undefined) === (v.closeTime === undefined) && (v.openTime === null) === (v.closeTime === null), {
+    message: 'खुलने और बंद होने का समय साथ में दें (या दोनों खाली)',
+    path: ['closeTime'],
+  });
 const SupplierSchema = z.object({
   name: z.string().trim().min(2).max(160),
   nameHi: z.string().max(160).optional(),
@@ -405,6 +454,16 @@ export class AdminCatalogController {
   ): Promise<unknown> {
     return this.admin.saveCategory(id, b, u, clientIp(req));
   }
+  @Patch('categories/:id/rules')
+  @RequirePermission('categories.manage')
+  categoryRules(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ItemRulesSchema)) b: z.infer<typeof ItemRulesSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.admin.saveItemRules('categories', id, b, u, clientIp(req));
+  }
+  @Patch('products/:id/rules')
+  @RequirePermission('products.manage')
+  productRules(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ItemRulesSchema)) b: z.infer<typeof ItemRulesSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.admin.saveItemRules('products', id, b, u, clientIp(req));
+  }
   @Delete('categories/:id')
   @RequirePermission('categories.manage')
   removeCategory(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
@@ -507,5 +566,134 @@ export class AdminCatalogController {
       }),
     ).transform(raw);
     return this.admin.saveBanner(b.id ?? null, { ...b, isActive: b.isActive !== '0' }, file?.buffer ?? null);
+  }
+}
+
+// ── P3a — sellers and their offers (A33–A35) ─────────────────────────────────────────────
+const coord = z.string().regex(/^-?\d{1,3}(\.\d{1,7})?$/).nullable().optional();
+const SellerSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  nameHi: z.string().trim().max(120).nullable().optional(),
+  address: z.string().trim().max(300).nullable().optional(),
+  villageId: z.number().int().positive().nullable().optional(),
+  lat: coord,
+  lng: coord,
+  commissionPct: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/).nullable().optional(),
+  codEnabled: z.boolean().optional(),
+  note: z.string().trim().max(500).nullable().optional(),
+});
+const SellerPatchSchema = SellerSchema.partial().extend({
+  status: z.enum(['ACTIVE', 'PAUSED', 'ARCHIVED']).optional(),
+  reason: z.string().trim().max(300).optional(),
+});
+const OfferSchema = z.object({
+  sellerId: z.number().int().positive(),
+  /** P3b — the pack this offer is for (null/absent = the product's base pack). */
+  variantId: z.number().int().positive().nullable().optional(),
+  price: money,
+  stockQty: z.number().int().min(0).max(100000),
+  codEnabled: z.boolean().optional(),
+  buyEnabled: z.boolean().optional(),
+  videoUrl: z.string().trim().max(300).nullable().optional(),
+});
+const OfferPatchSchema = OfferSchema.omit({ sellerId: true, variantId: true }).partial();
+const VariantSchema = z.object({
+  labelHi: z.string().trim().max(60).nullable().optional(),
+  labelEn: z.string().trim().max(60).nullable().optional(),
+  unit: z.string().trim().min(1).max(30),
+  unitValue: z.number().positive().max(100000),
+  price: money,
+  stockQty: z.number().int().min(0).max(100000),
+  sku: z.string().trim().max(60).nullable().optional(),
+  sortOrder: z.number().int().min(0).max(9999).optional(),
+});
+const VariantPatchSchema = VariantSchema.partial().extend({ isActive: z.boolean().optional() });
+
+@Controller('admin')
+@Roles('ADMIN', 'SUPERVISOR')
+export class AdminSellersController {
+  constructor(
+    private readonly sellers: SellersAdminService,
+    private readonly variants: VariantsAdminService,
+  ) {}
+
+  // ── P3b — pack sizes (A36) ──
+  @Get('products/:id/variants')
+  @RequirePermission('products.view')
+  listVariants(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.variants.list(id);
+  }
+  @Post('products/:id/variants')
+  @RequirePermission('products.manage')
+  addVariant(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(VariantSchema)) b: z.infer<typeof VariantSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.variants.create(id, { ...b, unitValue: String(b.unitValue) }, u, clientIp(req));
+  }
+  @Patch('variants/:id')
+  @RequirePermission('products.manage')
+  updateVariant(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(VariantPatchSchema)) b: z.infer<typeof VariantPatchSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.variants.update(id, { ...b, unitValue: b.unitValue === undefined ? undefined : String(b.unitValue) }, u, clientIp(req), isGlobalAdmin(u) || u.permissions.has('products.price_change'));
+  }
+
+  @Get('sellers')
+  @RequirePermission('products.view')
+  async list(@Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
+    const { page, perPage } = pageArgs(q, 50, 100);
+    const r = await this.sellers.list({ search: q.q?.slice(0, 60), status: q.status, page, perPage });
+    return new PagedResult(r.items, page, perPage, r.total);
+  }
+  @Get('sellers/:id')
+  @RequirePermission('products.view')
+  get(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.sellers.get(id);
+  }
+  @Post('sellers')
+  @RequirePermission('products.manage')
+  create(@Body(new ZodPipe(SellerSchema)) b: z.infer<typeof SellerSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.create(b, u, clientIp(req));
+  }
+  @Patch('sellers/:id')
+  @RequirePermission('products.manage')
+  update(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(SellerPatchSchema)) b: z.infer<typeof SellerPatchSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.update(id, b, u, clientIp(req));
+  }
+
+  @Get('offers')
+  @RequirePermission('products.view')
+  async queue(@Query() q: Record<string, string>): Promise<PagedResult<unknown>> {
+    const { page, perPage } = pageArgs(q, 50, 100);
+    const r = await this.sellers.queue(page, perPage);
+    return new PagedResult(r.items, page, perPage, r.total);
+  }
+  @Get('products/:id/offers')
+  @RequirePermission('products.view')
+  productOffers(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.sellers.productOffers(id);
+  }
+  @Post('products/:id/offers')
+  @RequirePermission('products.manage')
+  addOffer(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(OfferSchema)) b: z.infer<typeof OfferSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.addOffer(id, b, u, clientIp(req));
+  }
+  @Patch('offers/:id')
+  @RequirePermission('products.manage')
+  updateOffer(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(OfferPatchSchema)) b: z.infer<typeof OfferPatchSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.updateOffer(id, b, u, clientIp(req), isGlobalAdmin(u) || u.permissions.has('products.price_change'));
+  }
+  @Post('offers/:id/:action')
+  @RequirePermission('products.manage')
+  review(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('action') action: string,
+    @Body(new ZodPipe(z.object({ reason: z.string().trim().max(300).optional() }))) b: { reason?: string },
+    @CurrentUser() u: AuthUser,
+    @Req() req: AppRequest,
+  ): Promise<unknown> {
+    if (action !== 'approve' && action !== 'reject' && action !== 'remove') throw notFound();
+    return this.sellers.review(id, action, b.reason, u, clientIp(req));
+  }
+  @Put('products/:id/pin')
+  @RequirePermission('products.manage')
+  pin(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ sellerId: z.number().int().positive().nullable() }))) b: { sellerId: number | null }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sellers.pin(id, b.sellerId, u, clientIp(req));
   }
 }

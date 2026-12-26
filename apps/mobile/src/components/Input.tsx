@@ -48,6 +48,7 @@ export function Input({
         editable={editable}
         autoFocus={autoFocus}
         secureTextEntry={secureTextEntry}
+        accessibilityLabel={label}
         style={[styles.input, multiline && styles.multiline, Boolean(error) && styles.inputError, !editable && styles.disabled]}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}

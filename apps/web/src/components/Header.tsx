@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { RootCategory } from '@fb/shared-types';
+import type { JoinRole, MenuDoor, RootCategory } from '@fb/shared-types';
 import { dict, type Lang } from '@/lib/i18n';
 import { CategoryRail } from './CategoryRail';
 import { AddressChip } from './header/AddressChip';
 import { LangToggle } from './header/LangToggle';
 import { Logo } from './header/Logo';
+import { PresencePing } from './PresencePing';
+import { CallSlot } from './call/CallSlot';
 import { ProfileMenu } from './header/ProfileMenu';
 import { SearchBar } from './header/SearchBar';
 import { Icon } from './icons';
@@ -33,6 +35,10 @@ export function Header({
   cartCount,
   searchQuery,
   showRail = true,
+  showBlog = true,
+  callsOn = false,
+  joins = [],
+  doors = [],
 }: {
   lang: Lang;
   roots: RootCategory[];
@@ -49,6 +55,13 @@ export function Header({
   cartCount: number;
   searchQuery?: string;
   showRail?: boolean;
+  /** v2 P2.2 — false when the owner has switched the blog off. */
+  showBlog?: boolean;
+  /** v2 P6b — in-app voice call switched on (feature voice_call + support_chat). */
+  callsOn?: boolean;
+  /** v2 P12c — registrations that are open (menu) */
+  joins?: JoinRole[];
+  doors?: MenuDoor[];
 }): ReactNode {
   const t = dict(lang);
   return (
@@ -78,7 +91,9 @@ export function Header({
                 </span>
               ) : null}
             </Link>
-            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} />
+            {isLoggedIn ? <PresencePing /> : null}
+            {isLoggedIn && callsOn ? <CallSlot lang={lang} /> : null}
+            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} joins={joins} doors={doors} />
           </div>
         </div>
       </header>

@@ -3,7 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText, savePrefs } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { account as nsAccount } from '@/lib/i18n/ns/account';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { lang as nsLang } from '@/lib/i18n/ns/lang';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { buttonClass } from './ui';
 
 interface Profile {
@@ -17,7 +23,7 @@ interface Profile {
 
 /** ⚠️ Yahan `role` bhejne ka koi rasta nahi — API ka schema use girata hai (§2 layer 2). */
 export function ProfileForm({ lang, profile }: { lang: Lang; profile: Profile }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { account: nsAccount, auth: nsAuth, common: nsCommon, lang: nsLang, staff: nsStaff });
   const router = useRouter();
   const [name, setName] = useState(profile.name ?? '');
   const [email, setEmail] = useState(profile.email ?? '');

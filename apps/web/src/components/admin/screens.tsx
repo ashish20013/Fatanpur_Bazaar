@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ORDER_STATUS_LABEL_EN, type OrderStatus, type OrderSummary, type SalesReport } from '@fb/shared-types';
+import { ORDER_STATUS_LABEL_EN, type OrderStatus, type OrderSummary } from '@fb/shared-types';
 import { apiPaged } from '@/lib/api';
 import { authed } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
@@ -48,12 +48,12 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
         />
         <StatCard label={t.account.prescriptions} value={d.prescriptionsPending} />
         <StatCard label={t.staff.areaRequests} value={d.villages.mostRequestedInactive.length} href="/admin/area-requests" />
-        <StatCard label={t.staff.villages} value={d.villages.top.length} href={`${base}/villages`} />
+        <StatCard label={t.staff.villagesWithOrders} value={d.villages.top.length} href={`${base}/villages`} />
       </div>
 
       <section>
         <h2 className="mb-2 text-lg">{t.staff.reports}</h2>
-        <TableWrap>
+        <TableWrap compact>
           <thead>
             <tr>
               <Th>{t.order.placedAt}</Th>
@@ -76,8 +76,9 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
       {/* A8.11 — teen list jo admin ko har hafte dekhni hain */}
       <section className="grid gap-3 md:grid-cols-3">
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Villages with the most orders</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.topVillages}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.top.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.top.map((v) => (
               <li key={v.name}>
                 {v.name} · <span className="tabular-nums">{v.orderCount}</span>
@@ -86,16 +87,18 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
           </ul>
         </div>
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Active villages with 0 orders</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.zeroVillages}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.zeroActive.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.zeroActive.map((v) => (
               <li key={v.name}>{v.name}</li>
             ))}
           </ul>
         </div>
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Most-requested closed villages</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.topRequests}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.mostRequestedInactive.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.mostRequestedInactive.map((v) => (
               <li key={v.villageGuess}>
                 {v.villageGuess} · <span className="tabular-nums">{v.requests}</span>
@@ -266,75 +269,6 @@ export async function CustomersScreen({ lang }: { lang: Lang }): Promise<ReactNo
           ))}
         </tbody>
       </TableWrap>
-    </div>
-  );
-}
-
-export async function ReportsScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
-  const t = dict(lang);
-  const r = await authed<SalesReport>('/admin/reports/sales').catch(() => null);
-  if (!r) return <EmptyState icon="chart-bar" title={t.staff.reports} body={t.staff.noRows} />;
-  return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">{t.staff.reports}</h1>
-
-      <section>
-        <h2 className="mb-1 text-lg">{t.home.popular}</h2>
-        <TableWrap>
-          <thead>
-            <tr>
-              <Th>{t.staff.products}</Th>
-              <Th align="right">Qty</Th>
-              <Th align="right">{t.staff.todaySales}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.topProducts.map((p) => (
-              <tr key={p.productId}>
-                <Td>{p.nameHi ?? p.name}</Td>
-                <Td align="right">{p.qty}</Td>
-                <Td align="right">{rupees(p.revenue)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </section>
-
-      <section>
-        <h2 className="mb-1 text-lg">{t.checkout.payment}</h2>
-        <TableWrap>
-          <thead>
-            <tr>
-              <Th>{t.checkout.payment}</Th>
-              <Th align="right">{t.staff.orders}</Th>
-              <Th align="right">{t.cart.grandTotal}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.byPayment.map((p) => (
-              <tr key={p.method}>
-                <Td>{p.method}</Td>
-                <Td align="right">{p.orders}</Td>
-                <Td align="right">{rupees(p.amount)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </section>
-
-      {/* A10 — zero-result searches = agla stock list */}
-      <section>
-        <h2 className="mb-1 text-lg">{t.search.zero}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {r.zeroSearch.map((s) => (
-            <li key={s.query}>
-              <Badge tone="warn">
-                {s.query} · {s.times}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

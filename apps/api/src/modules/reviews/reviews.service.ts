@@ -56,8 +56,38 @@ export class ReviewsService {
     await trx(table).where(key).update({ rating_avg: next.avg.toFixed(2), rating_count: next.count });
   }
 
-  async forProduct(productId: number, limit = 10): Promise<unknown[]> {
-    return this.db('reviews as r').join('users as u', 'u.id', 'r.user_id').where({ 'r.product_id': productId, 'r.is_approved': 1 }).orderBy('r.id', 'desc').limit(limit).select('r.rating', 'r.comment', 'r.created_at as createdAt', 'u.name');
+  /**
+   * P3b-2 — "सभी रिव्यू देखें": approved reviews, newest first, paged. Only the reviewer's FIRST name
+   * is shown (a village is small; the full name plus a complaint can identify a neighbour).
+   */
+  async forProduct(productId: number, page = 1, perPage = 10): Promise<{ items: unknown[]; total: number }> {
+    const base = this.db('reviews as r').where({ 'r.product_id': productId, 'r.is_approved': 1 });
+    const [{ total }] = (await base.clone().count({ total: 'r.id' })) as { total: number }[];
+    const rows = (await base
+      .clone()
+      .join('users as u', 'u.id', 'r.user_id')
+      .orderBy('r.id', 'desc')
+      .limit(perPage)
+      .offset((page - 1) * perPage)
+      .select('r.rating', 'r.comment', 'r.created_at as createdAt', 'u.name')) as { rating: number; comment: string | null; createdAt: string; name: string | null }[];
+    return { items: rows.map((r) => ({ ...r, name: firstName(r.name) })), total: Number(total) };
+  }
+
+  /** Average, count and how many of each star (1–5) — the product page's summary bars. */
+  async summary(productId: number): Promise<{ avg: string; count: number; stars: Record<'1' | '2' | '3' | '4' | '5', number> }> {
+    const rows = (await this.db('reviews').where({ product_id: productId, is_approved: 1 }).groupBy('rating').select('rating').count({ n: '*' })) as { rating: number; n: number }[];
+    const stars = { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } as Record<'1' | '2' | '3' | '4' | '5', number>;
+    let count = 0;
+    let sum = 0;
+    for (const r of rows) {
+      const k = String(r.rating) as keyof typeof stars;
+      if (k in stars) {
+        stars[k] = Number(r.n);
+        count += Number(r.n);
+        sum += Number(r.n) * Number(r.rating);
+      }
+    }
+    return { avg: count ? (sum / count).toFixed(1) : '0.0', count, stars };
   }
 
   /** Nightly ratings:recompute — hidden/flagged reviews corrected here. */
@@ -72,4 +102,9 @@ export class ReviewsService {
   async flaggedList(): Promise<unknown[]> {
     return this.db('reviews').where({ is_flagged: 1 }).orderBy('id', 'desc').limit(100);
   }
+}
+
+function firstName(n: string | null): string | null {
+  const f = (n ?? '').trim().split(/\s+/)[0];
+  return f ? f.slice(0, 40) : null;
 }

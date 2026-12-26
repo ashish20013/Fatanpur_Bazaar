@@ -16,6 +16,13 @@ export interface INotificationProvider {
   send(target: string, msg: PushMessage): Promise<PushOutcome>;
 }
 
+/**
+ * C165 — kinds a person must HEAR with the app closed (he loses the work otherwise). When the app is in the background Android
+ * draws our notification itself and only the channel decides whether it rings, so every such kind goes out on the loud one here,
+ * in one place — a sender that forgets the channel can no longer make a silent "ring".
+ */
+export const LOUD_KINDS: ReadonlySet<string> = new Set(['pool', 'seller_order', 'worker_offer', 'ride_offer']);
+
 interface ServiceAccount {
   project_id: string;
   client_email: string;
@@ -31,10 +38,12 @@ export class FcmProvider implements INotificationProvider {
   private sa: ServiceAccount | null = null;
   private token: { value: string; exp: number } | null = null;
 
-  constructor(serviceAccountPath: string | undefined) {
-    if (serviceAccountPath) {
+  /** `source` = a path to the JSON file (.env) or the JSON itself (Global Admin panel, v2 P2.6). */
+  constructor(source: string | undefined) {
+    if (source) {
       try {
-        this.sa = JSON.parse(readFileSync(serviceAccountPath, 'utf8')) as ServiceAccount;
+        const text = source.trimStart().startsWith('{') ? source : readFileSync(source, 'utf8');
+        this.sa = JSON.parse(text) as ServiceAccount;
       } catch (e) {
         Log.error('fcm.service_account_unreadable', { err: String(e) });
       }
@@ -71,8 +80,9 @@ export class FcmProvider implements INotificationProvider {
     // silent — an order he does not hear is an order he does not take. Other notifications keep the
     // normal 'orders' channel. The channel id and sound ride along in the notification's data so the
     // app (which must register the channel with the same id + sound) lights up the right one.
-    const channelId = msg.data?.channelId ?? 'orders';
-    const sound = msg.data?.sound;
+    const loud = LOUD_KINDS.has(msg.data?.kind ?? '');
+    const channelId = msg.data?.channelId ?? (loud ? 'urgent_orders' : 'orders');
+    const sound = msg.data?.sound ?? (loud ? 'order_alert' : undefined);
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${this.sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await this.accessToken()}`, 'content-type': 'application/json' },

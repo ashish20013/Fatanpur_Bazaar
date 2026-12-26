@@ -1,11 +1,13 @@
 {
   "compilerOptions": {
     "target": "esnext",
-    "module": "commonjs",
-    "lib": ["es2022"],
+    "module": "esnext",
+    "lib": [
+      "es2022"
+    ],
     "jsx": "react-jsx",
     "strict": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -14,11 +16,24 @@
     "isolatedModules": true,
     "baseUrl": ".",
     "paths": {
-      "@fb/shared-types": ["../../packages/shared-types/src"],
-      "@fb/shared-types/*": ["../../packages/shared-types/src/*"]
+      "@fb/shared-types": [
+        "../../packages/shared-types/src"
+      ],
+      "@fb/shared-types/*": [
+        "../../packages/shared-types/src/*"
+      ]
     },
-    "types": ["react-native"]
+    "customConditions": [
+      "react-native"
+    ]
   },
-  "include": ["src/**/*", "index.js"],
-  "exclude": ["node_modules", "android", "ios"]
+  "include": [
+    "src/**/*",
+    "index.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "android",
+    "ios"
+  ]
 }

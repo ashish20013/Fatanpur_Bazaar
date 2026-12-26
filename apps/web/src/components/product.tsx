@@ -1,10 +1,15 @@
 import Link from 'next/link';
 import type { ProductCard as Card } from '@fb/shared-types';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { buy as nsBuy } from '@/lib/i18n/ns/buy';
+import { home as nsHome } from '@/lib/i18n/ns/home';
+import { product as nsProduct } from '@/lib/i18n/ns/product';
 import { BookLink, BuyButton } from './cart-buttons';
 import { ProductVisual } from './ProductVisual';
-import { Skeleton } from './ui';
+import { ShopClosedNote } from './ShopClosedNote';
+import { Skeleton, buttonClass } from './ui';
 
 type CartMap = Map<number, { itemId: number; quantity: number }>;
 
@@ -12,9 +17,13 @@ type CartMap = Map<number, { itemId: number; quantity: number }>;
  * Product card: picture (or label tile), name, unit, price with MRP, and one big "खरीदें".
  * ⚠️ Fixed aspect-ratio box + width/height on images → zero layout shift.
  */
+/** Same height as the card's buy button (TIGHT in cart-buttons). */
+const TIGHT_LINK = 'fb-btn-tight';
+
 export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; lang: Lang; priority?: boolean; inCart?: { itemId: number; quantity: number } }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { buy: nsBuy, home: nsHome, product: nsProduct });
   const isService = p.itemType === 'SERVICE';
+  // no prefetch on cards: scrolling the home page fetched 130 pages (~270 KB) a 3G customer never opens (C165)
   const href = isService ? `/service/${p.slug}` : `/product/${p.slug}`;
   const title = lang === 'hi' ? (p.nameHi ?? p.name) : p.name;
   const sub = lang === 'hi' ? p.name.replace(/\s*\(.*\)\s*$/, '') : (p.nameHi ?? '');
@@ -25,8 +34,8 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
        * Just the picture. The discount ribbon that used to sit in this corner is gone on the
        * owner's instruction — the shop shows one honest price rather than a saving.
        */}
-      <Link href={href} className="relative block overflow-hidden" tabIndex={-1} aria-hidden="true">
-        <div className="aspect-[4/3] w-full lg:aspect-[5/3]">
+      <Link prefetch={false} href={href} className="fb-pcard-pic" tabIndex={-1} aria-hidden="true">
+        <div>
           <ProductVisual name={p.name} nameHi={p.nameHi} image={p.image?.urlSm ?? p.image?.url ?? null} icon={p.icon} family={p.family} lang={lang} priority={priority} />
         </div>
       </Link>
@@ -44,22 +53,28 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
          * on the same baseline, which is what makes the row read as one line instead of two things
          * that happen to be side by side.
          */}
-        <div className="flex items-baseline gap-1.5">
-          <Link href={href} className="fb-pcard-name min-w-0 flex-1">
+        <div className="fb-pcard-row">
+          <Link prefetch={false} href={href} className="fb-pcard-name">
             {title}
           </Link>
           {quote ? (
-            <span className="shrink-0 text-[12px] font-semibold text-au-800 lg:text-[11px]">{t.buy.rateOnCall}</span>
+            <span className="fb-pcard-quote">{t.buy.rateOnCall}</span>
           ) : (
-            <span className="fb-price shrink-0 text-[14px] text-ink sm:text-[15px] lg:text-[14px]">{rupees(p.price)}</span>
+            <span className="fb-price fb-pcard-price">{rupees(p.price)}</span>
           )}
         </div>
         {/* Unit and supplier share the next line for the same reason — two facts, one row. */}
-        <p className="flex items-baseline gap-1 text-[11px] text-ink-3 sm:text-[13px] lg:text-[11px]">
-          <span className="shrink-0">{isService ? sub || t.home.services : p.unit}</span>
-          {p.supplierName ? <span className="hidden min-w-0 flex-1 truncate text-right text-xs sm:block">{p.supplierName}</span> : null}
+        <p className="fb-pcard-meta">
+          <span>{isService ? sub || t.home.services : p.unit}</span>
+          {/* P3a — another shop is the best seller: say whose price this is (A34). */}
+          {p.variantCount ? (
+            // C184 — the card sells the cheapest pack; the others are one tap away
+            <Link prefetch={false} href={href} className="fb-pcard-more">{t.product.morePacks(p.variantCount)}</Link>
+          ) : p.seller ? <span className="fb-pcard-shop">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
         </p>
         {p.prescriptionRequired ? <span className="fb-rx mt-1 w-fit">{t.product.rxRequired}</span> : null}
+        {/* A53 — shop shut now: still addable (the order goes in the next open slot), but said plainly. */}
+        {p.hours ? <ShopClosedNote hours={p.hours} lang={lang} /> : null}
         {/*
          * The word "खरीदें", on every screen — the owner's instruction, and he is right about his
          * customers: a bare "+" is a convention you learn from other apps, and plenty of people
@@ -68,16 +83,21 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
          * is rendered ONCE per card (a compact copy for phones and a hidden wide copy cost twice
          * the markup and twice the hydration data for a control nobody could see).
          */}
-        <div className="mt-auto pt-0.5 sm:pt-1 lg:pt-0.5">
+        <div className="fb-pcard-cta">
           {isService ? (
             <BookLink lang={lang} href={href} />
+          ) : p.buyEnabled === false ? (
+            // MASTER §6 — buying is off for this product: ask instead (a link, no script on the card)
+            <Link href={`/puchtach?p=${encodeURIComponent(p.slug)}`} className={`${buttonClass('secondary', 'sm', true)} ${TIGHT_LINK}`}>
+              {t.product.ask}
+            </Link>
           ) : (
             <BuyButton
               lang={lang}
               tight
               disabled={!p.inStock}
-              inCart={inCart}
-              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family }}
+              inCart={p.variantId ? undefined : inCart}
+              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, offerId: p.offerId, variantId: p.variantId }}
             />
           )}
         </div>
@@ -166,7 +186,7 @@ export function ProductGridSkeleton({ n = 3 }: { n?: number }): React.ReactNode 
     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 lg:gap-2.5 xl:grid-cols-6">
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-[14px] border border-line bg-card">
-          <Skeleton className="aspect-[4/3] w-full rounded-none lg:aspect-[5/3]" />
+          <Skeleton className="aspect-square w-full rounded-none" />
           <div className="space-y-2 p-3">
             <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-3 w-1/3" />

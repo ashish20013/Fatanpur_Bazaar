@@ -2,10 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
+import { openPhoto } from '../../common/utils/image';
 import { Log } from '../../common/logger';
 import { isImage, sniffMime } from '../../common/utils/filetype';
 import { signToken, verifyToken } from '../../common/utils/hash';
@@ -39,7 +39,7 @@ export class PrescriptionsService {
     let ext = 'pdf';
     if (isImage(mime)) {
       // Re-encode: strips EXIF/GPS and any payload smuggled after the image data.
-      out = await sharp(buf, { failOn: 'error' }).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+      out = await openPhoto(buf).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
       ext = 'jpg';
     } else if (!buf.subarray(0, 1024).toString('latin1').startsWith('%PDF-')) {
       throw new AppError('UNSUPPORTED_FILE');

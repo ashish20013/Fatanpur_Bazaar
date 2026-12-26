@@ -5,7 +5,7 @@ import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../.
 
 export interface AdminProductRow {
   id: number; name: string; nameHi: string | null; slug: string; sku: string | null;
-  itemType: 'PRODUCT' | 'SERVICE'; price: string; mrp: string; stockQty: number; lowStockAt: number;
+  itemType: 'PRODUCT' | 'SERVICE'; price: string; stockQty: number; lowStockAt: number;
   isAvailable: 0 | 1; isFeatured: 0 | 1; category: string | null; supplier: string | null; image: string | null;
 }
 
@@ -19,7 +19,7 @@ export interface AdminProductRow {
  *   PATCH /admin/products/:id/price  { price }
  *   PATCH /admin/products/:id/stock  { set, reason }
  * This screen first sent `PUT /admin/products/:id` with one field, which the server rejected
- * every time — that route validates a WHOLE product (category, unit, mrp, price…), so a partial
+ * every time — that route validates a WHOLE product (category, unit, price…), so a partial
  * body is a 422, and nothing could be saved from the phone at all. The dedicated endpoints also
  * write the audit and inventory_logs rows that a price or stock change is supposed to leave.
  * Taking an item off sale is a full-product edit, so it stays a badge here, as on the website.
@@ -58,10 +58,6 @@ export default function AdminProductsScreen(): React.JSX.Element {
       setErr('Enter a price greater than 0');
       return;
     }
-    if (Number(p.mrp) > 0 && n > Number(p.mrp)) {
-      setErr(`The price cannot be above the MRP of ₹${p.mrp}`);
-      return;
-    }
     void run(`price-${p.id}`, () => api.patch(`/admin/products/${p.id}/price`, { price: n.toFixed(2) }), 'Price updated', () => {
       setPrice((s) => ({ ...s, [p.id]: '' }));
       void load(q, page);
@@ -92,7 +88,7 @@ export default function AdminProductsScreen(): React.JSX.Element {
           <Row label="Item" value={p.nameHi ?? p.name} strong />
           <Row label="Category" value={p.category ?? '—'} />
           {p.supplier ? <Row label="Supplier" value={p.supplier} /> : null}
-          <Row label="Price" value={`₹${p.price}${p.mrp !== p.price ? `  (MRP ₹${p.mrp})` : ''}`} strong />
+          <Row label="Price" value={`₹${p.price}`} strong />
           <Row label="Type" value={p.itemType} />
           <Row
             label="On sale"

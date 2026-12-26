@@ -23,6 +23,8 @@ export class ClientError extends Error {
 /** Human message for a caught error — English for the (English-only) staff panels. */
 export function errText(e: unknown, lang: 'hi' | 'en' = 'hi'): string {
   if (e instanceof ClientError) return lang === 'en' ? (e.messageEn ?? e.message) : e.message;
+  // fetch throws a TypeError only when the request never got through
+  if (e instanceof TypeError) return lang === 'en' ? 'No internet. Check it and try again.' : 'इंटरनेट नहीं चल रहा — चालू करके दोबारा कोशिश करें';
   return lang === 'en' ? 'Something went wrong. Please retry.' : 'कुछ गड़बड़ हो गई — दोबारा कोशिश करें';
 }
 
@@ -56,7 +58,7 @@ export function newIdempotencyKey(): string {
 }
 
 /** Prefs (gaon, bhasha) cookies — 30 din (A8.4). */
-export async function savePrefs(prefs: { village?: { id: number; name: string } | null; lang?: 'hi' | 'en'; addressId?: number | null }): Promise<void> {
+export async function savePrefs(prefs: { village?: { id: number; name: string } | null; lang?: 'hi' | 'en'; staffLang?: 'hi' | 'en'; addressId?: number | null }): Promise<void> {
   await fetch('/api/prefs', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'fb-web' }, body: JSON.stringify(prefs), credentials: 'same-origin' });
 }
 
@@ -76,7 +78,9 @@ export function getPosition(timeoutMs = 8000): Promise<GeoFix | null> {
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy ?? 9999) }),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60_000 },
+      // §11.2 — never a cached reading: this only ever lifts nearby villages to the top, but it must be fresh.
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 },
     );
   });
 }
+

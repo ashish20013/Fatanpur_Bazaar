@@ -4,7 +4,7 @@ import { LoadError } from '@/components/admin/form-kit';
 import { RidersAdmin } from '@/components/admin/RidersAdmin';
 import type { StaffRow } from '@/components/admin/StaffAdmin';
 import { EmptyState } from '@/components/ui';
-import { authed, getMe } from '@/lib/data';
+import { authed, getMeOrFail } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * ⚠️ This check is only UX; the API rejects anything outside the rider scope.
  */
 export default async function Page(): Promise<ReactNode> {
-  const me = await getMe();
+  const me = await getMeOrFail();
   if (!me) redirect('/login');
   const isAdmin = me.role === 'ADMIN';
   const allowed = isAdmin || (me.role === 'SUPERVISOR' && me.permissions.includes('staff.manage_riders'));

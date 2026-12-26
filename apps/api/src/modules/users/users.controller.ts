@@ -13,7 +13,8 @@ const AddressSchema = z
     label: z.string().trim().max(40).optional(),
     receiverName: z.string().trim().min(1, 'नाम लिखें').max(120),
     phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'मोबाइल नंबर 10 अंकों का होना चाहिए'),
-    line1: z.string().trim().min(3, 'घर / मोहल्ला लिखें').max(255),
+    // C188 — no longer asked; older app builds still send it
+    line1: z.string().trim().max(255).nullable().optional(),
     landmark: z.string().trim().max(255).nullable().optional(),
     // The customer picks from the shop's own list — there is no free-text area any more.
     villageId: z.number().int().positive({ message: 'अपना गाँव चुनें' }),
@@ -21,6 +22,9 @@ const AddressSchema = z
     lat: z.number().min(-90).max(90).nullable().optional(),
     lng: z.number().min(-180).max(180).nullable().optional(),
     accuracyM: z.number().min(0).max(100000).nullable().optional(),
+    // v2 P2.5b (A52) — the pin the customer placed on the map and confirmed ("यही सही जगह है").
+    // When present it wins over lat/lng/accuracyM (older app builds still send those, C69).
+    pin: z.object({ lat: z.number().finite(), lng: z.number().finite(), deviceFixId: z.number().int().positive().nullable().optional() }).nullable().optional(),
     isDefault: z.boolean().optional(),
     // migration 003 — rural details (optional at the API so older app builds keep working;
     // the website makes guardian name + location compulsory in the form)

@@ -7,6 +7,10 @@ import { ProductVisual } from '@/components/ProductVisual';
 import { Badge, EmptyState, buttonClass } from '@/components/ui';
 import { rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
+import { GuideBar } from '@/components/GuideBar';
+import { isFeatureOn, spokenMoney } from '@fb/shared-types';
 import { buildMetadata } from '@/lib/seo';
 import { getShell } from '@/lib/shell';
 
@@ -23,10 +27,15 @@ export default async function CartPage(): Promise<ReactNode> {
   const minOrder = Number(settings.minOrder);
   const belowMin = total > 0 && total < minOrder;
 
+  const tv = pickNs(lang, { v: nsVoiceGuide }).v; // v2 P11c
+  const guide = (text: string, step: string): ReactNode =>
+    isFeatureOn(settings.raw, 'voice_guide') ? <GuideBar lang={lang} text={text} step={step} words={{ listen: tv.listen, stop: tv.stop, auto: tv.auto, noVoice: tv.noVoice }} className="mt-3" /> : null;
+
   if (!items.length) {
     return (
       <div className="fb-container">
         <h1 className="sr-only">{t.bag.title}</h1>
+        {guide(tv.cartEmpty, 'empty')}
         <EmptyState
           icon="shopping-bag"
           title={t.bag.empty}
@@ -51,6 +60,7 @@ export default async function CartPage(): Promise<ReactNode> {
     <div className="fb-container pb-28 pt-4 lg:pb-10">
       <h1 className="fb-display text-3xl">{t.bag.title}</h1>
       <p className="mt-1 text-base text-ink-3">{t.bag.steps}</p>
+      {guide(belowMin ? t.cart.minOrder(settings.minOrder) : tv.cart(items.length, spokenMoney(cart?.itemsTotal ?? '0', lang)), belowMin ? 'min' : 'cart')}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="space-y-3">
@@ -75,6 +85,8 @@ export default async function CartPage(): Promise<ReactNode> {
                   </Link>
                   <p className="text-sm text-ink-3">
                     {i.unit} · {rupees(i.price)}
+                    {/* P3a — bought from another shop (A34) */}
+                    {i.seller ? ` · ${t.product.from(lang === 'hi' ? (i.seller.nameHi ?? i.seller.name) : i.seller.name)}` : ''}
                   </p>
                   {i.issues.map((code) => (
                     <Badge key={code} tone={code === 'UNAVAILABLE' || code === 'VERTICAL_OFF' ? 'danger' : 'warn'}>
@@ -110,7 +122,7 @@ export default async function CartPage(): Promise<ReactNode> {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 shadow-3 backdrop-blur lg:hidden">
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 shadow-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm text-ink-3">{t.cart.itemsTotal}</p>

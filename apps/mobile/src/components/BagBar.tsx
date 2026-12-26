@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigationRef } from '../navigation/ref';
 import { useCart } from '../store/cart';
 import { assetUrl } from '../config';
-import { useScrollBottomPad } from '../navigation/useScrollPad';
 import { Icon } from './Icon';
 import { Money } from './Money';
 import { QtyStepper } from './QtyStepper';
@@ -29,18 +29,25 @@ const HIDE_ON = new Set(['Cart', 'Checkout', 'Phone', 'Otp', 'Setup']);
 /** The website shows at most three faces, overlapping. */
 const THUMBS = 3;
 
-export function BagBar(): React.JSX.Element | null {
+/** The tab screens: there the bar stands above the shops line and the tabs (CustomerTabs draws it). */
+const TABS = new Set(['Home', 'Orders', 'Profile']);
+
+/**
+ * It takes its own room instead of lying over the page: on a long page the last button (stop the plan, cancel…) used
+ * to end up behind it, out of reach however far one scrolled.
+ */
+export function BagBar({ place }: { place: 'tabs' | 'page' }): React.JSX.Element | null {
   const pick = useName();
   const site = useSite();
   const { cart, itemCount, setQty, removeItem } = useCart();
   const [open, setOpen] = useState(false);
-  const bottom = useScrollBottomPad();
+  const insets = useSafeAreaInsets();
 
   /*
    * Which screen is actually on top.
    *
-   * ⚠️ This bar is mounted once ABOVE the navigator (one bar, as on the website — not a copy in
-   * every screen), which means it is not inside a navigator and the navigation hooks throw here.
+   * ⚠️ This bar is mounted ABOVE the navigator (as on the website — not a copy in every screen),
+   * which means it is not inside a navigator and the navigation hooks throw here.
    * It asks the container ref instead: `getCurrentRoute()` already returns the innermost active
    * route, so a tab inside the stack comes back as 'Cart' rather than 'Tabs'.
    */
@@ -53,15 +60,13 @@ export function BagBar(): React.JSX.Element | null {
     return navigationRef.addListener('state', read);
   }, []);
 
-  if (!cart || itemCount === 0 || HIDE_ON.has(active)) return null;
+  if (!cart || itemCount === 0 || HIDE_ON.has(active) || TABS.has(active) !== (place === 'tabs')) return null;
 
   const thumbs = cart.items.slice(0, THUMBS);
 
   return (
     <>
-      {/* Sits just above the tab bar — `useScrollBottomPad` is the same measurement the scrolling
-          screens use to keep their last row clear of it. */}
-      <View style={[styles.wrap, { bottom: bottom - space[2] }]} pointerEvents="box-none">
+      <View style={[styles.wrap, { paddingBottom: space[2] + (place === 'page' ? insets.bottom : 0) }]}>
         <View style={styles.bar}>
           <Pressable style={styles.left} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={site.bag.open}>
             <View style={styles.thumbs}>
@@ -126,7 +131,7 @@ export function BagBar(): React.JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, paddingHorizontal: space[3] },
+  wrap: { paddingHorizontal: space[3], paddingTop: space[2], backgroundColor: colors.paper },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

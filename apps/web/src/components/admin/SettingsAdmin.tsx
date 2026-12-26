@@ -1,16 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type SettingGroup } from '@fb/shared-types';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
+import { GatewayTestBox } from './GatewayTestBox';
+import { RelayTest } from './RelayTest';
 import { Badge, buttonClass } from '../ui';
 import { Icon } from '../icons';
+
+interface Integration {
+  key: string;
+  status: 'ON' | 'OFF' | 'SET' | 'NOT_SET';
+  source: 'panel' | 'env' | 'none';
+  detail: string | null;
+}
 
 export interface SettingRow {
   key: string;
   value: string | null;
-  type: 'string' | 'int' | 'decimal' | 'bool' | 'json';
+  type: 'string' | 'int' | 'decimal' | 'bool' | 'time' | 'json';
   group_name?: string;
   groupName?: string;
   label: string | null;
@@ -21,6 +34,8 @@ export interface SettingRow {
   secret?: boolean;
   /** For a secret: is one stored at all? The only thing about it the screen may know. */
   isSet?: boolean;
+  /** Feature flag / vertical switch — owner only, lives on Admin → Features (v2 P2.2). */
+  globalOnly?: boolean;
 }
 
 /**
@@ -28,27 +43,53 @@ export interface SettingRow {
  * delivery fee, store ka samay, UPI details, aur allow_admin_creation.
  * ⚠️ Sirf badle hue fields bheje jaate hain, aur har badlaav audit log me jaata hai.
  */
-export function SettingsAdmin({ lang, rows }: { lang: Lang; rows: SettingRow[] }): React.ReactNode {
-  const t = dict(lang);
+export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows: SettingRow[]; owner?: boolean }): React.ReactNode {
+  const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [changes, setChanges] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
+  // v2 P2.6 — names, help, inputs and groups come from the shared settings registry (one list for API,
+  // website and app). A key the registry does not know still shows, with its database label.
+  const [ints, setInts] = useState<Integration[] | null>(null);
+  const [confirming, setConfirming] = useState<string[] | null>(null);
+  useEffect(() => {
+    call<Integration[]>('/admin/settings/integrations')
+      .then(setInts)
+      .catch(() => setInts([]));
+  }, []);
+
   const groups = new Map<string, SettingRow[]>();
-  for (const r of rows) {
-    const g = r.groupName ?? r.group_name ?? 'other';
+  // Feature flags and vertical switches have their own owner-only screen (/admin/features); showing
+  // them here would offer a scoped admin a control the API refuses. Other owner-only rows (privacy
+  // switches, login lifetimes, retention…) are shown here to the owner only.
+  const visible = (x: SettingRow): boolean => !x.globalOnly || (owner && !/^(feature|vertical)_/.test(x.key));
+  for (const r of rows.filter(visible)) {
+    const g = settingSpec(r.key)?.group ?? r.groupName ?? r.group_name ?? 'other';
     groups.set(g, [...(groups.get(g) ?? []), r]);
   }
+  const order = (g: string): number => {
+    const i = (SETTING_GROUPS as readonly string[]).indexOf(g);
+    return i < 0 ? 99 : i;
+  };
+  const groupTitle = (g: string): string => SETTING_GROUP_LABELS[g as SettingGroup]?.[lang] ?? g;
 
-  async function save(): Promise<void> {
+  async function save(confirmed = false): Promise<void> {
     if (!Object.keys(changes).length) return;
+    // risky keys (COD, gateway, number privacy, maintenance…) need a clear "yes" — the server checks too
+    const risky = Object.keys(changes).filter((k) => settingSpec(k)?.confirm);
+    if (risky.length && !confirmed) {
+      setConfirming(risky);
+      return;
+    }
+    setConfirming(null);
     setBusy(true);
     setErr(null);
     setMsg(null);
     try {
-      await call('/admin/settings', { method: 'PUT', body: { changes } });
+      await call('/admin/settings', { method: 'PUT', body: { changes, confirm: confirmed } });
       setMsg(t.staff.saved);
       setChanges({});
       router.refresh();
@@ -58,21 +99,45 @@ export function SettingsAdmin({ lang, rows }: { lang: Lang; rows: SettingRow[] }
       setBusy(false);
     }
   }
+  const name = (s: SettingRow): string => {
+    const spec = settingSpec(s.key);
+    return spec ? (lang === 'hi' ? spec.labelHi : spec.labelEn) : (s.label ?? s.key);
+  };
 
   return (
     <div className="space-y-4">
-      {[...groups.entries()].map(([group, list]) => (
+      <section className="fb-card p-3">
+        <h2 className="text-lg">{t.staff.integrations}</h2>
+        <p className="mb-2 text-sm text-ink-2">{t.staff.integrationsHelp}</p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {(ints ?? []).map((i) => (
+            <li key={i.key} className="flex min-h-12 flex-wrap items-center gap-2 rounded border border-line px-3 py-2">
+              <span className="font-semibold">{t.staff.intNames[i.key] ?? i.key}</span>
+              <Badge tone={i.status === 'ON' ? 'ok' : i.status === 'SET' ? 'ok' : i.status === 'OFF' ? 'muted' : 'warn'}>
+                {i.status === 'ON' ? t.staff.intOn : i.status === 'SET' ? t.staff.intSet : i.status === 'OFF' ? t.staff.intOff : t.staff.intNotSet}
+              </Badge>
+              {i.source !== 'none' ? <span className="text-xs text-ink-3">{i.source === 'env' ? t.staff.fromEnv : t.staff.fromPanel}</span> : null}
+              {i.detail ? <span className="ml-auto font-mono text-xs text-ink-3">{i.detail}</span> : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+      {[...groups.entries()].sort((a, b) => order(a[0]) - order(b[0])).map(([group, list]) => (
         <section key={group} className="fb-card p-3">
-          <h2 className="mb-2 text-lg capitalize">{group}</h2>
-          <div className="space-y-2">
+          <h2 className="mb-2 text-lg">{groupTitle(group)}</h2>
+          <div className="space-y-3">
             {list.map((s) => {
               const current = changes[s.key] ?? s.value ?? '';
+              const spec = settingSpec(s.key);
+              const help = spec ? (lang === 'hi' ? spec.helpHi : spec.helpEn) : undefined;
               return (
-                <div key={s.key} className="grid gap-1 sm:grid-cols-[1fr_200px] sm:items-center">
+                <div key={s.key} className="grid gap-1 sm:grid-cols-[1fr_240px] sm:items-center">
                   <label htmlFor={`set-${s.key}`} className="text-base">
-                    <span className="font-semibold">{s.label ?? s.key}</span>
-                    <span className="ml-2 font-mono text-sm text-ink-3">{s.key}</span>
-                    {s.is_public ? <Badge tone="muted">public</Badge> : null}
+                    <span className="mr-2 font-semibold">{name(s)}</span>
+                    {spec?.globalOnly ? <Badge tone="warn">{t.staff.ownerOnly}</Badge> : null}
+                    {spec?.system ? <Badge tone="muted">{t.staff.autoSaved}</Badge> : null}
+                    <span className="ml-2 font-mono text-xs text-ink-3">{s.key}</span>
+                    {help ? <span className="mt-0.5 block text-sm text-ink-2">{help}</span> : null}
                   </label>
                   {/* A locked setting is shown, not offered. Handing someone a box they can type
                       in and then refusing the save is worse than saying up front that this one is
@@ -110,16 +175,51 @@ export function SettingsAdmin({ lang, rows }: { lang: Lang; rows: SettingRow[] }
                       <option value="1">{t.staff.on}</option>
                       <option value="0">{t.staff.off}</option>
                     </select>
+                  ) : spec?.options ? (
+                    <select id={`set-${s.key}`} value={current} onChange={(e) => setChanges({ ...changes, [s.key]: e.target.value })} className="h-12 rounded border border-line px-3 text-body">
+                      {spec.options.map((o) => (
+                        <option key={o} value={o}>
+                          {o || '—'}
+                        </option>
+                      ))}
+                    </select>
                   ) : (
-                    <input id={`set-${s.key}`} value={current} onChange={(e) => setChanges({ ...changes, [s.key]: e.target.value })} className="h-12 rounded border border-line px-3 text-body" />
+                    <input
+                      id={`set-${s.key}`}
+                      value={current}
+                      inputMode={s.type === 'int' ? 'numeric' : s.type === 'decimal' ? 'decimal' : undefined}
+                      onChange={(e) => setChanges({ ...changes, [s.key]: e.target.value })}
+                      className="h-12 min-w-0 rounded border border-line px-3 text-body"
+                    />
                   )}
                 </div>
               );
             })}
+            {list.some((x) => x.key === 'cashfree_secret_key') ? <GatewayTestBox lang={lang} /> : null}
+            {list.some((x) => x.key === 'turn_url') ? <RelayTest lang={lang} /> : null}
           </div>
         </section>
       ))}
 
+      {confirming ? (
+        <div role="alertdialog" aria-labelledby="set-confirm" className="sticky bottom-20 space-y-2 rounded border border-au-300 bg-au-50 p-3 shadow-2">
+          <p id="set-confirm" className="font-semibold">{t.staff.confirmTitle}</p>
+          <ul className="list-disc pl-5 text-base">
+            {confirming.map((k) => {
+              const spec = settingSpec(k);
+              return <li key={k}>{spec ? (lang === 'hi' ? spec.labelHi : spec.labelEn) : k}</li>;
+            })}
+          </ul>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void save(true)} className={buttonClass('primary', 'md')}>
+              {t.staff.confirmYes}
+            </button>
+            <button type="button" onClick={() => setConfirming(null)} className={buttonClass('ghost', 'md')}>
+              {t.common.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="sticky bottom-2 flex items-center gap-3 rounded bg-card p-2 shadow-2">
         <button type="button" disabled={busy || !Object.keys(changes).length} onClick={() => void save()} className={buttonClass('primary', 'md')}>
           {busy ? t.common.saving : `${t.common.save} (${Object.keys(changes).length})`}

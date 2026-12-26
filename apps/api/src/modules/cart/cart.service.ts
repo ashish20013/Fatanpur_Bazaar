@@ -1,10 +1,11 @@
+import { dateOnly } from '../../common/utils/time';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { CartItemView, CartView, CartWarningCode } from '@fb/shared-types';
+import type { BulkAddResult, CartItemView, CartView, CartWarningCode } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, notFound } from '../../common/errors';
 import { fromPaise, mulQty, toPaise } from '../../common/utils/money';
-import { CatalogService } from '../catalog/catalog.service';
+import { CatalogService, lineKey } from '../catalog/catalog.service';
 import { unitLabel } from '../catalog/product-mapper';
 
 export interface CartOwner {
@@ -52,20 +53,22 @@ export class CartService {
     const rows = (await this.db('cart_items')
       .where({ cart_id: id })
       .orderBy('id')
-      .select('id', 'product_id', 'quantity', 'slot_date', 'slot_start')) as {
+      .select('id', 'product_id', 'offer_id', 'variant_id', 'quantity', 'slot_date', 'slot_start')) as {
       id: number;
       product_id: number;
+      offer_id: number | null;
+      variant_id: number | null;
       quantity: number;
       slot_date: string | null;
       slot_start: string | null;
     }[];
-    const products = await this.catalog.productsForOrder(rows.map((r) => r.product_id));
+    const products = await this.catalog.linesForOrder(rows.map((r) => ({ productId: r.product_id, variantId: r.variant_id, offerId: r.offer_id })));
     const items: CartItemView[] = [];
     const warnings: CartView['warnings'] = [];
     let total = 0;
     let needsRx = false;
     for (const r of rows) {
-      const p = products.get(r.product_id);
+      const p = products.get(lineKey(r.product_id, r.variant_id));
       if (!p) continue;
       const issues: CartWarningCode[] = [];
       const label = p.name_hi ?? p.name;
@@ -74,7 +77,8 @@ export class CartService {
         warnings.push({ code: 'VERTICAL_OFF', productId: p.id, message: `${label} अभी उपलब्ध नहीं है` });
       } else if (!Number(p.is_available)) {
         issues.push('UNAVAILABLE');
-        warnings.push({ code: 'UNAVAILABLE', productId: p.id, message: `${label} अभी उपलब्ध नहीं है` });
+        // P3a — the shop the customer picked stopped selling it; the product page shows who still does.
+        warnings.push({ code: 'UNAVAILABLE', productId: p.id, message: p.buy_off ? `${label} — अभी इसकी खरीद बंद है, पूछताछ करें` : p.variant_missing ? `${label} — यह पैक अब नहीं है, दूसरा पैक चुनें` : p.offer_missing ? `${label} — यह दुकान अब नहीं बेच रही, दूसरी दुकान चुनें` : `${label} अभी उपलब्ध नहीं है` });
       } else if (p.item_type === 'PRODUCT' && p.stock_qty < r.quantity) {
         issues.push('STOCK_LOW');
         warnings.push({
@@ -110,9 +114,13 @@ export class CartService {
         quantity: r.quantity,
         lineTotal: fromPaise(line),
         itemType: p.item_type,
-        slotDate: r.slot_date ? String(r.slot_date).slice(0, 10) : null,
+        slotDate: r.slot_date ? dateOnly(r.slot_date) : null,
         slotStart: r.slot_start,
         issues,
+        offerId: r.offer_id ?? null,
+        variantId: r.variant_id ?? null,
+        variantLabel: p.variant_label ?? null,
+        seller: p.seller_ref && !p.seller_ref.isDefault ? p.seller_ref : null,
       });
     }
     return {
@@ -126,9 +134,11 @@ export class CartService {
 
   async add(
     owner: CartOwner,
-    b: { productId: number; quantity: number; slotDate?: string; slotStart?: string },
+    b: { productId: number; quantity: number; slotDate?: string; slotStart?: string; offerId?: number | null; variantId?: number | null },
   ): Promise<CartView> {
-    const p = (await this.catalog.productsForOrder([b.productId])).get(b.productId);
+    const offerId = b.offerId ?? null;
+    const variantId = b.variantId ?? null;
+    const p = (await this.catalog.linesForOrder([{ productId: b.productId, variantId, offerId }])).get(lineKey(b.productId, variantId));
     if (!p || !p.vertical_enabled || !Number(p.is_available))
       throw new AppError('PRODUCT_UNAVAILABLE', { item: p ? (p.name_hi ?? p.name) : 'यह सामान' });
     if (b.quantity > p.max_qty_per_order)
@@ -136,22 +146,47 @@ export class CartService {
     if (p.item_type === 'SERVICE' && (!b.slotDate || !b.slotStart)) throw new AppError('SLOT_UNAVAILABLE');
     const id = (await this.cartId(owner, true)) as number;
     await this.db.raw(
-      `INSERT INTO cart_items (cart_id, product_id, quantity, slot_date, slot_start) VALUES (?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), slot_date = VALUES(slot_date), slot_start = VALUES(slot_start)`,
-      [id, b.productId, b.quantity, b.slotDate ?? null, b.slotStart ?? null],
+      `INSERT INTO cart_items (cart_id, product_id, offer_id, variant_id, quantity, slot_date, slot_start) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), offer_id = VALUES(offer_id), slot_date = VALUES(slot_date), slot_start = VALUES(slot_start)`,
+      [id, b.productId, offerId, variantId, b.quantity, b.slotDate ?? null, b.slotStart ?? null],
     );
     await this.db('carts').where({ id }).update({ updated_at: this.db.fn.now() });
     return this.view(owner);
   }
 
+  /** Many at once (P11b). Never lowers what is already in the cart; the same item twice in the list is added together. */
+  async addMany(owner: CartOwner, items: readonly { productId: number; quantity: number; offerId?: number | null; variantId?: number | null }[]): Promise<BulkAddResult> {
+    const want = new Map<string, { productId: number; quantity: number; offerId: number | null; variantId: number | null }>();
+    for (const i of items) {
+      const k = lineKey(i.productId, i.variantId ?? null);
+      const had = want.get(k);
+      if (had) had.quantity += i.quantity;
+      else want.set(k, { productId: i.productId, quantity: i.quantity, offerId: i.offerId ?? null, variantId: i.variantId ?? null });
+    }
+    const id = await this.cartId(owner, false);
+    const have = new Map(
+      (id ? ((await this.db('cart_items').where({ cart_id: id }).select('product_id', 'variant_id', 'quantity')) as { product_id: number; variant_id: number | null; quantity: number }[]) : []).map((r) => [lineKey(Number(r.product_id), r.variant_id === null ? null : Number(r.variant_id)), Number(r.quantity)]),
+    );
+    const failed: BulkAddResult['failed'] = [];
+    for (const [k, i] of want) {
+      try {
+        await this.add(owner, { ...i, quantity: Math.max(i.quantity, have.get(k) ?? 0) });
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        failed.push({ productId: i.productId, reason: e.messageHi, reasonEn: e.messageEn });
+      }
+    }
+    return { cart: await this.view(owner), failed };
+  }
+
   async setQty(owner: CartOwner, itemId: number, quantity: number): Promise<CartView> {
     const id = await this.cartId(owner, false);
     if (!id) throw notFound();
-    const item = await this.db('cart_items').where({ id: itemId, cart_id: id }).first('product_id');
+    const item = await this.db('cart_items').where({ id: itemId, cart_id: id }).first('product_id', 'offer_id', 'variant_id');
     if (!item) throw notFound();
     if (quantity <= 0) await this.db('cart_items').where({ id: itemId }).delete();
     else {
-      const p = (await this.catalog.productsForOrder([item.product_id])).get(item.product_id);
+      const p = (await this.catalog.linesForOrder([{ productId: item.product_id, variantId: item.variant_id ?? null, offerId: item.offer_id ?? null }])).get(lineKey(item.product_id, item.variant_id));
       if (p && quantity > p.max_qty_per_order)
         throw new AppError('QTY_LIMIT', { item: p.name_hi ?? p.name, n: p.max_qty_per_order });
       await this.db('cart_items').where({ id: itemId }).update({ quantity });
@@ -178,8 +213,10 @@ export class CartService {
       const userCart = (await this.cartId({ userId }, true, trx)) as number;
       const items = (await trx('cart_items')
         .where({ cart_id: guest.id })
-        .select('product_id', 'quantity', 'slot_date', 'slot_start')) as {
+        .select('product_id', 'offer_id', 'variant_id', 'quantity', 'slot_date', 'slot_start')) as {
         product_id: number;
+        offer_id: number | null;
+        variant_id: number | null;
         quantity: number;
         slot_date: string | null;
         slot_start: string | null;
@@ -191,9 +228,9 @@ export class CartService {
       for (const it of items) {
         const cap = products.get(it.product_id)?.max_qty_per_order ?? 20;
         await trx.raw(
-          `INSERT INTO cart_items (cart_id, product_id, quantity, slot_date, slot_start) VALUES (?, ?, ?, ?, ?)
+          `INSERT INTO cart_items (cart_id, product_id, offer_id, variant_id, quantity, slot_date, slot_start) VALUES (?, ?, ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE quantity = LEAST(GREATEST(quantity, VALUES(quantity)), ?)`,
-          [userCart, it.product_id, Math.min(it.quantity, cap), it.slot_date, it.slot_start, cap],
+          [userCart, it.product_id, it.offer_id ?? null, it.variant_id ?? null, Math.min(it.quantity, cap), it.slot_date, it.slot_start, cap],
         );
       }
       await trx('carts').where({ id: guest.id }).delete();

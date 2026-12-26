@@ -2,6 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../store/auth';
 import { CustomerNavigator } from './CustomerTabs';
+import { SellerNavigator } from './SellerStack';
+import { WorkerNavigator } from './WorkerStack';
+import { DoctorNavigator } from './DoctorStack';
+import { doctorDict } from '../i18n/doctor';
+import { workerDict } from '../i18n/worker';
+import { shopDict } from '../i18n/shop';
 import { DeliveryNavigator } from './DeliveryStack';
 import { StaffNavigator } from './StaffStack';
 import { getStaffMode, setStaffMode, type StaffMode } from '../services/storage';
@@ -46,7 +52,8 @@ export function RoleNavigator(): React.JSX.Element | null {
   const [mode, setMode] = useState<StaffMode | null>(null);
   const [restored, setRestored] = useState(false);
 
-  const isStaff = Boolean(user) && user?.role !== 'CUSTOMER';
+  // A SELLER (v2 P7a), a WORKER (v2 P9c-2) and a DOCTOR (v2 P9d-1) choose like staff: their panel or shopping.
+  const isStaff = Boolean(user) && (user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'DELIVERY_BOY' || user?.role === 'SELLER' || user?.role === 'WORKER' || user?.role === 'DOCTOR');
 
   useEffect(() => {
     if (!isStaff) {
@@ -84,12 +91,12 @@ export function RoleNavigator(): React.JSX.Element | null {
   if (mode === 'customer' || mode === 'staff') {
     return (
       <AppModeContext.Provider value={appMode}>
-        {mode === 'customer' ? <CustomerNavigator /> : user.role === 'DELIVERY_BOY' ? <DeliveryNavigator /> : <StaffNavigator />}
+        {mode === 'customer' ? <CustomerNavigator /> : user.role === 'DELIVERY_BOY' ? <DeliveryNavigator /> : user.role === 'SELLER' ? <SellerNavigator /> : user.role === 'WORKER' ? <WorkerNavigator /> : user.role === 'DOCTOR' ? <DoctorNavigator /> : <StaffNavigator />}
       </AppModeContext.Provider>
     );
   }
 
-  const staffHint = user.role === 'DELIVERY_BOY' ? site.auth.goPanelStaff : site.auth.goPanelHint;
+  const staffHint = user.role === 'DELIVERY_BOY' ? site.auth.goPanelStaff : user.role === 'SELLER' ? shopDict.hi.panelHint : user.role === 'WORKER' ? workerDict.hi.panelHint : user.role === 'DOCTOR' ? doctorDict.hi.panelHint : site.auth.goPanelHint;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -99,7 +106,7 @@ export function RoleNavigator(): React.JSX.Element | null {
 
         <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={() => choose('staff')}>
           <View style={styles.iconCircle}>
-            <Icon name={user.role === 'DELIVERY_BOY' ? 'motorbike' : 'layout-dashboard'} size={22} color={colors.au200} />
+            <Icon name={user.role === 'DELIVERY_BOY' ? 'motorbike' : user.role === 'SELLER' ? 'building-store' : user.role === 'WORKER' ? 'tool' : user.role === 'DOCTOR' ? 'stethoscope' : 'layout-dashboard'} size={22} color={colors.au200} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>{site.auth.goPanel}</Text>

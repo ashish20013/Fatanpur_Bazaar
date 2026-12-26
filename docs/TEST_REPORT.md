@@ -683,3 +683,104 @@ images / 169 KB on phone.
 ⚠️ One harness assertion was out of date, not the code: `features.mjs` still expected an immediate
 refresh-token replay to be 401. Since the parallel-tab fix it is 409 inside the 20 s window (no
 tokens handed out) and 401 + full revocation after it — the harness now checks both.
+
+## 14. P2.0 Platform upgrade — 10 Dec 2026 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.4)
+
+Environment: sandbox, MariaDB 10.11.14, Node 26.15.0, Chromium (Playwright 1.65), Android SDK 37 / NDK 27.1. Local API + local
+website (standalone build) on test data (`seed --demo`), staging-style test logins. **Staging aur asli phone/emulator par abhi nahi chala.**
+
+| Jaanch | Pehle (baseline, purane versions) | Baad (P2.0) |
+|---|---|---|
+| shared-types build + test | 26/26 | 26/26 |
+| `check:no-spread` | OK | OK |
+| API lint | 0 error (6 warning) | 0 error (6 warning) |
+| API unit | 155/155 | 155/155 |
+| API integration (real MariaDB) | 118/118 | 118/118 |
+| Web tsc + eslint + `next build` | ✅ | ✅ (Turbopack) |
+| Web E2E Playwright, mobile + desktop | spec purana tha (selectors) — Next 15 par bhi fail | 24/24 (selectors theek kiye; wahi spec Next 15 par bhi 12/12 mobile) |
+| Home 360 / 1280: h-scroll · console error | 0 · 0 | 0 · 0 |
+| Home HTML gzip | 26.2 KB | 26.0 KB |
+| Home JS gzip (`measure-home.cjs`) | 146.4 KB | **175.1 KB** (framework badha — C66) |
+| Home CSS gzip | 11.5 KB | 11.4 KB |
+| Mobile tsc | ✅ | ✅ |
+| Mobile lint | ❌ config nahi | 0 error (40 warning) |
+| Mobile `npm ci` | ❌ lockfile mel nahi | ✅ |
+| App harness: smoke · partner apply · records | ✅ · ✅ · 10/10 | ✅ · ✅ · 10/10 |
+| Release APK (arm64 + armv7) | — | ✅ 35.2 MB, targetSdk 36, compileSdk 37 |
+| 16 KB pages: `zipalign -c -P 16` · arm64 `.so` LOAD align 2**14 | — | ✅ · 15/15 |
+| Docker images (Node 26) build + boot | — | API ✅ (migrate 21/21 + /v1/health up) · web ✅ (200) |
+| `npm audit` root (website + API) | 5 critical, 16 high | **0** |
+| `npm audit` app | — | 0 high/critical (8 moderate, sab Firebase JS SDK ke andar — Android par istemaal nahi) |
+
+**Baaki (sandbox me mumkin nahi):** emulator/asli phone par app chalana (sandbox me KVM nahi) — ring alert, FCM push,
+rider foreground GPS, purane APK ke upar install karke login bana rehna; staging par har role ka flow.
+
+## P12a — security jaanch, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| Bina login har band route par dastak | sab 401 |
+| Galat role / bina permission (7 role, 2 round, 3000+ dastak) | sab 403 |
+| Dusre grahak ka asli order / bill / tracking / pata / booking / shikayat / UPI number haath me | sab 404 ya 403, kuch leak nahi, kuch badla nahi |
+| Server ki library (`npm audit`) | mysql2 3.24.4 high → 3.27.0; ab 0 |
+| App ki library | 4 (react-native-svg ke andar css-select / domutils). App sirf apne icon padhti hai, bahar ka SVG nahi — asar nahi; nayi react-native-svg aane par badlenge |
+Is hisse me NAHI: injection / upload fuzz, socket, load test, asli server (staging/live) — P12b.
+
+## P12b — call, paisa wapas, hamle, load, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared-types | 82/82 (call engine 8 naye) |
+| API unit / integration | 223/223 · 288/288 (CALL-04, BULK-12, BULK-13, CF-04b, ATK-01…04 naye) |
+| Website E2E / home JS | 12/12 · 159.8 KB (seema 160) |
+| Asli WebRTC, do browser | seedha 169–261 ms me juda, 0 packet gaya · ghadi 10 min galat · do admin tab · page badla · 4 s network gaya · bina mic · 9 s awaaz ka raasta band → khud juda · sirf relay se — sab pass |
+| App ↔ website (harness) | call 13/13 · doctor video 7/7 · support 9/9 · bulk 25/25 · help 9/9 · photo 16/16 · seller 14/14 · notify 5/5 · ride-rider 11/11 |
+| Kotlin | compile pass (phone par nahi chala) |
+| Hamla: har route par zehreela input | 3500+ koshish, 0 crash, andar ki baat 0 |
+
+Load (2 CPU, load banane wala bhi usi machine par; p95 ms):
+| | 10 saath | 50 saath |
+|---|---|---|
+| home API | 14 | 48–66 |
+| products API | 56 | 203–221 (lakshya 150 — **pura nahi**) |
+| ek product API | 41 | 175–224 (lakshya 150 — **pura nahi**) |
+| gaon list | 8 | 17–25 |
+| website home page | — | 1800–1970 (29–37 page/second) |
+
+Memory: website bina seema 750–1360 MB → seema ke saath 230–440 MB, load ke baad ~200–230 (lakshya 150 — **pura nahi**). API 187–242 MB.
+**Nahi jaancha:** asli phone, mobile network, staging ka relay, asli Cashfree refund.
+
+## P12c — sevaayein bhi category, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared-types | 86/86 (4 naye) |
+| API unit / integration | 223/223 · 292/292 (FCAT-01…04 naye) |
+| Website E2E / home JS / home HTML | 12/12 · 159.9 KB (seema 160) · 30.9 KB |
+| Website 13 page × 320/360/1280 × hi/en | 200, sideways scroll 0 · photo sab khuli (360/1280 hi) |
+| Website menu + registration (browser) | 16/16 — visitor → login → usi category ka form → DB → admin ki list |
+| App (harness) | join 18 · categories-admin 3 · bulk 25 · list 15 · photo 16 · voice 22 · plans 10 · worker 11 · doctor 10 · seller-apply 8 · seller 14 · ride-book 15 · ride-rider 11 · schools 6 · rates 6 · shops 8 · help 9 · consult 7 · amount 5 · shelf 5 · other-bazaar 4 — sab pass; partner flow aakhir tak, error 0 |
+
+Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud rakhti hai. E2E ka bag wala test daud me tha (address turant badalta tha) → test ab jawab ka intezaar karta hai.
+**Nahi jaancha:** asli phone / APK, staging.
+
+## P12d — Play Store, 2026-12-25 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 86/86 (P12c) · 223/223 · 297/297 (DEL-01…04, MRP-01 naye) |
+| Website E2E / home JS / HTML | 12/12 · 159.9 KB · 30.1 KB |
+| Admin: naya saaman bina MRP | bana, `mrp` = daam |
+| App harness | join 18 · bulk 25 · rates 6 · ride-rider 11 pass; partner flow bina error |
+| Release bundle (arm64, test chaabi) | bana, 26.3 MB · target 36 · 16/16 library 16 KB · photo/background-location permission nahi |
+
+**Nahi jaancha:** asli phone, owner ki chaabi se signed bundle, Play Console ke form ke asli shabd, link ka seedha khulna (SHA-256 chahiye).
+
+## P13 — plan badalna, wallet → bank, Cashfree jaanch, 2026-12-25 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 86/86 · 223/223 · 307/307 (PLAN-05…09, WD-01…04, CF-01 naye) |
+| E2E website | 24/24 (mobile + desktop) |
+| Website poora flow | home/patti/menu/footer 320, 360, 1280 · `/judein` paanchon kaam · apni list se plan → signed Cashfree sandesh se chalu → ghataya → online badhaya → kam delivery → band → wallet → bank request → admin ne bheja. Ek baaki: `/sawari` 404, kyunki sandbox me auto ka ₹/km 0 hai (sahi bartav) |
+| App (harness) | plan-change 12, withdrawals 7, join 18, call 13 aur 18 purane customer/admin flow |
+| Nakli webhook | galat signature 400, sahi 200, wahi payment dobara = ek hi baar |
+
+**Mili kamzori, theek:** do tap par deadlock · app ka thaila bar button dhakta tha · Cashfree band hone par 500.
+**Nahi jaancha:** asli Cashfree, staging, asli phone.

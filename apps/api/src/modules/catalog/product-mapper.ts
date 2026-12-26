@@ -5,8 +5,10 @@ import { toPaise } from '../../common/utils/money';
 /** Columns every listing selects (A9) — one builder so no page grows its own N+1 variant. */
 export const CARD_COLUMNS = [
   'p.id', 'p.name', 'p.name_hi', 'p.slug', 'p.item_type', 'p.unit', 'p.unit_value', 'p.mrp', 'p.price',
-  'p.stock_qty', 'p.is_available', 'p.prescription_required', 'p.rating_avg', 'p.rating_count',
+  'p.stock_qty', 'p.is_available', 'p.prescription_required', 'p.rating_avg', 'p.rating_count', 'p.pinned_seller_id', 'p.buy_enabled',
   's.show_on_product', 's.mediator_note as supplier_note',
+  // A53 shop hours — product pair wins, else the category's
+  'p.open_time', 'p.close_time', 'p.days_mask', 'c.open_time as c_open_time', 'c.close_time as c_close_time', 'c.days_mask as c_days_mask',
 ];
 /** The customer site is Hindi-first, so the shop's Hindi name wins when it has one. */
 export const supplierNameCol = (db: Knex): Knex.Raw => db.raw('COALESCE(s.name_hi, s.name) AS supplier_name');
@@ -89,7 +91,24 @@ export function toCard(r: CardRow): ProductCard {
     rating: { avg: String(r.rating_avg ?? '0.00'), count: Number(r.rating_count ?? 0) },
     icon: (r.cat_icon as string | null) ?? null,
     family: (r.root_slug as string | null) ?? null,
+    hours: cardHours(r),
+    // P3a (A34) — set by OffersService.decorateCards; absent = only the default seller.
+    offerId: (r.offer_id as number | undefined) ?? null,
+    seller: (r.seller_ref as ProductCard['seller']) ?? null,
+    otherSellers: Number(r.other_sellers ?? 0),
+    variantCount: Number(r.variant_count ?? 0),
+    variantId: (r.variant_id as number | undefined) ?? null,
+    buyEnabled: Number(r.buy_enabled ?? 1) === 1,
   };
+}
+
+const hhmm = (v: unknown): string | null => (v ? String(v).slice(0, 5) : null);
+/** A53 — the first level that has BOTH times (a half pair never mixes with another level). */
+function cardHours(r: CardRow): ProductCard['hours'] {
+  const p = { start: hhmm(r.open_time), end: hhmm(r.close_time), days: r.days_mask };
+  const c = { start: hhmm(r.c_open_time), end: hhmm(r.c_close_time), days: r.c_days_mask };
+  const l = p.start && p.end ? p : c.start && c.end ? c : null;
+  return l ? { start: l.start as string, end: l.end as string, daysMask: l.days === null || l.days === undefined ? null : Number(l.days) } : null;
 }
 
 /**

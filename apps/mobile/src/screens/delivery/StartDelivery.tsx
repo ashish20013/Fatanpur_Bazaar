@@ -7,10 +7,11 @@ import { api, ApiError, errText } from '../../services/api';
 import { LocationTracker } from '../../services/location';
 import { Button } from '../../components/Button';
 import { colors, space, type as t } from '../../theme/tokens';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
 
 /** OUT_FOR_DELIVERY transition (A18) — the location watch is already running since ACCEPTED. */
 export default function StartDeliveryScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'StartDelivery'>): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const { assignmentId } = route.params;
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);

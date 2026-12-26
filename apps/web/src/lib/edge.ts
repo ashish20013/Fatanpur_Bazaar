@@ -10,18 +10,15 @@
  * import this file.
  */
 
+import { isIP as netIsIP } from 'node:net';
+
 const SECRET = process.env.EDGE_SECRET ?? '';
 
 /*
- * Written out rather than imported from `node:net`, because this file is also used by the
- * middleware, and Next runs middleware on the Edge runtime where Node's modules do not exist.
- * Only the shape matters here: the API validates the address again with the real `isIP`.
+ * Next 16 runs the proxy (formerly middleware) on the Node runtime, so the real `isIP` from
+ * `node:net` is available here; the API validates the address again on its side as well.
  */
-const V4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
-const V6 = /^[0-9a-f:]{2,39}$/i;
-function isIP(s: string): boolean {
-  return V4.test(s) || (s.includes(':') && V6.test(s));
-}
+const isIP = (s: string): boolean => netIsIP(s) !== 0;
 
 /**
  * How many proxies sit in front of this server and add to X-Forwarded-For. One on Hostinger (their

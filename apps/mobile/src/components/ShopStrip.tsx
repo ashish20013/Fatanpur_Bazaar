@@ -1,0 +1,113 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ShopCard } from '@fb/shared-types';
+import { api } from '../services/api';
+import { useName, useSite } from '../store/lang';
+import { useSettings } from '../store/settings';
+import { colors, type as t } from '../theme/tokens';
+
+/**
+ * v2 P13 (owner 25 Dec) — "हमारी दुकानें", one slim line that stays above the tabs, like the website's. The names move
+ * right→left on the native driver, stop while a finger is on them, and stand still for "reduce motion".
+ */
+export function ShopStrip({ onShop }: { onShop: (s: ShopCard) => void }): React.JSX.Element | null {
+  const site = useSite();
+  const pick = useName();
+  const { shopStripOn } = useSettings();
+  const [shops, setShops] = useState<ShopCard[]>([]);
+  useEffect(() => {
+    if (shopStripOn) void api.get<ShopCard[]>('/catalog/shops').then(setShops, () => undefined);
+  }, [shopStripOn]);
+  if (!shopStripOn || !shops.length) return null;
+  return (
+    <View style={styles.bar}>
+      <Text style={styles.title}>{site.shops.strip}</Text>
+      <Patti shops={shops} onShop={onShop} label={(s) => pick(s.name, s.nameHi)} />
+    </View>
+  );
+}
+
+function Patti({ shops, onShop, label }: { shops: ShopCard[]; onShop: (s: ShopCard) => void; label: (s: ShopCard) => string }): React.JSX.Element {
+  const [still, setStill] = useState(true);
+  const x = useRef(new Animated.Value(0)).current;
+  const width = useRef(0);
+  const anim = useRef<Animated.CompositeAnimation | null>(null);
+  const moving = shops.length >= 4;
+
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => alive && setStill(reduce || !moving)).catch(() => alive && setStill(!moving));
+    return () => {
+      alive = false;
+      anim.current?.stop();
+    };
+  }, [moving]);
+
+  const run = (): void => {
+    const w = width.current;
+    if (still || w <= 0) return;
+    x.stopAnimation((v) => {
+      const from = v <= -w ? 0 : v;
+      x.setValue(from);
+      const speed = 40; // px a second — readable on a small phone
+      const first = Animated.timing(x, { toValue: -w, duration: ((w + from) / speed) * 1000, easing: Easing.linear, useNativeDriver: true });
+      const loop = Animated.loop(Animated.sequence([Animated.timing(x, { toValue: 0, duration: 0, useNativeDriver: true }), Animated.timing(x, { toValue: -w, duration: (w / speed) * 1000, easing: Easing.linear, useNativeDriver: true })]));
+      anim.current = Animated.sequence([first, loop]);
+      anim.current.start();
+    });
+  };
+  useEffect(() => {
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still]);
+
+  const chip = (s: ShopCard, copy: boolean): React.JSX.Element => (
+    <Pressable
+      key={`${copy ? 'c' : 's'}-${s.slug}`}
+      onPress={() => onShop(s)}
+      accessibilityRole="link"
+      accessibilityElementsHidden={copy}
+      importantForAccessibility={copy ? 'no-hide-descendants' : 'auto'}
+      style={styles.chip}
+    >
+      <Text style={styles.chipText}>{label(s)}</Text>
+    </Pressable>
+  );
+
+  if (still) {
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+        {shops.map((s) => chip(s, false))}
+      </ScrollView>
+    );
+  }
+  return (
+    <View
+      style={{ flex: 1, overflow: 'hidden' }}
+      onTouchStart={() => anim.current?.stop()}
+      onTouchEnd={run}
+      onTouchCancel={run}
+    >
+      <Animated.View style={{ flexDirection: 'row', transform: [{ translateX: x }] }}>
+        <View
+          style={{ flexDirection: 'row' }}
+          onLayout={(e) => {
+            const first = width.current === 0;
+            width.current = e.nativeEvent.layout.width;
+            if (first) run();
+          }}
+        >
+          {shops.map((s) => chip(s, false))}
+        </View>
+        <View style={{ flexDirection: 'row' }}>{shops.map((s) => chip(s, true))}</View>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', height: 48, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.card },
+  title: { paddingHorizontal: 12, fontSize: t.base, fontWeight: '700', color: colors.em700 },
+  chip: { height: 48, justifyContent: 'center', paddingHorizontal: 12 },
+  chipText: { fontSize: t.base, fontWeight: '600', color: colors.ink },
+});
