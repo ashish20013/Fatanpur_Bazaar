@@ -11,6 +11,9 @@ const RULES: Record<string, { re: RegExp; hi: string; en: string }> = {
   LICENCE: { re: /^[A-Z]{2}\d{2}[A-Z0-9]{7,14}$/, hi: 'ड्राइविंग लाइसेंस का पूरा नंबर लिखें — जैसे UP72 20180012345', en: 'Write the full licence number — like UP72 20180012345' },
   PAN: { re: /^[A-Z]{5}\d{4}[A-Z]$/, hi: 'PAN का पूरा नंबर लिखें — 10 अक्षर, जैसे ABCDE1234F', en: 'Write the full PAN — 10 characters, like ABCDE1234F' },
   AADHAAR: { re: /^\d{4}$/, hi: 'आधार के सिर्फ़ आख़िरी 4 अंक लिखें — पूरा नंबर रखने की अनुमति नहीं है', en: 'Only the last 4 digits of Aadhaar — keeping the full number is not allowed' },
+  GST: { re: /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, hi: 'GST का पूरा नंबर लिखें — 15 अक्षर', en: 'Write the full GSTIN — 15 characters' },
+  FSSAI: { re: /^\d{14}$/, hi: 'FSSAI का पूरा नंबर लिखें — 14 अंक', en: 'Write the full FSSAI number — 14 digits' },
+  SHOP_LICENCE: { re: /^[A-Z0-9/]{4,40}$/, hi: 'लाइसेंस का पूरा नंबर लिखें', en: 'Write the full licence number' },
   INSURANCE: { re: /^[A-Z0-9/]{5,40}$/, hi: 'बीमा पॉलिसी का पूरा नंबर लिखें', en: 'Write the full policy number' },
   PERMIT: { re: /^[A-Z0-9/]{4,40}$/, hi: 'परमिट का पूरा नंबर लिखें', en: 'Write the full permit number' },
 };
@@ -21,3 +24,8 @@ export function paperNumberError(kind: PaperKind, value: string, vehicleNo?: str
   const r = RULES[kind];
   return !r || r.re.test(v) ? null : { hi: r.hi, en: r.en };
 }
+
+/** Papers of a shop or a worker: which of them carry a number, and is it right? (`LICENCE` here is a trade licence.) */
+export const KYC_WITH_NUMBER: readonly PaperKind[] = ['GST', 'FSSAI', 'PAN', 'LICENCE', 'AADHAAR'];
+export const kycNumberError = (kind: PaperKind, value: string): { hi: string; en: string } | null =>
+  KYC_WITH_NUMBER.includes(kind) ? paperNumberError(kind === 'LICENCE' ? 'SHOP_LICENCE' : kind, value) : null;

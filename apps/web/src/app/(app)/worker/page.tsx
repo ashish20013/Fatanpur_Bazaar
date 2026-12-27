@@ -1,7 +1,11 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
+import type { DealListItem, WorkMine } from '@fb/shared-types';
+import { DealList } from '@/components/deals/DealList';
 import { WorkerPanel } from '@/components/WorkerPanel';
 import { authed, getMeOrFail } from '@/lib/data';
+import { pickNs } from '@/lib/i18n/pick';
+import { work as nsWork } from '@/lib/i18n/ns/work';
 import { currentLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +17,8 @@ export default async function WorkerHome(): Promise<ReactNode> {
   const [lang, me] = await Promise.all([currentLang(), getMeOrFail()]);
   if (!me) redirect(`/login?next=${encodeURIComponent('/worker')}`);
   if (me.role !== 'WORKER') redirect('/mera');
-  const home = await authed<Home>('/worker/home');
-  return <WorkerPanel lang={lang} initial={home} />;
+  // v2 P14e — his listed jobs (null while the owner keeps services off) and their bookings
+  const [home, mine, deals] = await Promise.all([authed<Home>('/worker/home'), authed<WorkMine>('/worker/ads').catch(() => null), authed<DealListItem[]>('/deals/mine').catch(() => [] as DealListItem[])]);
+  const booked = deals.filter((x) => x.side === 'PROVIDER' && x.work && x.status !== 'CANCELLED');
+  return <WorkerPanel lang={lang} initial={home} mine={mine} bookings={booked.length ? <DealList lang={lang} items={booked} base="/worker/deals" title={pickNs(lang, { w: nsWork }).w.bookings} /> : null} />;
 }

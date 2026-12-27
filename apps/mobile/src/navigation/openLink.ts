@@ -11,6 +11,11 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/mera\/rides\/(RD-[\d-]+)/, (m) => ({ name: 'RideDetail', params: { number: m[1] } })],
   [/^\/mera\/deals\/(DL-[\d-]+)/, (m) => ({ name: 'Deal', params: { number: m[1] } })],
   [/^\/delivery\/deals\/(DL-[\d-]+)/, (m) => ({ name: 'RiderDeal', params: { number: m[1] } })],
+  [/^\/worker\/deals\/(DL-[\d-]+)/, (m) => ({ name: 'WorkerDeal', params: { number: m[1] } })],
+  [/^\/worker(?:$|[?#])/, () => ({ name: 'WorkerJobs' })],
+  [/^\/mera\/sevayen/, () => ({ name: 'MyWork' })],
+  [/^\/sevayen\/([a-z0-9-]+)/, (m) => ({ name: 'WorkPeople', params: { slug: m[1] } })],
+  [/^\/sevayen/, () => ({ name: 'Work' })],
   [/^\/mera\/rides/, () => ({ name: 'MyRides' })],
   [/^\/mera\/consultations\/(DC-[\d-]+)/, (m) => ({ name: 'Consultation', params: { number: m[1] } })],
   [/^\/mera\/consultations/, () => ({ name: 'MyConsultations' })],
@@ -34,7 +39,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/(?:admin|supervisor)\/orders/, () => ({ name: 'StaffTabs', params: { screen: 'Orders' } })],
   [/^\/(?:admin|supervisor)\/delivery/, () => ({ name: 'StaffTabs', params: { screen: 'DeliveryBoard' } })],
   [/^\/(?:admin|supervisor)\/rides\?sos/, () => ({ name: 'AdminRideSos' })],
-  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|withdrawals|plans|deals|referrals|rides|sellers|escalations|audit)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
+  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|withdrawals|plans|deals|referrals|rides|sellers|escalations|audit|work)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
   [/^\/(?:admin|supervisor)\/ride-vehicles/, () => ({ name: 'AdminRideVehicles' })],
 ];
 

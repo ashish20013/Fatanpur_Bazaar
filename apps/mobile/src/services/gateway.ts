@@ -47,6 +47,12 @@ export async function openDealPayment(dealNumber: string): Promise<void> {
   await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(dealNumber)}`);
 }
 
+/** v2 P14e — extra money of a job (its own reference, DX-…). */
+export async function openExtraPayment(dealNumber: string, extraId: number): Promise<void> {
+  const { session: s } = await api.post<{ session: { paymentSessionId: string; mode: string } }>(`/deals/${dealNumber}/extra/${extraId}/pay?client=app`, { payMethod: 'ONLINE' });
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(dealNumber)}`);
+}
+
 /** v2 P11d — the same checkout for a big order (BK-…). `version` = the price list on his screen. */
 export async function openBulkPayment(bulkNumber: string, version: number, part: 'ADVANCE' | 'BALANCE'): Promise<void> {
   const s = await api.post<{ paymentSessionId: string; mode: string }>(`/bulk-requests/${bulkNumber}/pay?client=app`, { method: 'ONLINE', version, part });

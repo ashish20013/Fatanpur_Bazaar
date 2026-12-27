@@ -961,11 +961,13 @@ export interface SupportThreadRow {
 
 // ───────────── v2 P7c-2 — KYC documents (C148) ─────────────
 /** No Aadhaar card image, ever (MASTER §12 — Aadhaar is last 4 digits only). */
-export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER';
+export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR';
 export interface KycDocument {
   id: number;
   applicationId: number | null;
   kind: KycDocKind;
+  /** C190: the paper's own number (Aadhaar: last 4) */
+  docNo: string | null;
   mime: string;
   size: number;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
@@ -1242,11 +1244,63 @@ export interface DealListItem {
   side: 'CUSTOMER' | 'PROVIDER';
   otherName: string;
   /** regNo: the customer sees it once he has paid */
-  vehicle: { kind: RideVehicleKind; model: string; colour: string | null; seats: number; regNo: string | null };
+  vehicle: { kind: RideVehicleKind; model: string; colour: string | null; seats: number; regNo: string | null } | null;
+  /** v2 P14e — a job instead of a vehicle: exactly one of the two is set; `pickup` is then the place of work, `drop` null */
+  work: { title: string; typeHi: string; typeEn: string; unit: WorkUnit; qty: number } | null;
   price: string | null;
   startsAt: string | null;
   pickup: { lat: string; lng: string; label: string } | null;
   drop: { lat: string; lng: string; label: string } | null;
+}
+/** v2 P14e — more work on the spot, paid before it is done */
+export interface DealExtra {
+  id: number;
+  amount: string;
+  reason: string;
+  status: 'ASKED' | 'PAID' | 'REFUSED' | 'CLOSED';
+}
+export const WORK_UNITS = ['JOB', 'DAY', 'HOUR', 'BIGHA', 'TRIP'] as const;
+export type WorkUnit = (typeof WORK_UNITS)[number];
+export const WORK_GROUPS = ['HOME', 'BUILD', 'FARM', 'OTHER'] as const;
+export type WorkGroup = (typeof WORK_GROUPS)[number];
+export interface WorkType {
+  id: number;
+  slug: string;
+  group: WorkGroup;
+  nameHi: string;
+  nameEn: string;
+  hintHi: string | null;
+  hintEn: string | null;
+  /** people a customer can book now */
+  people: number;
+}
+export interface WorkAdCard {
+  id: number;
+  title: string;
+  about: string | null;
+  priceMode: 'FIXED' | 'TALK';
+  price: string | null;
+  unit: WorkUnit;
+  /** first name only, never a number */
+  workerName: string;
+  village: string | null;
+  jobsDone: number;
+  updatedAt: string;
+}
+/** the worker's own list */
+export interface WorkAdMine extends Omit<WorkAdCard, 'workerName' | 'village' | 'jobsDone'> {
+  typeId: number;
+  on: boolean;
+  hiddenReason: string | null;
+}
+export interface WorkMine {
+  /** kinds he can list under */
+  types: WorkType[];
+  ads: WorkAdMine[];
+  available: boolean;
+  /** papers still needed before customers see him */
+  missing: KycDocKind[];
+  required: KycDocKind[];
 }
 export interface DealView extends DealListItem {
   note: string | null;
@@ -1256,8 +1310,11 @@ export interface DealView extends DealListItem {
   canAccept: boolean;
   canPay: boolean;
   canCancel: boolean;
-  /** customer, once paid and until it starts */
+  /** customer, once paid: a ride starts with it, a job ends with it */
   otp?: string;
+  extras: DealExtra[];
+  /** provider of a paid job: may ask for more money */
+  canAskExtra: boolean;
   /** provider: what he gets */
   earning?: string;
   amountPaid: string;

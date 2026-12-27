@@ -237,7 +237,11 @@ export class ChatService implements OnModuleInit {
         return s?.name_hi ?? s?.name ?? 'दुकान';
       }
       const r = (await this.db('users').where({ id: c.partner_id }).first('name')) as { name: string | null } | undefined;
-      return r?.name ? `${r.name} (राइडर)` : 'राइडर';
+      if (c.kind === 'CONSULT') return r?.name ?? 'डॉक्टर';
+      // before a booking nobody learns more than the list shows: the first name (C195)
+      const deal = c.kind === 'DEAL' ? ((await this.db('deals').where({ id: c.deal_id }).first('kind')) as { kind: string } | undefined) : undefined;
+      if (deal?.kind === 'WORK') return r?.name?.trim().split(/\s+/)[0] ?? 'मिस्त्री';
+      return r?.name ? `${deal ? r.name.trim().split(/\s+/)[0] : r.name} (राइडर)` : 'राइडर';
     }
     const r = (await this.db('users').where({ id: c.user_id }).first('name')) as { name: string | null } | undefined;
     return r?.name ?? 'ग्राहक';
@@ -381,8 +385,8 @@ export class ChatService implements OnModuleInit {
     }
     const to = seat === 'USER' ? Number(c.partner_id) : c.user_id;
     const title = seat === 'STAFF' ? 'कस्टमर केयर का जवाब' : 'नया संदेश';
-    const deal = c.kind === 'DEAL' ? ((await this.db('deals').where({ id: c.deal_id }).first('deal_number')) as { deal_number: string }) : null;
-    const linkUrl = deal ? `/${seat === 'USER' ? 'delivery' : 'mera'}/deals/${deal.deal_number}` : seat === 'USER' ? (c.kind === 'RIDE' ? '/delivery/rides' : c.kind === 'ORDER_RIDER' ? '/delivery' : '/seller') : c.kind === 'SUPPORT' ? '/mera/help' : '/mera/chats';
+    const deal = c.kind === 'DEAL' ? ((await this.db('deals').where({ id: c.deal_id }).first('deal_number', 'kind')) as { deal_number: string; kind: string }) : null;
+    const linkUrl = deal ? `/${seat === 'USER' ? (deal.kind === 'WORK' ? 'worker' : 'delivery') : 'mera'}/deals/${deal.deal_number}` : seat === 'USER' ? (c.kind === 'RIDE' ? '/delivery/rides' : c.kind === 'ORDER_RIDER' ? '/delivery' : '/seller') : c.kind === 'SUPPORT' ? '/mera/help' : '/mera/chats';
     await this.notify.send({ userId: to, type: seat === 'STAFF' ? 'support.reply' : 'chat.new', title, body: body.slice(0, 120), linkUrl, channels: ['IN_APP', 'PUSH'], dedupeKey });
   }
 

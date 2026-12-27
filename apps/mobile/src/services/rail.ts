@@ -33,6 +33,7 @@ const SCREEN: Record<DoorKey, [string, object?]> = {
   list_shopping: ['ListShop'],
   bulk_order: ['BulkOrder'],
   rides: ['RideBook'],
+  work_booking: ['Work'],
   doctor: ['Doctors'],
   schools: ['Schools'],
   plans: ['Plans'],

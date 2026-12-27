@@ -185,7 +185,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               void act(() => api.patch(`/partners/applications/${pending.id}/withdraw`), p.withdrawn)
             }
           />
-          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : null}
+          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : null}
         </View>
       ) : (
         <View style={styles.card}>

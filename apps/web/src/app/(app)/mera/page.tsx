@@ -14,6 +14,7 @@ import { GuideSwitch } from '@/components/GuideSwitch';
 import { plans as nsPlans } from '@/lib/i18n/ns/plans';
 import { consult as nsConsult } from '@/lib/i18n/ns/consult';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
+import { work as nsWork } from '@/lib/i18n/ns/work';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,7 @@ export default async function MeraPage(): Promise<ReactNode> {
   const tp = pickNs(lang, { plans: nsPlans }).plans;
   const tc = pickNs(lang, { consult: nsConsult }).consult; // v2 P9d-2
   const tr = pickNs(lang, { r: nsRides }).r;
+  const tw = pickNs(lang, { w: nsWork }).w;
 
   return (
     <div className="space-y-4">
@@ -74,6 +76,17 @@ export default async function MeraPage(): Promise<ReactNode> {
           <span className="min-w-0 flex-1">
             <span className="block text-body font-semibold text-ink">{tb.mine}</span>
             <span className="block text-base text-ink-2">{tb.title}</span>
+          </span>
+          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
+        </Link>
+      ) : null}
+
+      {isFeatureOn(settings.raw, 'work_booking') ? (
+        <Link href="/mera/sevayen" className="fb-card flex items-center gap-3 p-3 no-underline">
+          <Icon name="users" size={24} className="shrink-0 text-em-700" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-ink">{tw.mine}</span>
+            <span className="block text-base text-ink-2">{tw.title}</span>
           </span>
           <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
         </Link>

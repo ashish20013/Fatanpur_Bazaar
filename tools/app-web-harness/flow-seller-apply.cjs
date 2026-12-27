@@ -74,6 +74,9 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
     // P7c-2 — KYC photo from the "phone" (mocked picker → a real JPEG)
     await page.waitForTimeout(1500);
     await page.getByText('GST प्रमाण-पत्र', { exact: true }).first().click();
+    await page.getByText('फ़ोटो चुनें और भेजें', { exact: true }).first().click(); await page.waitForTimeout(500);
+    check(/GST का पूरा नंबर लिखें/.test(await texts()), 'a paper needs its number');
+    await page.getByLabel('काग़ज़ पर लिखा पूरा नंबर').fill('09ABCDE1234F1Z5');
     await page.getByText('फ़ोटो चुनें और भेजें', { exact: true }).first().click();
     await page.waitForTimeout(3000);
     body = await texts();

@@ -114,6 +114,13 @@ export const FEATURES = [
     hintEn: 'Ride booking inside the Android app. Separate so the app can stay off while the website runs. Needs "Rides (website)" on too.',
   },
   {
+    key: 'work_booking',
+    defaultOn: false,
+    labelHi: 'सेवाएँ — मिस्त्री, मज़दूर, बिजली, खेती का काम',
+    labelEn: 'Services — mason, labour, electrician, farm work',
+    hintEn: 'Workers list their jobs, a customer books at that price or agrees one in chat, and pays first. Kinds of work and listings: Admin → Services.',
+  },
+  {
     key: 'smart_shelf',
     defaultOn: false,
     labelHi: '"आपके लिए" शेल्फ़',

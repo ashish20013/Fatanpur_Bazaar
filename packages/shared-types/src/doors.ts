@@ -10,6 +10,7 @@ export const DOORS = {
   list_shopping: '/list',
   bulk_order: '/bada-order',
   rides: '/sawari',
+  work_booking: '/sevayen',
   doctor: '/doctors',
   schools: '/school',
   plans: '/plans',

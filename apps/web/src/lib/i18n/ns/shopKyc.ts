@@ -25,7 +25,10 @@ const hi = {
   shopPlace: 'दुकान की जगह',
   notSet: 'अभी नहीं चुनी',
   docsTitle: 'दस्तावेज़ (फ़ोटो या PDF)',
-  docsHelp: 'दुकान की फ़ोटो, GST/FSSAI प्रमाण-पत्र, बैंक पासबुक/चेक की फ़ोटो। आधार कार्ड की फ़ोटो न डालें।',
+  docsHelp: 'दुकान की फ़ोटो, GST/FSSAI प्रमाण-पत्र, बैंक पासबुक/चेक की फ़ोटो। हर काग़ज़ का पूरा नंबर भी लिखें।',
+  docsHelpWorker: 'आधार की वह फ़ोटो डालें जिसमें सिर्फ़ आख़िरी 4 अंक दिखें, बाकी अंक छिपे हों।',
+  docNo: 'काग़ज़ पर लिखा पूरा नंबर',
+  docNoAadhaar: 'आधार के आख़िरी 4 अंक',
   docKind: 'किस चीज़ का दस्तावेज़',
   docUpload: 'फ़ोटो / PDF चुनें',
   docSent: 'दस्तावेज़ भेज दिया',
@@ -33,7 +36,7 @@ const hi = {
   docTypes: 'JPG, PNG, WEBP या PDF ही भेजें',
   docTooBig: 'फ़ाइल 5 MB से छोटी होनी चाहिए',
   noDocs: 'अभी कोई दस्तावेज़ नहीं',
-  kinds: { SHOP_PHOTO: 'दुकान की फ़ोटो', GST: 'GST प्रमाण-पत्र', FSSAI: 'FSSAI लाइसेंस', BANK_PROOF: 'बैंक पासबुक / रद्द चेक', PAN: 'PAN कार्ड', LICENCE: 'दूसरा लाइसेंस', OTHER: 'दूसरा' } as Record<string, string>,
+  kinds: { SHOP_PHOTO: 'दुकान की फ़ोटो', GST: 'GST प्रमाण-पत्र', FSSAI: 'FSSAI लाइसेंस', BANK_PROOF: 'बैंक पासबुक / रद्द चेक', PAN: 'PAN कार्ड', AADHAAR: 'आधार कार्ड (नंबर छिपा हुआ)', LICENCE: 'दूसरा लाइसेंस', OTHER: 'दूसरा' } as Record<string, string>,
   docStatus: { PENDING: 'जाँच बाकी', ACCEPTED: 'मंज़ूर', REJECTED: 'दोबारा डालें' } as Record<string, string>,
 };
 const en: Widen<typeof hi> = {
@@ -60,7 +63,10 @@ const en: Widen<typeof hi> = {
   shopPlace: 'Shop location',
   notSet: 'Not chosen yet',
   docsTitle: 'Documents (photo or PDF)',
-  docsHelp: 'Shop photo, GST/FSSAI certificate, bank passbook / cancelled cheque. Do not upload an Aadhaar card.',
+  docsHelp: 'Shop photo, GST/FSSAI certificate, bank passbook / cancelled cheque. Write the full number of each paper too.',
+  docsHelpWorker: 'Aadhaar: a photo with only the last 4 digits showing, the rest covered.',
+  docNo: 'Full number on the paper',
+  docNoAadhaar: 'Last 4 digits of Aadhaar',
   docKind: 'Which document',
   docUpload: 'Choose photo / PDF',
   docSent: 'Document sent',
@@ -68,7 +74,7 @@ const en: Widen<typeof hi> = {
   docTypes: 'Only JPG, PNG, WEBP or PDF',
   docTooBig: 'The file must be under 5 MB',
   noDocs: 'No documents yet',
-  kinds: { SHOP_PHOTO: 'Shop photo', GST: 'GST certificate', FSSAI: 'FSSAI licence', BANK_PROOF: 'Bank passbook / cancelled cheque', PAN: 'PAN card', LICENCE: 'Other licence', OTHER: 'Other' },
+  kinds: { SHOP_PHOTO: 'Shop photo', GST: 'GST certificate', FSSAI: 'FSSAI licence', BANK_PROOF: 'Bank passbook / cancelled cheque', PAN: 'PAN card', AADHAAR: 'Aadhaar card (number covered)', LICENCE: 'Other licence', OTHER: 'Other' },
   docStatus: { PENDING: 'Being checked', ACCEPTED: 'Accepted', REJECTED: 'Upload again' },
 };
 export const shopKyc = { hi, en };

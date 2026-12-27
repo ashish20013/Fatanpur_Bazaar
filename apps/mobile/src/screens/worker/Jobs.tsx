@@ -1,10 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { WorkerStackParamList } from '../../navigation/WorkerStack';
 import { api, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
+import { DealList } from '../../components/deals';
+import { WorkerAds } from '../../components/WorkerAds';
+import { workDict } from '../../i18n/work';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang } from '../../store/lang';
 import { useAppMode } from '../../navigation/RoleNavigator';
@@ -16,7 +21,7 @@ type Offer = { orderNumber: string; job: string; jobEn: string; pack: string | n
 type Job = { orderNumber: string; status: string; done: boolean; customerName: string | null; address: string; date: string; slotStart: string; slotEnd: string; note: string | null; earning: string; items: { name: string; pack: string | null; quantity: number }[] };
 
 /** v2 P9c-2 (C156, A49) — the worker's panel: available switch, skills, new jobs (ring + vibrate), my jobs (start / code / give back). */
-export default function WorkerJobsScreen(): React.JSX.Element {
+export default function WorkerJobsScreen({ navigation }: NativeStackScreenProps<WorkerStackParamList, 'WorkerJobs'>): React.JSX.Element {
   const { staffLang, setStaffLang } = useLang();
   const lang = staffLang ?? 'hi';
   const d = workerDict[lang];
@@ -72,6 +77,8 @@ export default function WorkerJobsScreen(): React.JSX.Element {
     }
   };
 
+  // the older way (a job of the shop, first to take it) shows only where the shop has such categories
+  const pool = (home?.skillChoices.length ?? 0) > 0;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}>
@@ -99,7 +106,9 @@ export default function WorkerJobsScreen(): React.JSX.Element {
             <Text style={styles.item}>{d.wallet(home.walletBalance)}</Text>
           </View>
         ) : null}
-        {home && skills ? (
+        <DealList lang={lang} side="PROVIDER" kind="WORK" title={workDict[lang].bookings} onOpen={(number) => navigation.navigate('WorkerDeal', { number })} />
+        {home ? <WorkerAds lang={lang} available={home.available} onAvailable={(available) => setHome((h) => (h ? { ...h, available } : h))} /> : null}
+        {home && skills && pool ? (
           <View style={styles.card}>
             <Text style={styles.h2}>{d.skills}</Text>
             {!skills.length ? <Text style={styles.err}>{d.skillsNone}</Text> : null}
@@ -116,8 +125,8 @@ export default function WorkerJobsScreen(): React.JSX.Element {
             <Button variant="secondary" label={d.skillsSave} disabled={busy !== null} onPress={() => void run('skills', () => api.put('/worker/skills', { categoryIds: skills }), d.saved)} />
           </View>
         ) : null}
-        <Text style={styles.h2}>{d.offers}</Text>
-        {offers.length === 0 ? <Text style={[styles.card, styles.meta]}>{d.noOffers}</Text> : null}
+        {pool ? <Text style={styles.h2}>{d.offers}</Text> : null}
+        {pool && offers.length === 0 ? <Text style={[styles.card, styles.meta]}>{d.noOffers}</Text> : null}
         {offers.map((o) => (
           <View key={o.orderNumber} style={[styles.card, styles.cardNew]}>
             <Text style={styles.item}>
@@ -134,8 +143,8 @@ export default function WorkerJobsScreen(): React.JSX.Element {
             <Button label={d.take} disabled={busy !== null || !home?.available} loading={busy === `a${o.orderNumber}`} onPress={() => void run(`a${o.orderNumber}`, () => api.post(`/worker/offers/${o.orderNumber}/accept`), d.taken)} />
           </View>
         ))}
-        <Text style={styles.h2}>{d.jobs}</Text>
-        {jobs.length === 0 ? <Text style={[styles.card, styles.meta]}>{d.noJobs}</Text> : null}
+        {pool || jobs.length ? <Text style={styles.h2}>{d.jobs}</Text> : null}
+        {pool && jobs.length === 0 ? <Text style={[styles.card, styles.meta]}>{d.noJobs}</Text> : null}
         {jobs.map((j) => (
           <View key={j.orderNumber} style={styles.card}>
             <Text style={styles.item}>{j.items.map((i) => `${i.name}${i.pack ? ` (${i.pack})` : ''}${i.quantity > 1 ? ` × ${i.quantity}` : ''}`).join(', ')}</Text>

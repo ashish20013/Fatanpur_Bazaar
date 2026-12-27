@@ -10,12 +10,12 @@ import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { KYC_KINDS, KycDocumentsService } from './kyc-documents.service';
 
-const KindSchema = z.object({ kind: z.enum(KYC_KINDS as unknown as [KycDocKind, ...KycDocKind[]]) });
+const KindSchema = z.object({ kind: z.enum(KYC_KINDS as unknown as [KycDocKind, ...KycDocKind[]]), docNo: z.string().trim().max(40).default('') });
 const ReviewSchema = z.object({ status: z.enum(['ACCEPTED', 'REJECTED']), note: z.string().trim().max(255).optional() }).strict();
 
 /** v2 P7c-2 — an applicant's / shop's own KYC papers (C148). */
 @Controller('partners/documents')
-@Roles('CUSTOMER', 'SELLER')
+@Roles('CUSTOMER', 'SELLER', 'WORKER')
 export class KycDocumentsController {
   constructor(private readonly docs: KycDocumentsService) {}
 
@@ -25,8 +25,8 @@ export class KycDocumentsController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
   upload(@CurrentUser() u: AuthUser, @UploadedFile() file: Express.Multer.File | undefined, @Body() raw: Record<string, string>): Promise<unknown> {
     if (!file) throw new AppError('VALIDATION_FAILED', {}, { field: 'file' });
-    const { kind } = new ZodPipe(KindSchema).transform(raw) as z.infer<typeof KindSchema>;
-    return this.docs.upload(u, kind, file.buffer);
+    const { kind, docNo } = new ZodPipe(KindSchema).transform(raw) as z.infer<typeof KindSchema>;
+    return this.docs.upload(u, kind, docNo, file.buffer);
   }
 
   @Get()

@@ -83,6 +83,8 @@ export interface PublicSettings {
   /** v2 P10a — rides vertical (rider vehicles; booking needs rides_app too) */
   ridesOn: boolean;
   ridesAppOn: boolean;
+  /** v2 P14e — services (mistri, labour, farm work) */
+  workOn: boolean;
   /** v2 P10b — kinds a customer can book in the app now */
   rideKinds: RideVehicleKind[];
   /** v2 P9d-2 — length of one consultation slot (min) */
@@ -142,6 +144,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   doctorAppOn: false,
   ridesOn: false,
   ridesAppOn: false,
+  workOn: false,
   rideKinds: [],
   otherBazaar: null,
   doctorSlotMinutes: 15,
@@ -209,6 +212,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     doctorAppOn: isFeatureOn(raw, 'doctor') && isFeatureOn(raw, 'doctor_app'),
     ridesOn: isFeatureOn(raw, 'rides'),
     ridesAppOn: isFeatureOn(raw, 'rides') && isFeatureOn(raw, 'rides_app'),
+    workOn: isFeatureOn(raw, 'work_booking'),
     rideKinds: isFeatureOn(raw, 'rides_app') ? rideKindsOn(raw) : [],
     doctorSlotMinutes: Number(raw.doctor_slot_minutes ?? 15) || 15,
     otherBazaar: otherBazaarLink(raw),

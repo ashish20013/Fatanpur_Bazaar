@@ -1,5 +1,5 @@
 // Pictures of the feature categories (C177), made from the shop's own category photographs + drawings, so the rail looks like one set.
-// node tools/category-art/make.cjs → apps/api/src/data/category-art/cat-<slug>-{320,600}.webp (the API puts them beside the other category pictures)
+// node tools/category-art/make.cjs [slug] → apps/api/src/data/category-art/cat-<slug>-{320,600}.webp (the API puts them beside the other category pictures)
 const { chromium } = require('playwright-core');
 const sharp = require('sharp');
 const { readFileSync, writeFileSync } = require('node:fs');
@@ -44,6 +44,14 @@ const pics = {
       <text x="340" y="118" text-anchor="middle" font-size="104" font-weight="600" fill="#fffdf4">अ आ इ ई</text><text x="270" y="222" text-anchor="middle" font-size="86" font-weight="600" fill="#f7dc8a">A B C  1 2 3</text></g>
     ${[['#b5322b', 300], ['#1d5d8f', 268], ['#d79a1e', 288], ['#2c7a4b', 256]].map(([c, w], i) => `<g ${soft}><rect x="${262 + i * 9}" y="${722 - i * 34}" width="${w}" height="32" rx="6" fill="${c}"/><rect x="${274 + i * 9}" y="${728 - i * 34}" width="${w - 12}" height="20" fill="#fbf5e4"/><rect x="${262 + i * 9}" y="${722 - i * 34}" width="26" height="32" rx="6" fill="${c}"/></g>`).join('')}
     <g ${soft}><rect x="770" y="640" width="96" height="116" rx="10" fill="#2f6f9f"/>${[['#e2b23c', -12], ['#c0392b', 0], ['#2c7a4b', 12]].map(([c, r], i) => `<g transform="translate(${794 + i * 25} 640) rotate(${r})"><rect x="-8" y="-104" width="16" height="110" fill="${c}"/><path d="M-8 -104 L0 -130 L8 -104z" fill="#f2d5a7"/></g>`).join('')}</g>`),
+  // tools hung on the back wall of the stall: hammer, trowel, pliers, sickle, a bulb, bricks in front
+  sevayen: stall(`
+    <g transform="translate(300 352) rotate(-10)" ${soft}><rect x="-13" y="24" width="26" height="286" rx="12" fill="#b9793a"/><rect x="-13" y="24" width="9" height="286" rx="4" fill="#d79a58"/><path d="M-62 20 h96 c26 0 40 10 52 32 h-30 c-8 -4 -14 -4 -22 -4 h-96z" fill="url(#silver)"/><rect x="-70" y="14" width="22" height="46" rx="6" fill="#9aa5aa"/></g>
+    <g transform="translate(440 330) rotate(6)" ${soft}><path d="M0 0 L62 150 Q0 192 -62 150z" fill="url(#silver)"/><path d="M0 0 L0 172 Q-34 170 -62 150z" fill="#fff" opacity=".35"/><rect x="-8" y="-6" width="16" height="30" rx="6" fill="#7b868b" transform="translate(0 176)"/><rect x="-17" y="200" width="34" height="112" rx="16" fill="#b5322b"/><rect x="-17" y="200" width="11" height="112" rx="6" fill="#d9584f"/></g>
+    <g transform="translate(580 330)" ${soft}><path d="M-14 0 C-40 34 -38 74 -10 96 L-46 286 q-2 18 14 20 q14 1 18 -14 L14 108 z" fill="#1d5d8f"/><path d="M14 0 C40 34 38 74 10 96 L46 286 q2 18 -14 20 q-14 1 -18 -14 L-14 108 z" fill="#2f7ab4"/><path d="M-14 0 C-40 34 -38 74 -10 96 h20 C38 74 40 34 14 0 L4 58 h-8z" fill="url(#silver)"/><circle cy="96" r="13" fill="#6c777c"/></g>
+    <g transform="translate(742 356)" ${soft}><path d="M-60 40 C-52 -46 74 -60 104 40 C116 90 96 132 70 150 C92 96 74 26 18 22 C-14 20 -34 44 -36 66z" fill="url(#silver)"/><rect x="-62" y="56" width="30" height="150" rx="14" fill="#8a5426" transform="rotate(8 -48 130)"/></g>
+    <g transform="translate(922 306) scale(.82)" ${soft}><path d="M0 0 v36" stroke="#1a1a1a" stroke-width="8"/><rect x="-20" y="34" width="40" height="38" rx="8" fill="#c9a34a"/><circle cy="118" r="52" fill="#fff3bd"/><circle cy="118" r="84" fill="#ffe27a" opacity=".28"/><path d="M-14 118 l14 -20 l14 20 l-14 18z" fill="none" stroke="#e59a1c" stroke-width="6"/></g>
+    ${[[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].map(([x, y]) => `<g ${soft}><rect x="${650 + x * 108}" y="${712 - y * 48}" width="103" height="44" rx="5" fill="#b4532f"/><rect x="${650 + x * 108}" y="${712 - y * 48}" width="103" height="11" rx="5" fill="#cf7148"/></g>`).join('')}`),
   plans: `${crop('fal-sabzi', 150, 620, 480)}<g transform="translate(560 70) rotate(4)" ${soft}><rect width="540" height="500" rx="26" fill="#fffdf6"/><path d="M0 26 a26 26 0 0 1 26 -26 h488 a26 26 0 0 1 26 26 v104 h-540z" fill="#166b3c"/>${[120, 270, 420].map((x) => `<rect x="${x - 9}" y="-34" width="18" height="78" rx="9" fill="#d9c27c"/>`).join('')}
       ${[0, 1, 2].flatMap((r) => [0, 1, 2, 3].map((c) => `<rect x="${44 + c * 118}" y="${164 + r * 106}" width="96" height="84" rx="14" fill="${r === 2 && c > 1 ? '#efe9d8' : '#dcefe2'}"/>${r === 2 && c > 1 ? '' : `<path d="M${68 + c * 118} ${208 + r * 106} l17 18 l32 -37" fill="none" stroke="#166b3c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`}`)).join('')}</g>`,
   'bhav-kheti': `${crop('beej-bhandar', 150, 640, 500)}${slate(610, 60, 540, [{ t: 'खेती के भाव', y: 0.26, s: 0.135 }, { t: '₹', y: 0.62, s: 0.36, c: '#f7dc8a' }], 3)}`,
@@ -65,6 +73,7 @@ const defs = `<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="170%"
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 1200 } });
   for (const [slug, art] of Object.entries(pics)) {
+    if (process.argv[2] && process.argv[2] !== slug) continue;
     await p.setContent(`<style>@font-face{font-family:M;src:url(${font('mukta-deva-600')});unicode-range:U+0900-097F,U+20B9}@font-face{font-family:M;src:url(${font('mukta-latin-600')});unicode-range:U+0000-00FF}body{margin:0}text{font-family:M}</style><svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">${defs}${art}</svg>`);
     await p.evaluate(() => document.fonts.ready);
     const png = await p.screenshot();

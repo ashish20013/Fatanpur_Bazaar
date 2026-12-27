@@ -6,5 +6,5 @@ import { KycAdminController, KycDocumentsController, KycFileController } from '.
 import { KycDocumentsService } from './kyc-documents.service';
 import { PartnersService } from './partners.service';
 
-@Module({ imports: [AuthModule, StaffModule], controllers: [PartnerApplyController, PartnerAdminController, SellerOwnerController, KycDocumentsController, KycAdminController, KycFileController], providers: [PartnersService, KycDocumentsService] })
+@Module({ imports: [AuthModule, StaffModule], controllers: [PartnerApplyController, PartnerAdminController, SellerOwnerController, KycDocumentsController, KycAdminController, KycFileController], providers: [PartnersService, KycDocumentsService], exports: [KycDocumentsService] })
 export class PartnersModule {}

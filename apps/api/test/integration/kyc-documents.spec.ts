@@ -21,22 +21,26 @@ describe('KYC documents (P7c-2)', () => {
     await resetDb(t.db, t.cache, process.env.DB_NAME as string);
     await setSetting(t.db, () => t.cache.delPrefix(''), 'feature_partner_apply_enabled', '1');
   });
+  const NO: Record<string, string> = { GST: '09ABCDE1234F1Z5', FSSAI: '12345678901234', PAN: 'ABCDE1234F', AADHAAR: '4321', LICENCE: 'UP/1234' };
   const shop = { address: 'Station road', pin: { lat: 25.742, lng: 81.954 }, bank: { holder: 'A B', account: '123456789012', ifsc: 'SBIN0001234' } };
-  async function up(token: string, kind: string, buf: Buffer, type = 'image/jpeg'): Promise<{ status: number; body: { data?: KycDocument } }> {
+  async function up(token: string, kind: string, buf: Buffer, type = 'image/jpeg', docNo: string | null = NO[kind] ?? ''): Promise<{ status: number; body: { data?: KycDocument } }> {
     const fd = new FormData();
     fd.append('kind', kind);
+    if (docNo) fd.append('docNo', docNo);
     fd.append('file', new Blob([new Uint8Array(buf)], { type }), 'doc.jpg');
     const r = await fetch(`${t.baseUrl}/v1/partners/documents`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: fd });
     return { status: r.status, body: (await r.json()) as never };
   }
   const photo = (): Promise<Buffer> => sharp({ create: { width: 800, height: 600, channels: 3, background: '#cc8844' } }).jpeg().withMetadata({ exif: { IFD0: { Copyright: 'gps-secret' } } }).toBuffer();
 
-  test('KYC-D-01 only with a pending application; re-encoded (no EXIF); no HTML/Aadhaar kind; private file', async () => {
+  test('KYC-D-01 only with a pending application; re-encoded (no EXIF); no HTML; every paper with its number, of Aadhaar only 4 digits; private file', async () => {
     const c = await createCustomer(t.db);
     const tok = (await issueToken(t.app, c)).accessToken;
     assert.equal((await up(tok, 'GST', await photo())).status, 409, 'no application → no upload');
     assert.equal((await post(t, '/partners/applications', { token: tok, body: { requestedRole: 'SELLER', fullName: 'Kyc Test', villageText: 'Raniganj', shop } })).status, 201);
-    assert.equal((await up(tok, 'AADHAAR', await photo())).status, 400, 'Aadhaar card images are not taken');
+    assert.equal((await up(tok, 'AADHAAR', await photo(), 'image/jpeg', '1'.repeat(12))).status, 422, 'the full Aadhaar number is never taken');
+    assert.equal((await up(tok, 'PAN', await photo(), 'image/jpeg', '')).status, 422, 'a paper needs its number');
+    assert.equal((await up(tok, 'AADHAAR', await photo())).body.data!.docNo, '4321');
     assert.equal((await up(tok, 'GST', Buffer.from('<html><script>alert(1)</script></html>'), 'image/jpeg')).status >= 400, true, 'HTML dressed as an image refused');
     const r = await up(tok, 'SHOP_PHOTO', await photo());
     assert.equal(r.status, 201, JSON.stringify(r.body));

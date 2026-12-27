@@ -16,8 +16,8 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
       <h1 className="text-xl font-bold">{r.mine}</h1>
-      <DealList lang={lang} items={later.filter((x) => x.side === 'CUSTOMER')} base="/mera/deals" />
-      {list.length === 0 && later.length === 0 ? (
+      <DealList lang={lang} items={later.filter((x) => x.side === 'CUSTOMER' && x.vehicle)} base="/mera/deals" />
+      {list.length === 0 && !later.some((x) => x.side === 'CUSTOMER' && x.vehicle) ? (
         <p className="rounded border border-line bg-card p-4 text-base">
           {r.noneMine}{' '}
           <Link href="/sawari" className="font-semibold text-em-700">

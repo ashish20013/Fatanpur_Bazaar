@@ -84,13 +84,13 @@ describe('book a vehicle for later (P14d)', () => {
     assert.equal((await act(no, 'accept', r.token, { version: 2 })).status, 409, 'nor the rider his own');
     assert.equal((await act(no, 'accept', c.token, { version: 1 })).status, 409, 'an old screen');
     const ok = (await act(no, 'accept', c.token, { version: 2 })).body.data!;
-    assert.deepEqual([ok.status, ok.price, ok.canPay, ok.vehicle.regNo, ok.otp], ['AGREED', '1800.00', true, null, undefined]);
+    assert.deepEqual([ok.status, ok.price, ok.canPay, ok.vehicle!.regNo, ok.otp], ['AGREED', '1800.00', true, null, undefined]);
     assert.equal((await act(no, 'pay', r.token, { payMethod: 'WALLET' })).status, 404, 'only the customer pays');
     const pays = await Promise.all([act(no, 'pay', c.token, { payMethod: 'WALLET' }), act(no, 'pay', c.token, { payMethod: 'WALLET' })]);
     assert.deepEqual(pays.map((p) => p.status).sort(), [200, 409]);
     assert.equal(await bal(c.id), '3200.00', 'paid once');
     const paid = (await get<DealView>(t, `/deals/${no}`, { token: c.token })).body.data!;
-    assert.match(paid.vehicle.regNo!, /^UP72CD/);
+    assert.match(paid.vehicle!.regNo!, /^UP72CD/);
     assert.match(paid.otp!, /^\d{4}$/);
     const his = (await get<DealView>(t, `/deals/${no}`, { token: r.token })).body.data!;
     assert.deepEqual([his.side, his.otp, his.earning], ['PROVIDER', undefined, '1620.00']);

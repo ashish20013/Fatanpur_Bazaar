@@ -1601,6 +1601,86 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "नक्शे में देखें",
     "en": "See on the map"
   },
+  "deals.payTitleShort": {
+    "hi": "आगे बढ़ें और भुगतान करें",
+    "en": "Continue to payment"
+  },
+  "deals.workRoom": {
+    "hi": "सेवा की बुकिंग",
+    "en": "Service booking"
+  },
+  "deals.workStarted": {
+    "hi": "काम चल रहा है",
+    "en": "Work is going on"
+  },
+  "deals.workPlace": {
+    "hi": "काम की जगह",
+    "en": "Place of work"
+  },
+  "deals.placeName": {
+    "hi": "घर / खेत की पहचान",
+    "en": "House or field landmark"
+  },
+  "deals.workNoOffer": {
+    "hi": "पहले चैट में काम समझाएँ। फिर जगह, दिन, समय और दाम भेजें।",
+    "en": "Explain the work in chat first. Then send the place, day, time and price."
+  },
+  "deals.workWaitFirst": {
+    "hi": "ग्राहक जगह और समय भेजेंगे, फिर आप हाँ कर सकते हैं या अपना दाम बता सकते हैं।",
+    "en": "The customer sends the place and time first; then you can say yes or name your price."
+  },
+  "deals.workPayNote": {
+    "hi": "पैसा हमारे पास रहता है और काम पूरा होने पर मिस्त्री को मिलता है। काम शुरू होने से पहले रद्द करने पर पूरा वापस।",
+    "en": "We hold the money and the worker gets it after the work. Cancel before it starts and all of it comes back."
+  },
+  "deals.workCode": {
+    "hi": "काम पूरा हो जाए और आप देख लें, तभी यह कोड बताएँ",
+    "en": "Tell this code only when the work is done and you have seen it"
+  },
+  "deals.workStart": {
+    "hi": "काम शुरू",
+    "en": "Start work"
+  },
+  "deals.workFinish": {
+    "hi": "काम पूरा",
+    "en": "Work done"
+  },
+  "deals.extraAsk": {
+    "hi": "और काम निकला? पैसा पहले माँगें",
+    "en": "More work came up? Ask for the money first"
+  },
+  "deals.extraAmount": {
+    "hi": "कितने रुपये और (₹)",
+    "en": "How much more (₹)"
+  },
+  "deals.extraWhy": {
+    "hi": "किस काम के",
+    "en": "For what"
+  },
+  "deals.extraSend": {
+    "hi": "ग्राहक से माँगें",
+    "en": "Ask the customer"
+  },
+  "deals.extraRefuse": {
+    "hi": "नहीं चाहिए",
+    "en": "Not needed"
+  },
+  "deals.extraStatus.ASKED": {
+    "hi": "जवाब बाकी",
+    "en": "waiting"
+  },
+  "deals.extraStatus.PAID": {
+    "hi": "मिल गए",
+    "en": "paid"
+  },
+  "deals.extraStatus.REFUSED": {
+    "hi": "मना किया",
+    "en": "refused"
+  },
+  "deals.extraStatus.CLOSED": {
+    "hi": "बंद",
+    "en": "closed"
+  },
   "deals.chat": {
     "hi": "चैट खोलें",
     "en": "Open chat"
@@ -4582,8 +4662,20 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Documents (photo or PDF)"
   },
   "shopKyc.docsHelp": {
-    "hi": "दुकान की फ़ोटो, GST/FSSAI प्रमाण-पत्र, बैंक पासबुक/चेक की फ़ोटो। आधार कार्ड की फ़ोटो न डालें।",
-    "en": "Shop photo, GST/FSSAI certificate, bank passbook / cancelled cheque. Do not upload an Aadhaar card."
+    "hi": "दुकान की फ़ोटो, GST/FSSAI प्रमाण-पत्र, बैंक पासबुक/चेक की फ़ोटो। हर काग़ज़ का पूरा नंबर भी लिखें।",
+    "en": "Shop photo, GST/FSSAI certificate, bank passbook / cancelled cheque. Write the full number of each paper too."
+  },
+  "shopKyc.docsHelpWorker": {
+    "hi": "आधार की वह फ़ोटो डालें जिसमें सिर्फ़ आख़िरी 4 अंक दिखें, बाकी अंक छिपे हों।",
+    "en": "Aadhaar: a photo with only the last 4 digits showing, the rest covered."
+  },
+  "shopKyc.docNo": {
+    "hi": "काग़ज़ पर लिखा पूरा नंबर",
+    "en": "Full number on the paper"
+  },
+  "shopKyc.docNoAadhaar": {
+    "hi": "आधार के आख़िरी 4 अंक",
+    "en": "Last 4 digits of Aadhaar"
   },
   "shopKyc.docKind": {
     "hi": "किस चीज़ का दस्तावेज़",
@@ -4632,6 +4724,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shopKyc.kinds.PAN": {
     "hi": "PAN कार्ड",
     "en": "PAN card"
+  },
+  "shopKyc.kinds.AADHAAR": {
+    "hi": "आधार कार्ड (नंबर छिपा हुआ)",
+    "en": "Aadhaar card (number covered)"
   },
   "shopKyc.kinds.LICENCE": {
     "hi": "दूसरा लाइसेंस",
@@ -6348,6 +6444,202 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "voiceGuide.unsupported": {
     "hi": "इस फ़ोन में बोलकर जवाब देना नहीं चलता — नीचे का बटन दबाएं।",
     "en": "Answering by voice does not work on this phone — use the button below."
+  },
+  "work.title": {
+    "hi": "मिस्त्री, मज़दूर और दूसरी सेवाएँ",
+    "en": "Mistri, labour and other services"
+  },
+  "work.lead": {
+    "hi": "काम चुनें, आदमी चुनें, पैसा यहीं दें। काम न हो तो पूरा पैसा वापस।",
+    "en": "Pick the work, pick the person, pay here. If the work is not done, all your money comes back."
+  },
+  "work.group.HOME": {
+    "hi": "घर का काम",
+    "en": "Work at home"
+  },
+  "work.group.BUILD": {
+    "hi": "मकान बनाना",
+    "en": "Building a house"
+  },
+  "work.group.FARM": {
+    "hi": "खेती का काम",
+    "en": "Farm work"
+  },
+  "work.group.OTHER": {
+    "hi": "और काम",
+    "en": "Other work"
+  },
+  "work.unit.JOB": {
+    "hi": "पूरे काम का",
+    "en": "for the job"
+  },
+  "work.unit.DAY": {
+    "hi": "एक दिन का",
+    "en": "a day"
+  },
+  "work.unit.HOUR": {
+    "hi": "एक घंटे का",
+    "en": "an hour"
+  },
+  "work.unit.BIGHA": {
+    "hi": "एक बीघे का",
+    "en": "a bigha"
+  },
+  "work.unit.TRIP": {
+    "hi": "एक चक्कर का",
+    "en": "a trip"
+  },
+  "work.qty.JOB": {
+    "hi": "कितने",
+    "en": "How many"
+  },
+  "work.qty.DAY": {
+    "hi": "कितने दिन",
+    "en": "How many days"
+  },
+  "work.qty.HOUR": {
+    "hi": "कितने घंटे",
+    "en": "How many hours"
+  },
+  "work.qty.BIGHA": {
+    "hi": "कितने बीघे",
+    "en": "How many bigha"
+  },
+  "work.qty.TRIP": {
+    "hi": "कितने चक्कर",
+    "en": "How many trips"
+  },
+  "work.talkPrice": {
+    "hi": "दाम बातचीत से",
+    "en": "Price by talk"
+  },
+  "work.today": {
+    "hi": "आज अपडेट",
+    "en": "Updated today"
+  },
+  "work.book": {
+    "hi": "बुक करें",
+    "en": "Book"
+  },
+  "work.talk": {
+    "hi": "बात करें",
+    "en": "Talk"
+  },
+  "work.noneYet": {
+    "hi": "इस काम के लिए अभी कोई नहीं जुड़ा है। थोड़े दिन में फिर देखें।",
+    "en": "Nobody has joined for this work yet. Please look again in some days."
+  },
+  "work.mine": {
+    "hi": "मेरी सेवा बुकिंग",
+    "en": "My service bookings"
+  },
+  "work.noneMine": {
+    "hi": "अभी कोई बुकिंग नहीं है।",
+    "en": "No bookings yet."
+  },
+  "work.more": {
+    "hi": "और देखें",
+    "en": "Show more"
+  },
+  "work.myWork": {
+    "hi": "मेरे काम (ग्राहक को दिखते हैं)",
+    "en": "My jobs (customers see these)"
+  },
+  "work.add": {
+    "hi": "नया काम जोड़ें",
+    "en": "Add a job"
+  },
+  "work.noAds": {
+    "hi": "अभी कोई काम नहीं जोड़ा। जोड़ते ही ग्राहक आपको बुक कर सकेंगे।",
+    "en": "No jobs yet. Customers can book you as soon as you add one."
+  },
+  "work.kind": {
+    "hi": "काम का प्रकार",
+    "en": "Kind of work"
+  },
+  "work.pickKind": {
+    "hi": "चुनें",
+    "en": "Choose"
+  },
+  "work.jobName": {
+    "hi": "काम का नाम",
+    "en": "Name of the job"
+  },
+  "work.jobHint": {
+    "hi": "जैसे: पंखा लगाना",
+    "en": "e.g. Fitting a fan"
+  },
+  "work.priceHow": {
+    "hi": "दाम",
+    "en": "Price"
+  },
+  "work.fixed": {
+    "hi": "दाम तय है",
+    "en": "Fixed price"
+  },
+  "work.talkMode": {
+    "hi": "ग्राहक से बात करके",
+    "en": "Agree with the customer"
+  },
+  "work.price": {
+    "hi": "दाम (₹)",
+    "en": "Price (₹)"
+  },
+  "work.per": {
+    "hi": "किसका दाम",
+    "en": "Price for"
+  },
+  "work.about": {
+    "hi": "और जानकारी (मोबाइल नंबर न लिखें)",
+    "en": "More about it (no phone number)"
+  },
+  "work.save": {
+    "hi": "सेव करें",
+    "en": "Save"
+  },
+  "work.close": {
+    "hi": "बंद करें",
+    "en": "Close"
+  },
+  "work.edit": {
+    "hi": "बदलें",
+    "en": "Change"
+  },
+  "work.off": {
+    "hi": "कुछ दिन बंद",
+    "en": "Pause"
+  },
+  "work.on": {
+    "hi": "चालू करें",
+    "en": "Turn on"
+  },
+  "work.fresh": {
+    "hi": "आज भी यह काम कर रहा हूँ",
+    "en": "Still doing this work"
+  },
+  "work.remove": {
+    "hi": "हटाएँ",
+    "en": "Remove"
+  },
+  "work.isOff": {
+    "hi": "बंद है",
+    "en": "Paused"
+  },
+  "work.missing": {
+    "hi": "काग़ज़ मंज़ूर होने के बाद ही आपका काम ग्राहक को दिखेगा।",
+    "en": "Customers see your jobs only after your papers are accepted."
+  },
+  "work.away": {
+    "hi": "\"काम पर हूँ\" बंद है, इसलिए ग्राहक को आपका काम नहीं दिख रहा।",
+    "en": "\"Available for work\" is off, so customers do not see your jobs."
+  },
+  "work.bookings": {
+    "hi": "बुकिंग",
+    "en": "Bookings"
+  },
+  "work.noBookings": {
+    "hi": "अभी कोई बुकिंग नहीं है।",
+    "en": "No bookings yet."
   },
   "workerPanel.title": {
     "hi": "कारीगर पैनल",

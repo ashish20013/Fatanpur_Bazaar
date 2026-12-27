@@ -609,4 +609,4 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - Kaagaz ke number: shared `paper-number.ts` (server, website, app ek hi).
 - Aage ki booking: `modules/deals` (table `deals`, `kind` RIDE; WORK bijli/mistri ke liye agla). Website `components/deals`, app `components/deals.tsx`.
 - Bhugtan ke baad wapasi ka page: `web/src/lib/pay-back.ts`.
-
+- Sevaayein: `modules/work` (prakar, karigar ke kaam, kaun dikhega — ek hi `visible()`), booking `modules/deals` (`kind` WORK, `deal_extras`). Website `components/work`, `/sevayen`; app `screens/customer/Work*`, `components/WorkerAds.tsx`.

@@ -1,23 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { KycDocKind, KycDocument } from '@fb/shared-types';
+import { KYC_WITH_NUMBER, kycNumberError, type KycDocKind, type KycDocument } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 import { buttonClass } from './ui';
 
-const KINDS: KycDocKind[] = ['SHOP_PHOTO', 'GST', 'FSSAI', 'BANK_PROOF', 'PAN', 'LICENCE', 'OTHER'];
+const SHOP: KycDocKind[] = ['SHOP_PHOTO', 'GST', 'FSSAI', 'BANK_PROOF', 'PAN', 'LICENCE', 'OTHER'];
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 /** API paths come as /v1/…; the browser reaches them through the BFF (cookie, never a token in JS). */
 export const bffFile = (u: string): string => `/api/bff${u.replace(/^\/v1/, '')}`;
 
 /** v2 P7c-2 (C148) — a partner's own KYC papers: send one, see what was sent and its status. */
-export function KycDocs({ lang }: { lang: Lang }): React.ReactNode {
+export function KycDocs({ lang, kinds = SHOP }: { lang: Lang; kinds?: KycDocKind[] }): React.ReactNode {
   const t = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
   const [docs, setDocs] = useState<KycDocument[] | null>(null);
-  const [kind, setKind] = useState<KycDocKind>('SHOP_PHOTO');
+  const [kind, setKind] = useState<KycDocKind>(kinds[0]!);
+  const [no, setNo] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
@@ -28,16 +29,20 @@ export function KycDocs({ lang }: { lang: Lang }): React.ReactNode {
     setErr(null);
     setOk(false);
     if (!OK_TYPES.includes(file.type)) return setErr(t.docTypes);
+    const wrong = kycNumberError(kind, no);
+    if (wrong) return setErr(lang === 'hi' ? wrong.hi : wrong.en);
     if (file.size > 5 * 1024 * 1024) return setErr(t.docTooBig);
     setBusy(true);
     try {
       const fd = new FormData();
       fd.append('kind', kind);
+      fd.append('docNo', no);
       fd.append('file', file);
       const res = await fetch('/api/bff/partners/documents', { method: 'POST', body: fd, headers: { 'x-requested-with': 'fb-web' }, credentials: 'same-origin' });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: { message: string } } | null;
       if (!res.ok || !json?.ok) throw new Error(json?.error?.message ?? '—');
       setOk(true);
+      setNo('');
       load();
     } catch (e) {
       setErr(e instanceof Error ? e.message : errText(e, lang));
@@ -49,17 +54,26 @@ export function KycDocs({ lang }: { lang: Lang }): React.ReactNode {
   return (
     <section className="fb-card space-y-3 p-4" aria-labelledby="kyc-docs">
       <h2 id="kyc-docs" className="text-lg font-bold">{t.docsTitle}</h2>
-      <p className="text-sm text-ink-3">{t.docsHelp}</p>
+      <p className="text-sm text-ink-3">{kinds.includes('AADHAAR') ? t.docsHelpWorker : t.docsHelp}</p>
       <label className="flex flex-col gap-1 text-base">
         {t.docKind}
-        <select className="h-12 rounded border border-line-2 bg-card px-3 text-body" value={kind} onChange={(e) => setKind(e.target.value as KycDocKind)}>
-          {KINDS.map((k) => (
+        <select className="h-12 rounded border border-line-2 bg-card px-3 text-body" value={kind} onChange={(e) => {
+            setKind(e.target.value as KycDocKind);
+            setNo('');
+          }}>
+          {kinds.map((k) => (
             <option key={k} value={k}>
               {t.kinds[k]}
             </option>
           ))}
         </select>
       </label>
+      {KYC_WITH_NUMBER.includes(kind) ? (
+        <label className="flex flex-col gap-1 text-base">
+          {kind === 'AADHAAR' ? t.docNoAadhaar : t.docNo}
+          <input className="h-12 rounded border border-line-2 bg-card px-3 text-body uppercase" value={no} onChange={(e) => setNo(e.target.value)} maxLength={kind === 'AADHAAR' ? 4 : 40} inputMode={kind === 'AADHAAR' ? 'numeric' : undefined} autoComplete="off" />
+        </label>
+      ) : null}
       <label className={`${buttonClass('secondary', 'md')} cursor-pointer`}>
         {busy ? '…' : t.docUpload}
         <input

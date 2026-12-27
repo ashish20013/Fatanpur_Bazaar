@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { paperNumberError: bad } = require('../dist');
+const { paperNumberError: bad, kycNumberError: kyc } = require('../dist');
 test('full paper numbers; Aadhaar only its last 4', () => {
   assert.equal(bad('LICENCE', 'up72 20180012345'), null);
   assert.ok(bad('LICENCE', '12345'));
@@ -12,4 +12,7 @@ test('full paper numbers; Aadhaar only its last 4', () => {
   assert.ok(bad('RC', 'UP72AB9999', 'UP72AB1234'));
   assert.ok(bad('INSURANCE', ''));
   assert.equal(bad('OTHER', ''), null);
+  assert.equal(kyc('GST', '09ABCDE1234F1Z5'), null);
+  assert.ok(kyc('PAN', '') && kyc('LICENCE', '') && kyc('AADHAAR', '123456789012'));
+  assert.equal(kyc('SHOP_PHOTO', ''), null);
 });

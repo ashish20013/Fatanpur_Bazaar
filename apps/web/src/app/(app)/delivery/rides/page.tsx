@@ -23,7 +23,7 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{r.board}</h1>
-      <DealList lang={lang} items={later.filter((x) => x.side === 'PROVIDER' && x.status !== 'CANCELLED')} base="/delivery/deals" />
+      <DealList lang={lang} items={later.filter((x) => x.side === 'PROVIDER' && x.vehicle && x.status !== 'CANCELLED')} base="/delivery/deals" />
       <RiderRides lang={lang} initial={board} chatOn={isFeatureOn(s.raw, 'support_chat')} />
     </div>
   );

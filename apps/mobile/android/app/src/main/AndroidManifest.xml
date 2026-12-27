@@ -88,6 +88,7 @@
                 <data android:pathPrefix="/khoj" />
                 <!-- C179: /sawari and /doctors stay in the browser: those have an app switch of their own that may be off -->
                 <data android:pathPrefix="/judein" />
+                <data android:pathPrefix="/sevayen" />
                 <data android:path="/list" />
                 <data android:path="/bada-order" />
                 <data android:path="/plans" />

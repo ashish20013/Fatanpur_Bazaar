@@ -6,6 +6,8 @@ import { bell } from '@/lib/bell';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { workerPanel } from '@/lib/i18n/ns/workerPanel';
+import type { WorkMine } from '@fb/shared-types';
+import { WorkerAds } from './work/WorkerAds';
 import { buttonClass } from './ui';
 
 type Home = { available: boolean; skills: { id: number; name: string; nameHi: string | null }[]; skillChoices: { id: number; name: string; nameHi: string | null }[]; walletBalance: string };
@@ -13,7 +15,7 @@ type Offer = { orderNumber: string; job: string; jobEn: string; pack: string | n
 type Job = { orderNumber: string; status: string; done: boolean; customerName: string | null; address: string; date: string; slotStart: string; slotEnd: string; note: string | null; earning: string; items: { name: string; pack: string | null; quantity: number }[] };
 
 /** v2 P9c-2 (C156, A49) — the worker's panel: available toggle, skills, new jobs (bell), my jobs (start / code / give back). */
-export function WorkerPanel({ lang, initial }: { lang: Lang; initial: Home }): React.ReactNode {
+export function WorkerPanel({ lang, initial, mine = null, bookings = null }: { lang: Lang; initial: Home; mine?: WorkMine | null; bookings?: React.ReactNode }): React.ReactNode {
   const t = pickNs(lang, { workerPanel }).workerPanel;
   const [home, setHome] = useState(initial);
   const [skills, setSkills] = useState<number[]>(initial.skills.map((s) => s.id));
@@ -26,6 +28,8 @@ export function WorkerPanel({ lang, initial }: { lang: Lang; initial: Home }): R
   const [ok, setOk] = useState<string | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const seen = useRef<Set<string>>(new Set());
+  // the older way (a job of the shop, first to take it) shows only where the shop has such categories
+  const pool = home.skillChoices.length > 0;
   const name = (n: string, h: string | null): string => (lang === 'hi' ? (h ?? n) : n);
 
   const load = useCallback(async (): Promise<void> => {
@@ -91,6 +95,9 @@ export function WorkerPanel({ lang, initial }: { lang: Lang; initial: Home }): R
         <p className="text-sm text-ink-3">{t.availableHint}</p>
         <p className="text-sm text-ink-2">{t.wallet(home.walletBalance)}</p>
       </section>
+      {bookings}
+      {mine ? <WorkerAds lang={lang} initial={mine} available={home.available} onAvailable={(on) => setHome((h) => ({ ...h, available: on }))} /> : null}
+      {pool ? (
       <section className="fb-card space-y-2 p-4">
         <h2 className="text-lg font-bold">{t.skills}</h2>
         {!skills.length ? <p className="text-sm text-danger">{t.skillsNone}</p> : null}
@@ -106,6 +113,8 @@ export function WorkerPanel({ lang, initial }: { lang: Lang; initial: Home }): R
           {t.skillsSave}
         </button>
       </section>
+      ) : null}
+      {pool ? (
       <section className="space-y-2">
         <h2 className="text-lg font-bold">{t.offers}</h2>
         {offers.length === 0 ? <p className="fb-card p-4 text-base text-ink-2">{t.noOffers}</p> : null}
@@ -128,6 +137,8 @@ export function WorkerPanel({ lang, initial }: { lang: Lang; initial: Home }): R
           </div>
         ))}
       </section>
+      ) : null}
+      {pool || jobs.length ? (
       <section className="space-y-2">
         <h2 className="text-lg font-bold">{t.jobs}</h2>
         {jobs.length === 0 ? <p className="fb-card p-4 text-base text-ink-2">{t.noJobs}</p> : null}
@@ -187,6 +198,7 @@ export function WorkerPanel({ lang, initial }: { lang: Lang; initial: Home }): R
           </div>
         ))}
       </section>
+      ) : null}
     </div>
   );
 }

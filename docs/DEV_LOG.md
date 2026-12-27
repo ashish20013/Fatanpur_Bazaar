@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-27 14:09 IST — P14e sevaayein: mistri, mazdoor, bijli, kheti ka kaam
+Kya maanga gaya: owner 26 Dec, baat 12.
+Kya kiya: C195–C198. Saath me: chat me doctor/mistri ke naam ke aage "(राइडर)" likha aata tha — theek kiya.
+DB: migration 071 (`work_types` 15 prakar ke saath, `work_ads`, `deal_extras`, `deals` me kaam ke khaane, `kyc_documents.doc_no` + AADHAAR, escalation prakar, ek category). Additive. Feature band ship hota hai. Deploy se pehle backup.
+Dhyan: dukan ke kaagaz bhejte samay ab number bhi maanga jaata hai — purani APK number nahi bhejti, us par kaagaz upload rukega (nayi APK chahiye).
+Test: shared 91/91 · unit 223/223 · int 329/329 (WK-01…08) · website E2E 24/24 · website par register → jaanch → list → booking → aur kaam → code → radd, teen log ek saath (320/360/1280) · app me do phone + admin (22) · deal, worker, seller-apply flow · API raaste 850/0 galat · home JS 159.4 KB.
+Nahi jaancha: asli Cashfree, staging, asli phone.
+Kahan hai: v2-p2. Staging/live: owner.
+Owner ko karna hai: backup + staging deploy · Features me "Services" chalu · Settings me commission aur kaagaz dekh lena.
+Baaki / agla kadam: doctor (saare vibhag) → medical store → jaanch kendra → hospital.
+
 ## 2026-12-26 21:41 IST — P14c + P14d sawari: nayi gaadiyan, ghanti ka kram, aage ki booking
 Kya maanga gaya: owner ke jawab (26 Dec 20:48) + baat 11.
 Kya kiya: C189–C194.

@@ -7,7 +7,11 @@ const PAGES: [RegExp, string][] = [
   [/^SUB-\d{8}-\d{4,6}$/, '/mera/plans/'],
   [/^DL-\d{8}-\d{4,6}$/, '/mera/deals/'],
 ];
+/** DX-…-n is extra money of the booking DL-… */
+const EXTRA = /^DX-(\d{8}-\d{4,6})-\d{1,2}$/;
 export function payBackHref(ref: string | undefined): string | null {
+  const extra = ref?.match(EXTRA);
+  if (extra) return `/mera/deals/DL-${extra[1]}?check=1`;
   const page = ref ? PAGES.find(([re]) => re.test(ref)) : undefined;
   return page ? `${page[1]}${ref}?check=1` : null;
 }

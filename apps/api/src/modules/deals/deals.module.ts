@@ -1,13 +1,14 @@
-import { Body, Controller, Get, HttpCode, Module, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { DEAL_STATUSES, RIDE_VEHICLE_KINDS } from '@fb/shared-types';
 import { notFound } from '../../common/errors';
-import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
+import { CurrentUser, Public, RateLimit, RequireAnyPermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { PaymentsModule } from '../payments/payments.module';
 import { RidesModule } from '../rides/rides.module';
 import { TrackingModule } from '../tracking/tracking.module';
+import { WorkModule } from '../work/work.module';
 import { DealsService } from './deals.service';
 
 const no = (s: string): string => {
@@ -21,14 +22,18 @@ const Offer = z
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     pickup: Point.extend({ villageId: z.number().int().positive().nullable().optional() }).strict(),
-    drop: Point,
+    drop: Point.optional(),
     note: z.string().trim().max(300).optional(),
   })
   .strict();
+const OpenDeal = z.union([z.object({ vehicleId: z.number().int().positive() }).strict(), z.object({ adId: z.number().int().positive() }).strict()]);
+/** a listed job: no price here — it is the worker's own, read on the server */
+const Book = Offer.omit({ price: true, drop: true }).extend({ adId: z.number().int().positive(), qty: z.number().int().min(1).max(30).default(1) }).strict();
+const Extra = z.object({ amount: z.number().int().min(10).max(1_000_000), reason: z.string().trim().min(3).max(200) }).strict();
 const Accept = z.object({ version: z.number().int().positive() }).strict();
 const Pay = z.object({ payMethod: z.enum(['WALLET', 'ONLINE']) }).strict();
 const Client = z.object({ client: z.enum(['web', 'app']).default('web') });
-const Otp = z.object({ otp: z.string().regex(/^\d{4}$/) }).strict();
+const Otp = z.object({ otp: z.string().regex(/^\d{4}$/).optional() }).strict();
 const Cancel = z.object({ reason: z.string().trim().max(255).optional() }).strict();
 const Reason = z.object({ reason: z.string().trim().min(3).max(255) }).strict();
 const Kind = z.object({ kind: z.enum(RIDE_VEHICLE_KINDS).optional() });
@@ -53,8 +58,14 @@ export class DealsController {
   @Post()
   @HttpCode(201)
   @RateLimit({ bucket: 'deal_open', by: 'user', limit: 20, windowSec: 3600 })
-  open(@Body(new ZodPipe(z.object({ vehicleId: z.number().int().positive() }).strict())) b: { vehicleId: number }, @CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.svc.open(u, b.vehicleId);
+  open(@Body(new ZodPipe(OpenDeal)) b: z.infer<typeof OpenDeal>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return 'adId' in b ? this.svc.openWork(u, b.adId) : this.svc.open(u, b.vehicleId);
+  }
+  @Post('book')
+  @HttpCode(201)
+  @RateLimit({ bucket: 'deal_open', by: 'user', limit: 20, windowSec: 3600 })
+  book(@Body(new ZodPipe(Book)) b: z.infer<typeof Book>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.bookWork(u, b);
   }
   @Get('mine')
   mine(@CurrentUser() u: AuthUser): Promise<unknown> {
@@ -89,13 +100,31 @@ export class DealsController {
   @Post(':no/start')
   @HttpCode(200)
   @RateLimit({ bucket: 'ride_otp', by: 'user', limit: 10, windowSec: 600 })
-  start(@Param('no') n: string, @Body(new ZodPipe(Otp)) b: { otp: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+  start(@Param('no') n: string, @Body(new ZodPipe(Otp)) b: { otp?: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.svc.start(u, no(n), b.otp, clientIp(req));
   }
   @Post(':no/finish')
   @HttpCode(200)
-  finish(@Param('no') n: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
-    return this.svc.finish(u, no(n), clientIp(req));
+  @RateLimit({ bucket: 'ride_otp', by: 'user', limit: 10, windowSec: 600 })
+  finish(@Param('no') n: string, @Body(new ZodPipe(Otp)) b: { otp?: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.svc.finish(u, no(n), b.otp, clientIp(req));
+  }
+  @Post(':no/extra')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'deal_offer', by: 'user', limit: 40, windowSec: 3600 })
+  extra(@Param('no') n: string, @Body(new ZodPipe(Extra)) b: z.infer<typeof Extra>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.askExtra(u, no(n), b.amount, b.reason);
+  }
+  @Post(':no/extra/:id/pay')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'ride_pay', by: 'user', limit: 20, windowSec: 600 })
+  payExtra(@Param('no') n: string, @Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(Pay)) b: z.infer<typeof Pay>, @Query(new ZodPipe(Client)) q: z.infer<typeof Client>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.payExtra(u, no(n), id, b.payMethod, q.client);
+  }
+  @Post(':no/extra/:id/refuse')
+  @HttpCode(200)
+  refuseExtra(@Param('no') n: string, @Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.refuseExtra(u, no(n), id);
   }
   @Post(':no/cancel')
   @HttpCode(200)
@@ -106,15 +135,23 @@ export class DealsController {
 
 @Controller('admin/deals')
 @Roles('ADMIN', 'SUPERVISOR')
-@RequirePermission('rides.verify')
 export class AdminDealsController {
   constructor(private readonly svc: DealsService) {}
   @Get()
-  list(@Query(new ZodPipe(List)) q: z.infer<typeof List>): Promise<unknown> {
-    return this.svc.adminList(q.status, q.page);
+  @RequireAnyPermission('rides.verify', 'delivery.assign')
+  list(@Query(new ZodPipe(List)) q: z.infer<typeof List>, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.svc.adminList(u, q.status, q.page);
+  }
+  @Post(':no/finish')
+  @HttpCode(200)
+  @RequireAnyPermission('rides.verify', 'delivery.assign')
+  async finish(@Param('no') n: string, @Body(new ZodPipe(Reason)) b: { reason: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.svc.adminFinish(no(n), b.reason, u, clientIp(req));
+    return { ok: true };
   }
   @Post(':no/cancel')
   @HttpCode(200)
+  @RequireAnyPermission('rides.verify', 'delivery.assign')
   async cancel(@Param('no') n: string, @Body(new ZodPipe(Reason)) b: { reason: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
     await this.svc.adminCancel(no(n), b.reason, u, clientIp(req));
     return { ok: true };
@@ -122,7 +159,7 @@ export class AdminDealsController {
 }
 
 @Module({
-  imports: [PaymentsModule, TrackingModule, RidesModule],
+  imports: [PaymentsModule, TrackingModule, RidesModule, WorkModule],
   controllers: [RideLaterController, DealsController, AdminDealsController],
   providers: [DealsService],
   exports: [DealsService],

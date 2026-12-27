@@ -121,7 +121,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
           <button type="button" disabled={busy} onClick={() => void act(() => call(`/partners/applications/${pending.id}/withdraw`, { method: 'PATCH' }), t.withdrawn)} className={buttonClass('secondary', 'md', true)}>
             {t.withdraw}
           </button>
-          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : null}
+          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang} kinds={['AADHAAR', 'PAN']} /> : null}
         </div>
       ) : (
         <form onSubmit={submit} className="fb-card space-y-4 p-4">

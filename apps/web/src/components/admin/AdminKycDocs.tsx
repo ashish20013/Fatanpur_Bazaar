@@ -6,7 +6,7 @@ import { call, errText } from '@/lib/client';
 import { bffFile } from '../KycDocs';
 import { buttonClass } from '../ui';
 
-const KIND: Record<KycDocument['kind'], string> = { SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other' };
+const KIND: Record<KycDocument['kind'], string> = { SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other', AADHAAR: 'Aadhaar (masked)' };
 
 /**
  * v2 P7c-2 — a reviewer's view of KYC papers (an application's or a shop's). Loaded only on tap; each "View"
@@ -51,6 +51,7 @@ export function AdminKycDocs({ path }: { path: string }): React.ReactNode {
           <a href={bffFile(d.fileUrl)} className="font-semibold text-em-700">
             {KIND[d.kind]} ({d.mime === 'application/pdf' ? 'PDF' : 'photo'})
           </a>
+          <b className="tabular-nums">{d.kind === 'AADHAAR' ? `ends ${d.docNo ?? '—'}` : d.docNo}</b>
           <span className={d.status === 'REJECTED' ? 'text-danger' : d.status === 'ACCEPTED' ? 'text-em-700' : 'text-ink-3'}>{d.status}</span>
           {d.status === 'PENDING' ? (
             <>

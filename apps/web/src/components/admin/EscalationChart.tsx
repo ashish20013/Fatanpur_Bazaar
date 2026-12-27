@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type EscKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT';
+export type EscKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY';
 export type EscStats = {
   days: number;
   series: { date: string; counts: Record<EscKind, number> }[];
@@ -15,6 +15,7 @@ export const ESC_KINDS: { kind: EscKind; label: string; color: string }[] = [
   { kind: 'WORKER_ACCEPT', label: 'Worker not accepting', color: '#00b894' },
   { kind: 'RIDE', label: 'Ride not accepted', color: '#f2a600' },
   { kind: 'BULK_CONTACT', label: 'Big order not contacted', color: '#ee7fac' },
+  { kind: 'WORK_REPLY', label: 'Worker did not answer', color: '#8a5a2b' },
 ];
 
 export const mins = (s: number | null): string => (s === null ? '—' : s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);

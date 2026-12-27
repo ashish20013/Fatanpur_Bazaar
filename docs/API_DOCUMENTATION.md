@@ -799,3 +799,10 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 - `POST /chats/deal/:no` · `GET /admin/deals` · `POST /admin/deals/:no/cancel` (rides.verify).
 - Cashfree ref `DL-…` sawari ki tarah usi webhook se.
 
+### Sevaayein (C195–C198)
+- Public: `GET /work/types` · `GET /work/types/:slug?page=` (feature `work_booking` band → 404).
+- Karigar: `GET /worker/ads` · `POST /worker/ads` · `PUT /worker/ads/:id` · `POST /worker/ads/:id/change` `{do: ON|OFF|REFRESH|REMOVE}`.
+- Booking: `POST /deals/book` `{adId, qty, date, time, pickup, note?}` (tay daam; daam server ka) · `POST /deals` `{adId}` (baat karke). Aage wahi `/deals/:no/*`; kaam me `start` bina code, `finish` `{otp}`.
+- Aur kaam: `POST /deals/:no/extra` `{amount, reason}` · `POST /deals/:no/extra/:id/pay` `{payMethod}` · `POST /deals/:no/extra/:id/refuse`. Cashfree ref `DX-…`.
+- Admin: `GET|POST /admin/work/types` · `PUT /admin/work/types/:id` · `GET /admin/work/workers` · `GET /admin/work/workers/:id/documents` · `POST /admin/work/ads/:id/hide` `{reason|null}` (partners.review) · `POST /admin/deals/:no/finish` `{reason}`. `/admin/deals` me sawari `rides.verify` ko, kaam `delivery.assign` ko.
+- `POST /partners/documents` me `docNo` (GST, FSSAI, PAN, LICENCE, AADHAAR ke liye zaroori); WORKER bhi bhej sakta hai.
