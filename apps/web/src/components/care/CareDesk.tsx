@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { CARE_RX_TYPES, HOME_TYPES, sayDay, type CareBookingListItem, type CareCentreMine, type CareServiceMine, type CareType } from '@fb/shared-types';
+import { CARE_DAY_TYPES, CARE_REPORT_TYPES, CARE_RX_TYPES, HOME_TYPES, sayDay, type CareBookingListItem, type CareCentreMine, type CareServiceMine, type CareType } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { bell } from '@/lib/bell';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
-import { care as nsCare } from '@/lib/i18n/ns/care';
+import { care as nsCare, careWords } from '@/lib/i18n/ns/care';
 import { useLive } from '@/lib/use-live';
+import { DeptPicker } from '../DeptPicker';
 import { KycDocs } from '../KycDocs';
 import { money } from '../medical/MedOrder';
 import { rs } from '../medical/bits';
@@ -17,7 +18,8 @@ import { CarePic, choice, input } from './bits';
 
 /** v2 P14h — the test centre's own desk: bookings (rings), its tests, its hours and charges. */
 export function CareDesk({ lang, initial, bookings: first }: { lang: Lang; initial: CareCentreMine; bookings: CareBookingListItem[] }): React.ReactNode {
-  const m = pickNs(lang, { m: nsCare }).m;
+  const hospital = initial.kind === 'HOSPITAL';
+  const m = careWords(pickNs(lang, { m: nsCare }).m, hospital);
   const [c, setC] = useState(initial);
   const [bookings, setBookings] = useState(first);
   const [tab, setTab] = useState<'bookings' | 'services' | 'setup'>(initial.services.length ? 'bookings' : 'services');
@@ -84,7 +86,7 @@ export function CareDesk({ lang, initial, bookings: first }: { lang: Lang; initi
       ) : tab === 'services' ? (
         <div className="space-y-3">
           {edit ? (
-            <ServiceForm key={edit === 'new' ? 0 : edit.id} lang={lang} it={edit === 'new' ? null : edit} types={c.types} busy={busy} onClose={() => {
+            <ServiceForm key={edit === 'new' ? 0 : edit.id} lang={lang} it={edit === 'new' ? null : edit} hospital={hospital} types={c.types} busy={busy} onClose={() => {
                 setEdit(null);
                 setErr(null);
               }} onSave={(b) => void run(edit === 'new' ? '/seller/care/services' : `/seller/care/services/${edit.id}`, edit === 'new' ? 'POST' : 'PUT', b).then((done) => done && setEdit(null))} />
@@ -98,7 +100,7 @@ export function CareDesk({ lang, initial, bookings: first }: { lang: Lang; initi
                 <CarePic type={s.type} size={40} />
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-2"><b>{s.name}</b><b className="tabular-nums">₹{rs(s.price)}</b></p>
-                  <p className="text-sm text-ink-2">{[m.types[s.type], m.reportIn(s.reportHours), s.atHome ? m.atHome : '', s.rxRequired ? m.rx : ''].filter(Boolean).join(' · ')}</p>
+                  <p className="text-sm text-ink-2">{[m.types[s.type], s.doctor ?? '', s.freeNow === null ? '' : m.freeNow(s.freeNow), hospital && !CARE_REPORT_TYPES.includes(s.type) ? '' : m.reportIn(s.reportHours), s.atHome ? m.atHome : '', s.rxRequired ? m.rx : ''].filter(Boolean).join(' · ')}</p>
                   <p className={`text-sm font-semibold ${s.isOn && !s.stopped ? 'text-em-700' : 'text-danger'}`}>{s.stopped ?? (s.isOn ? m.live : m.isOff)}</p>
                 </div>
               </div>
@@ -121,18 +123,19 @@ export function CareDesk({ lang, initial, bookings: first }: { lang: Lang; initi
           </div>
           <h2 className="text-lg font-bold">{m.papers}</h2>
           <p className="text-base text-ink-2">{m.papersHelp}</p>
-          <KycDocs lang={lang} kinds={['CLINIC_REG', 'REGISTRATION', 'PCPNDT', 'AERB', 'SHOP_PHOTO', 'GST', 'PAN', 'AADHAAR']} />
+          <KycDocs lang={lang} kinds={['CLINIC_REG', 'REGISTRATION', 'PCPNDT', 'AERB', ...(hospital ? (['AMBULANCE', 'FIRE_NOC', 'BMW'] as const) : []), 'SHOP_PHOTO', 'GST', 'PAN', 'AADHAAR']} />
         </div>
       )}
     </div>
   );
 }
 
-export type Setup = { isOpen: boolean; openFrom: string; openTo: string; offDays: number[]; slotMin: number; slotCap: number; homeOn: boolean; homeFee: number; rideOn: boolean; rideFee: number; paperOn: boolean; paperFee: number };
-export const setupOf = (c: CareCentreMine): Setup => ({ isOpen: c.isOpen, openFrom: c.openFrom, openTo: c.openTo, offDays: c.offDays, slotMin: c.slotMin, slotCap: c.slotCap, homeOn: c.homeFee !== null, homeFee: Number(c.fees.home), rideOn: c.rideFee !== null, rideFee: Number(c.fees.ride), paperOn: c.paperFee !== null, paperFee: Number(c.fees.paper) });
+export type Setup = { isOpen: boolean; openFrom: string; openTo: string; offDays: number[]; slotMin: number; slotCap: number; homeOn: boolean; homeFee: number; rideOn: boolean; rideFee: number; paperOn: boolean; paperFee: number; ambulanceOn: boolean; ambulanceFee: number; emergency: boolean; about?: string; deptIds: number[] };
+export const setupOf = (c: CareCentreMine): Setup => ({ isOpen: c.isOpen, openFrom: c.openFrom, openTo: c.openTo, offDays: c.offDays, slotMin: c.slotMin, slotCap: c.slotCap, homeOn: c.homeFee !== null, homeFee: Number(c.fees.home), rideOn: c.rideFee !== null, rideFee: Number(c.fees.ride), paperOn: c.paperFee !== null, paperFee: Number(c.fees.paper), ambulanceOn: c.ambulanceFee !== null, ambulanceFee: Number(c.fees.ambulance), emergency: c.emergency, about: c.about ?? undefined, deptIds: c.depts.map((d) => d.id) });
 
 function SetupForm({ lang, c, busy, onSave }: { lang: Lang; c: CareCentreMine; busy: boolean; onSave: (b: Setup) => void }): React.ReactNode {
-  const m = pickNs(lang, { m: nsCare }).m;
+  const hospital = c.kind === 'HOSPITAL';
+  const m = careWords(pickNs(lang, { m: nsCare }).m, hospital);
   const [f, setF] = useState(setupOf(c));
   const num = (s: string, max: number): number => Math.min(max, Number(s.replace(/\D/g, '')));
   return (
@@ -162,28 +165,37 @@ function SetupForm({ lang, c, busy, onSave }: { lang: Lang; c: CareCentreMine; b
           ))}
         </div>
       </fieldset>
-      {([['homeOn', 'homeFee', m.onHome], ['rideOn', 'rideFee', m.onRide], ['paperOn', 'paperFee', m.onPaper]] as const).map(([on, fee, label]) => (
+      {([['homeOn', 'homeFee', m.onHome], ['rideOn', 'rideFee', m.onRide], ['paperOn', 'paperFee', m.onPaper], ...(hospital ? ([['ambulanceOn', 'ambulanceFee', m.onAmbulance]] as const) : [])] as const).map(([on, fee, label]) => (
         <div key={on} className="space-y-1">
           <label className={choice(f[on])}><input type="checkbox" className="h-6 w-6 shrink-0" checked={f[on]} onChange={(e) => setF({ ...f, [on]: e.target.checked })} />{label}</label>
-          {f[on] ? <label className="flex items-center gap-3 pl-3"><span className="shrink-0">{m.charge}</span><input className={`${input} mt-0 w-28 tabular-nums`} inputMode="numeric" value={String(f[fee])} onChange={(e) => setF({ ...f, [fee]: num(e.target.value, 5000) })} /></label> : null}
+          {f[on] ? <label className="flex items-center gap-3 pl-3"><span className="shrink-0">{m.charge}</span><input className={`${input} mt-0 w-28 tabular-nums`} inputMode="numeric" value={String(f[fee])} onChange={(e) => setF({ ...f, [fee]: num(e.target.value, fee === 'ambulanceFee' ? 20000 : 5000) })} /></label> : null}
         </div>
       ))}
+      {hospital ? (
+        <>
+          <label className={choice(f.emergency)}><input type="checkbox" className="h-6 w-6 shrink-0" checked={f.emergency} onChange={(e) => setF({ ...f, emergency: e.target.checked })} />{m.isEmergency}</label>
+          <DeptPicker lang={lang} label={m.kDepts} first={m.kDeptFirst} path="/care/depts" max={30} value={f.deptIds} onChange={(deptIds) => setF({ ...f, deptIds })} />
+          <label className="block">{m.aboutH}<input className={input} maxLength={400} placeholder={m.aboutHint} value={f.about ?? ''} onChange={(e) => setF({ ...f, about: e.target.value || undefined })} /></label>
+        </>
+      ) : null}
       <button type="submit" disabled={busy || !f.slotCap} className={buttonClass('primary', 'md', true)}>{m.save}</button>
     </form>
   );
 }
 
-function ServiceForm({ lang, it, types, busy, onSave, onClose }: { lang: Lang; it: CareServiceMine | null; types: CareType[]; busy: boolean; onSave: (b: unknown) => void; onClose: () => void }): React.ReactNode {
-  const m = pickNs(lang, { m: nsCare }).m;
-  const [f, setF] = useState(it ? { type: it.type, name: it.name, detail: it.detail ?? '', prep: it.prep ?? '', price: rs(it.price), hours: String(it.reportHours), rx: it.rxRequired, home: it.atHome } : { type: types[0]!, name: '', detail: '', prep: '', price: '', hours: '24', rx: false, home: false });
+function ServiceForm({ lang, hospital, it, types, busy, onSave, onClose }: { lang: Lang; hospital: boolean; it: CareServiceMine | null; types: CareType[]; busy: boolean; onSave: (b: unknown) => void; onClose: () => void }): React.ReactNode {
+  const m = careWords(pickNs(lang, { m: nsCare }).m, hospital);
+  const [f, setF] = useState(it ? { type: it.type, name: it.name, detail: it.detail ?? '', prep: it.prep ?? '', price: rs(it.price), hours: String(it.reportHours), rx: it.rxRequired, home: it.atHome, doctor: it.doctor ?? '', free: it.freeNow === null ? '' : String(it.freeNow) } : { type: types[0]!, name: '', detail: '', prep: '', price: '', hours: '24', rx: false, home: false, doctor: '', free: '' });
   const always = CARE_RX_TYPES.includes(f.type);
+  const byDay = CARE_DAY_TYPES.includes(f.type);
+  const report = !hospital || CARE_REPORT_TYPES.includes(f.type);
   const ok = f.name.trim().length >= 2 && Number(f.price) >= 1 && f.hours !== '';
   return (
     <form
       className="fb-card space-y-3 p-4 text-base"
       onSubmit={(e) => {
         e.preventDefault();
-        if (ok) onSave({ type: f.type, name: f.name.trim(), detail: f.detail.trim() || undefined, prep: f.prep.trim() || undefined, price: Number(f.price), reportHours: Number(f.hours), rxRequired: f.rx || always, atHome: f.home && HOME_TYPES.includes(f.type) });
+        if (ok) onSave({ type: f.type, name: f.name.trim(), detail: f.detail.trim() || undefined, prep: f.prep.trim() || undefined, price: Number(f.price), reportHours: report ? Number(f.hours) : 0, doctor: f.doctor.trim() || undefined, freeNow: byDay && f.free !== '' ? Number(f.free) : null, rxRequired: f.rx || always, atHome: f.home && HOME_TYPES.includes(f.type) });
       }}
     >
       <label className="block">
@@ -193,11 +205,12 @@ function ServiceForm({ lang, it, types, busy, onSave, onClose }: { lang: Lang; i
         </select>
       </label>
       <label className="block">{m.sName}<input className={input} maxLength={120} placeholder={m.sNameHint} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      {hospital && ['OPD', 'OPERATION'].includes(f.type) ? <label className="block">{m.sDoctor}<input className={input} maxLength={100} value={f.doctor} onChange={(e) => setF({ ...f, doctor: e.target.value })} /></label> : null}
       <label className="block">{m.sDetail}<input className={input} maxLength={300} value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></label>
       <label className="block">{m.sPrep}<input className={input} maxLength={200} placeholder={m.sPrepHint} value={f.prep} onChange={(e) => setF({ ...f, prep: e.target.value })} /></label>
       <div className="grid grid-cols-2 gap-2">
-        <label className="block">{m.sPrice}<input className={`${input} tabular-nums`} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: money(e.target.value) })} /></label>
-        <label className="block">{m.sHours}<input className={`${input} tabular-nums`} inputMode="numeric" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></label>
+        <label className="block">{byDay ? m.sPriceDay : m.sPrice}<input className={`${input} tabular-nums`} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: money(e.target.value) })} /></label>
+        {report ? <label className="block">{m.sHours}<input className={`${input} tabular-nums`} inputMode="numeric" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></label> : byDay ? <label className="block">{m.sFree}<input className={`${input} tabular-nums`} inputMode="numeric" value={f.free} onChange={(e) => setF({ ...f, free: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></label> : null}
       </div>
       {HOME_TYPES.includes(f.type) ? <label className={choice(f.home)}><input type="checkbox" className="h-6 w-6 shrink-0" checked={f.home} onChange={(e) => setF({ ...f, home: e.target.checked })} />{m.sHome}</label> : null}
       {always ? <p className="text-sm text-ink-2">{m.sRxAlways}</p> : <label className={choice(f.rx)}><input type="checkbox" className="h-6 w-6 shrink-0" checked={f.rx} onChange={(e) => setF({ ...f, rx: e.target.checked })} />{m.sRx}</label>}

@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CareBookingListItem, CareBookingView, CareHow, CareStatus, CareType } from '@fb/shared-types';
+import { CARE_DAY_TYPES, CARE_REPORT_TYPES, type CareBookingListItem, type CareBookingView, type CareHow, type CareKind, type CareStatus, type CareType } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -45,7 +45,7 @@ const wall = (v: unknown): { date: string; time: string } => {
 const LINK = { c: '/mera/jaanch/', s: '/seller/jaanch/' };
 
 export type BookInput = {
-  centreId: number; serviceIds: number[]; how: CareHow; date: string; time: string; patient: { name: string; age: number; sex: 'M' | 'F' | 'O' }; addressId?: number; rxId?: number; wantPaper: boolean; note?: string; noSexTest?: boolean;
+  centreId: number; serviceIds: number[]; days: number; how: CareHow; date: string; time: string; now: boolean; patient: { name: string; age: number; sex: 'M' | 'F' | 'O' }; addressId?: number; rxId?: number; wantPaper: boolean; note?: string; noSexTest?: boolean;
 };
 
 /**
@@ -76,12 +76,14 @@ export class CareBookingsService implements OnModuleInit {
 
   onModuleInit(): void {
     this.payments.registerExternal(CARE_PREFIX, (ref, id, amt) => this.captured(ref, id, amt));
-    this.cron.register({ name: 'care:sweep', schedule: { every: true }, run: async () => `${await this.sweep()} changed` });
+    this.cron.register({ name: 'care:sweep', schedule: { fast: true }, run: async () => `${await this.sweep()} changed` });
   }
 
   // ── booking ──
   async book(u: AuthUser, b: BookInput): Promise<CareBookingView> {
-    await this.care.gate();
+    const { kind } = await this.care.centre(b.centreId);
+    const hospital = kind === 'HOSPITAL';
+    if (b.now && (!hospital || !['AMBULANCE', 'RIDE'].includes(b.how))) throw new AppError('VALIDATION_FAILED', {}, { field: 'now' });
     const atDoor = b.how !== 'VISIT' || b.wantPaper;
     if (atDoor && !b.addressId) throw new AppError('VALIDATION_FAILED', {}, { field: 'addressId' });
     const ship = atDoor ? await shipFor(this.db, this.rides, u, b.addressId!) : {};
@@ -94,31 +96,46 @@ export class CareBookingsService implements OnModuleInit {
       const [{ n }] = (await trx('care_bookings').where({ customer_id: u.id, status: 'UNPAID' }).count({ n: '*' })) as [{ n: number }];
       if (Number(n) >= 3) throw conflict('पहले की बुकिंग का भुगतान बाकी है — पहले उसे पूरा या रद्द करें', undefined, 'You have unpaid bookings — pay for them or cancel them first');
       if (Number(c.user_id) === u.id) throw conflict('यह आपका अपना केंद्र है', undefined, 'This is your own centre');
-      if (Number(c.is_open) !== 1) throw conflict('यह केंद्र अभी बुकिंग नहीं ले रहा', undefined, 'This centre is not taking bookings right now');
+      if (Number(c.is_open) !== 1) throw conflict('यहाँ अभी बुकिंग बंद है', undefined, 'It is not taking bookings right now');
       const items = (await trx('care_services').whereIn('id', ids).where({ seller_id: b.centreId, is_on: 1, is_removed: 0 }).whereNull('stopped').whereRaw('FIND_IN_SET(type, ?) > 0', [String(c.types)]).orderBy('id')) as Row[];
-      if (items.length !== ids.length) throw conflict('इनमें से कोई जाँच अब नहीं मिल रही — सूची दोबारा देखें', undefined, 'One of these tests is no longer available');
-      const offered = b.how === 'HOME' ? c.home_on : b.how === 'RIDE' ? c.ride_on : 1;
-      if (Number(offered) !== 1 || (b.wantPaper && Number(c.paper_on) !== 1)) throw conflict('यह केंद्र यह सुविधा नहीं दे रहा', undefined, 'This centre does not offer that');
+      if (items.length !== ids.length) throw conflict('इनमें से कोई सेवा अब नहीं मिल रही — सूची दोबारा देखें', undefined, 'One of these is no longer available');
+      const offered = b.how === 'HOME' ? c.home_on : b.how === 'RIDE' ? c.ride_on : b.how === 'AMBULANCE' ? c.ambulance_on : 1;
+      if (Number(offered) !== 1 || (b.wantPaper && Number(c.paper_on) !== 1)) throw conflict('यहाँ यह सुविधा नहीं है', undefined, 'That is not offered here');
       if (b.how === 'HOME' && items.some((i) => Number(i.at_home) !== 1)) throw rule('इनमें से कोई जाँच घर पर नहीं हो सकती', 'One of these tests cannot be done at home', 'how');
       if (items.some((i) => Number(i.rx_required) === 1) && !b.rxId) throw new AppError('PRESCRIPTION_REQUIRED');
       if (items.some((i) => i.type === 'ULTRASOUND') && !b.noSexTest) throw rule('अल्ट्रासाउंड से पहले यह मानना ज़रूरी है कि भ्रूण का लिंग नहीं पूछेंगे', 'For an ultrasound you must agree not to ask the sex of the child', 'noSexTest');
       if (b.rxId && !(await trx('prescriptions').where({ id: b.rxId, user_id: u.id, for_stores: 1 }).whereNull('purged_at').first('id'))) throw new AppError('VALIDATION_FAILED', {}, { field: 'rxId' });
       // the centre's row is locked: two people pressing the last free time together cannot both have it
-      if (!(await this.care.freeSlots(trx, c, b.date)).some((s) => s.time === b.time)) throw conflict('यह समय अभी-अभी भर गया — दूसरा समय चुनें', { slot: true }, 'That time was just taken — pick another');
-      const goods = items.reduce((a, i) => a + toPaise(String(i.price)), 0);
-      const trip = b.how === 'HOME' ? String(c.home_fee) : b.how === 'RIDE' ? String(c.ride_fee) : '0.00';
+      if (b.now && Number(c.emergency) !== 1 && !this.openNow(c)) throw conflict('अस्पताल अभी बंद है — समय चुनकर बुक करें', undefined, 'The hospital is closed right now — pick a time');
+      if (!b.now && !(await this.care.freeSlots(trx, c, b.date)).some((s) => s.time === b.time)) throw conflict('यह समय अभी-अभी भर गया — दूसरा समय चुनें', { slot: true }, 'That time was just taken — pick another');
+      const qty = (i: Row): number => (CARE_DAY_TYPES.includes(i.type as CareType) ? b.days : 1);
+      for (const i of items.filter((x) => x.free_now !== null)) {
+        // one bed for him, held from now; the hospital writes the number up again when somebody leaves
+        if (!(await trx('care_services').where({ id: i.id }).where('free_now', '>', 0).update({ free_now: trx.raw('free_now - 1'), updated_at: trx.raw('updated_at') }))) throw conflict(`${String(i.name)} — अभी ख़ाली नहीं है`, undefined, `${String(i.name)}: none free right now`);
+      }
+      const goods = items.reduce((a, i) => a + toPaise(String(i.price)) * qty(i), 0);
+      const trip = b.how === 'HOME' ? String(c.home_fee) : b.how === 'RIDE' ? String(c.ride_fee) : b.how === 'AMBULANCE' ? String(c.ambulance_fee) : '0.00';
       const paper = b.wantPaper ? String(c.paper_fee) : '0.00';
       await trx.raw('INSERT INTO care_number_seq (day, n) VALUES (?, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE n = LAST_INSERT_ID(n + 1)', [istDate()]);
       const seq = Number(((await trx.raw('SELECT LAST_INSERT_ID() AS n')) as [{ n: number }[]])[0][0]!.n);
       const number = `${CARE_PREFIX}${istYmd()}-${String(seq).padStart(4, '0')}`;
       const [id] = (await trx('care_bookings').insert({
-        booking_no: number, customer_id: u.id, seller_id: b.centreId, how: b.how, slot_at: slotIso(b.date, b.time), patient_name: b.patient.name, patient_age: b.patient.age, patient_sex: b.patient.sex, rx_id: b.rxId ?? null, note: b.note || null, ...ship,
+        booking_no: number, customer_id: u.id, seller_id: b.centreId, how: b.how, slot_at: b.now ? trx.raw('NOW()') : slotIso(b.date, b.time), is_now: b.now ? 1 : 0, needs_report: !hospital || items.some((i) => CARE_REPORT_TYPES.includes(i.type as CareType)) ? 1 : 0, patient_name: b.patient.name, patient_age: b.patient.age, patient_sex: b.patient.sex, rx_id: b.rxId ?? null, note: b.note || null, ...ship,
         want_paper: b.wantPaper ? 1 : 0, items_total: fromPaise(goods), trip_fee: trip, paper_fee: paper, total: fromPaise(goods + toPaise(trip) + toPaise(paper)), commission_pct: String(c.commission_pct), report_hours: Math.max(...items.map((i) => Number(i.report_hours))), code: fourDigitCode(),
       })) as [number];
-      await trx('care_booking_items').insert(items.map((i) => ({ booking_id: id, service_id: i.id, type: i.type, name: i.name, prep: i.prep, price: i.price })));
+      await trx('care_booking_items').insert(items.map((i) => ({ booking_id: id, service_id: i.id, type: i.type, name: i.doctor ? `${String(i.name)} — ${String(i.doctor)}`.slice(0, 120) : i.name, prep: i.prep, price: i.price, quantity: qty(i) })));
       return number;
     });
     return this.one(u, no);
+  }
+
+  /** Its own hours, for a vehicle asked for now. */
+  private openNow(c: Row): boolean {
+    const t = wall(new Date());
+    return !String(c.off_days).split(',').includes(String(new Date(`${t.date}T00:00:00Z`).getUTCDay())) && t.time >= String(c.open_from) && t.time < String(c.open_to);
+  }
+  private word(r: Row, lab: string, hospital: string): string {
+    return Number(r.needs_report) === 1 ? lab : hospital;
   }
 
   // ── money ──
@@ -128,7 +145,7 @@ export class CareBookingsService implements OnModuleInit {
         const r = await this.locked(trx, no);
         if (Number(r.customer_id) !== u.id) throw notFound();
         this.payable(r);
-        await this.wallet.debit(trx, u.id, toPaise(String(r.total)), 'ORDER_PAYMENT', no, 'जाँच की बुकिंग');
+        await this.wallet.debit(trx, u.id, toPaise(String(r.total)), 'ORDER_PAYMENT', no, 'जाँच / अस्पताल की बुकिंग');
         await this.markPaid(trx, r, 'WALLET', null);
         await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'care.pay', entityType: 'care_booking', entityId: no, after: { total: String(r.total), pay: 'WALLET' } }, trx);
       });
@@ -163,7 +180,7 @@ export class CareBookingsService implements OnModuleInit {
       const fits = r.status === 'UNPAID' && got >= total;
       if (fits) await this.markPaid(trx, r, 'ONLINE', gatewayPaymentId);
       const back = fits ? got - total : got;
-      if (back > 0) await this.wallet.credit(trx, Number(r.customer_id), back, 'ORDER_REFUND', no, 'जाँच की बुकिंग: पैसा वापस');
+      if (back > 0) await this.wallet.credit(trx, Number(r.customer_id), back, 'ORDER_REFUND', no, 'जाँच / अस्पताल की बुकिंग: पैसा वापस');
       return fits ? 'ok' : 'back';
     });
     if (res === 'ok') await this.paidNews(no);
@@ -171,8 +188,9 @@ export class CareBookingsService implements OnModuleInit {
   }
   private async paidNews(no: string): Promise<void> {
     const r = await this.row(no);
+    if (Number(r.is_now) === 1) return this.tellCentre(r, 'care.booked', r.how === 'AMBULANCE' ? '🚑 अभी एम्बुलेंस भेजें — पैसा आ गया' : '🚗 अभी गाड़ी भेजें — पैसा आ गया', `${no} · ${String(r.ship_village ?? '')} · ${String(r.patient_name)}`, 'paid', true);
     const w = wall(r.slot_at);
-    await this.tellCentre(r, 'care.booked', '🩺 नई जाँच बुकिंग — पैसा आ गया', `${no} · ${w.date.slice(8)}/${w.date.slice(5, 7)} ${w.time} · ${r.how === 'HOME' ? 'घर से सैंपल' : r.how === 'RIDE' ? 'गाड़ी भेजनी है' : 'केंद्र पर'}`, 'paid', true);
+    await this.tellCentre(r, 'care.booked', '🩺 नई बुकिंग — पैसा आ गया', `${no} · ${w.date.slice(8)}/${w.date.slice(5, 7)} ${w.time} · ${r.how === 'HOME' ? 'घर से सैंपल' : r.how === 'RIDE' ? 'गाड़ी भेजनी है' : r.how === 'AMBULANCE' ? 'एम्बुलेंस भेजनी है' : 'मरीज़ ख़ुद आएँगे'}`, 'paid', true);
   }
 
   // ── the centre ──
@@ -191,35 +209,40 @@ export class CareBookingsService implements OnModuleInit {
     await this.care.working(u);
     const r = await this.step(u, no, ['BOOKED'], (_r, trx) => ({ status: 'ACCEPTED', accepted_at: trx.fn.now() }), 'care.accept');
     await this.done('CARE_ACCEPT', r, u.id);
-    await this.tellCustomer(r, 'care.accepted', 'जाँच की बुकिंग पक्की', `${await this.centreName(r)} — समय पर तैयार रहें`, '');
+    await this.tellCustomer(r, 'care.accepted', 'बुकिंग पक्की', `${await this.centreName(r)} — समय पर तैयार रहें`, '');
     return this.one(u, no);
   }
   async go(u: AuthUser, no: string): Promise<CareBookingView> {
     const r = await this.step(
-      u, no, ['ACCEPTED'],
+      // a vehicle asked for now may leave before anybody pressed "take the booking"
+      u, no, ['ACCEPTED', 'BOOKED'],
       (x, trx) => {
+        if (x.status === 'BOOKED' && Number(x.is_now) !== 1) throw conflict('पहले बुकिंग लें', { status: x.status }, 'Take the booking first');
         if (x.how === 'VISIT') throw conflict('ग्राहक ख़ुद आएँगे', undefined, 'The customer is coming himself');
         if (new Date(x.slot_at as string).getTime() - Date.now() > 3 * 3_600_000) throw rule('अभी बहुत जल्दी है — समय से 3 घंटे पहले तक निकलें', 'Too early — set out within 3 hours of the time');
-        return { status: 'COMING', coming_at: trx.fn.now() };
+        return { status: 'COMING', coming_at: trx.fn.now(), accepted_at: x.accepted_at ?? trx.fn.now() };
       },
       'care.go',
     );
+    await this.done('CARE_ACCEPT', r, u.id);
     await this.done('CARE_GO', r, u.id);
-    await this.tellCustomer(r, 'care.coming', r.how === 'HOME' ? '🛵 सैंपल लेने निकल चुके हैं' : '🚗 गाड़ी निकल चुकी है', 'जाँच हो जाने पर ही 4 अंक का कोड बताएँ', '');
+    await this.tellCustomer(r, 'care.coming', r.how === 'HOME' ? '🛵 सैंपल लेने निकल चुके हैं' : r.how === 'AMBULANCE' ? '🚑 एम्बुलेंस निकल चुकी है' : '🚗 गाड़ी निकल चुकी है', this.word(r, 'जाँच हो जाने पर ही 4 अंक का कोड बताएँ', 'इलाज हो जाने पर ही 4 अंक का कोड बताएँ'), '');
     return this.one(u, no);
   }
   /** The customer's code: the sample is taken or the test is done. The report clock starts here. */
   async doneWith(u: AuthUser, no: string, code: string): Promise<CareBookingView> {
     const r = await this.step(
       u, no, ['ACCEPTED', 'COMING'],
-      (x, trx) => {
+      async (x, trx) => {
         if (x.how !== 'VISIT' && x.status === 'ACCEPTED') throw conflict('पहले "निकल गए" दबाएँ', undefined, 'Press "set out" first');
         if (code !== String(x.code)) throw rule('कोड सही नहीं — ग्राहक से दोबारा पूछें', 'Wrong code — ask the customer again', 'code');
-        return { status: 'DONE', done_at: trx.fn.now() };
+        // nothing to report (a doctor seen, a bed, an operation): this ends it
+        return Number(x.needs_report) === 1 ? { status: 'DONE', done_at: trx.fn.now() } : this.earn(trx, x, true);
       },
       'care.done',
     );
-    await this.tellDone(r);
+    if (r.status === 'DONE') await this.tellDone(r);
+    else await this.tellCustomer(r, 'care.done', 'इलाज पूरा हुआ', `${await this.centreName(r)} — पर्ची या छुट्टी का काग़ज़ डाला जाएगा तो यहीं मिलेगा`, '');
     return this.one(u, no);
   }
   private tellDone(r: Row): Promise<void> {
@@ -241,7 +264,7 @@ export class CareBookingsService implements OnModuleInit {
       const [id] = (await trx('care_reports').insert({ booking_id: r.id, file_path: f.rel, file_mime: f.mime, file_size: f.size, uploaded_by: u.id })) as [number];
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'care.report_add', entityType: 'care_booking', entityId: no, after: { report: id } }, trx);
     });
-    if (r.status === 'REPORTED') await this.tellCustomer(r, 'care.report', 'रिपोर्ट में नई फ़ाइल', `${no} — खोलकर देखें`, String(Date.now()));
+    if (r.status === 'REPORTED') await this.tellCustomer(r, 'care.report', this.word(r, 'रिपोर्ट में नई फ़ाइल', 'अस्पताल ने काग़ज़ डाला'), `${no} — खोलकर देखें`, String(Date.now()));
     return this.one(u, no);
   }
   /** All of it is up: the booking is complete and the centre has earned. */
@@ -258,10 +281,10 @@ export class CareBookingsService implements OnModuleInit {
     await this.tellCustomer(r, 'care.report', '📄 आपकी रिपोर्ट आ गई', `${await this.centreName(r)} — खोलकर देखें और डॉक्टर को दिखाएँ`, 'ready');
     return this.one(u, no);
   }
-  private async earn(trx: Trx, r: Row): Promise<Row> {
+  private async earn(trx: Trx, r: Row, now = false): Promise<Row> {
     const m = this.share(r);
-    await trx.raw('INSERT IGNORE INTO seller_ledger (seller_id, order_id, kind, gross, commission_pct, commission, net, note, ref) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)', [r.seller_id, 'SALE', String(r.total), String(r.commission_pct), fromPaise(m.commission), fromPaise(m.net), 'जाँच', r.booking_no] as Knex.RawBinding[]);
-    return { status: 'REPORTED', reported_at: trx.fn.now() };
+    await trx.raw('INSERT IGNORE INTO seller_ledger (seller_id, order_id, kind, gross, commission_pct, commission, net, note, ref) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)', [r.seller_id, 'SALE', String(r.total), String(r.commission_pct), fromPaise(m.commission), fromPaise(m.net), this.word(r, 'जाँच', 'अस्पताल'), r.booking_no] as Knex.RawBinding[]);
+    return { status: 'REPORTED', reported_at: trx.fn.now(), ...(now ? { done_at: trx.fn.now() } : {}) };
   }
   /** Commission is on the tests alone; coming home, the vehicle and the paper copy are the centre's own cost. */
   private share(r: Row): { commission: number; net: number } {
@@ -314,14 +337,16 @@ export class CareBookingsService implements OnModuleInit {
       return side;
     });
     const r = await this.row(no);
-    if (side === 'CENTRE') await this.tellCustomer(r, 'care.cancelled', 'केंद्र यह जाँच नहीं कर पाएगा', `${reason} · पूरा पैसा आपके वॉलेट में`, '');
+    if (side === 'CENTRE') await this.tellCustomer(r, 'care.cancelled', this.word(r, 'केंद्र यह जाँच नहीं कर पाएगा', 'अस्पताल यह बुकिंग नहीं ले पाया'), `${reason} · पूरा पैसा आपके वॉलेट में`, '');
     else if (r.paid_at) await this.tellCentre(r, 'care.cancelled', 'ग्राहक ने बुकिंग रद्द की', `${no} — ${reason}`, '');
     return this.one(u, no);
   }
   private async close(trx: Trx, r: Row, role: string, reason: string, actorId: number | null, ip?: string): Promise<void> {
     const back = toPaise(String(r.amount_paid)) - toPaise(String(r.refunded_amount));
     await trx('care_bookings').where({ id: r.id }).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: role, cancel_reason: reason.slice(0, 255), refunded_amount: r.amount_paid });
-    if (back > 0) await this.wallet.credit(trx, Number(r.customer_id), back, 'ORDER_REFUND', String(r.booking_no), 'जाँच की बुकिंग रद्द — पूरा पैसा वापस', actorId);
+    // a counted bed is free again
+    await trx('care_services').whereIn('id', trx('care_booking_items').where({ booking_id: r.id }).select('service_id')).whereNotNull('free_now').update({ free_now: trx.raw('free_now + 1'), updated_at: trx.raw('updated_at') });
+    if (back > 0) await this.wallet.credit(trx, Number(r.customer_id), back, 'ORDER_REFUND', String(r.booking_no), 'जाँच / अस्पताल की बुकिंग रद्द — पूरा पैसा वापस', actorId);
     await this.audit.log({ actorId, actorRole: role as never, action: 'care.cancel', entityType: 'care_booking', entityId: String(r.booking_no), after: { refunded: fromPaise(Math.max(0, back)) }, reason, ip }, trx);
   }
 
@@ -333,21 +358,34 @@ export class CareBookingsService implements OnModuleInit {
       await this.close(trx, r, actor.role, reason, actor.id, ip);
     });
     const r = await this.row(no);
-    await this.tellCustomer(r, 'care.cancelled', 'जाँच की बुकिंग रद्द', `${reason}${r.paid_at ? ' · पूरा पैसा आपके वॉलेट में' : ''}`, 'admin');
+    await this.tellCustomer(r, 'care.cancelled', 'बुकिंग रद्द', `${reason}${r.paid_at ? ' · पूरा पैसा आपके वॉलेट में' : ''}`, 'admin');
     if (r.paid_at) await this.tellCentre(r, 'care.cancelled', 'एडमिन ने बुकिंग रद्द की', `${no} — ${reason}`, 'admin');
+  }
+  /** C220 — the hospital did not send it, so the admin arranged a vehicle himself; the customer reads who is coming. */
+  async adminSend(no: string, note: string, actor: AuthUser, ip: string): Promise<void> {
+    await this.db.transaction(async (trx) => {
+      const r = await this.locked(trx, no);
+      if (!['BOOKED', 'ACCEPTED'].includes(String(r.status)) || r.how === 'VISIT') throw conflict('यह कदम अभी नहीं', { status: r.status }, 'Not at this step');
+      await trx('care_bookings').where({ id: r.id }).update({ status: 'COMING', coming_at: trx.fn.now(), accepted_at: r.accepted_at ?? trx.fn.now() });
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'care.admin_send', entityType: 'care_booking', entityId: no, before: { status: r.status }, after: { status: 'COMING' }, reason: note, ip }, trx);
+    });
+    const r = await this.row(no);
+    for (const k of ['CARE_ACCEPT', 'CARE_GO'] as const) await this.escalations.resolve(k, Number(r.id), 'ADMIN_SENT', actor.id);
+    await this.tellCustomer(r, 'care.coming', '🚑 गाड़ी निकल चुकी है', note, 'admin');
+    await this.tellCentre(r, 'care.coming', 'एडमिन ने गाड़ी भेज दी', `${no} — ${note}. मरीज़ के आने की तैयारी रखें।`, 'admin', true);
   }
   /** One step on, by the admin's word: the test was done but he could not give the code · the report was handed over on paper. */
   async adminFinish(no: string, reason: string, actor: AuthUser, ip: string): Promise<void> {
     await this.db.transaction(async (trx) => {
       const r = await this.locked(trx, no);
       if (!['ACCEPTED', 'COMING', 'DONE'].includes(String(r.status))) throw conflict('यह कदम अभी नहीं', { status: r.status }, 'Not at this step');
-      const next = r.status === 'DONE' ? await this.earn(trx, r) : { status: 'DONE', done_at: trx.fn.now() };
+      const next: Row = r.status === 'DONE' || Number(r.needs_report) !== 1 ? await this.earn(trx, r, r.status !== 'DONE') : { status: 'DONE', done_at: trx.fn.now() };
       await trx('care_bookings').where({ id: r.id }).update(next);
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'care.admin_finish', entityType: 'care_booking', entityId: no, before: { status: r.status }, after: { status: next.status }, reason, ip }, trx);
     });
     const r = await this.row(no);
     if (r.status === 'DONE') await this.tellDone(r);
-    else await this.tellCustomer(r, 'care.report', 'जाँच की बुकिंग पूरी मानी गई', `${no} — ${reason}`, 'admin');
+    else await this.tellCustomer(r, 'care.report', 'बुकिंग पूरी मानी गई', `${no} — ${reason}`, 'admin');
   }
 
   // ── the clocks: each one rings once ──
@@ -368,38 +406,44 @@ export class CareBookingsService implements OnModuleInit {
     const t = (): Knex.QueryBuilder => this.db('care_bookings');
     const ago = (m: number): Knex.Raw => this.db.raw('NOW() - INTERVAL ? MINUTE', [m]);
     const ahead = (m: number): Knex.Raw => this.db.raw('NOW() + INTERVAL ? MINUTE', [m]);
-    let n = await this.due('rung_at', t().where({ status: 'BOOKED' }).where('paid_at', '<', ago(5)), (r) => this.tellCentre(r, 'care.booked', '⏰ जाँच की बुकिंग का जवाब बाकी है', `${String(r.booking_no)} — अभी जवाब दें`, 'again', true));
-    n += await this.due('accept_alert_at', t().where({ status: 'BOOKED' }).where('paid_at', '<', ago(await this.settings.int('care_accept_minutes', 15))), (r) => this.lateFor('CARE_ACCEPT', r, 'जाँच केंद्र ने जवाब नहीं दिया', 'NOT_ACCEPTED', r.paid_at));
-    n += await this.due('remind_at', t().where({ status: 'ACCEPTED' }).where('slot_at', '<', ahead(60)), async (r) => {
+    let n = await this.due('rung_at', t().where({ status: 'BOOKED' }).whereRaw('paid_at < NOW() - INTERVAL IF(is_now = 1, 2, 5) MINUTE'), (r) => this.tellCentre(r, 'care.booked', '⏰ बुकिंग का जवाब बाकी है', `${String(r.booking_no)} — अभी जवाब दें`, 'again', true));
+    n += await this.due('accept_alert_at', t().where({ status: 'BOOKED' }).where('paid_at', '<', ago(await this.settings.int('care_accept_minutes', 15))), (r) => this.lateFor('CARE_ACCEPT', r, 'जाँच केंद्र / अस्पताल ने जवाब नहीं दिया', 'NOT_ACCEPTED', r.paid_at));
+    const rush = await this.settings.int('care_ambulance_minutes', 5);
+    n += await this.due('go_alert_at', t().whereIn('status', ['BOOKED', 'ACCEPTED']).where({ is_now: 1 }).where('paid_at', '<', ago(rush)), async (r) => {
+      await this.tellCentre(r, 'care.late', '🚑 गाड़ी अभी तक नहीं निकली', `${String(r.booking_no)} — अभी भेजें, एडमिन को ख़बर हो गई है`, 'rush', true);
+      await this.lateFor('CARE_GO', r, '🚑 अस्पताल ने गाड़ी नहीं भेजी — अभी इंतज़ाम करें', 'NOT_LEFT', r.paid_at);
+      await this.tellCustomer(r, 'care.late', 'गाड़ी में देर हो रही है', 'हमारी टीम को ख़बर हो गई है। हालत गंभीर हो तो 108 पर फ़ोन करें।', 'rush');
+    });
+    n += await this.due('remind_at', t().where({ status: 'ACCEPTED', is_now: 0 }).where('slot_at', '<', ahead(60)), async (r) => {
       const w = wall(r.slot_at);
       const prep = ((await this.db('care_booking_items').where({ booking_id: r.id }).whereNotNull('prep').pluck('prep')) as string[])[0];
-      await this.tellCustomer(r, 'care.remind', `आज ${w.time} बजे आपकी जाँच है`, prep ?? (r.how === 'VISIT' ? await this.centreName(r) : 'घर पर तैयार रहें'), '');
+      await this.tellCustomer(r, 'care.remind', `आज ${w.time} बजे आपकी ${this.word(r, 'जाँच', 'अस्पताल की बुकिंग')} है`, prep ?? (r.how === 'VISIT' ? await this.centreName(r) : 'घर पर तैयार रहें'), '');
       if (r.how !== 'VISIT') await this.tellCentre(r, 'care.remind', r.how === 'HOME' ? 'सैंपल लेने जाने का समय' : 'गाड़ी भेजने का समय', `${String(r.booking_no)} · ${w.time} · ${String(r.ship_village ?? '')}`, '', true);
     });
-    n += await this.due('go_alert_at', t().where({ status: 'ACCEPTED' }).whereNot({ how: 'VISIT' }).where('slot_at', '<', ago(10)), async (r) => {
+    n += await this.due('go_alert_at', t().where({ status: 'ACCEPTED', is_now: 0 }).whereNot({ how: 'VISIT' }).where('slot_at', '<', ago(10)), async (r) => {
       await this.tellCentre(r, 'care.late', 'आप समय पर नहीं निकले', `${String(r.booking_no)} — अभी निकलें और "निकल गए" दबाएँ`, '', true);
-      await this.lateFor('CARE_GO', r, r.how === 'RIDE' ? 'केंद्र ने गाड़ी नहीं भेजी' : 'सैंपल लेने कोई नहीं निकला', 'NOT_LEFT', r.slot_at);
+      await this.lateFor('CARE_GO', r, r.how !== 'HOME' ? 'गाड़ी समय पर नहीं भेजी गई' : 'सैंपल लेने कोई नहीं निकला', 'NOT_LEFT', r.slot_at);
     });
     n += await this.due('report_alert_at', t().where({ status: 'DONE' }).whereRaw('done_at + INTERVAL report_hours HOUR < NOW()'), async (r) => {
       await this.tellCentre(r, 'care.late', 'रिपोर्ट का समय निकल गया', `${String(r.booking_no)} — अभी रिपोर्ट डालें`, 'rep', true);
       await this.lateFor('CARE_REPORT', r, 'जाँच की रिपोर्ट समय पर नहीं आई', 'NO_REPORT', new Date(new Date(r.done_at as string).getTime() + Number(r.report_hours) * 3_600_000));
     });
-    const dead = (await t().where((w) => w.where({ status: 'UNPAID' }).where('created_at', '<', ago(PAY_MIN))).orWhere((w) => w.where({ status: 'BOOKED' }).where('slot_at', '<', this.db.fn.now())).limit(100).select('booking_no', 'status')) as { booking_no: string; status: string }[];
+    const dead = (await t().where((w) => w.where({ status: 'UNPAID' }).where('created_at', '<', ago(PAY_MIN))).orWhere((w) => w.where({ status: 'BOOKED' }).whereRaw('slot_at < NOW() - INTERVAL IF(is_now = 1, 60, 0) MINUTE')).limit(100).select('booking_no', 'status')) as { booking_no: string; status: string }[];
     for (const d of dead) {
       const r = await this.db.transaction(async (trx) => {
         const x = await this.locked(trx, d.booking_no);
         if (x.status !== d.status) return null;
-        await this.close(trx, x, 'SYSTEM', d.status === 'BOOKED' ? 'केंद्र ने समय पर जवाब नहीं दिया' : 'समय पर भुगतान नहीं हुआ', null);
+        await this.close(trx, x, 'SYSTEM', d.status === 'BOOKED' ? 'समय पर जवाब नहीं मिला' : 'समय पर भुगतान नहीं हुआ', null);
         return x;
       });
       if (!r) continue;
       n++;
       if (d.status !== 'BOOKED') continue;
-      await this.tellCustomer(r, 'care.cancelled', 'केंद्र से जवाब नहीं आया — पूरा पैसा वापस', `${d.booking_no} — दूसरा केंद्र या समय चुनें`, 'late');
+      await this.tellCustomer(r, 'care.cancelled', 'जवाब नहीं आया — पूरा पैसा वापस', `${d.booking_no} — दूसरी जगह या समय चुनें`, 'late');
       await this.tellCentre(r, 'care.cancelled', 'बुकिंग छूट गई', `${d.booking_no} — आपने समय पर जवाब नहीं दिया`, 'late');
     }
     // his time was yesterday and nothing was pressed: a person has to look at it
-    for (const r of (await t().whereIn('status', ['ACCEPTED', 'COMING']).where('slot_at', '<', ago(24 * 60)).limit(50)) as Row[]) await this.tellAdmin(r, 'जाँच हुई या नहीं — पता करें', `${String(r.booking_no)} · ${await this.centreName(r)}`, 'stale');
+    for (const r of (await t().whereIn('status', ['ACCEPTED', 'COMING']).where('slot_at', '<', ago(24 * 60)).limit(50)) as Row[]) await this.tellAdmin(r, 'बुकिंग पूरी हुई या नहीं — पता करें', `${String(r.booking_no)} · ${await this.centreName(r)}`, 'stale');
     return n + (await this.care.regAlerts());
   }
 
@@ -441,22 +485,24 @@ export class CareBookingsService implements OnModuleInit {
   }
   async adminList(status: CareStatus | 'LATE' | undefined, page: number): Promise<{ items: CareBookingListItem[]; total: number }> {
     const q = this.db('care_bookings');
-    if (status === 'LATE') q.whereRaw("((status = 'BOOKED' AND accept_alert_at IS NOT NULL) OR (status = 'ACCEPTED' AND go_alert_at IS NOT NULL) OR (status = 'DONE' AND report_alert_at IS NOT NULL))");
+    if (status === 'LATE') q.whereRaw("((status = 'BOOKED' AND accept_alert_at IS NOT NULL) OR (status IN ('BOOKED', 'ACCEPTED') AND go_alert_at IS NOT NULL) OR (status = 'DONE' AND report_alert_at IS NOT NULL))");
     else if (status) q.where({ status });
     const [{ n }] = (await q.clone().count({ n: '*' })) as [{ n: number }];
     return { total: Number(n), items: await this.items((await q.orderBy('id', 'desc').limit(50).offset((page - 1) * 50)) as Row[], 'ADMIN') };
   }
   private async items(rows: Row[], side: Side): Promise<CareBookingListItem[]> {
     if (!rows.length) return [];
-    const [shops, lines] = await Promise.all([
+    const [shops, kinds, lines] = await Promise.all([
       this.db('sellers').whereIn('id', rows.map((r) => Number(r.seller_id))).select('id', 'name') as Promise<{ id: number; name: string }[]>,
+      this.db('care_centres').whereIn('seller_id', rows.map((r) => Number(r.seller_id))).select('seller_id', 'kind') as Promise<{ seller_id: number; kind: CareKind }[]>,
       this.db('care_booking_items').whereIn('booking_id', rows.map((r) => Number(r.id))).orderBy('id').select('booking_id', 'name') as Promise<{ booking_id: number; name: string }[]>,
     ]);
     const shop = new Map(shops.map((s) => [Number(s.id), s.name]));
+    const kind = new Map(kinds.map((k) => [Number(k.seller_id), k.kind]));
     return rows.map((r) => ({
-      bookingNo: String(r.booking_no), status: r.status as CareStatus, side, how: r.how as CareHow, centreName: shop.get(Number(r.seller_id)) ?? '', patientName: String(r.patient_name), village: (r.ship_village as string | null) ?? null,
+      bookingNo: String(r.booking_no), status: r.status as CareStatus, side, kind: kind.get(Number(r.seller_id)) ?? 'DIAGNOSTIC', how: r.how as CareHow, now: Number(r.is_now) === 1, centreName: shop.get(Number(r.seller_id)) ?? '', patientName: String(r.patient_name), village: (r.ship_village as string | null) ?? null,
       tests: lines.filter((l) => Number(l.booking_id) === Number(r.id)).map((l) => l.name), ...wall(r.slot_at), total: String(r.total),
-      late: (r.status === 'BOOKED' && r.accept_alert_at !== null) || (r.status === 'ACCEPTED' && r.go_alert_at !== null) || (r.status === 'DONE' && r.report_alert_at !== null), createdAt: iso(r.created_at)!,
+      late: (r.status === 'BOOKED' && r.accept_alert_at !== null) || (['BOOKED', 'ACCEPTED'].includes(String(r.status)) && r.go_alert_at !== null) || (r.status === 'DONE' && r.report_alert_at !== null), createdAt: iso(r.created_at)!,
     }));
   }
   private async view(r: Row, side: Side, u: AuthUser): Promise<CareBookingView> {
@@ -475,12 +521,13 @@ export class CareBookingsService implements OnModuleInit {
       patient: { name: String(r.patient_name), age: Number(r.patient_age), sex: r.patient_sex as 'M' | 'F' | 'O' },
       ship: showShip ? { name: String(r.ship_name), village: text(r.ship_village), line1: String(r.ship_line1), landmark: text(r.ship_landmark), lat: text(r.ship_lat), lng: text(r.ship_lng) } : null,
       note: text(r.note),
-      lines: lines.map((l) => ({ id: Number(l.id), type: l.type as CareType, name: String(l.name), prep: text(l.prep), price: String(l.price) })),
+      lines: lines.map((l) => ({ id: Number(l.id), type: l.type as CareType, name: String(l.name), prep: text(l.prep), price: String(l.price), quantity: Number(l.quantity) })),
+      needsReport: Number(r.needs_report) === 1,
       itemsTotal: String(r.items_total), tripFee: String(r.trip_fee), paperFee: String(r.paper_fee), wantPaper: Number(r.want_paper) === 1, paperGiven: r.paper_at !== null, amountPaid: String(r.amount_paid), refunded: String(r.refunded_amount), cancelReason: text(r.cancel_reason),
       canCancel: this.mayCancel(r, side),
       rxUrl: r.rx_id !== null && !(side === 'CENTRE' && status === 'CANCELLED') ? `/v1/files/rx/${this.rx.token(Number(r.rx_id), u.id)}` : null,
       reports: reports.map((x) => ({ id: Number(x.id), url: `/v1/files/care-report/${this.token(Number(x.id), u.id)}`, pdf: x.file_mime === 'application/pdf', at: iso(x.created_at)! })),
-      reportBy: r.done_at ? new Date(new Date(r.done_at as string).getTime() + Number(r.report_hours) * 3_600_000).toISOString() : null,
+      reportBy: r.done_at && Number(r.needs_report) === 1 ? new Date(new Date(r.done_at as string).getTime() + Number(r.report_hours) * 3_600_000).toISOString() : null,
       ...(code ? { code: String(r.code) } : {}),
       ...(side === 'CENTRE' ? { earning: fromPaise(this.share(r).net) } : {}),
       payBy: status === 'UNPAID' ? new Date(new Date(r.created_at as string).getTime() + PAY_MIN * 60_000).toISOString() : null,

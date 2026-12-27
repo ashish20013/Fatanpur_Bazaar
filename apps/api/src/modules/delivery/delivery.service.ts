@@ -62,14 +62,14 @@ export class DeliveryService implements OnModuleInit {
     // P7a — the last shop finished packing: now the riders are rung (announceToPool re-checks everything).
     this.events.onOrderPacked((no) => void this.announceToPool(no).catch((e) => Log.warn('pool.announce_failed', { orderNumber: no, err: String(e) })));
     // A pool order nobody takes within pool_unclaimed_alert_min → re-ring the riders and alert the admin.
-    this.cron.register({ name: 'delivery:pool-alert', schedule: { every: true }, run: () => this.poolAlert() });
+    this.cron.register({ name: 'delivery:pool-alert', schedule: { fast: true }, run: () => this.poolAlert() });
     /*
      * Safety net for the escalation clock. The alert module keeps a real timer per order so a
      * two-minute threshold is honoured to the second; this sweep is what catches an order whose
      * timer was lost to a restart or a deploy. `escalate` is idempotent, so the two never
      * double-alert the same order in the same window.
      */
-    this.cron.register({ name: 'alerts:escalation-sweep', schedule: { every: true }, run: () => this.alerts.sweep() });
+    this.cron.register({ name: 'alerts:escalation-sweep', schedule: { fast: true }, run: () => this.alerts.sweep() });
   }
 
   // ───────────── state-machine hook ─────────────

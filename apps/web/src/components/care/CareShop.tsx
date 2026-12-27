@@ -2,23 +2,24 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { sayDay, sayTime, type AddressView, type CareBookingView, type CareHow, type CareServiceCard, type CareSlot, type CareType } from '@fb/shared-types';
+import { CARE_DAY_TYPES, sayDay, sayTime, type AddressView, type CareBookingView, type CareHow, type CareServiceCard, type CareSlot, type CareType } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
-import { care as nsCare } from '@/lib/i18n/ns/care';
+import { care as nsCare, careWords } from '@/lib/i18n/ns/care';
 import { AddressPick, RxPhoto, defaultAddress } from '../medical/RxPhoto';
 import { rs } from '../medical/bits';
 import { buttonClass } from '../ui';
 import { CarePic, choice, input, istDay, pill } from './bits';
 
 type Found = { items: CareServiceCard[]; total: number };
-type Common = { lang: Lang; addresses: AddressView[]; loggedIn: boolean; myName: string; daysAhead: number };
-const KEY = 'fb-care-bag';
+/** `hospitalId`: the price list of that one hospital; without it, tests of every centre */
+type Common = { lang: Lang; addresses: AddressView[]; loggedIn: boolean; myName: string; daysAhead: number; hospitalId?: number };
 
 /** v2 P14h (C212, C213) — tests of every centre in one list. One booking is one centre; another centre's test asks first. */
 export function CareShop({ types, initial, hasCentres, ...c }: Common & { types: CareType[]; initial: Found; hasCentres: boolean }): React.ReactNode {
-  const m = pickNs(c.lang, { m: nsCare }).m;
+  const m = careWords(pickNs(c.lang, { m: nsCare }).m, Boolean(c.hospitalId));
+  const KEY = c.hospitalId ? 'fb-hosp-bag' : 'fb-care-bag';
   const [found, setFound] = useState(initial);
   const [q, setQ] = useState('');
   const [asked, setAsked] = useState('');
@@ -33,14 +34,14 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
   useEffect(() => {
     try {
       const b = JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as CareServiceCard[];
-      if (Array.isArray(b) && b.length) {
+      if (Array.isArray(b) && b.length && (!c.hospitalId || b[0]!.centre.id === c.hospitalId)) {
         setBag(b);
         if (new URLSearchParams(location.search).has('bag')) setStep('book');
       }
     } catch {
       /* nothing kept */
     }
-  }, []);
+  }, [KEY, c.hospitalId]);
   const keep = (b: CareServiceCard[]): void => {
     setBag(b);
     if (!b.length) setStep('list');
@@ -54,7 +55,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
     setErr(null);
     setBusy(true);
     try {
-      const x = await call<Found>(`/care/services?${new URLSearchParams({ q: text.trim(), page: String(page), ...(ty ? { type: ty } : {}) }).toString()}`);
+      const x = await call<Found>(`/care/services?${new URLSearchParams({ q: text.trim(), page: String(page), ...(ty ? { type: ty } : {}), ...(c.hospitalId ? { kind: 'HOSPITAL', centre: String(c.hospitalId) } : {}) }).toString()}`);
       setFound(page === 1 ? x : { total: x.total, items: [...found.items, ...x.items.filter((i) => !found.items.some((o) => o.id === i.id))] });
       setAsked(text.trim());
     } catch (e) {
@@ -73,7 +74,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
   if (step === 'book' && bag.length) return <BookForm {...c} bag={bag} onDrop={(id) => keep(bag.filter((b) => b.id !== id))} onBack={() => setStep('list')} onDone={() => keep([])} />;
   return (
     <section className="space-y-3">
-      <form
+      {c.hospitalId && initial.total <= 12 ? null : <form
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -82,7 +83,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
       >
         <input type="search" aria-label={m.search} placeholder={m.search} className={`${input} mt-0`} maxLength={60} value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="submit" disabled={busy} className={buttonClass('primary', 'md')}>{m.find}</button>
-      </form>
+      </form>}
       {types.length > 1 ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label={m.tests}>
           {[null, ...types].map((x) => (
@@ -109,20 +110,21 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
               <div className="flex gap-3">
                 <CarePic type={s.type} />
                 <div className="min-w-0 flex-1">
-                  <p className="flex justify-between gap-2 text-body"><b>{s.name}</b><b className="tabular-nums">₹{rs(s.price)}</b></p>
+                  <p className="flex justify-between gap-2 text-body"><b>{s.name}</b><b className="shrink-0 tabular-nums">₹{rs(s.price)}{CARE_DAY_TYPES.includes(s.type) ? ` ${m.perDay}` : ''}</b></p>
+                  {s.doctor ? <p>{s.doctor}</p> : null}
                   {s.detail ? <p className="text-sm text-ink-2">{s.detail}</p> : null}
-                  <p className="text-sm text-ink-2">{m.reportIn(s.reportHours)}{s.prep ? ` · ${s.prep}` : ''}</p>
+                  {c.hospitalId ? s.prep ? <p className="text-sm text-ink-2">{s.prep}</p> : null : <p className="text-sm text-ink-2">{m.reportIn(s.reportHours)}{s.prep ? ` · ${s.prep}` : ''}</p>}
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 text-sm">
-                  <b className="block truncate">{s.centre.name}</b>
+                  {c.hospitalId ? <span className="block text-ink-2">{m.types[s.type]}{s.freeNow === null ? '' : ` · ${m.freeNow(s.freeNow)}`}</span> : <b className="block truncate">{s.centre.name}</b>}
                   <span className={s.rxRequired ? 'font-semibold text-au-700' : 'text-em-700'}>{[s.rxRequired ? m.rx : '', s.atHome && s.centre.homeFee !== null ? m.atHome : ''].filter(Boolean).join(' · ')}</span>
                 </p>
-                {s.centre.isOpen ? (
+                {s.centre.isOpen && s.freeNow !== 0 ? (
                   <button type="button" aria-pressed={has(s.id)} aria-label={`${m.add}: ${s.name}`} onClick={() => tap(s)} className={`${buttonClass(has(s.id) ? 'primary' : 'secondary', 'md')} shrink-0`}>{has(s.id) ? `✓ ${m.added}` : m.add}</button>
                 ) : (
-                  <span className="shrink-0 text-ink-3">{m.shut}</span>
+                  <span className="shrink-0 text-ink-3">{s.centre.isOpen ? '' : m.shut}</span>
                 )}
               </div>
               {swap?.id === s.id ? (
@@ -147,7 +149,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
           ))}
         </ul>
       ) : (
-        <p className="fb-card p-4 text-base">{hasCentres ? m.none : m.noneYet}</p>
+        <p className="fb-card p-4 text-base">{c.hospitalId ? m.hEmpty : hasCentres ? m.none : m.noneYet}</p>
       )}
       {found.items.length < found.total ? <button type="button" disabled={busy} onClick={() => void load(asked, type, Math.floor(found.items.length / 24) + 1)} className={buttonClass('ghost', 'md', true)}>{m.more}</button> : null}
       {bag.length ? (
@@ -172,13 +174,18 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
   );
 }
 
-function BookForm({ lang, addresses, loggedIn, myName, daysAhead, bag, onDrop, onBack, onDone }: Common & { bag: CareServiceCard[]; onDrop: (id: number) => void; onBack: () => void; onDone: () => void }): React.ReactNode {
-  const m = pickNs(lang, { m: nsCare }).m;
+function BookForm({ lang, addresses, loggedIn, myName, daysAhead, hospitalId, bag, onDrop, onBack, onDone }: Common & { bag: CareServiceCard[]; onDrop: (id: number) => void; onBack: () => void; onDone: () => void }): React.ReactNode {
+  const m = careWords(pickNs(lang, { m: nsCare }).m, Boolean(hospitalId));
   const router = useRouter();
   const centre = bag[0]!.centre;
-  const hows = (['HOME', 'VISIT', 'RIDE'] as const).filter((h) => h === 'VISIT' || (h === 'HOME' ? centre.homeFee !== null && bag.every((b) => b.atHome) : centre.rideFee !== null));
+  const feeOf = (h: CareHow): string | null => (h === 'HOME' ? centre.homeFee : h === 'RIDE' ? centre.rideFee : h === 'AMBULANCE' ? centre.ambulanceFee : null);
+  const hows = (['HOME', 'VISIT', 'RIDE', 'AMBULANCE'] as const).filter((h) => h === 'VISIT' || (feeOf(h) !== null && (h !== 'HOME' || bag.every((b) => b.atHome))));
   const [picked, setHow] = useState<CareHow>(hows[0]!);
   const how = hows.includes(picked) ? picked : hows[0]!; // a test that needs the machine was added
+  const [asap, setAsap] = useState(true);
+  const now = Boolean(hospitalId) && (how === 'AMBULANCE' || how === 'RIDE') && asap;
+  const byDay = bag.some((b) => CARE_DAY_TYPES.includes(b.type));
+  const [days, setDays] = useState(1);
   const [day, setDay] = useState(istDay(0));
   const [slots, setSlots] = useState<CareSlot[] | null>(null);
   const [time, setTime] = useState('');
@@ -212,10 +219,10 @@ function BookForm({ lang, addresses, loggedIn, myName, daysAhead, bag, onDrop, o
   const needRx = bag.some((b) => b.rxRequired);
   const usg = bag.some((b) => b.type === 'ULTRASOUND');
   const needAddr = how !== 'VISIT' || paper;
-  const fee = how === 'HOME' ? centre.homeFee : how === 'RIDE' ? centre.rideFee : null;
-  const goods = bag.reduce((a, b) => a + Number(b.price), 0);
+  const fee = feeOf(how);
+  const goods = bag.reduce((a, b) => a + Number(b.price) * (CARE_DAY_TYPES.includes(b.type) ? days : 1), 0);
   const total = goods + Number(fee ?? 0) + (paper ? Number(centre.paperFee ?? 0) : 0);
-  const ok = time && p.name.trim().length >= 2 && p.age !== '' && Number(p.age) <= 120 && p.sex && (!needAddr || addr) && (!needRx || rxId) && (!usg || oath);
+  const ok = (now || time) && p.name.trim().length >= 2 && p.age !== '' && Number(p.age) <= 120 && p.sex && (!needAddr || addr) && (!needRx || rxId) && (!usg || oath);
   const say = (r: string | null): string => (Number(r ?? 0) > 0 ? m.extra(rs(r!)) : m.free);
 
   async function book(): Promise<void> {
@@ -224,7 +231,7 @@ function BookForm({ lang, addresses, loggedIn, myName, daysAhead, bag, onDrop, o
     try {
       const v = await call<CareBookingView>('/care/bookings', {
         method: 'POST',
-        body: { centreId: centre.id, serviceIds: bag.map((b) => b.id), how, date: day, time, patient: { name: p.name.trim(), age: Number(p.age), sex: p.sex }, addressId: needAddr ? addr : undefined, rxId: rxId ?? undefined, wantPaper: paper, note: note.trim() || undefined, noSexTest: usg ? true : undefined },
+        body: { centreId: centre.id, serviceIds: bag.map((b) => b.id), how, days, now, date: day, time: time || '00:00', patient: { name: p.name.trim(), age: Number(p.age), sex: p.sex }, addressId: needAddr ? addr : undefined, rxId: rxId ?? undefined, wantPaper: paper, note: note.trim() || undefined, noSexTest: usg ? true : undefined },
       });
       onDone();
       router.push(`/mera/jaanch/${v.bookingNo}`);
@@ -244,8 +251,8 @@ function BookForm({ lang, addresses, loggedIn, myName, daysAhead, bag, onDrop, o
         <ul className="divide-y divide-line">
           {bag.map((b) => (
             <li key={b.id} className="flex items-center justify-between gap-2 py-1">
-              <span className="min-w-0"><b>{b.name}</b>{b.prep ? <span className="block text-sm text-ink-2">{b.prep}</span> : null}</span>
-              <span className="flex shrink-0 items-center gap-2 tabular-nums">₹{rs(b.price)}<button type="button" aria-label={`${m.dropIt}: ${b.name}`} onClick={() => onDrop(b.id)} className="h-11 w-11 text-xl text-ink-3">×</button></span>
+              <span className="min-w-0"><b>{b.name}</b>{b.doctor ? <span className="block text-sm">{b.doctor}</span> : null}{b.prep ? <span className="block text-sm text-ink-2">{b.prep}</span> : null}</span>
+              <span className="flex shrink-0 items-center gap-2 tabular-nums">₹{rs(b.price)}{CARE_DAY_TYPES.includes(b.type) ? ` ${m.perDay}` : ''}<button type="button" aria-label={`${m.dropIt}: ${b.name}`} onClick={() => onDrop(b.id)} className="h-11 w-11 text-xl text-ink-3">×</button></span>
             </li>
           ))}
         </ul>
@@ -258,11 +265,28 @@ function BookForm({ lang, addresses, loggedIn, myName, daysAhead, bag, onDrop, o
               <label key={h} className={choice(how === h)}>
                 <input type="radio" name="care-how" className="h-5 w-5 shrink-0" checked={how === h} onChange={() => setHow(h)} />
                 <span className="flex-1">{m.hows[h]}</span>
-                <span className="text-sm font-normal text-ink-2">{say(h === 'HOME' ? centre.homeFee : h === 'RIDE' ? centre.rideFee : null)}</span>
+                <span className="text-sm font-normal text-ink-2">{say(feeOf(h))}</span>
               </label>
             ))}
           </fieldset>
-          <fieldset>
+          {how === 'AMBULANCE' ? <p className="rounded border border-danger p-3 text-base font-semibold">{m.sos}</p> : null}
+          {hospitalId && (how === 'AMBULANCE' || how === 'RIDE') ? (
+            <fieldset>
+              <legend className="text-base font-semibold">{m.when}</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[true, false].map((x) => <button key={String(x)} type="button" aria-pressed={asap === x} onClick={() => setAsap(x)} className={pill(asap === x)}>{x ? m.nowYes : m.nowNo}</button>)}
+              </div>
+            </fieldset>
+          ) : null}
+          {byDay ? (
+            <label className="block text-base font-semibold">
+              {m.daysQ}
+              <select className={`${input} font-normal`} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{m.dayN(n)}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {now ? null : <><fieldset>
             <legend className="text-base font-semibold">{m.day}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {Array.from({ length: daysAhead + 1 }, (_, i) => istDay(i)).map((d, i) => (
@@ -283,7 +307,7 @@ function BookForm({ lang, addresses, loggedIn, myName, daysAhead, bag, onDrop, o
             ) : (
               <p className="mt-2 text-base text-ink-2">{m.noTime}</p>
             )}
-          </fieldset>
+          </fieldset></>}
           <fieldset className="space-y-2 text-base">
             <legend className="font-semibold">{m.patient}</legend>
             <label className="block">{m.pName}<input className={input} maxLength={100} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></label>
@@ -323,7 +347,7 @@ function BookForm({ lang, addresses, loggedIn, myName, daysAhead, bag, onDrop, o
           <p className="text-sm text-ink-2">{m.payNote}</p>
         </div>
       ) : (
-        <button type="button" onClick={() => router.push(`/login?next=${encodeURIComponent('/jaanch?bag=1')}`)} className={buttonClass('primary', 'lg', true)}>{m.next}</button>
+        <button type="button" onClick={() => router.push(`/login?next=${encodeURIComponent(hospitalId ? `/hospital/${hospitalId}?bag=1` : '/jaanch?bag=1')}`)} className={buttonClass('primary', 'lg', true)}>{m.next}</button>
       )}
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
     </section>

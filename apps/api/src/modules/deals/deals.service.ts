@@ -67,7 +67,7 @@ export class DealsService implements OnModuleInit {
   onModuleInit(): void {
     this.payments.registerExternal(DEAL_PREFIX, (ref, id, amt) => this.captured(ref, id, amt));
     this.payments.registerExternal(EXTRA_PREFIX, (ref, id, amt) => this.extraCaptured(ref, id, amt));
-    this.cron.register({ name: 'deals:sweep', schedule: { every: true }, run: async () => `${await this.sweep()} changed` });
+    this.cron.register({ name: 'deals:sweep', schedule: { fast: true }, run: async () => `${await this.sweep()} changed` });
   }
 
   /** Only new talks need the switches; one that is on is always finished. */

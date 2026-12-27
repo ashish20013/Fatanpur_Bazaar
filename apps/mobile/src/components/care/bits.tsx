@@ -51,6 +51,44 @@ export function CarePic({ type, size = 44 }: { type: CareType; size?: number }):
         <Path d="M8 25h8l3-8 5 16 4-12 2 4h10" stroke="#c8342b" strokeWidth="2.4" fill="none" strokeLinejoin="round" />
       </G>
     ),
+    OPD: (
+      <G>
+        <Circle cx="24" cy="15" r="9" fill="#c98a5b" />
+        <Path d="M8 43c0-10 6-16 16-16s16 6 16 16z" fill="#fff" stroke="#5b6b73" strokeWidth="2" />
+        <Path d="M18 28v6a5 5 0 0 0 10 0v-6" fill="none" stroke={g} strokeWidth="2.4" />
+        <Circle cx="33" cy="37" r="2.6" fill={g} />
+      </G>
+    ),
+    OPERATION: (
+      <G>
+        <Circle cx="24" cy="12" r="9" fill="#f3d98a" stroke="#d79a1e" strokeWidth="2" />
+        <Path d="M6 30h36v6H6z" fill={g} />
+        <Path d="M10 36v8M38 36v8" stroke="#5b6b73" strokeWidth="3" />
+        <Path d="M12 26h16l4-3" stroke="#5b6b73" strokeWidth="2.6" fill="none" />
+      </G>
+    ),
+    BED: (
+      <G>
+        <Path d="M6 12v28M6 34h36v6M42 34v-6a6 6 0 0 0-6-6H20v12" fill="#cfe3f3" stroke="#1d5d8f" strokeWidth="2.6" />
+        <Circle cx="13" cy="26" r="4" fill="#c98a5b" />
+      </G>
+    ),
+    ICU: (
+      <G>
+        <Rect x="6" y="5" width="36" height="22" rx="3" fill="#0b1318" />
+        <Path d="M9 17h7l3-6 4 11 3-7 2 2h11" stroke="#52d08a" strokeWidth="2.2" fill="none" />
+        <Path d="M6 34h36v6H6z" fill="#cfe3f3" stroke="#1d5d8f" strokeWidth="2" />
+      </G>
+    ),
+    VENTILATOR: (
+      <G>
+        <Rect x="7" y="8" width="22" height="26" rx="3" fill="#dbe8ef" stroke="#5b6b73" strokeWidth="2" />
+        <Rect x="11" y="12" width="14" height="8" rx="1" fill="#0b1318" />
+        <Path d="M29 26c8 0 4 12 12 12" stroke={g} strokeWidth="3.4" fill="none" />
+        <Path d="M12 34v8M24 34v8" stroke="#5b6b73" strokeWidth="2.6" />
+        <Circle cx="41" cy="38" r="4" fill={g} />
+      </G>
+    ),
     OTHER: (
       <G>
         <Rect x="10" y="7" width="28" height="35" rx="3" fill="#fff" stroke="#5b6b73" strokeWidth="2" />

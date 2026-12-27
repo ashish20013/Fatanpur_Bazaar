@@ -124,6 +124,30 @@ const pics = {
       <text x="340" y="118" text-anchor="middle" font-size="104" font-weight="600" fill="#fffdf4">अ आ इ ई</text><text x="270" y="222" text-anchor="middle" font-size="86" font-weight="600" fill="#f7dc8a">A B C  1 2 3</text></g>
     ${[['#b5322b', 300], ['#1d5d8f', 268], ['#d79a1e', 288], ['#2c7a4b', 256]].map(([c, w], i) => `<g ${soft}><rect x="${262 + i * 9}" y="${722 - i * 34}" width="${w}" height="32" rx="6" fill="${c}"/><rect x="${274 + i * 9}" y="${728 - i * 34}" width="${w - 12}" height="20" fill="#fbf5e4"/><rect x="${262 + i * 9}" y="${722 - i * 34}" width="26" height="32" rx="6" fill="${c}"/></g>`).join('')}
     <g ${soft}><rect x="770" y="640" width="96" height="116" rx="10" fill="#2f6f9f"/>${[['#e2b23c', -12], ['#c0392b', 0], ['#2c7a4b', 12]].map(([c, r], i) => `<g transform="translate(${794 + i * 25} 640) rotate(${r})"><rect x="-8" y="-104" width="16" height="110" fill="${c}"/><path d="M-8 -104 L0 -130 L8 -104z" fill="#f2d5a7"/></g>`).join('')}</g>`),
+  // a two-storey hospital with its porch, and its ambulance in front; the plus is green, never a red cross
+  aspatal: `<defs>
+      <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc6e6"/><stop offset="1" stop-color="#e9f5fa"/></linearGradient>
+      <linearGradient id="hw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#e6dfcf"/></linearGradient>
+      <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7eefa"/><stop offset=".5" stop-color="#7fb3cf"/><stop offset="1" stop-color="#4f8aa9"/></linearGradient>
+      <linearGradient id="vb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5dde0"/></linearGradient></defs>
+    <rect width="1200" height="1200" fill="url(#hs)"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="210" cy="150" rx="130" ry="36"/><ellipse cx="270" cy="122" rx="76" ry="38"/><ellipse cx="1010" cy="92" rx="110" ry="30"/></g>
+    <g ${soft}><circle cx="52" cy="640" r="120" fill="#3f7d45"/><circle cx="1150" cy="620" r="130" fill="#3f7d45"/><circle cx="1090" cy="700" r="90" fill="#569a55"/></g>
+    <g ${soft}><rect x="110" y="250" width="980" height="640" fill="url(#hw)"/><rect x="84" y="226" width="1032" height="40" rx="6" fill="#c9bfa9"/><rect x="110" y="556" width="980" height="18" fill="#cfc5b0"/></g>
+    ${[170, 345, 755, 930].flatMap((x) => [310, 612].map((y) => `<g><rect x="${x}" y="${y}" width="118" height="176" rx="4" fill="#8b7a5c"/><rect x="${x + 9}" y="${y + 9}" width="100" height="158" fill="url(#hg)"/><path d="M${x + 59} ${y + 9} v158 M${x + 9} ${y + 70} h100" stroke="#8b7a5c" stroke-width="7"/></g>`)).join('')}
+    <g ${soft}><rect x="484" y="150" width="232" height="232" rx="26" fill="#fff"/><path d="M564 186 h72 v44 h44 v72 h-44 v44 h-72 v-44 h-44 v-72 h44z" fill="#166b3c"/></g>
+    <g ${soft}><rect x="380" y="420" width="440" height="126" rx="10" fill="#166b3c"/><text x="600" y="515" text-anchor="middle" font-size="108" font-weight="700" fill="#fff">अस्पताल</text></g>
+    <g ${soft}><rect x="410" y="596" width="380" height="40" rx="5" fill="#b9ac91"/><rect x="430" y="636" width="26" height="254" fill="#d9cfba"/><rect x="744" y="636" width="26" height="254" fill="#d9cfba"/></g>
+    <rect x="496" y="660" width="208" height="230" fill="url(#hg)"/><path d="M600 660 v230" stroke="#6c5f47" stroke-width="9"/>
+    <rect y="886" width="1200" height="314" fill="#7d8489"/><rect y="886" width="1200" height="26" fill="#b8b2a4"/><path d="M0 1150 h1200" stroke="#f1e9cf" stroke-width="12" stroke-dasharray="120 80"/>
+    <g ${soft}><path d="M250 700 q0 -34 34 -34 h470 q26 0 42 22 l104 134 l84 26 q30 10 30 42 v138 q0 20 -20 20 h-724 q-20 0 -20 -20z" fill="url(#vb)"/></g>
+    <path d="M766 706 h12 q10 0 16 8 l86 112 h-114z" fill="url(#hg)" stroke="#5b6b73" stroke-width="6"/><path d="M640 706 h92 v120 h-92z" fill="url(#hg)" stroke="#5b6b73" stroke-width="6"/>
+    <rect x="250" y="900" width="764" height="44" fill="#166b3c"/><path d="M250 950 h764" stroke="#e8b72f" stroke-width="10"/>
+    <rect x="744" y="850" width="44" height="13" rx="6" fill="#7b868b"/><path d="M738 706 v320" stroke="#b4bec2" stroke-width="5"/>
+    <g ${soft}><rect x="384" y="628" width="190" height="42" rx="14" fill="#2f6fb2"/><rect x="384" y="628" width="95" height="42" rx="14" fill="#d8433a"/><rect x="398" y="636" width="160" height="10" rx="5" fill="#fff" opacity=".5"/></g>
+    <path d="M330 734 h40 v26 h26 v40 h-26 v26 h-40 v-26 h-26 v-40 h26z" fill="#166b3c"/><text x="520" y="812" text-anchor="middle" font-size="68" font-weight="700" fill="#166b3c">एम्बुलेंस</text>
+    <path d="M984 868 q30 8 30 30 h-34z" fill="#ffe9a6"/><rect x="236" y="1012" width="790" height="24" rx="10" fill="#4b5459"/>
+    ${[404, 872].map((x) => `<g ${soft}><circle cx="${x}" cy="1038" r="70" fill="#1f2528"/><circle cx="${x}" cy="1038" r="36" fill="url(#silver)"/><circle cx="${x}" cy="1038" r="11" fill="#5b6468"/></g>`).join('')}`,
   // tools hung on the back wall of the stall: hammer, trowel, pliers, sickle, a bulb, bricks in front
   sevayen: stall(`
     <g transform="translate(300 352) rotate(-10)" ${soft}><rect x="-13" y="24" width="26" height="286" rx="12" fill="#b9793a"/><rect x="-13" y="24" width="9" height="286" rx="4" fill="#d79a58"/><path d="M-62 20 h96 c26 0 40 10 52 32 h-30 c-8 -4 -14 -4 -22 -4 h-96z" fill="url(#silver)"/><rect x="-70" y="14" width="22" height="46" rx="6" fill="#9aa5aa"/></g>

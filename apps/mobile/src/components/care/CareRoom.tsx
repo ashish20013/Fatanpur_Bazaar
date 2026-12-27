@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { sayWhen, type CareBookingListItem, type CareBookingView } from '@fb/shared-types';
 import { CONFIG } from '../../config';
-import { careDict } from '../../i18n/care';
+import { careWords } from '../../i18n/care';
 import { api, errText } from '../../services/api';
 import { openCarePayment } from '../../services/gateway';
 import { onSocketEvent } from '../../services/socket';
@@ -15,15 +15,18 @@ const HOT = { CUSTOMER: ['UNPAID', 'COMING', 'REPORTED'], CENTRE: ['BOOKED', 'AC
 
 /** The customer's bookings and the centre's: what waits for this person is marked. */
 export function CareRows({ lang, items, onOpen }: { lang: L; items: CareBookingListItem[]; onOpen: (no: string) => void }): React.JSX.Element {
-  const m = careDict[lang];
   return (
     <View style={{ gap: space[2] }}>
       {items.map((v) => {
+        const m = careWords(lang, v.kind === 'HOSPITAL');
         const desk = v.side === 'CENTRE';
         const hot = HOT[v.side].includes(v.status);
         return (
           <Pressable key={v.bookingNo} accessibilityRole="button" onPress={() => onOpen(v.bookingNo)} style={[styles.card, hot && styles.hot]}>
-            <Text style={styles.strong}>{sayWhen(v.date, v.time, lang)}</Text>
+            <Text style={styles.strong}>
+              {v.now ? `🚑 ${m.nowTag} · ` : ''}
+              {sayWhen(v.date, v.time, lang)}
+            </Text>
             <Text style={v.late && desk ? styles.err : hot ? styles.ok : styles.help}>{(desk ? m.stDesk : m.st)[v.status]}</Text>
             <Text style={styles.text}>{v.tests.join(', ')}</Text>
             <Text style={styles.small}>{desk ? [v.patientName, v.village, m.howsDesk[v.how]].filter(Boolean).join(' · ') : `${v.centreName} · ${v.patientName}`}</Text>
@@ -38,8 +41,8 @@ const openMap = (lat: string, lng: string | null): void => void Linking.openURL(
 
 /** v2 P14h — one test booking for whichever side is looking (the server says which); the same steps as the website. */
 export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: string; chatOn: boolean; onChat: (id: number) => void }): React.JSX.Element {
-  const m = careDict[lang];
   const [v, setV] = useState<CareBookingView | null>(null);
+  const m = careWords(lang, v?.kind === 'HOSPITAL');
   const [money, setMoney] = useState({ wallet: '0.00', online: false });
   const [sure, setSure] = useState(false);
   const [why, setWhy] = useState('');
@@ -109,7 +112,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
       {v.cancelReason ? <Text style={styles.help}>{v.cancelReason}</Text> : null}
       {Number(v.refunded) > 0 && !desk ? <Text style={styles.ok}>{m.refunded(rs(v.refunded))}</Text> : null}
 
-      {v.reports.length || v.status === 'DONE' ? (
+      {v.reports.length || v.status === 'DONE' || (desk && v.status === 'REPORTED') ? (
         <View style={[styles.card, v.reports.length ? styles.hot : null]}>
           <Text style={styles.h2}>{m.reports}</Text>
           {v.reports.map((r, i) =>
@@ -137,6 +140,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
           ) : null}
         </View>
       ) : null}
+      {!desk && v.how === 'AMBULANCE' && ['UNPAID', 'BOOKED', 'ACCEPTED'].includes(v.status) ? <Text style={[styles.card, styles.err]}>{m.sos}</Text> : null}
       {v.code ? (
         <View style={[styles.card, styles.hot]}>
           <Text style={styles.text}>{m.code}</Text>
@@ -155,7 +159,10 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
       ) : null}
 
       <View style={styles.card}>
-        <Text style={styles.h2}>{sayWhen(v.date, v.time, lang)}</Text>
+        <Text style={styles.h2}>
+          {v.now ? `🚑 ${m.nowTag} · ` : ''}
+          {sayWhen(v.date, v.time, lang)}
+        </Text>
         <Text style={styles.text}>{(desk ? m.howsDesk : m.hows)[v.how]}</Text>
         <Text style={styles.strong}>
           {v.patient.name} · {v.patient.age} · {m.sexes[v.patient.sex]}
@@ -175,8 +182,8 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
           {v.ship.lat ? <Button label={m.map} variant="ghost" onPress={() => openMap(v.ship!.lat!, v.ship!.lng)} /> : null}
         </View>
       ) : null}
-      {desk && v.status === 'BOOKED' ? <Button label={m.accept} size="lg" loading={busy} onPress={() => step('accept')} /> : null}
-      {desk && v.status === 'ACCEPTED' && v.how !== 'VISIT' ? <Button label={v.how === 'HOME' ? m.goHome : m.goRide} size="lg" loading={busy} onPress={() => step('go')} /> : null}
+      {desk && v.status === 'BOOKED' && !v.now ? <Button label={m.accept} size="lg" loading={busy} onPress={() => step('accept')} /> : null}
+      {desk && (v.status === 'ACCEPTED' || (v.now && v.status === 'BOOKED')) && v.how !== 'VISIT' ? <Button label={v.how === 'HOME' ? m.goHome : m.goRide} size="lg" loading={busy} onPress={() => step('go')} /> : null}
       {desk && (v.status === 'COMING' || (v.status === 'ACCEPTED' && v.how === 'VISIT')) ? (
         <View style={styles.card}>
           <Input label={m.doneTitle} keyboardType="number-pad" maxLength={4} value={code} onChangeText={(x) => setCode(x.replace(/\D/g, ''))} />
@@ -197,7 +204,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
           </>
         )}
         {v.lines.map((l) => (
-          <View key={l.id}>{row(l.name, l.price)}</View>
+          <View key={l.id}>{row(l.quantity > 1 ? `${l.name} × ${m.dayN(l.quantity)}` : l.name, String(Number(l.price) * l.quantity))}</View>
         ))}
         {Number(v.tripFee) > 0 ? row(m.trip[v.how], v.tripFee) : null}
         {Number(v.paperFee) > 0 ? row(m.paperFee, v.paperFee) : null}

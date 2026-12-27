@@ -66,7 +66,7 @@ export class PartnersService {
     // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)
     const cat = dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id', 'name', 'name_hi', 'feature_key')) as { id: number; name: string; name_hi: string | null; feature_key: string | null } | undefined) : undefined;
     const med = dto.requestedRole === 'SELLER' && cat?.feature_key === 'medstore' ? await this.medColumns(dto) : {};
-    const care = dto.requestedRole === 'SELLER' && cat?.feature_key === 'labs' ? await this.careColumns(dto) : {};
+    const care = dto.requestedRole === 'SELLER' && (cat?.feature_key === 'labs' || cat?.feature_key === 'hospital') ? await this.careColumns(dto, cat.feature_key === 'hospital') : {};
     const id = await this.db.transaction(async (trx) => {
       // Lock the applicant so two taps of "submit" cannot create two PENDING rows.
       await trx('users').where({ id: user.id }).forUpdate().first('id');
@@ -122,11 +122,11 @@ export class PartnersService {
   }
 
   /** C211 — a test centre: its registration must still be running. */
-  private async careColumns(dto: ApplyDto): Promise<Record<string, unknown>> {
-    await this.care.gate();
-    if (!dto.care) throw new AppError('VALIDATION_FAILED', {}, { field: 'care' });
+  private async careColumns(dto: ApplyDto, hospital: boolean): Promise<Record<string, unknown>> {
+    await this.care.gate(hospital ? 'HOSPITAL' : 'PATHOLOGY');
+    if (!dto.care || (dto.care.kind === 'HOSPITAL') !== hospital || !this.care.typesFit(dto.care.kind, dto.care.types)) throw new AppError('VALIDATION_FAILED', {}, { field: 'care' });
     if (dto.care.regTill <= istDate()) throw new AppError('BUSINESS_RULE', { reason: 'रजिस्ट्रेशन की तारीख़ निकल चुकी है — पहले नया करवाएँ', reasonEn: 'The registration has run out — renew it first' }, { field: 'care.regTill' });
-    return { care_kind: dto.care.kind, care_reg_no: dto.care.regNo, care_reg_till: dto.care.regTill, care_doctor: dto.care.doctor, care_doctor_reg: dto.care.doctorReg, care_types: [...new Set(dto.care.types)].join(',') };
+    return { care_kind: dto.care.kind, care_reg_no: dto.care.regNo, care_reg_till: dto.care.regTill, care_doctor: dto.care.doctor, care_doctor_reg: dto.care.doctorReg, care_types: [...new Set(dto.care.types)].join(','), care_dept_ids: hospital ? (await this.care.realDepts(dto.care.deptIds ?? [])).join(',') || null : null };
   }
 
   /**
@@ -158,7 +158,7 @@ export class PartnersService {
       .where({ user_id: user.id })
       .orderBy('id', 'desc')
       .limit(10)
-      .select('id', 'requested_role', 'status', 'full_name', 'business_name', 'village_text', 'review_note', 'created_at', 'reviewed_at', 'med_licence_no', 'care_types');
+      .select('id', 'requested_role', 'status', 'full_name', 'business_name', 'village_text', 'review_note', 'created_at', 'reviewed_at', 'med_licence_no', 'care_types', 'care_kind');
     return rows.map((r) => ({
       id: r.id,
       requestedRole: r.requested_role,
@@ -170,6 +170,7 @@ export class PartnersService {
       medical: r.med_licence_no !== null,
       /** the kinds of test it asked for — decides which papers it must send */
       care: (r.care_types as string | null)?.split(',') ?? null,
+      careKind: r.care_kind ?? null,
       createdAt: r.created_at,
       reviewedAt: r.reviewed_at,
     }));
@@ -240,9 +241,9 @@ export class PartnersService {
       const medical = Boolean((await trx('partner_applications').where({ id }).first('med_licence_no'))?.med_licence_no);
       if (medical && !isGlobalAdmin(actor) && !actor.permissions.has('medstore.manage')) throw new AppError('FORBIDDEN');
       if (medical) await this.assertPapers(trx, app.user_id, await this.settings.str('med_docs_required', 'DRUG_LICENCE,PHARMACIST,SHOP_PHOTO,PAN,AADHAAR'));
-      const care = (await trx('partner_applications').where({ id }).first('care_types'))?.care_types as string | null;
+      const { care_types: care, care_kind: careKind } = (await trx('partner_applications').where({ id }).first('care_types', 'care_kind')) as { care_types: string | null; care_kind: string | null };
       if (care && !isGlobalAdmin(actor) && !actor.permissions.has('care.manage')) throw new AppError('FORBIDDEN');
-      if (care) await this.assertPapers(trx, app.user_id, [await this.settings.str('care_docs_required', 'CLINIC_REG,REGISTRATION,SHOP_PHOTO,PAN,AADHAAR'), ...careLawPapers(care.split(',') as CareType[])].join(','));
+      if (care) await this.assertPapers(trx, app.user_id, [careKind === 'HOSPITAL' ? await this.settings.str('hospital_docs_required', 'CLINIC_REG,REGISTRATION,FIRE_NOC,BMW,SHOP_PHOTO,PAN,AADHAAR') : await this.settings.str('care_docs_required', 'CLINIC_REG,REGISTRATION,SHOP_PHOTO,PAN,AADHAAR'), ...careLawPapers(care.split(',') as CareType[])].join(','));
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
       // Decided on the account as it is NOW, not as it was when he applied: an admin may have

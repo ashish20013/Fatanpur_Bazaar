@@ -4,13 +4,13 @@ import type { DoctorDept } from '@fb/shared-types';
 import { api } from '../services/api';
 import { colors, font, space, type as t } from '../theme/tokens';
 
-/** v2 P14f (C199) — broad department → its small ones; the first picked is the main one, 5 at most (same as the website). */
-export function DeptPicker({ lang, label, first, value, onChange, depts: given }: { lang: 'hi' | 'en'; label: string; first: string; value: number[]; onChange: (ids: number[]) => void; depts?: DoctorDept[] }): React.JSX.Element {
+/** v2 P14f (C199) — broad department → its small ones; the first picked is the main one, `max` at most (same as the website). */
+export function DeptPicker({ lang, label, first, value, onChange, depts: given, path = '/doctors/depts', max = 5 }: { path?: '/doctors/depts' | '/care/depts'; max?: number; lang: 'hi' | 'en'; label: string; first: string; value: number[]; onChange: (ids: number[]) => void; depts?: DoctorDept[] }): React.JSX.Element {
   const [depts, setDepts] = useState<DoctorDept[]>(given ?? []);
   const [top, setTop] = useState<number | null>(null);
   useEffect(() => {
-    if (!given) void api.get<DoctorDept[]>('/doctors/depts').then(setDepts, () => undefined);
-  }, [given]);
+    if (!given) void api.get<DoctorDept[]>(path).then(setDepts, () => undefined);
+  }, [given, path]);
   const name = (d: DoctorDept): string => (lang === 'hi' ? d.nameHi : d.nameEn);
   const chip = (d: DoctorDept, on: boolean, press: () => void, role: 'radio' | 'checkbox'): React.JSX.Element => (
     <Pressable key={d.id} accessibilityRole={role} accessibilityState={role === 'radio' ? { selected: on } : { checked: on }} onPress={press} style={[styles.chip, on && (role === 'radio' ? styles.open : styles.on)]}>
@@ -19,7 +19,7 @@ export function DeptPicker({ lang, label, first, value, onChange, depts: given }
   );
   const toggle = (id: number): void => {
     if (value.includes(id)) onChange(value.filter((x) => x !== id));
-    else if (value.length < 5) onChange([...value, id]);
+    else if (value.length < max) onChange([...value, id]);
   };
   const inside = depts.filter((d) => d.id === top || d.parentId === top);
   const elsewhere = depts.filter((d) => value.includes(d.id) && !(top !== null && inside.includes(d)));

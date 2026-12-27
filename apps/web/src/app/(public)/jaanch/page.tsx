@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { CARE_TYPES, sayTime, type AddressView, type CareCentreCard, type CareServiceCard } from '@fb/shared-types';
+import { LAB_TYPES, sayTime, type AddressView, type CareCentreCard, type CareServiceCard } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
 import { JoinButton } from '@/components/JoinButton';
 import { JsonLd } from '@/components/JsonLd';
@@ -29,7 +29,7 @@ export default async function Page(): Promise<ReactNode> {
   });
   const addresses = me ? await authed<AddressView[]>('/users/me/addresses').catch(() => [] as AddressView[]) : [];
   const crumbs = [{ name: lang === 'hi' ? 'होम' : 'Home', path: '/' }, { name: m.title, path: '/jaanch' }];
-  const types = CARE_TYPES.filter((t) => found.items.length < found.total || found.items.some((s) => s.type === t));
+  const types = LAB_TYPES.filter((t) => found.items.length < found.total || found.items.some((s) => s.type === t));
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
       <JsonLd data={breadcrumbLd(crumbs)} />

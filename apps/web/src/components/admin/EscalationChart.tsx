@@ -17,8 +17,8 @@ export const ESC_KINDS: { kind: EscKind; label: string; color: string }[] = [
   { kind: 'BULK_CONTACT', label: 'Big order not contacted', color: '#ee7fac' },
   { kind: 'WORK_REPLY', label: 'Worker did not answer', color: '#8a5a2b' },
   { kind: 'MED_STORE', label: 'Medical store did not answer', color: '#0f7c8a' },
-  { kind: 'CARE_ACCEPT', label: 'Test centre did not answer', color: '#7b6fd0' },
-  { kind: 'CARE_GO', label: 'Test centre did not set out', color: '#a3a200' },
+  { kind: 'CARE_ACCEPT', label: 'Test centre / hospital did not answer', color: '#7b6fd0' },
+  { kind: 'CARE_GO', label: 'Vehicle or sample taker did not leave', color: '#a3a200' },
   { kind: 'CARE_REPORT', label: 'Test report late', color: '#5c6b73' },
 ];
 

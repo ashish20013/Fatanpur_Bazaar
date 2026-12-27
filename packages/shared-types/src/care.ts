@@ -1,17 +1,24 @@
-/** v2 P14h (C211–C216) — test centres (pathology, diagnostic); hospitals will use the same shapes. */
-export const CARE_TYPES = ['LAB', 'XRAY', 'ULTRASOUND', 'CT', 'MRI', 'ECG', 'OTHER'] as const;
+/** v2 P14h, P14i (C211–C222) — test centres (pathology, diagnostic) and hospitals share these shapes. */
+export const LAB_TYPES = ['LAB', 'XRAY', 'ULTRASOUND', 'CT', 'MRI', 'ECG', 'OTHER'] as const;
+/** what a hospital can list, in the order a patient looks for it */
+export const HOSPITAL_TYPES = ['OPD', 'OPERATION', 'BED', 'ICU', 'VENTILATOR', 'LAB', 'XRAY', 'ULTRASOUND', 'CT', 'MRI', 'ECG', 'OTHER'] as const;
+export const CARE_TYPES = HOSPITAL_TYPES;
 export type CareType = (typeof CARE_TYPES)[number];
 export const LAB_KINDS = ['PATHOLOGY', 'DIAGNOSTIC'] as const;
 export type CareKind = (typeof LAB_KINDS)[number] | 'HOSPITAL';
-/** HOME = they come for the sample · VISIT = he goes at his time · RIDE = they bring him and take him back */
-export type CareHow = 'HOME' | 'VISIT' | 'RIDE';
+/** HOME = they come for the sample · VISIT = he goes at his time · RIDE = they bring him and take him back · AMBULANCE = the hospital's ambulance */
+export type CareHow = 'HOME' | 'VISIT' | 'RIDE' | 'AMBULANCE';
 export type CareStatus = 'UNPAID' | 'BOOKED' | 'ACCEPTED' | 'COMING' | 'DONE' | 'REPORTED' | 'CANCELLED';
 /** Only these can be done at somebody's home. */
 export const HOME_TYPES: readonly CareType[] = ['LAB', 'ECG'];
 /** The law asks for a paper of its own: ultrasound = PC-PNDT registration, X-ray and CT = AERB licence. */
 export const careLawPapers = (types: readonly CareType[]): ('PCPNDT' | 'AERB')[] => [...(types.includes('ULTRASOUND') ? (['PCPNDT'] as const) : []), ...(types.includes('XRAY') || types.includes('CT') ? (['AERB'] as const) : [])];
 /** Never without a doctor's prescription. */
-export const CARE_RX_TYPES: readonly CareType[] = ['ULTRASOUND', 'CT', 'MRI'];
+export const CARE_RX_TYPES: readonly CareType[] = ['ULTRASOUND', 'CT', 'MRI', 'OPERATION'];
+/** Priced by the day; the hospital can say how many are free. */
+export const CARE_DAY_TYPES: readonly CareType[] = ['BED', 'ICU', 'VENTILATOR'];
+/** Ends with a report on the phone; the rest ends with the patient's code. */
+export const CARE_REPORT_TYPES: readonly CareType[] = ['LAB', 'XRAY', 'ULTRASOUND', 'CT', 'MRI', 'ECG'];
 
 export interface CareCentreCard {
   id: number;
@@ -27,6 +34,11 @@ export interface CareCentreCard {
   homeFee: string | null;
   rideFee: string | null;
   paperFee: string | null;
+  ambulanceFee: string | null;
+  /** open day and night */
+  emergency: boolean;
+  about: string | null;
+  depts: { id: number; nameHi: string; nameEn: string }[];
 }
 export interface CareServiceCard {
   id: number;
@@ -38,6 +50,9 @@ export interface CareServiceCard {
   reportHours: number;
   rxRequired: boolean;
   atHome: boolean;
+  doctor: string | null;
+  /** beds free right now; null = the hospital does not count them */
+  freeNow: number | null;
   centre: CareCentreCard;
 }
 export interface CareServiceMine extends Omit<CareServiceCard, 'centre'> {
@@ -54,7 +69,7 @@ export interface CareCentreMine extends CareCentreCard {
   slotMin: number;
   slotCap: number;
   /** what he typed last, kept while the switch is off */
-  fees: { home: string; ride: string; paper: string };
+  fees: { home: string; ride: string; paper: string; ambulance: string };
   stopped: string | null;
   services: CareServiceMine[];
 }
@@ -66,7 +81,10 @@ export interface CareBookingListItem {
   bookingNo: string;
   status: CareStatus;
   side: 'CUSTOMER' | 'CENTRE' | 'ADMIN';
+  kind: CareKind;
   how: CareHow;
+  /** the vehicle was asked for at once */
+  now: boolean;
   centreName: string;
   patientName: string;
   village: string | null;
@@ -82,7 +100,8 @@ export interface CareBookingView extends CareBookingListItem {
   patient: { name: string; age: number; sex: 'M' | 'F' | 'O' };
   ship: { name: string; village: string | null; line1: string; landmark: string | null; lat: string | null; lng: string | null } | null;
   note: string | null;
-  lines: { id: number; type: CareType; name: string; prep: string | null; price: string }[];
+  lines: { id: number; type: CareType; name: string; prep: string | null; price: string; quantity: number }[];
+  needsReport: boolean;
   itemsTotal: string;
   tripFee: string;
   paperFee: string;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CARE_TYPES, type CareBookingListItem, type CareBookingView, type CareCentreMine, type CareServiceMine, type CareStatus, type CareType } from '@fb/shared-types';
+import { HOSPITAL_TYPES, LAB_TYPES, type CareBookingListItem, type CareBookingView, type CareCentreMine, type CareServiceMine, type CareStatus, type CareType } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import { bffFile } from '../KycDocs';
 import { Badge, buttonClass } from '../ui';
@@ -13,8 +13,8 @@ export type AdminCentre = CareCentreMine & { userId: number | null; commissionPc
 type Services = { items: CareServiceMine[]; total: number };
 type Bookings = { items: CareBookingListItem[]; total: number };
 const ST: Record<CareStatus, string> = { UNPAID: 'Waiting for payment', BOOKED: 'Waiting for the centre', ACCEPTED: 'Confirmed', COMING: 'Centre is on the way', DONE: 'Test done, report due', REPORTED: 'Report delivered', CANCELLED: 'Cancelled' };
-const HOW = { HOME: 'sample at home', VISIT: 'customer goes', RIDE: 'picked up and dropped' };
-const TYPE: Record<CareType, string> = { LAB: 'Blood, urine', XRAY: 'X-ray', ULTRASOUND: 'Ultrasound', CT: 'CT', MRI: 'MRI', ECG: 'ECG', OTHER: 'Other' };
+const HOW = { HOME: 'sample at home', VISIT: 'patient goes', RIDE: 'picked up and dropped', AMBULANCE: 'ambulance' };
+const TYPE: Record<CareType, string> = { LAB: 'Blood, urine', XRAY: 'X-ray', ULTRASOUND: 'Ultrasound', CT: 'CT', MRI: 'MRI', ECG: 'ECG', OTHER: 'Other', OPD: 'Doctor', OPERATION: 'Operation', BED: 'Bed', ICU: 'ICU', VENTILATOR: 'Ventilator' };
 const TABS = ['bookings', 'services', 'centres'] as const;
 
 /** v2 P14h — test centres for the admin: bookings that wait, what is listed, each centre's registration and charges. */
@@ -28,7 +28,7 @@ export function CareAdmin({ centres, services, bookings }: { centres: AdminCentr
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded border px-4 text-base ${tab === k ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}>{label[k]}</button>
         ))}
       </div>
-      {tab === 'bookings' ? <BookingsTab initial={bookings} /> : tab === 'services' ? <ServicesTab initial={services} /> : centres.length ? centres.map((c) => <Centre key={c.id} c={c} />) : <p className="fb-card p-4 text-base">No test centres yet. They register from the test page and appear under Partner applications.</p>}
+      {tab === 'bookings' ? <BookingsTab initial={bookings} /> : tab === 'services' ? <ServicesTab initial={services} /> : centres.length ? centres.map((c) => <Centre key={c.id} c={c} />) : <p className="fb-card p-4 text-base">None yet. They register from the test or hospital page and appear under Partner applications.</p>}
     </div>
   );
 }
@@ -41,7 +41,7 @@ function BookingsTab({ initial }: { initial: Bookings }): React.ReactNode {
   const [why, setWhy] = useState('');
   const load = async (f = filter): Promise<void> => setData(await call<Bookings>(`/admin/care/bookings${f ? `?status=${f}` : ''}`));
   const one = async (no: string): Promise<void> => setOpen(await call<CareBookingView>(`/admin/care/bookings/${no}`));
-  const act = (no: string, what: 'cancel' | 'finish', msg: string): void =>
+  const act = (no: string, what: 'cancel' | 'finish' | 'send', msg: string): void =>
     void a.run(what, async () => {
       await call(`/admin/care/bookings/${no}/${what}`, { method: 'POST', body: { reason: why.trim() } });
       setWhy('');
@@ -71,24 +71,26 @@ function BookingsTab({ initial }: { initial: Bookings }): React.ReactNode {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p>
               <b className="tabular-nums">{b.bookingNo}</b> · {b.centreName} · {b.patientName}{b.village ? `, ${b.village}` : ''} · ₹{b.total}
-              <span className="block text-sm text-ink-3">{b.date} {b.time} · {HOW[b.how]} · {b.tests.join(', ')}</span>
+              <span className="block text-sm text-ink-3">{b.now ? 'NOW · ' : ''}{b.date} {b.time} · {HOW[b.how]} · {b.tests.join(', ')}</span>
             </p>
-            <Badge tone={b.late ? 'warn' : b.status === 'REPORTED' ? 'ok' : 'muted'}>{b.late ? `Late: ${ST[b.status]}` : ST[b.status]}</Badge>
+            <Badge tone={b.late ? 'warn' : b.status === 'REPORTED' ? 'ok' : 'muted'}>{b.late ? `Late: ${ST[b.status]}` : b.kind === 'HOSPITAL' && b.status === 'REPORTED' ? 'Complete' : ST[b.status]}</Badge>
           </div>
           {open?.bookingNo !== b.bookingNo ? (
             <button type="button" disabled={a.busy !== null} onClick={() => void a.run('o', () => one(b.bookingNo))} className={buttonClass('secondary', 'sm')}>Open</button>
           ) : (
             <div className="space-y-2 border-t border-line pt-2">
-              <p>{open.lines.map((l) => `${l.name} ₹${l.price}`).join(' · ')}{Number(open.tripFee) ? ` · trip ₹${open.tripFee}` : ''}{Number(open.paperFee) ? ` · printed report ₹${open.paperFee}` : ''}</p>
+              <p>{open.lines.map((l) => `${l.name} ₹${l.price}${l.quantity > 1 ? ` × ${l.quantity} days` : ''}`).join(' · ')}{Number(open.tripFee) ? ` · trip ₹${open.tripFee}` : ''}{Number(open.paperFee) ? ` · printed report ₹${open.paperFee}` : ''}</p>
               <p className="text-ink-2">Paid ₹{open.amountPaid} · returned ₹{open.refunded}{open.cancelReason ? ` · ${open.cancelReason}` : ''}</p>
               <p className="flex flex-wrap gap-4">
                 {open.rxUrl ? <a href={bffFile(open.rxUrl)} className="font-semibold text-em-700">Prescription</a> : null}
                 {open.reports.map((r, i) => <a key={r.id} href={bffFile(r.url)} className="font-semibold text-em-700">Report {i + 1}</a>)}
               </p>
               {open.canCancel ? <label className="block">Reason (both sides see it)<input className={inputCls} maxLength={255} value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
+              {['BOOKED', 'ACCEPTED'].includes(open.status) && open.how !== 'VISIT' ? <p className="text-sm text-ink-2">Vehicle not sent? Arrange one yourself, write who is coming, then press “I have sent a vehicle”. The patient reads your words.</p> : null}
               <div className="flex flex-wrap gap-2">
+                {['BOOKED', 'ACCEPTED'].includes(open.status) && open.how !== 'VISIT' ? <button type="button" disabled={a.busy !== null || why.trim().length < 3} onClick={() => act(b.bookingNo, 'send', 'The patient has been told.')} className={buttonClass('primary', 'sm')}>I have sent a vehicle</button> : null}
                 {open.canCancel ? <button type="button" disabled={a.busy !== null || why.trim().length < 3} onClick={() => act(b.bookingNo, 'cancel', 'Cancelled, all money returned.')} className={buttonClass('danger', 'sm')}>Cancel and refund</button> : null}
-                {['ACCEPTED', 'COMING', 'DONE'].includes(open.status) ? <button type="button" disabled={a.busy !== null || why.trim().length < 3} onClick={() => act(b.bookingNo, 'finish', 'Moved on.')} className={buttonClass('secondary', 'sm')}>{open.status === 'DONE' ? 'Report was given (pay the centre)' : 'Test was done (no code)'}</button> : null}
+                {['ACCEPTED', 'COMING', 'DONE'].includes(open.status) ? <button type="button" disabled={a.busy !== null || why.trim().length < 3} onClick={() => act(b.bookingNo, 'finish', 'Moved on.')} className={buttonClass('secondary', 'sm')}>{open.status === 'DONE' ? 'Report was given (pay the centre)' : open.needsReport ? 'Test was done (no code)' : 'It is done (no code, pay the hospital)'}</button> : null}
                 <button type="button" onClick={() => setOpen(null)} className={buttonClass('ghost', 'sm')}>Close</button>
               </div>
             </div>
@@ -145,11 +147,11 @@ function ServicesTab({ initial }: { initial: Services }): React.ReactNode {
 
 function Centre({ c }: { c: AdminCentre }): React.ReactNode {
   const a = useAdminAction();
-  const [f, setF] = useState({ regNo: c.regNo, regTill: c.regTill, doctor: c.doctor, doctorReg: c.doctorReg, home: String(Number(c.fees.home)), ride: String(Number(c.fees.ride)), paper: String(Number(c.fees.paper)) });
+  const [f, setF] = useState({ regNo: c.regNo, regTill: c.regTill, doctor: c.doctor, doctorReg: c.doctorReg, home: String(Number(c.fees.home)), ride: String(Number(c.fees.ride)), paper: String(Number(c.fees.paper)), ambulance: String(Number(c.fees.ambulance)) });
   const [types, setTypes] = useState<CareType[]>(c.types);
   const [why, setWhy] = useState('');
   const save = (blockedReason: string | null, msg: string): void =>
-    void a.run('s', () => call(`/admin/care/centres/${c.id}`, { method: 'PUT', body: { regNo: f.regNo, regTill: f.regTill, doctor: f.doctor, doctorReg: f.doctorReg, types, blockedReason, homeFee: Number(f.home), rideFee: Number(f.ride), paperFee: Number(f.paper) } }), msg);
+    void a.run('s', () => call(`/admin/care/centres/${c.id}`, { method: 'PUT', body: { regNo: f.regNo, regTill: f.regTill, doctor: f.doctor, doctorReg: f.doctorReg, types, blockedReason, homeFee: Number(f.home), rideFee: Number(f.ride), paperFee: Number(f.paper), ambulanceFee: Number(f.ambulance) } }), msg);
   const field = (k: keyof typeof f, label: string, type = 'text'): React.ReactNode => <label className="block">{label}<input type={type} className={inputCls} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
   return (
     <section className="fb-card space-y-3 p-4 text-base" aria-label={c.name}>
@@ -166,12 +168,13 @@ function Centre({ c }: { c: AdminCentre }): React.ReactNode {
         {field('doctorReg', 'Doctor’s council number')}
         {field('home', `Sample at home, charge ₹${c.homeFee === null ? ' (centre has it off)' : ''}`, 'number')}
         {field('ride', `Vehicle, charge ₹${c.rideFee === null ? ' (centre has it off)' : ''}`, 'number')}
+        {c.kind === 'HOSPITAL' ? field('ambulance', `Ambulance, charge ₹${c.ambulanceFee === null ? ' (hospital has it off)' : ''}`, 'number') : null}
         {field('paper', `Printed report at home, charge ₹${c.paperFee === null ? ' (centre has it off)' : ''}`, 'number')}
       </div>
       <fieldset>
         <legend>May list (ultrasound needs an accepted PC-PNDT paper, X-ray and CT an AERB paper)</legend>
         <div className="mt-1 flex flex-wrap gap-2">
-          {CARE_TYPES.map((t) => (
+          {(c.kind === 'HOSPITAL' ? HOSPITAL_TYPES : LAB_TYPES).map((t) => (
             <label key={t} className={`flex min-h-11 items-center gap-2 rounded border px-3 ${types.includes(t) ? 'border-em-700 bg-em-50' : 'border-line-2'}`}><input type="checkbox" className="h-5 w-5" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />{TYPE[t]}</label>
           ))}
         </div>

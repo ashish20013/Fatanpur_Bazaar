@@ -507,7 +507,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         ...(settings.doctorAppOn ? [{ label: consultDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyConsultations' as const, icon: 'stethoscope' }] : []),
         // v2 P10b — rides
         // v2 P14h — tests and reports
-        ...(settings.labsOn ? [{ label: careDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyLabs' as const, icon: 'clipboard-check' }] : []),
+        ...(settings.labsOn || settings.hospitalOn ? [{ label: careDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyLabs' as const, icon: 'clipboard-check' }] : []),
         // v2 P14g — medicines
         ...(settings.medicalOn ? [{ label: medDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyMedicines' as const, icon: 'stethoscope' }] : []),
         // v2 P14e — services

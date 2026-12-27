@@ -9,7 +9,8 @@ import { colors, space, type as t } from '../../theme/tokens';
 
 type Centre = CareCentreMine & { commissionPct: string; blockedReason: string | null };
 const ST: Record<CareStatus, string> = { UNPAID: 'Waiting for payment', BOOKED: 'Waiting for the centre', ACCEPTED: 'Confirmed', COMING: 'Centre is on the way', DONE: 'Test done, report due', REPORTED: 'Report delivered', CANCELLED: 'Cancelled' };
-const FEES = { home: 'Sample at home ₹', ride: 'Vehicle ₹', paper: 'Printed report at home ₹' };
+const FEES = { home: 'Sample at home ₹', ride: 'Vehicle ₹', paper: 'Printed report at home ₹', ambulance: 'Ambulance ₹' };
+const HOW = { HOME: 'sample at home', VISIT: 'patient goes', RIDE: 'picked up and dropped', AMBULANCE: 'ambulance' };
 const TABS = [{ key: 'late', label: 'Late' }, { key: 'bookings', label: 'Bookings' }, { key: 'services', label: 'Tests' }, { key: 'centres', label: 'Centres' }] as const;
 type Tab = (typeof TABS)[number]['key'];
 
@@ -35,30 +36,31 @@ export default function AdminJaanchScreen(): React.JSX.Element {
   useEffect(() => void load(tab), [load, tab]);
   const reason = (k: string): string => (why[k] ?? '').trim();
   const look = (no: string): void => void run(no, () => api.get<CareBookingView>(`/admin/care/bookings/${no}`), undefined, setOpen);
-  const act = (no: string, what: 'cancel' | 'finish', msg: string): void =>
+  const act = (no: string, what: 'cancel' | 'finish' | 'send', msg: string): void =>
     void run(what, () => api.post(`/admin/care/bookings/${no}/${what}`, { reason: reason('o') }), msg, () => {
       void load(tab);
       look(no);
     });
   const stop = (id: number, r: string | null): void => void run(`s${id}`, () => api.post(`/admin/care/services/${id}/stop`, { reason: r }), r ? 'Hidden; the centre sees the reason' : 'Shown again', () => void load('services'));
-  const fee = (c: Centre, k: 'home' | 'ride' | 'paper'): string => why[`${k}${c.id}`] ?? String(Number(c.fees[k]));
+  const fee = (c: Centre, k: keyof typeof FEES): string => why[`${k}${c.id}`] ?? String(Number(c.fees[k]));
   const save = (c: Centre, blockedReason: string | null, msg: string): void =>
-    void run(`c${c.id}`, () => api.put(`/admin/care/centres/${c.id}`, { regNo: c.regNo, regTill: c.regTill, doctor: c.doctor, doctorReg: c.doctorReg, types: c.types, blockedReason, homeFee: Number(fee(c, 'home')), rideFee: Number(fee(c, 'ride')), paperFee: Number(fee(c, 'paper')) }), msg, () => void load('centres'));
+    void run(`c${c.id}`, () => api.put(`/admin/care/centres/${c.id}`, { regNo: c.regNo, regTill: c.regTill, doctor: c.doctor, doctorReg: c.doctorReg, types: c.types, blockedReason, homeFee: Number(fee(c, 'home')), rideFee: Number(fee(c, 'ride')), paperFee: Number(fee(c, 'paper')), ambulanceFee: Number(fee(c, 'ambulance')) }), msg, () => void load('centres'));
   const field = (k: string, label: string): React.JSX.Element => <TextField label={label} placeholder={label} value={why[k] ?? ''} onChangeText={(x) => setWhy({ ...why, [k]: x })} />;
   return (
-    <AdminScreen title="Test centres" err={err} ok={ok} loading={bookings === null}>
+    <AdminScreen title="Test centres and hospitals" err={err} ok={ok} loading={bookings === null}>
       <Chips options={TABS} value={tab} onChange={setTab} />
       {tab === 'bookings' || tab === 'late' ? (
         <>
           {bookings?.length === 0 ? <Empty text="Nothing here." /> : null}
           {bookings?.map((b) => (
             <Card key={b.bookingNo}>
-              <Row label={b.bookingNo} value={<Pill text={ST[b.status]} tone={b.late ? 'warn' : b.status === 'REPORTED' ? 'ok' : 'muted'} />} />
+              <Row label={b.bookingNo} value={<Pill text={b.kind === 'HOSPITAL' && b.status === 'REPORTED' ? 'Complete' : ST[b.status]} tone={b.late ? 'warn' : b.status === 'REPORTED' ? 'ok' : 'muted'} />} />
               <Text style={styles.text}>
                 {b.centreName} · {b.patientName} · ₹{b.total}
               </Text>
               <Text style={styles.muted}>
-                {b.date} {b.time} · {b.how === 'HOME' ? 'sample at home' : b.how === 'RIDE' ? 'picked up and dropped' : 'customer goes'} · {b.tests.join(', ')}
+                {b.now ? 'NOW · ' : ''}
+                {b.date} {b.time} · {HOW[b.how]} · {b.tests.join(', ')}
               </Text>
               {open?.bookingNo !== b.bookingNo ? (
                 <Btn label="Open" tone="secondary" busy={busy === b.bookingNo} onPress={() => look(b.bookingNo)} />
@@ -73,8 +75,14 @@ export default function AdminJaanchScreen(): React.JSX.Element {
                     {open.cancelReason ? ` · ${open.cancelReason}` : ''}
                   </Text>
                   {open.canCancel ? field('o', 'Reason (both sides see it)') : null}
+                  {['BOOKED', 'ACCEPTED'].includes(open.status) && open.how !== 'VISIT' ? (
+                    <>
+                      <Text style={styles.muted}>Vehicle not sent? Arrange one yourself and write who is coming; the patient reads it.</Text>
+                      <Btn label="I have sent a vehicle" disabled={reason('o').length < 3} busy={busy !== null} onPress={() => act(b.bookingNo, 'send', 'The patient has been told')} />
+                    </>
+                  ) : null}
                   {open.canCancel ? <Btn label="Cancel and refund" tone="danger" disabled={reason('o').length < 3} busy={busy !== null} onPress={() => act(b.bookingNo, 'cancel', 'Cancelled, all money returned')} /> : null}
-                  {['ACCEPTED', 'COMING', 'DONE'].includes(open.status) ? <Btn label={open.status === 'DONE' ? 'Report was given (pay the centre)' : 'Test was done (no code)'} tone="secondary" disabled={reason('o').length < 3} busy={busy !== null} onPress={() => act(b.bookingNo, 'finish', 'Moved on')} /> : null}
+                  {['ACCEPTED', 'COMING', 'DONE'].includes(open.status) ? <Btn label={open.status === 'DONE' ? 'Report was given (pay the centre)' : open.needsReport ? 'Test was done (no code)' : 'It is done (no code, pay the hospital)'} tone="secondary" disabled={reason('o').length < 3} busy={busy !== null} onPress={() => act(b.bookingNo, 'finish', 'Moved on')} /> : null}
                   <Btn label="Close" tone="secondary" onPress={() => setOpen(null)} />
                 </View>
               )}
@@ -103,7 +111,7 @@ export default function AdminJaanchScreen(): React.JSX.Element {
         </>
       ) : (
         <>
-          {centres.length === 0 ? <Empty text="No test centres yet." /> : null}
+          {centres.length === 0 ? <Empty text="None yet." /> : null}
           {centres.map((c) => (
             <Card key={c.id}>
               <Row label={c.name} value={<Pill text={c.stopped ? 'Stopped' : c.isOpen ? 'Open' : 'Closed'} tone={c.stopped ? 'warn' : c.isOpen ? 'ok' : 'muted'} />} />
@@ -114,9 +122,9 @@ export default function AdminJaanchScreen(): React.JSX.Element {
                 {c.doctor} ({c.doctorReg}) · {c.types.join(', ').toLowerCase()} · commission {c.commissionPct}%
               </Text>
               {c.stopped ? <Text style={styles.bad}>{c.stopped}</Text> : null}
-              {(['home', 'ride', 'paper'] as const).map((k) => (
+              {(['home', 'ride', 'paper', ...(c.kind === 'HOSPITAL' ? (['ambulance'] as const) : [])] as const).map((k) => (
                 <View key={k} style={{ gap: space[1] }}>
-                  <Text style={styles.muted}>{FEES[k]}{(k === 'home' ? c.homeFee : k === 'ride' ? c.rideFee : c.paperFee) === null ? ' (centre has it off)' : ''}</Text>
+                  <Text style={styles.muted}>{FEES[k]}{(k === 'home' ? c.homeFee : k === 'ride' ? c.rideFee : k === 'ambulance' ? c.ambulanceFee : c.paperFee) === null ? ' (centre has it off)' : ''}</Text>
                   <TextField label={FEES[k]} keyboardType="number-pad" value={fee(c, k)} onChangeText={(x) => setWhy({ ...why, [`${k}${c.id}`]: x.replace(/\D/g, '') })} />
                 </View>
               ))}
@@ -129,7 +137,7 @@ export default function AdminJaanchScreen(): React.JSX.Element {
                   <Btn label="Stop this centre" tone="danger" disabled={reason(`c${c.id}`).length < 3} busy={busy === `c${c.id}`} onPress={() => save(c, reason(`c${c.id}`), 'Stopped. Its tests are hidden')} />
                 </>
               )}
-              <Text style={styles.muted}>Papers, registration date and kinds of test: website, Admin → Test centres.</Text>
+              <Text style={styles.muted}>Papers, registration date and kinds of test: website, Admin → Test centres and hospitals.</Text>
             </Card>
           ))}
         </>

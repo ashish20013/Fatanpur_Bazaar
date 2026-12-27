@@ -11,11 +11,13 @@ import { styles } from '../../components/medical/bits';
 import { CareRows } from '../../components/care/CareRoom';
 import { careDict } from '../../i18n/care';
 import { useLang } from '../../store/lang';
+import { useSettings } from '../../store/settings';
 
 /** v2 P14h — my tests and reports (same as the website /mera/jaanch). */
 export default function MyLabsScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'MyLabs'>): React.JSX.Element {
   const lang = useLang().lang === 'en' ? 'en' : 'hi';
   const m = careDict[lang];
+  const { labsOn, hospitalOn } = useSettings();
   const [items, setItems] = useState<CareBookingListItem[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => {
@@ -34,7 +36,8 @@ export default function MyLabsScreen({ navigation }: NativeStackScreenProps<Cust
       <Text style={styles.h1}>{m.mine}</Text>
       {items && !items.length ? <Text style={[styles.card, styles.text]}>{m.noneMine}</Text> : null}
       <CareRows lang={lang} items={items ?? []} onOpen={(number) => navigation.navigate('LabBooking', { number })} />
-      <Button label={m.title} variant="secondary" onPress={() => navigation.navigate('Labs')} />
+      {labsOn ? <Button label={m.title} variant="secondary" onPress={() => navigation.navigate('Labs')} /> : null}
+      {hospitalOn ? <Button label={m.hTitle} variant="secondary" onPress={() => navigation.navigate('Hospitals')} /> : null}
     </ScrollView>
   );
 }

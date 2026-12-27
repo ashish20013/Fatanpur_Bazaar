@@ -32,7 +32,7 @@ interface AppRow {
     bank: { ifsc: string; last4: string } | null;
   } | null;
   /** v2 P14h — a test centre */
-  care?: { regNo: string; regTill: string; doctor: string; doctorReg: string; types: string[] } | null;
+  care?: { kind?: string; regNo: string; regTill: string; doctor: string; doctorReg: string; types: string[] } | null;
   /** v2 P14g — a medical store */
   med?: { licenceNo: string; licenceTill: string; pharmacist: string; pharmacistReg: string } | null;
   /** v2 P9d-1 — check against the council register (approving needs doctors.verify) */
@@ -124,6 +124,7 @@ export default function AdminPartnersScreen(): React.JSX.Element {
           ) : null}
           {r.care ? (
             <>
+              <Row label="Kind" value={r.care.kind === 'HOSPITAL' ? 'Hospital' : 'Test centre'} />
               <Row label="Clinical registration" value={r.care.regNo} strong />
               <Row label="Valid until" value={r.care.regTill} />
               <Row label="Doctor in charge" value={`${r.care.doctor} · ${r.care.doctorReg}`} />

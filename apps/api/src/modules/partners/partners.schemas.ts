@@ -60,15 +60,17 @@ export const MedApplySchema = z
   })
   .strict();
 
-/** v2 P14h (C211) — a test centre: its registration, the doctor in charge and what it will do. */
+/** v2 P14h, P14i (C211, C217) — a test centre or a hospital: its registration, the doctor in charge and what it will do. */
 export const CareApplySchema = z
   .object({
-    kind: z.enum(LAB_KINDS),
+    kind: z.enum([...LAB_KINDS, 'HOSPITAL']),
     regNo: z.string().trim().toUpperCase().min(4).max(60),
     regTill: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     doctor: z.string().trim().min(3).max(100),
     doctorReg: z.string().trim().toUpperCase().min(3).max(40),
-    types: z.array(z.enum(CARE_TYPES)).min(1).max(7),
+    types: z.array(z.enum(CARE_TYPES)).min(1).max(12),
+    /** a hospital: the departments it runs */
+    deptIds: z.array(z.number().int().positive()).max(30).optional(),
   })
   .strict();
 

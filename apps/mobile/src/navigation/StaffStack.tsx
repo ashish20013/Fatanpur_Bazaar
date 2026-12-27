@@ -206,7 +206,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminRideVehicles', component: AdminRideVehiclesScreen, title: 'Ride vehicles' },
   { name: 'AdminRides', component: AdminRidesScreen, title: 'Rides' },
   { name: 'AdminWork', component: AdminWorkScreen, title: 'Services' },
-  { name: 'AdminJaanch', component: AdminJaanchScreen, title: 'Test centres' },
+  { name: 'AdminJaanch', component: AdminJaanchScreen, title: 'Test centres and hospitals' },
   { name: 'AdminMedical', component: AdminMedicalScreen, title: 'Medical stores' },
   { name: 'AdminDeals', component: AdminDealsScreen, title: 'Bookings for later' },
   { name: 'AdminRideSos', component: AdminRideSosScreen, title: 'Ride SOS' },

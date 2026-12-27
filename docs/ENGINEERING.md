@@ -643,8 +643,19 @@ Named `care`, not `labs`: hospitals (P14i) use the same tables, slots, clocks an
 |---|---|
 | DB | `074_care_labs.sql`: `care_centres`, `care_services`, `care_bookings`, `care_booking_items`, `care_reports`, `care_number_seq`; KYC kinds CLINIC_REG, PCPNDT, AERB |
 | Shared | `care.ts` (types, `careLawPapers`, `HOME_TYPES`, `CARE_RX_TYPES`) |
-| API | `modules/care`: `care.service` (centres, tests, free times), `care-bookings.service` (UNPAID→BOOKED→ACCEPTED→COMING→DONE→REPORTED, sweep every minute). In `book()` both row locks come before the first plain read; otherwise REPEATABLE READ shows an old snapshot and two people get the last place |
+| API | `modules/care`: `care.service` (centres, tests, free times), `care-bookings.service` (UNPAID→BOOKED→ACCEPTED→COMING→DONE→REPORTED, `care:sweep`). In `book()` both row locks come before the first plain read; otherwise REPEATABLE READ shows an old snapshot and two people get the last place |
 | Common | `common/utils/private-file.ts` (prescriptions and reports are saved one way) · `modules/medical/ship.ts` (address → what is kept on an order) |
 | Web | `components/care`, `/jaanch`, `/mera/jaanch`, `/seller/jaanch`, `/admin/jaanch` |
 | App | `components/care`, `screens/customer/{Labs,LabBooking,MyLabs}`, `screens/seller/{LabDesk,SellerLabBooking}`, `screens/staff/AdminJaanch`. A PDF report opens on the website, a photo in the app |
 | Test | `care-labs.spec.ts` LAB-01…08 · harness `flow-care.cjs` |
+
+## P14i — Hospitals (C217–C220) and the fast clock (C221)
+
+| Layer | Where |
+|---|---|
+| DB | `075_hospital.sql`: `care_centre_depts`, new service types and columns on the `care_*` tables, KYC kinds FIRE_NOC, BMW, AMBULANCE, category `aspatal` |
+| Shared | `care.ts`: `LAB_TYPES` / `HOSPITAL_TYPES`, `CARE_DAY_TYPES` (priced by the day), `CARE_REPORT_TYPES` (a report is owed) |
+| Web | `/hospital`, `/hospital/[id]`; everything after booking is the `/…/jaanch` pages. `careWords(m, hospital)` swaps the words |
+| App | `components/care/CareShop` (tests and hospitals), `screens/customer/{Hospitals,Hospital}` |
+| Clock | `cron.service`: a task with `{ fast: true }` runs in the API every 30 s (`startFast()` in `main.ts`); the 5-minute worker takes it only if it has not run for 2 minutes. Anything a person waits for (a ring, an escalation) belongs here |
+| Test | `hospital.spec.ts` HS-01…05 · `cron.spec.ts` CRON-01 · harness `flow-hospital.cjs` |

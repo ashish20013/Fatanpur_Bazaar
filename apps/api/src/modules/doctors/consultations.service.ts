@@ -56,7 +56,7 @@ export class ConsultationsService implements OnModuleInit {
 
   onModuleInit(): void {
     this.payments.registerExternal(CONSULT_PREFIX, (ref, id, amt) => this.captured(ref, id, amt));
-    this.cron.register({ name: 'consults:sweep', schedule: { every: true }, run: async () => `${await this.sweep()} changed` });
+    this.cron.register({ name: 'consults:sweep', schedule: { fast: true }, run: async () => `${await this.sweep()} changed` });
   }
 
   private async gate(): Promise<void> {

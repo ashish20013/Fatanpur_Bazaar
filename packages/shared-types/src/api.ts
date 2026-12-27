@@ -786,8 +786,8 @@ export interface SellerHome {
   pin: { lat: string; lng: string; source: string | null; confirmedAt: string | null } | null;
   /** v2 P14g — this shop is also a medical store (and medical stores are switched on). */
   medical: boolean;
-  /** v2 P14h — this shop is a test centre (and they are switched on). */
-  care: boolean;
+  /** v2 P14h, P14i — this shop is a test centre or a hospital (and they are switched on). */
+  care: 'LAB' | 'HOSPITAL' | null;
 }
 /** v2 P7c — bank details for the person who pays (payouts.manage); every view is audited. */
 export interface PayoutBank {
@@ -969,7 +969,7 @@ export interface SupportThreadRow {
 
 // ───────────── v2 P7c-2 — KYC documents (C148) ─────────────
 /** No Aadhaar card image, ever (MASTER §12 — Aadhaar is last 4 digits only). */
-export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR' | 'REGISTRATION' | 'DEGREE' | 'DRUG_LICENCE' | 'PHARMACIST' | 'CLINIC_REG' | 'PCPNDT' | 'AERB';
+export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR' | 'REGISTRATION' | 'DEGREE' | 'DRUG_LICENCE' | 'PHARMACIST' | 'CLINIC_REG' | 'PCPNDT' | 'AERB' | 'FIRE_NOC' | 'BMW' | 'AMBULANCE';
 /** v2 P14f — a department of doctors; `parentId` null = a broad one */
 export interface DoctorDept {
   id: number;

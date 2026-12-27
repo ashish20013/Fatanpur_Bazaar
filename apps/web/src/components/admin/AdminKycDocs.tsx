@@ -6,7 +6,7 @@ import { call, errText } from '@/lib/client';
 import { bffFile } from '../KycDocs';
 import { buttonClass } from '../ui';
 
-const KIND: Record<KycDocument['kind'], string> = { CLINIC_REG: 'Clinical registration', PCPNDT: 'PC-PNDT registration', AERB: 'AERB licence', DRUG_LICENCE: 'Drug licence', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other', AADHAAR: 'Aadhaar (masked)', REGISTRATION: 'Council registration', DEGREE: 'Degree' };
+const KIND: Record<KycDocument['kind'], string> = { FIRE_NOC: 'Fire NOC', BMW: 'Bio-medical waste authorisation', AMBULANCE: 'Ambulance RC', CLINIC_REG: 'Clinical registration', PCPNDT: 'PC-PNDT registration', AERB: 'AERB licence', DRUG_LICENCE: 'Drug licence', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other', AADHAAR: 'Aadhaar (masked)', REGISTRATION: 'Council registration', DEGREE: 'Degree' };
 
 /**
  * v2 P7c-2 — a reviewer's view of KYC papers (an application's or a shop's). Loaded only on tap; each "View"

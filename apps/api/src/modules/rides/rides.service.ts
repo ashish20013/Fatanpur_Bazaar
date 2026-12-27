@@ -73,7 +73,7 @@ export class RidesService implements OnModuleInit {
 
   onModuleInit(): void {
     this.payments.registerExternal(RIDE_PREFIX, (ref, id, amt) => this.captured(ref, id, amt));
-    this.cron.register({ name: 'rides:sweep', schedule: { every: true }, run: async () => `${await this.sweep()} changed` });
+    this.cron.register({ name: 'rides:sweep', schedule: { fast: true }, run: async () => `${await this.sweep()} changed` });
   }
 
   private async gate(): Promise<void> {

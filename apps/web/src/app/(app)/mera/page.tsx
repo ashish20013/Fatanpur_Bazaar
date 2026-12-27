@@ -84,12 +84,12 @@ export default async function MeraPage(): Promise<ReactNode> {
           <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
         </Link>
       ) : null}
-      {isFeatureOn(settings.raw, 'labs') ? (
+      {isFeatureOn(settings.raw, 'labs') || isFeatureOn(settings.raw, 'hospital') ? (
         <Link href="/mera/jaanch" className="fb-card flex items-center gap-3 p-3 no-underline">
           <Icon name="clipboard-check" size={24} className="shrink-0 text-em-700" />
           <span className="min-w-0 flex-1">
             <span className="block text-body font-semibold text-ink">{tl.mine}</span>
-            <span className="block text-base text-ink-2">{tl.title}</span>
+            <span className="block text-base text-ink-2">{tl.reports}</span>
           </span>
           <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
         </Link>

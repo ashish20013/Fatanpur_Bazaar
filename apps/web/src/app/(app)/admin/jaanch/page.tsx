@@ -15,7 +15,7 @@ export default async function Page(): Promise<ReactNode> {
   });
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">Test centres</h1>
+      <h1 className="text-xl font-bold">Test centres and hospitals</h1>
       <CareAdmin centres={centres} services={services} bookings={bookings} />
     </div>
   );

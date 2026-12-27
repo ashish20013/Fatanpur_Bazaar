@@ -44,7 +44,7 @@ export class WorkersService implements OnModuleInit {
 
   onModuleInit(): void {
     this.state.registerHook({ name: 'workers', after: (c) => this.after(c) });
-    this.cron.register({ name: 'workers:escalate', schedule: { every: true }, run: () => this.escalate() });
+    this.cron.register({ name: 'workers:escalate', schedule: { fast: true }, run: () => this.escalate() });
   }
 
   /** Category ids (the worker category itself and its children) of a product set that are worker bookings. */

@@ -125,7 +125,7 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                   <div><dt className="inline text-ink-3">Doctor in charge: </dt><dd className="inline">{r.care.doctor}</dd></div>
                   <div><dt className="inline text-ink-3">Council no.: </dt><dd className="inline tabular-nums">{r.care.doctorReg}</dd></div>
                   <div className="sm:col-span-2"><dt className="inline text-ink-3">Will do: </dt><dd className="inline">{r.care.types.join(', ')}</dd></div>
-                  <p className="text-sm text-ink-3 sm:col-span-2">Test centre. Match every number with its photo and with the CMO office, open and accept every paper below, then approve. Ultrasound also needs PC-PNDT, X-ray and CT an AERB paper. Approving needs the “Test centres” permission.</p>
+                  <p className="text-sm text-ink-3 sm:col-span-2">{r.care.kind === 'HOSPITAL' ? 'Hospital' : 'Test centre'}. Match every number with its photo and with the CMO office, open and accept every paper below, then approve. Ultrasound also needs PC-PNDT, X-ray and CT an AERB paper. A hospital also needs its fire NOC and bio-medical waste paper. Approving needs the “Test centres and hospitals” permission.</p>
                 </dl>
               ) : null}
               {r.shop ? (

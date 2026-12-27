@@ -22,6 +22,8 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/seller\/jaanch\/(CB-[\d-]+)/, (m) => ({ name: 'SellerLabBooking', params: { number: m[1] } })],
   [/^\/seller\/jaanch/, () => ({ name: 'LabDesk' })],
   [/^\/jaanch/, () => ({ name: 'Labs' })],
+  [/^\/hospital\/(\d+)/, (m) => ({ name: 'Hospital', params: { id: Number(m[1]) } })],
+  [/^\/hospital/, () => ({ name: 'Hospitals' })],
   [/^\/medical/, () => ({ name: 'Medical' })],
   [/^\/mera\/sevayen/, () => ({ name: 'MyWork' })],
   [/^\/sevayen\/([a-z0-9-]+)/, (m) => ({ name: 'WorkPeople', params: { slug: m[1] } })],

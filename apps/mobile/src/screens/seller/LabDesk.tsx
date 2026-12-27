@@ -1,36 +1,39 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { CARE_RX_TYPES, HOME_TYPES, sayDay, type CareBookingListItem, type CareCentreMine, type CareServiceMine, type CareType } from '@fb/shared-types';
+import { CARE_DAY_TYPES, CARE_REPORT_TYPES, CARE_RX_TYPES, HOME_TYPES, sayDay, type CareBookingListItem, type CareCentreMine, type CareServiceMine, type CareType } from '@fb/shared-types';
 import type { SellerStackParamList } from '../../navigation/SellerStack';
 import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
 import { Button } from '../../components/Button';
 import { ErrorState } from '../../components/EmptyState';
 import { Input } from '../../components/Input';
+import { DeptPicker } from '../../components/DeptPicker';
 import { KycDocs } from '../../components/KycDocs';
 import { CarePic } from '../../components/care/bits';
 import { CareRows } from '../../components/care/CareRoom';
 import { Choice, Tick, moneyText, rs, styles, type L } from '../../components/medical/bits';
-import { careDict } from '../../i18n/care';
+import { careWords } from '../../i18n/care';
 import { useLang } from '../../store/lang';
 import { space } from '../../theme/tokens';
 
-type Setup = { isOpen: boolean; openFrom: string; openTo: string; offDays: number[]; slotMin: number; slotCap: number; homeOn: boolean; homeFee: number; rideOn: boolean; rideFee: number; paperOn: boolean; paperFee: number };
-const setupOf = (c: CareCentreMine): Setup => ({ isOpen: c.isOpen, openFrom: c.openFrom, openTo: c.openTo, offDays: c.offDays, slotMin: c.slotMin, slotCap: c.slotCap, homeOn: c.homeFee !== null, homeFee: Number(c.fees.home), rideOn: c.rideFee !== null, rideFee: Number(c.fees.ride), paperOn: c.paperFee !== null, paperFee: Number(c.fees.paper) });
+type Setup = { isOpen: boolean; openFrom: string; openTo: string; offDays: number[]; slotMin: number; slotCap: number; homeOn: boolean; homeFee: number; rideOn: boolean; rideFee: number; paperOn: boolean; paperFee: number; ambulanceOn: boolean; ambulanceFee: number; emergency: boolean; about?: string; deptIds: number[] };
+const setupOf = (c: CareCentreMine): Setup => ({ isOpen: c.isOpen, openFrom: c.openFrom, openTo: c.openTo, offDays: c.offDays, slotMin: c.slotMin, slotCap: c.slotCap, homeOn: c.homeFee !== null, homeFee: Number(c.fees.home), rideOn: c.rideFee !== null, rideFee: Number(c.fees.ride), paperOn: c.paperFee !== null, paperFee: Number(c.fees.paper), ambulanceOn: c.ambulanceFee !== null, ambulanceFee: Number(c.fees.ambulance), emergency: c.emergency, about: c.about ?? undefined, deptIds: c.depts.map((d) => d.id) });
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** v2 P14h — the test centre's desk on the phone: bookings, its tests, hours and charges (same as the website /seller/jaanch). */
 export default function LabDeskScreen({ navigation }: NativeStackScreenProps<SellerStackParamList, 'LabDesk'>): React.JSX.Element {
   const lang: L = useLang().staffLang === 'en' ? 'en' : 'hi';
-  const m = careDict[lang];
   const [c, setC] = useState<CareCentreMine | null>(null);
+  const hospital = c?.kind === 'HOSPITAL';
+  const m = careWords(lang, hospital);
   const [bookings, setBookings] = useState<CareBookingListItem[]>([]);
   const [tab, setTab] = useState<'bookings' | 'services' | 'setup'>('bookings');
   const [edit, setEdit] = useState<CareServiceMine | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const seen = useRef<Set<string> | null>(null);
+  useEffect(() => navigation.setOptions({ title: m.panel }), [navigation, m.panel]);
   const load = useCallback(async () => {
     try {
       const list = await api.get<CareBookingListItem[]>('/seller/care/bookings');
@@ -113,6 +116,7 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
             <ServiceForm
               key={edit === 'new' ? 0 : edit.id}
               lang={lang}
+              hospital={hospital}
               it={edit === 'new' ? null : edit}
               types={c.types}
               busy={busy}
@@ -135,7 +139,7 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
                     <Text style={[styles.strong, { flex: 1 }]}>{s.name}</Text>
                     <Text style={styles.strong}>₹{rs(s.price)}</Text>
                   </View>
-                  <Text style={styles.small}>{[m.types[s.type], m.reportIn(s.reportHours), s.atHome ? m.atHome : '', s.rxRequired ? m.rx : ''].filter(Boolean).join(' · ')}</Text>
+                  <Text style={styles.small}>{[m.types[s.type], s.doctor ?? '', s.freeNow === null ? '' : m.freeNow(s.freeNow), hospital && !CARE_REPORT_TYPES.includes(s.type) ? '' : m.reportIn(s.reportHours), s.atHome ? m.atHome : '', s.rxRequired ? m.rx : ''].filter(Boolean).join(' · ')}</Text>
                   <Text style={s.isOn && !s.stopped ? styles.ok : styles.warn}>{s.stopped ?? (s.isOn ? m.live : m.isOff)}</Text>
                 </View>
               </View>
@@ -170,7 +174,7 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
           </View>
           <Text style={styles.h2}>{m.papers}</Text>
           <Text style={styles.help}>{m.papersHelp}</Text>
-          <KycDocs lang={lang} kinds={['CLINIC_REG', 'REGISTRATION', 'PCPNDT', 'AERB', 'SHOP_PHOTO', 'GST', 'PAN', 'AADHAAR']} />
+          <KycDocs lang={lang} kinds={['CLINIC_REG', 'REGISTRATION', 'PCPNDT', 'AERB', ...(hospital ? (['AMBULANCE', 'FIRE_NOC', 'BMW'] as const) : []), 'SHOP_PHOTO', 'GST', 'PAN', 'AADHAAR']} />
         </>
       )}
     </ScrollView>
@@ -178,7 +182,8 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
 }
 
 function SetupForm({ lang, c, busy, onSave }: { lang: L; c: CareCentreMine; busy: boolean; onSave: (b: Setup) => void }): React.JSX.Element {
-  const m = careDict[lang];
+  const hospital = c.kind === 'HOSPITAL';
+  const m = careWords(lang, hospital);
   const [f, setF] = useState(setupOf(c));
   const digits = (x: string, max: number): number => Math.min(max, Number(x.replace(/\D/g, '')));
   const clock = (x: string): string => {
@@ -202,21 +207,30 @@ function SetupForm({ lang, c, busy, onSave }: { lang: L; c: CareCentreMine; busy
           <Choice key={i} label={m.days[i as 0]} on={f.offDays.includes(i)} onPress={() => setF({ ...f, offDays: f.offDays.includes(i) ? f.offDays.filter((x) => x !== i) : [...f.offDays, i] })} />
         ))}
       </View>
-      {([['homeOn', 'homeFee', m.onHome], ['rideOn', 'rideFee', m.onRide], ['paperOn', 'paperFee', m.onPaper]] as const).map(([on, fee, label]) => (
+      {([['homeOn', 'homeFee', m.onHome], ['rideOn', 'rideFee', m.onRide], ['paperOn', 'paperFee', m.onPaper], ...(hospital ? ([['ambulanceOn', 'ambulanceFee', m.onAmbulance]] as const) : [])] as const).map(([on, fee, label]) => (
         <View key={on} style={{ gap: space[1] }}>
           <Tick label={label} on={f[on]} onChange={(v) => setF({ ...f, [on]: v })} />
-          {f[on] ? <Input label={m.charge} keyboardType="number-pad" maxLength={4} value={String(f[fee])} onChangeText={(x) => setF({ ...f, [fee]: digits(x, 5000) })} /> : null}
+          {f[on] ? <Input label={m.charge} keyboardType="number-pad" maxLength={5} value={String(f[fee])} onChangeText={(x) => setF({ ...f, [fee]: digits(x, fee === 'ambulanceFee' ? 20000 : 5000) })} /> : null}
         </View>
       ))}
+      {hospital ? (
+        <>
+          <Tick label={m.isEmergency} on={f.emergency} onChange={(emergency) => setF({ ...f, emergency })} />
+          <DeptPicker lang={lang} label={m.kDepts} first={m.kDeptFirst} path="/care/depts" max={30} value={f.deptIds} onChange={(deptIds) => setF({ ...f, deptIds })} />
+          <Input label={m.aboutH} placeholder={m.aboutHint} maxLength={400} multiline value={f.about ?? ''} onChangeText={(x) => setF({ ...f, about: x || undefined })} />
+        </>
+      ) : null}
       <Button label={m.save} loading={busy} disabled={!f.slotCap || !HHMM.test(f.openFrom) || !HHMM.test(f.openTo)} onPress={() => onSave({ ...f, isOpen: c.isOpen })} />
     </View>
   );
 }
 
-function ServiceForm({ lang, it, types, busy, onSave, onClose }: { lang: L; it: CareServiceMine | null; types: CareType[]; busy: boolean; onSave: (b: unknown) => void; onClose: () => void }): React.JSX.Element {
-  const m = careDict[lang];
-  const [f, setF] = useState(it ? { type: it.type, name: it.name, detail: it.detail ?? '', prep: it.prep ?? '', price: rs(it.price), hours: String(it.reportHours), rx: it.rxRequired, home: it.atHome } : { type: types[0]!, name: '', detail: '', prep: '', price: '', hours: '24', rx: false, home: false });
+function ServiceForm({ lang, hospital, it, types, busy, onSave, onClose }: { lang: L; hospital: boolean; it: CareServiceMine | null; types: CareType[]; busy: boolean; onSave: (b: unknown) => void; onClose: () => void }): React.JSX.Element {
+  const m = careWords(lang, hospital);
+  const [f, setF] = useState(it ? { type: it.type, name: it.name, detail: it.detail ?? '', prep: it.prep ?? '', price: rs(it.price), hours: String(it.reportHours), rx: it.rxRequired, home: it.atHome, doctor: it.doctor ?? '', free: it.freeNow === null ? '' : String(it.freeNow) } : { type: types[0]!, name: '', detail: '', prep: '', price: '', hours: '24', rx: false, home: false, doctor: '', free: '' });
   const always = CARE_RX_TYPES.includes(f.type);
+  const byDay = CARE_DAY_TYPES.includes(f.type);
+  const report = !hospital || CARE_REPORT_TYPES.includes(f.type);
   const atHome = HOME_TYPES.includes(f.type);
   return (
     <View style={styles.card}>
@@ -227,10 +241,12 @@ function ServiceForm({ lang, it, types, busy, onSave, onClose }: { lang: L; it: 
         ))}
       </View>
       <Input label={m.sName} placeholder={m.sNameHint} maxLength={120} value={f.name} onChangeText={(name) => setF({ ...f, name })} />
+      {hospital && ['OPD', 'OPERATION'].includes(f.type) ? <Input label={m.sDoctor} maxLength={100} value={f.doctor} onChangeText={(doctor) => setF({ ...f, doctor })} /> : null}
       <Input label={m.sDetail} maxLength={300} value={f.detail} onChangeText={(detail) => setF({ ...f, detail })} />
       <Input label={m.sPrep} placeholder={m.sPrepHint} maxLength={200} value={f.prep} onChangeText={(prep) => setF({ ...f, prep })} />
-      <Input label={m.sPrice} keyboardType="decimal-pad" value={f.price} onChangeText={(x) => setF({ ...f, price: moneyText(x) })} />
-      <Input label={m.sHours} keyboardType="number-pad" maxLength={3} value={f.hours} onChangeText={(x) => setF({ ...f, hours: x.replace(/\D/g, '') })} />
+      <Input label={byDay ? m.sPriceDay : m.sPrice} keyboardType="decimal-pad" value={f.price} onChangeText={(x) => setF({ ...f, price: moneyText(x) })} />
+      {report ? <Input label={m.sHours} keyboardType="number-pad" maxLength={3} value={f.hours} onChangeText={(x) => setF({ ...f, hours: x.replace(/\D/g, '') })} /> : null}
+      {byDay ? <Input label={m.sFree} keyboardType="number-pad" maxLength={4} value={f.free} onChangeText={(x) => setF({ ...f, free: x.replace(/\D/g, '') })} /> : null}
       {atHome ? <Tick label={m.sHome} on={f.home} onChange={(home) => setF({ ...f, home })} /> : null}
       {always ? <Text style={styles.help}>{m.sRxAlways}</Text> : <Tick label={m.sRx} on={f.rx} onChange={(rx) => setF({ ...f, rx })} />}
       <Button
@@ -238,7 +254,7 @@ function ServiceForm({ lang, it, types, busy, onSave, onClose }: { lang: L; it: 
         size="lg"
         loading={busy}
         disabled={f.name.trim().length < 2 || Number(f.price) < 1 || f.hours === ''}
-        onPress={() => onSave({ type: f.type, name: f.name.trim(), detail: f.detail.trim() || undefined, prep: f.prep.trim() || undefined, price: Number(f.price), reportHours: Number(f.hours), rxRequired: f.rx || always, atHome: f.home && atHome })}
+        onPress={() => onSave({ type: f.type, name: f.name.trim(), detail: f.detail.trim() || undefined, prep: f.prep.trim() || undefined, price: Number(f.price), reportHours: report ? Number(f.hours) : 0, doctor: f.doctor.trim() || undefined, freeNow: byDay && f.free !== '' ? Number(f.free) : null, rxRequired: f.rx || always, atHome: f.home && atHome })}
       />
       <Button label={m.close} variant="ghost" onPress={onClose} />
     </View>

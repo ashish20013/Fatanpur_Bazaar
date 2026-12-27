@@ -92,7 +92,7 @@ describe('test centres (P14h)', () => {
     const s = await t.db('sellers').where({ user_id: c.id }).first();
     assert.equal(Number(s.commission_pct), 5);
     assert.deepEqual((await get<CareCentreCard[]>(t, '/care/centres')).body.data!.map((x) => [x.name, x.regNo, x.homeFee]), [['Arogya', 'CMO/PBH/2024/118', null]]);
-    const row = { regNo: 'CMO/PBH/2024/118', regTill: day(300), doctor: 'Dr R K Mishra', doctorReg: 'UP45123', types: ['LAB', 'XRAY'], blockedReason: null, homeFee: 40, rideFee: 0, paperFee: 0 };
+    const row = { regNo: 'CMO/PBH/2024/118', regTill: day(300), doctor: 'Dr R K Mishra', doctorReg: 'UP45123', types: ['LAB', 'XRAY'], blockedReason: null, homeFee: 40, rideFee: 0, paperFee: 0, ambulanceFee: 0 };
     assert.equal((await put(t, `/admin/care/centres/${s.id}`, { token: a, body: row })).status, 422, 'X-ray needs the AERB paper');
     await paper('AERB');
     assert.equal((await put(t, `/admin/care/centres/${s.id}`, { token: a, body: row })).status, 200);

@@ -25,14 +25,14 @@ describe('feature categories (P12c)', () => {
     await t.db.raw(sql.slice(sql.indexOf('INSERT IGNORE INTO categories'), sql.indexOf('-- the service categories')).trim().replace(/;$/, ''));
     const later = readFileSync(join(__dirname, '../../src/database/migrations/071_work.sql'), 'utf8');
     await t.db.raw(later.slice(later.indexOf('INSERT IGNORE INTO categories')).trim().replace(/;$/, ''));
-    for (const f of ['073_medical_store', '074_care_labs']) {
+    for (const f of ['073_medical_store', '074_care_labs', '075_hospital']) {
       const x = readFileSync(join(__dirname, `../../src/database/migrations/${f}.sql`), 'utf8');
       await t.db.raw(x.slice(x.indexOf('INSERT IGNORE INTO categories')).split(';\n')[0]!.trim().replace(/;$/, ''));
     }
   });
   // other specs may leave a switch on: every page off first
   beforeEach(async () => {
-    await t.db('settings').whereIn('key', ['doctor', 'schools', 'plans', 'rides', 'list_shopping', 'bulk_order', 'kheti_rates', 'mandi_rates', 'jewellery_rates', 'work_booking', 'medstore', 'labs'].map((k) => `feature_${k}_enabled`)).update({ value: '0' });
+    await t.db('settings').whereIn('key', ['doctor', 'schools', 'plans', 'rides', 'list_shopping', 'bulk_order', 'kheti_rates', 'mandi_rates', 'jewellery_rates', 'work_booking', 'medstore', 'labs', 'hospital'].map((k) => `feature_${k}_enabled`)).update({ value: '0' });
     await t.cache.delPrefix('');
   });
   const set = (k: string, v: string) => setSetting(t.db, () => t.cache.delPrefix(''), k, v);

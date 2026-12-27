@@ -52,7 +52,7 @@ export class SellerService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.cron.register({ name: 'seller:escalate', schedule: { every: true }, run: () => this.escalate() });
+    this.cron.register({ name: 'seller:escalate', schedule: { fast: true }, run: () => this.escalate() });
     this.state.registerHook({
       name: 'seller-tasks',
       after: async ({ trx, order, to }) => {
@@ -155,10 +155,18 @@ export class SellerService implements OnModuleInit {
       grossToday: Number(counts.gross_today ?? 0).toFixed(2),
       acceptMinutes,
       pin: await this.db('sellers').where({ id: shop.id }).first('lat', 'lng', 'pin_source as source', 'pin_confirmed_at as confirmedAt').then((p: { lat: string | null; lng: string | null; source: string | null; confirmedAt: Date | null } | undefined) => (p && p.lat !== null ? { lat: String(p.lat), lng: String(p.lng), source: p.source, confirmedAt: p.confirmedAt ? new Date(p.confirmedAt).toISOString() : null } : null)),
-      care: Boolean(await this.db('care_centres').where({ seller_id: shop.id }).first('seller_id')) && (await this.settings.bool('feature_labs_enabled', false)),
+      care: await this.care(shop.id),
       medical: (await this.settings.bool('feature_medstore_enabled', false)) && Boolean(await this.db('med_stores').where({ seller_id: shop.id }).first('seller_id')),
       due: Number(((await this.db('seller_ledger').where({ seller_id: shop.id }).whereNull('payout_id').sum({ v: 'net' }).first()) as { v: string | null } | undefined)?.v ?? 0).toFixed(2),
     };
+  }
+
+  /** v2 P14h, P14i — a test centre or a hospital, while its own switch is on */
+  private async care(sellerId: number): Promise<SellerHome['care']> {
+    const c = (await this.db('care_centres').where({ seller_id: sellerId }).first('kind')) as { kind: string } | undefined;
+    if (!c) return null;
+    const kind = c.kind === 'HOSPITAL' ? 'HOSPITAL' : 'LAB';
+    return (await this.settings.feature(kind === 'HOSPITAL' ? 'hospital' : 'labs')) ? kind : null;
   }
 
   async list(u: AuthUser, scope: 'open' | 'done'): Promise<SellerTask[]> {

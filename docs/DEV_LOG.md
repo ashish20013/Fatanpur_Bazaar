@@ -17,6 +17,18 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-27 18:10 IST — P14i hospital: vibhag, bed/ICU, ambulance; aur ghanti ki ghadi tez
+Kya maanga gaya: owner 26 Dec, baat 10 aur jawab 3; 27 Dec "Next".
+Kya kiya: C217–C222. Website, app aur admin teeno, jaanch kendra wale dhanche par.
+Badi kami mili (C221): server ki ghadi 5 minute me ek baar chalti thi, isliye sawari ki 2/1 minute wali ghanti aur baaki alarm der se bajte. Test seedhe kaam bulate the, isliye pehle pakdi nahi gayi. Ab API khud har 30 second dekhta hai.
+DB: migration 075 (1 table, khaane, settings, ek category). Additive. Feature band ship hota hai. Deploy se pehle backup.
+Test: shared 94/94 · unit 224/224 · int 351/351 (HS-01…05) · website E2E 24/24 · website par poori kahani (register → 8 kaagaz → sevaayein → OPD → ICU + ambulance abhi → ghadi ne admin ko bataya → admin ne gaadi bheji → operation) PASS · app hospital 33, care 32, med 31, seller 14, seller-apply 9, ride-book 15, work 22 · API raaste 970/0 galat · home JS 159.6 KB (seema 160).
+Test ne jo pakda, theek kiya: app me hospital ke panel par "jaanch kendra" likha tha · booking ke baad khaali bed ki ginti purani dikhti thi.
+Nahi jaancha: asli Cashfree, staging, asli phone, asli hospital.
+Kahan hai: v2-p2. Staging/live: owner.
+Owner ko karna hai: backup + staging deploy · Features me "Hospitals" chalu · CMO karyalay se poochhna (C222).
+Baaki / agla kadam: school/coaching/library ka dummy test.
+
 ## 2026-12-27 17:21 IST — P14h jaanch kendra: khoon jaanch, X-ray, ultrasound
 Kya maanga gaya: owner 26 Dec, baat 9 aur jawab 3.
 Kya kiya: C211–C216. Website, app aur admin teeno. Tables `care_*` naam se, hospital isi par banega.

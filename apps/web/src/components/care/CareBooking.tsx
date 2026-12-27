@@ -6,7 +6,7 @@ import { sayWhen, type CareBookingView, type ChatView } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
-import { care as nsCare } from '@/lib/i18n/ns/care';
+import { care as nsCare, careWords } from '@/lib/i18n/ns/care';
 import { upload } from '../admin/admin-client';
 import { ChatThread } from '../chat/ChatThread';
 import { bffFile } from '../KycDocs';
@@ -20,7 +20,7 @@ const osm = (lat: string, lng: string | null): string => `https://www.openstreet
 
 /** v2 P14h (C213–C216) — one test booking, the same page for the customer and the centre (the server says which side he is on). */
 export function CareBooking({ lang, initial, chatOn, check = false }: { lang: Lang; initial: CareBookingView; chatOn: boolean; check?: boolean }): React.ReactNode {
-  const m = pickNs(lang, { m: nsCare }).m;
+  const m = careWords(pickNs(lang, { m: nsCare }).m, initial.kind === 'HOSPITAL');
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [chat, setChat] = useState<number | null>(null);
@@ -85,7 +85,7 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
       {v.cancelReason ? <p className="text-base text-ink-2">{v.cancelReason}</p> : null}
       {Number(v.refunded) > 0 && !desk ? <p className="text-base font-semibold text-em-700">{m.refunded(rs(v.refunded))}</p> : null}
 
-      {v.reports.length || v.status === 'DONE' ? (
+      {v.reports.length || v.status === 'DONE' || (desk && v.status === 'REPORTED') ? (
         <section className={v.reports.length ? go : box} aria-labelledby="care-rep">
           <h2 id="care-rep" className="text-lg font-bold">{m.reports}</h2>
           {v.reports.map((r, i) => (
@@ -120,6 +120,7 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
         </section>
       ) : null}
 
+      {!desk && v.how === 'AMBULANCE' && ['UNPAID', 'BOOKED', 'ACCEPTED'].includes(v.status) ? <p className="rounded border border-danger p-3 text-base font-semibold">{m.sos}</p> : null}
       {v.code ? (
         <section className="rounded border border-em-600 bg-em-50 p-4 text-center">
           <p className="text-base">{m.code}</p>
@@ -136,7 +137,7 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
       ) : null}
 
       <section className={box}>
-        <h2 className="text-lg font-bold">{sayWhen(v.date, v.time, lang)}</h2>
+        <h2 className="text-lg font-bold">{v.now ? `🚑 ${m.nowTag} · ` : ''}{sayWhen(v.date, v.time, lang)}</h2>
         <p>{(desk ? m.howsDesk : m.hows)[v.how]}</p>
         <p><b>{v.patient.name}</b> · {v.patient.age} · {m.sexes[v.patient.sex]}</p>
         {!desk && preps.length && ['UNPAID', 'BOOKED', 'ACCEPTED', 'COMING'].includes(v.status) ? <p className="rounded bg-au-50 p-2"><b>{m.prep}:</b> {preps.join(', ')}</p> : null}
@@ -151,8 +152,8 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
         </section>
       ) : null}
 
-      {desk && v.status === 'BOOKED' ? <button type="button" disabled={busy} onClick={() => void step('accept')} className={buttonClass('primary', 'lg', true)}>{m.accept}</button> : null}
-      {desk && v.status === 'ACCEPTED' && v.how !== 'VISIT' ? <button type="button" disabled={busy} onClick={() => void step('go')} className={buttonClass('primary', 'lg', true)}>{v.how === 'HOME' ? m.goHome : m.goRide}</button> : null}
+      {desk && v.status === 'BOOKED' && !v.now ? <button type="button" disabled={busy} onClick={() => void step('accept')} className={buttonClass('primary', 'lg', true)}>{m.accept}</button> : null}
+      {desk && (v.status === 'ACCEPTED' || (v.now && v.status === 'BOOKED')) && v.how !== 'VISIT' ? <button type="button" disabled={busy} onClick={() => void step('go')} className={buttonClass('primary', 'lg', true)}>{v.how === 'HOME' ? m.goHome : m.goRide}</button> : null}
       {desk && (v.status === 'COMING' || (v.status === 'ACCEPTED' && v.how === 'VISIT')) ? (
         <section className={box}>
           <label className="block">{m.doneTitle}<input className={`${input} text-center text-2xl tabular-nums tracking-[0.3em]`} inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
@@ -170,7 +171,7 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
             {v.centre.lat && v.how === 'VISIT' ? <a className="inline-flex min-h-11 items-center font-semibold text-em-700" href={osm(v.centre.lat, v.centre.lng)} target="_blank" rel="noopener noreferrer">{m.map}</a> : null}
           </p>
         )}
-        {v.lines.map((l) => <div key={l.id}>{row(l.name, l.price)}</div>)}
+        {v.lines.map((l) => <div key={l.id}>{row(l.quantity > 1 ? `${l.name} × ${m.dayN(l.quantity)}` : l.name, String(Number(l.price) * l.quantity))}</div>)}
         {Number(v.tripFee) > 0 ? row(m.trip[v.how], v.tripFee) : null}
         {Number(v.paperFee) > 0 ? row(m.paperFee, v.paperFee) : null}
         <div className="text-lg font-bold">{row(m.total, v.total)}</div>

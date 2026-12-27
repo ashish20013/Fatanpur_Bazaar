@@ -822,4 +822,13 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 - Report file: `GET /files/care-report/:token` — signed for one person, 10 minutes, rights checked again.
 - Centre (role SELLER; any other shop → 404): `GET|PUT /seller/care/centre` · `POST /seller/care/services` · `PUT /seller/care/services/:id` · `POST …/:id/change` · `GET /seller/care/bookings` · `POST /seller/care/bookings/:no/accept|go|done|report|reported|paper` (`done` takes the customer's code, `report` one file, `reported` ends it and books the money).
 - Admin (`care.manage`): `GET /admin/care/centres` · `PUT /admin/care/centres/:id` · `GET /admin/care/services` · `POST …/:id/stop` `{reason|null}` · `GET /admin/care/bookings?status=LATE|…` · `POST …/:no/cancel|finish`.
-- Chat `/chats/care/:no`. Socket `care.update {link}`. `GET /seller/home` also carries `care: boolean`.
+- Chat `/chats/care/:no`. Socket `care.update {link}`. `GET /seller/home` also carries `care: 'LAB' | 'HOSPITAL' | null`.
+
+## v2 P14i — Hospitals (feature `hospital`; app also needs `doctor_app`)
+
+The same `/care` routes; a list without `kind` means test centres only.
+- `GET /care/depts` · `GET /care/centres?kind=HOSPITAL&dept=<slug>&q=` · `GET /care/centres/:id` · `GET /care/services?kind=HOSPITAL&centre=<id>`.
+- `POST /care/bookings` also takes `how: AMBULANCE`, `now: true` (vehicle or ambulance only) and `days` 1–30 (BED, ICU, VENTILATOR: price × days). No bed free, or the hospital closed → 409.
+- `PUT /seller/care/centre` also takes `ambulanceOn, ambulanceFee, emergency, about, deptIds[]`; the ambulance needs its accepted RC (422). A `now` booking may go `BOOKED → …/go` without `accept`.
+- Without a test in it (`needsReport: false`) the code ends the booking and pays the hospital; papers can still be added.
+- Admin: `POST /admin/care/bookings/:no/send` `{reason}` — he arranged the vehicle himself; the patient reads the text.

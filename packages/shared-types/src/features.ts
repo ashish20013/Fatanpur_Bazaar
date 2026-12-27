@@ -135,6 +135,13 @@ export const FEATURES = [
     hintEn: 'Registered pathology and diagnostic centres list their tests; customers book a time (sample at home, a visit, or picked up and dropped), pay first and get the report on the phone. Centres and bookings: Admin → Test centres. In the Android app it also needs "Doctors in the Android app".',
   },
   {
+    key: 'hospital',
+    defaultOn: false,
+    labelHi: 'अस्पताल',
+    labelEn: 'Hospitals',
+    hintEn: 'Registered hospitals list doctors, operations, beds, ICU and tests with charges; customers book a time or ask for the ambulance and pay first. Hospitals and bookings: Admin → Test centres and hospitals. In the Android app it also needs "Doctors in the Android app".',
+  },
+  {
     key: 'smart_shelf',
     defaultOn: false,
     labelHi: '"आपके लिए" शेल्फ़',

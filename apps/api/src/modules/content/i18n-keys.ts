@@ -801,6 +801,26 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "दूसरी जाँच",
     "en": "Other tests"
   },
+  "care.types.OPD": {
+    "hi": "डॉक्टर को दिखाना",
+    "en": "See a doctor"
+  },
+  "care.types.OPERATION": {
+    "hi": "ऑपरेशन",
+    "en": "Operation"
+  },
+  "care.types.BED": {
+    "hi": "बेड",
+    "en": "Bed"
+  },
+  "care.types.ICU": {
+    "hi": "आईसीयू",
+    "en": "ICU"
+  },
+  "care.types.VENTILATOR": {
+    "hi": "वेंटिलेटर",
+    "en": "Ventilator"
+  },
   "care.kinds.PATHOLOGY": {
     "hi": "पैथोलॉजी",
     "en": "Pathology"
@@ -893,6 +913,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "घर से ले जाएँ और वापस छोड़ें",
     "en": "Pick me up and drop me back"
   },
+  "care.hows.AMBULANCE": {
+    "hi": "एम्बुलेंस भेजें",
+    "en": "Send the ambulance"
+  },
   "care.howsDesk.HOME": {
     "hi": "घर जाकर सैंपल लेना है",
     "en": "Go home for the sample"
@@ -904,6 +928,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "care.howsDesk.RIDE": {
     "hi": "घर से लाना और वापस छोड़ना है",
     "en": "Pick up and drop back"
+  },
+  "care.howsDesk.AMBULANCE": {
+    "hi": "एम्बुलेंस भेजनी है",
+    "en": "Send the ambulance"
   },
   "care.addr": {
     "hi": "घर का पता",
@@ -989,6 +1017,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "गाड़ी का",
     "en": "Vehicle"
   },
+  "care.trip.AMBULANCE": {
+    "hi": "एम्बुलेंस का",
+    "en": "Ambulance"
+  },
   "care.trip.VISIT": {
     "hi": "",
     "en": ""
@@ -1022,8 +1054,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Testing the sex of an unborn child is a crime. No centre here does it."
   },
   "care.mine": {
-    "hi": "मेरी जाँच और रिपोर्ट",
-    "en": "My tests and reports"
+    "hi": "मेरी जाँच और अस्पताल बुकिंग",
+    "en": "My tests and hospital bookings"
   },
   "care.noneMine": {
     "hi": "अभी कोई बुकिंग नहीं है।",
@@ -1156,6 +1188,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "care.toPanel": {
     "hi": "जाँच की बुकिंग और सूची",
     "en": "Test bookings and list"
+  },
+  "care.toHosp": {
+    "hi": "अस्पताल की बुकिंग और सेवाएँ",
+    "en": "Hospital bookings and services"
   },
   "care.bookings": {
     "hi": "बुकिंग",
@@ -1388,6 +1424,318 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "care.kHelp": {
     "hi": "फ़ॉर्म भेजने के बाद रजिस्ट्रेशन, डॉक्टर का प्रमाण-पत्र, केंद्र की फ़ोटो, पैन और आधार माँगा जाएगा। अल्ट्रासाउंड के लिए PC-PNDT और एक्स-रे/सीटी के लिए AERB का काग़ज़ भी। जाँच पूरी होने पर ही केंद्र खुलेगा।",
     "en": "After this form we ask for the registration, the doctor’s certificate, a photo of the centre, PAN and Aadhaar; for ultrasound also PC-PNDT, for X-ray/CT the AERB paper. The centre opens only when all of it is checked."
+  },
+  "care.hTitle": {
+    "hi": "अस्पताल",
+    "en": "Hospitals"
+  },
+  "care.hLead": {
+    "hi": "अस्पताल के डॉक्टर, ऑपरेशन, बेड और आईसीयू के दाम देखें, समय बुक करें या एम्बुलेंस बुलाएँ।",
+    "en": "See what doctors, operations, beds and ICU cost, book a time or call the ambulance."
+  },
+  "care.hJoin": {
+    "hi": "अस्पताल रजिस्ट्रेशन",
+    "en": "Register a hospital"
+  },
+  "care.hSearch": {
+    "hi": "अस्पताल, डॉक्टर या इलाज का नाम",
+    "en": "Hospital, doctor or treatment"
+  },
+  "care.hDept": {
+    "hi": "किस तकलीफ़ के लिए",
+    "en": "What is the trouble"
+  },
+  "care.hAllDepts": {
+    "hi": "सभी विभाग",
+    "en": "All departments"
+  },
+  "care.hNone": {
+    "hi": "ऐसा कोई अस्पताल अभी नहीं मिला। दूसरा विभाग चुनकर देखें।",
+    "en": "No such hospital yet. Try another department."
+  },
+  "care.hNoneYet": {
+    "hi": "अभी कोई अस्पताल नहीं जुड़ा है।",
+    "en": "No hospital has joined yet."
+  },
+  "care.hOpen": {
+    "hi": "सेवाएँ और दाम",
+    "en": "Services and prices"
+  },
+  "care.hEmergency": {
+    "hi": "24 घंटे खुला",
+    "en": "Open 24 hours"
+  },
+  "care.hAmbulance": {
+    "hi": "एम्बुलेंस",
+    "en": "Ambulance"
+  },
+  "care.hEmpty": {
+    "hi": "इस अस्पताल ने अभी सेवाएँ नहीं लिखी हैं।",
+    "en": "This hospital has not listed its services yet."
+  },
+  "care.sos": {
+    "hi": "हालत गंभीर है तो पैसे का इंतज़ार न करें, तुरंत 108 पर फ़ोन करें। 108 की एम्बुलेंस मुफ़्त है।",
+    "en": "If it is serious do not wait to pay: call 108 at once. The 108 ambulance is free."
+  },
+  "care.perDay": {
+    "hi": "रोज़",
+    "en": "a day"
+  },
+  "care.daysQ": {
+    "hi": "कितने दिन के लिए",
+    "en": "For how many days"
+  },
+  "care.when": {
+    "hi": "गाड़ी कब चाहिए",
+    "en": "When do you need the vehicle"
+  },
+  "care.nowYes": {
+    "hi": "अभी भेजें",
+    "en": "Send it now"
+  },
+  "care.nowNo": {
+    "hi": "समय चुनें",
+    "en": "Pick a time"
+  },
+  "care.nowTag": {
+    "hi": "अभी",
+    "en": "Now"
+  },
+  "care.hosp.yours": {
+    "hi": "आपने चुना",
+    "en": "You have chosen"
+  },
+  "care.hosp.back": {
+    "hi": "और सेवा चुनें",
+    "en": "Choose more services"
+  },
+  "care.hosp.how": {
+    "hi": "अस्पताल कैसे जाएँगे",
+    "en": "How will you go"
+  },
+  "care.hosp.hows.HOME": {
+    "hi": "घर आकर सैंपल ले जाएँ",
+    "en": "Come home for the sample"
+  },
+  "care.hosp.hows.VISIT": {
+    "hi": "ख़ुद आएँगे",
+    "en": "I will come myself"
+  },
+  "care.hosp.hows.RIDE": {
+    "hi": "अस्पताल की गाड़ी ले जाए और वापस छोड़े",
+    "en": "The hospital’s car picks me up and drops me back"
+  },
+  "care.hosp.hows.AMBULANCE": {
+    "hi": "एम्बुलेंस भेजें",
+    "en": "Send the ambulance"
+  },
+  "care.hosp.patient": {
+    "hi": "मरीज़ कौन है",
+    "en": "Who is the patient"
+  },
+  "care.hosp.rxNeed": {
+    "hi": "इसके लिए डॉक्टर की पर्ची या सलाह का काग़ज़ चाहिए।",
+    "en": "This needs a doctor’s prescription or advice."
+  },
+  "care.hosp.rxMaybe": {
+    "hi": "पुरानी पर्ची या रिपोर्ट हो तो लगा दें (ज़रूरी नहीं)",
+    "en": "Add an old prescription or report if you have one (not required)"
+  },
+  "care.hosp.tests": {
+    "hi": "इलाज / सेवा",
+    "en": "Treatment / service"
+  },
+  "care.hosp.noteHint": {
+    "hi": "जैसे: दो दिन से बुख़ार है",
+    "en": "For example: fever for two days"
+  },
+  "care.hosp.payNote": {
+    "hi": "भुगतान होते ही बुकिंग अस्पताल को मिल जाएगी। अस्पताल न ले पाए तो पूरा पैसा वापस।",
+    "en": "The hospital gets the booking once you have paid. If it cannot take it, all the money comes back."
+  },
+  "care.hosp.st.UNPAID": {
+    "hi": "भुगतान बाकी",
+    "en": "To be paid"
+  },
+  "care.hosp.st.BOOKED": {
+    "hi": "अस्पताल के जवाब का इंतज़ार",
+    "en": "Waiting for the hospital"
+  },
+  "care.hosp.st.ACCEPTED": {
+    "hi": "बुकिंग पक्की",
+    "en": "Booking confirmed"
+  },
+  "care.hosp.st.COMING": {
+    "hi": "गाड़ी निकल चुकी है",
+    "en": "The vehicle has left"
+  },
+  "care.hosp.st.DONE": {
+    "hi": "जाँच हो गई, रिपोर्ट आनी है",
+    "en": "Test done, report to come"
+  },
+  "care.hosp.st.REPORTED": {
+    "hi": "पूरा हुआ",
+    "en": "Complete"
+  },
+  "care.hosp.st.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "care.hosp.stDesk.UNPAID": {
+    "hi": "भुगतान बाकी",
+    "en": "To be paid"
+  },
+  "care.hosp.stDesk.BOOKED": {
+    "hi": "नई बुकिंग",
+    "en": "New booking"
+  },
+  "care.hosp.stDesk.ACCEPTED": {
+    "hi": "मरीज़ आने वाला है",
+    "en": "Patient is coming"
+  },
+  "care.hosp.stDesk.COMING": {
+    "hi": "गाड़ी रास्ते में",
+    "en": "Vehicle on the way"
+  },
+  "care.hosp.stDesk.DONE": {
+    "hi": "रिपोर्ट डालनी है",
+    "en": "Add the report"
+  },
+  "care.hosp.stDesk.REPORTED": {
+    "hi": "पूरी हुई",
+    "en": "Complete"
+  },
+  "care.hosp.stDesk.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "care.hosp.prep": {
+    "hi": "आने से पहले",
+    "en": "Before you come"
+  },
+  "care.hosp.code": {
+    "hi": "इलाज या जाँच हो जाने पर यह कोड बताएँ",
+    "en": "Tell this code once the treatment or test is done"
+  },
+  "care.hosp.reports": {
+    "hi": "पर्ची, रिपोर्ट और काग़ज़",
+    "en": "Prescription, report and papers"
+  },
+  "care.hosp.showDoctor": {
+    "hi": "ये काग़ज़ सँभालकर रखें, अगली बार डॉक्टर को दिखाएँ।",
+    "en": "Keep these papers and show them to the doctor next time."
+  },
+  "care.hosp.panel": {
+    "hi": "अस्पताल",
+    "en": "Hospital"
+  },
+  "care.hosp.services": {
+    "hi": "सेवाएँ और दाम",
+    "en": "Services and prices"
+  },
+  "care.hosp.refuse": {
+    "hi": "नहीं ले पाएँगे",
+    "en": "We cannot take it"
+  },
+  "care.hosp.goRide": {
+    "hi": "गाड़ी निकल गई",
+    "en": "Vehicle has left"
+  },
+  "care.hosp.doneTitle": {
+    "hi": "इलाज या जाँच के बाद मरीज़ से 4 अंक का कोड पूछें",
+    "en": "After the treatment or test ask the patient for the 4-digit code"
+  },
+  "care.hosp.doneIt": {
+    "hi": "हो गया",
+    "en": "Done"
+  },
+  "care.hosp.repTitle": {
+    "hi": "पर्ची, रिपोर्ट या छुट्टी का काग़ज़ डालें",
+    "en": "Add the prescription, report or discharge paper"
+  },
+  "care.hosp.papersHelp": {
+    "hi": "नई सेवा (जैसे एक्स-रे) या एम्बुलेंस जोड़नी हो तो उसका काग़ज़ डालें, एडमिन जाँचकर चालू करेंगे।",
+    "en": "To add a new service (X-ray, say) or an ambulance upload its paper; the admin checks it and switches it on."
+  },
+  "care.hosp.svcAdd": {
+    "hi": "सेवा जोड़ें",
+    "en": "Add a service"
+  },
+  "care.hosp.svcNone": {
+    "hi": "अभी कोई सेवा नहीं लिखी। पहले डॉक्टर को दिखाने की फ़ीस लिखें।",
+    "en": "No services yet. Start with the fee for seeing a doctor."
+  },
+  "care.hosp.sType": {
+    "hi": "किस तरह की सेवा",
+    "en": "Kind of service"
+  },
+  "care.hosp.sName": {
+    "hi": "सेवा का नाम",
+    "en": "Name of the service"
+  },
+  "care.hosp.sNameHint": {
+    "hi": "जैसे: बच्चों के डॉक्टर को दिखाना",
+    "en": "For example: see the children’s doctor"
+  },
+  "care.hosp.sRxAlways": {
+    "hi": "इसमें डॉक्टर की पर्ची हमेशा ज़रूरी रहती है।",
+    "en": "This always needs a doctor’s prescription."
+  },
+  "care.hosp.cap": {
+    "hi": "एक समय में कितने मरीज़",
+    "en": "Patients at the same time"
+  },
+  "care.hosp.kTitle": {
+    "hi": "अस्पताल की जानकारी",
+    "en": "About the hospital"
+  },
+  "care.hosp.kTypes": {
+    "hi": "अस्पताल में क्या-क्या है",
+    "en": "What does the hospital have"
+  },
+  "care.hosp.kDoctor": {
+    "hi": "अस्पताल के मुख्य डॉक्टर का नाम",
+    "en": "Name of the chief doctor"
+  },
+  "care.hosp.kHelp": {
+    "hi": "फ़ॉर्म भेजने के बाद क्लिनिकल रजिस्ट्रेशन, डॉक्टर का प्रमाण-पत्र, फ़ायर NOC, बायो-मेडिकल कचरे की अनुमति, अस्पताल की फ़ोटो, पैन और आधार माँगा जाएगा। अल्ट्रासाउंड के लिए PC-PNDT, एक्स-रे/सीटी के लिए AERB और एम्बुलेंस के लिए उसकी RC। जाँच पूरी होने पर ही अस्पताल दिखेगा।",
+    "en": "After this form we ask for the clinical registration, the doctor’s certificate, fire NOC, bio-medical waste authorisation, a photo, PAN and Aadhaar; PC-PNDT for ultrasound, AERB for X-ray/CT and the RC of an ambulance. The hospital is shown only when all of it is checked."
+  },
+  "care.kDepts": {
+    "hi": "कौन-कौन से विभाग हैं",
+    "en": "Which departments"
+  },
+  "care.kDeptFirst": {
+    "hi": "बड़ा विभाग चुनें",
+    "en": "Pick a broad department"
+  },
+  "care.sDoctor": {
+    "hi": "डॉक्टर का नाम",
+    "en": "Name of the doctor"
+  },
+  "care.sFree": {
+    "hi": "अभी कितने ख़ाली हैं (न गिनना हो तो छोड़ दें)",
+    "en": "How many are free now (leave empty if you do not count)"
+  },
+  "care.sPriceDay": {
+    "hi": "एक दिन का दाम (₹)",
+    "en": "Price for one day (₹)"
+  },
+  "care.onAmbulance": {
+    "hi": "एम्बुलेंस भेजते हैं",
+    "en": "We send an ambulance"
+  },
+  "care.isEmergency": {
+    "hi": "दिन-रात 24 घंटे खुला (इमरजेंसी)",
+    "en": "Open day and night (emergency)"
+  },
+  "care.aboutH": {
+    "hi": "अस्पताल के बारे में (ज़रूरी नहीं)",
+    "en": "About the hospital (not required)"
+  },
+  "care.aboutHint": {
+    "hi": "जैसे: 20 बेड, ऑक्सीजन, ब्लड बैंक पास में",
+    "en": "For example: 20 beds, oxygen, blood bank nearby"
   },
   "cart.title": {
     "hi": "कार्ट",
@@ -6096,6 +6444,18 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shopKyc.noDocs": {
     "hi": "अभी कोई दस्तावेज़ नहीं",
     "en": "No documents yet"
+  },
+  "shopKyc.kinds.FIRE_NOC": {
+    "hi": "फ़ायर NOC",
+    "en": "Fire NOC"
+  },
+  "shopKyc.kinds.BMW": {
+    "hi": "बायो-मेडिकल कचरे की अनुमति",
+    "en": "Bio-medical waste authorisation"
+  },
+  "shopKyc.kinds.AMBULANCE": {
+    "hi": "एम्बुलेंस की RC",
+    "en": "Ambulance RC"
   },
   "shopKyc.kinds.CLINIC_REG": {
     "hi": "क्लिनिकल रजिस्ट्रेशन (CMO कार्यालय)",

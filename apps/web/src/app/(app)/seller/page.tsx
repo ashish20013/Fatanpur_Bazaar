@@ -44,7 +44,7 @@ export default async function SellerHomePage({ searchParams }: { searchParams: P
       ) : null}
       {data[0].care ? (
         <Link href="/seller/jaanch" className="fb-card mb-4 flex min-h-14 items-center justify-between gap-3 border-em-700 p-4 text-body font-bold no-underline">
-          {pickNs(lang, { m: nsCare }).m.toPanel}
+          {data[0].care === 'HOSPITAL' ? pickNs(lang, { m: nsCare }).m.toHosp : pickNs(lang, { m: nsCare }).m.toPanel}
           <span aria-hidden="true">→</span>
         </Link>
       ) : null}

@@ -276,7 +276,7 @@ export class ChatService implements OnModuleInit {
       }
       if (c.kind === 'CARE') {
         const s = (await this.db('sellers as s').join('care_bookings as b', 'b.seller_id', 's.id').where('b.id', c.care_booking_id ?? 0).first('s.name')) as { name: string } | undefined;
-        return s?.name ?? 'जाँच केंद्र';
+        return s?.name ?? 'केंद्र';
       }
       const r = (await this.db('users').where({ id: c.partner_id }).first('name')) as { name: string | null } | undefined;
       if (c.kind === 'CONSULT') return r?.name ?? 'डॉक्टर';

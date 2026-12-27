@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import type { Knex } from 'knex';
 import { AppModule } from './app.module';
+import { CronService } from './modules/jobs/cron.service';
 import { KNEX } from './database/knex.provider';
 import { pendingMigrations, runMigrations } from './database/migrate';
 import { Log } from './common/logger';
@@ -151,6 +152,7 @@ async function bootstrap(): Promise<void> {
    * Hostinger's proxy actually dial. HOST can override it for an unusual setup.
    */
   await app.listen(env.PORT, env.HOST);
+  app.get(CronService).startFast();
   Log.info('api.started', { host: env.HOST, port: env.PORT, node: process.version, rssMb: Math.round(process.memoryUsage().rss / 1048576), problemLog });
 }
 
