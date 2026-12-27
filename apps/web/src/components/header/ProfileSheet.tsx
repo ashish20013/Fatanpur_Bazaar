@@ -55,9 +55,9 @@ export default function ProfileSheet({
   const services: Item[] = doors.map((d) => (d === 'plans' ? { href: '/plans', icon: 'calendar', label: t.menu.plans } : { href: '/bada-order', icon: 'gift', label: t.menu.bulk }));
   const items: Item[] = isLoggedIn
     ? [
+        { href: '/cart', icon: 'shopping-bag', label: t.menu.bag },
         { href: '/mera/orders', icon: 'package', label: t.menu.orders },
         { href: '/mera/addresses', icon: 'address-book', label: t.menu.addresses },
-        { href: '/cart', icon: 'shopping-bag', label: t.menu.bag },
         { href: '/mera/wallet', icon: 'wallet', label: t.menu.wallet },
         { href: '/mera/notifications', icon: 'bell', label: t.menu.notifications },
         { href: '/mera/profile', icon: 'user-circle', label: t.menu.profile },
@@ -132,7 +132,7 @@ export default function ProfileSheet({
             </Link>
           ) : null}
           <ul>
-            {[...services, ...items].map((it) => (
+            {[...items.slice(0, 1), ...services, ...items.slice(1)].map((it) => (
               <li key={it.href}>
                 <Link
                   href={it.href}

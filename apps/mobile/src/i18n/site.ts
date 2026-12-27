@@ -469,6 +469,7 @@ export const site = {
     support: 'सहायता',
   },
   header: {
+    find: 'खोजें',
     deliveryIn: (w: string): string => `${w} में डिलीवरी`,
     chooseAddress: 'अपना पता चुनें',
     deliverTo: 'डिलीवरी यहाँ',

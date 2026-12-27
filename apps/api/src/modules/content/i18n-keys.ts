@@ -3013,6 +3013,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सामान खोजें",
     "en": "Search"
   },
+  "header.find": {
+    "hi": "खोजें",
+    "en": "Search"
+  },
+  "header.shut": {
+    "hi": "खोज बंद करें",
+    "en": "Close search"
+  },
   "header.voice": {
     "hi": "बोलकर खोजें",
     "en": "Search by voice"

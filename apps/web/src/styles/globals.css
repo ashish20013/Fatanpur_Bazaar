@@ -231,6 +231,24 @@
     box-shadow: inset 0 -1px 0 rgba(226, 197, 120, 0.38);
   }
 
+  /* C223 — phone header: the search box, once touched, takes the whole line */
+  @media (max-width: 1023px) {
+    .fb-wide {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      padding-inline: 10px 2px;
+      background: var(--band);
+    }
+  }
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    .fb-wide { animation: fb-wide 0.15s ease-out; }
+  }
+  @keyframes fb-wide {
+    from { clip-path: inset(0 25% 0 33%); }
+    to { clip-path: inset(0); }
+  }
+
   /* ── Village strip ───────────────────────────────────────────────────────────
      A thin band under the header. Its height is FIXED so the page never jumps while the
      artwork loads, and the art sits behind a left-to-right scrim so the Hindi line stays

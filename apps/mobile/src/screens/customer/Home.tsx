@@ -54,7 +54,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const pick = useName();
   const site = useSite();
   const { lang } = useLang();
-  const { cart, itemCount, refresh: refreshCart } = useCart();
+  const { cart, refresh: refreshCart } = useCart();
   const { buy, setQuantity } = useBuy(() => navigation.navigate('Phone'));
   const [data, setData] = useState<HomeResponse | null>(null);
   const [villages, setVillages] = useState<VillageOption[]>([]);
@@ -145,12 +145,8 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const header = (
     <SiteHeader
       addressLabel={village ? pick(village.name, village.nameHi) : null}
-      deliveryWindow={area?.etaMinutes ? `${area.etaMinutes} मिनट` : '30–60 मिनट'}
-      cartCount={itemCount}
       onPressAddress={() => setPickerOpen(true)}
       onPressSearch={() => navigation.navigate('Search')}
-      onPressBag={() => navigation.navigate('Tabs', { screen: 'Cart' })}
-      onPressProfile={() => navigation.navigate('Tabs', { screen: 'Profile' })}
     />
   );
 
@@ -315,7 +311,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
         )}
       />
 
-      <VillagePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(v) => void onSelectVillage(v)} onNotListed={() => setPickerOpen(false)} />
+      <VillagePicker note={site.header.deliveryIn(area?.etaMinutes ? `${area.etaMinutes} मिनट` : '30–60 मिनट')} visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(v) => void onSelectVillage(v)} onNotListed={() => setPickerOpen(false)} />
     </View>
   );
 }

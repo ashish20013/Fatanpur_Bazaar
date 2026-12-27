@@ -25,11 +25,14 @@ const ROW_HEIGHT = 56; // ≥48dp tap target (§9)
  */
 export function VillagePicker({
   visible,
+  note,
   onClose,
   onSelect,
   onNotListed,
 }: {
   visible: boolean;
+  /** a line above the list, such as the usual delivery time */
+  note?: string;
   onClose: () => void;
   onSelect: (village: VillageOption) => void;
   onNotListed: () => void;
@@ -114,6 +117,7 @@ export function VillagePicker({
             <Icon name="x" size={20} color={colors.ink2} />
           </Pressable>
         </View>
+        {note ? <Text style={styles.note}>{note}</Text> : null}
         {data?.showSearch ? (
           <TextInput
             value={query}
@@ -181,10 +185,12 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(6,32,24,0.4)' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '80%', paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[6] },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, alignSelf: 'center', marginBottom: space[3] },
+  note: { fontSize: t.body, fontWeight: '600', color: colors.em700, marginBottom: space[2] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   title: { flex: 1, fontSize: t.lg, fontWeight: '700', color: colors.ink, marginBottom: space[3] },
   close: { height: 36, width: 36, alignItems: 'center', justifyContent: 'center', marginBottom: space[3] },
-  search: { height: layout.tapTarget, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: space[4], fontSize: t.md, marginBottom: space[2], backgroundColor: colors.surface },
+  // flexShrink 0: a long list must not squeeze the box
+  search: { flexShrink: 0, height: layout.tapTarget, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: space[4], fontSize: t.md, marginBottom: space[2], backgroundColor: colors.surface },
   gpsRow: { paddingVertical: space[3] },
   gpsText: { color: colors.g700, fontWeight: '600', fontSize: t.base },
   sectionLabel: { fontSize: t.xs, color: colors.ink3, fontWeight: '600', marginTop: space[1], marginBottom: space[1] },

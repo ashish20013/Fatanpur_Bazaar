@@ -53,8 +53,12 @@ export function ProfileMenu({
         }}
         aria-label={t.header.menu}
         aria-haspopup="dialog"
-        className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-au-400/60 bg-em-900/50 text-au-200 transition-colors duration-150 hover:bg-em-900/80 lg:h-11 lg:w-11"
+        className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-au-400/60 bg-au-300 text-em-900 transition-colors duration-150 lg:h-11 lg:w-11 lg:bg-em-900/50 lg:text-au-200 lg:hover:bg-em-900/80"
       >
+        {/* C223 — on a phone the bag is in here too, so the button says menu */}
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" className="lg:hidden">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
         {/*
          * A signed-in shopper gets their initial on gold — the thing every app has trained people
          * to recognise as "me". A guest gets a filled silhouette rather than the thin outline that
@@ -62,7 +66,7 @@ export function ProfileMenu({
          * the owner was right that it did not read as a profile icon at all.
          */}
         {isLoggedIn && initial ? (
-          <span className="grid h-full w-full place-items-center bg-[linear-gradient(180deg,#efdba2,#cba954)] text-[17px] font-bold leading-none text-em-900">
+          <span className="hidden h-full w-full lg:grid place-items-center bg-[linear-gradient(180deg,#efdba2,#cba954)] text-[17px] font-bold leading-none text-em-900">
             {initial.toUpperCase()}
           </span>
         ) : (
@@ -73,7 +77,7 @@ export function ProfileMenu({
             fill="currentColor"
             aria-hidden="true"
             focusable="false"
-            className="lg:h-[23px] lg:w-[23px]"
+            className="hidden lg:block lg:h-[23px] lg:w-[23px]"
           >
             <circle cx="12" cy="8.2" r="3.9" />
             <path d="M4.6 19.4c0-3.6 3.3-5.8 7.4-5.8s7.4 2.2 7.4 5.8a.9.9 0 0 1-.9.9H5.5a.9.9 0 0 1-.9-.9z" />

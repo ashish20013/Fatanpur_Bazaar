@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-27 22:07 IST — C223: phone ka header ek line me
+Kya maanga gaya: owner 27 Dec raat: header mobile me ek line, "खोजें" hamesha dikhe, dabane par box bada ho; desktop waisa hi.
+Kya kiya: website ka mobile header lagbhag 110 se 56 px. App ka header bhi ek line. Naya `wordmark-line.svg` (asli font se bana, ek line ka logo).
+Saath me theek: khule menu ke upar neeche ki cart patti aa jaati thi · app ki gaon list me khoj ka khana daba hua tha.
+DB: koi badlav nahi.
+Test: website E2E 26/26 (naya test 320 aur 360 px) · app header 14, location 9, shops 8, packs-customer, hospital 33 · 320/360/412/1280 px naapa, dono bhasha · home JS 159.9 KB (seema 160: agle kaam se pehle ghatana hoga).
+Nahi jaancha: asli phone, staging.
+Kahan hai: v2-p2. Staging/live: owner.
+Baaki / agla kadam: school/coaching/library ka dummy test.
+
 ## 2026-12-27 18:10 IST — P14i hospital: vibhag, bed/ICU, ambulance; aur ghanti ki ghadi tez
 Kya maanga gaya: owner 26 Dec, baat 10 aur jawab 3; 27 Dec "Next".
 Kya kiya: C217–C222. Website, app aur admin teeno, jaanch kendra wale dhanche par.

@@ -462,6 +462,7 @@ export const siteEn: SiteDict = {
     support: 'Support',
   },
   header: {
+    find: 'Search',
     deliveryIn: (w: string): string => `Delivery in ${w.replace('मिनट', 'min')}`,
     chooseAddress: 'Choose your address',
     deliverTo: 'Deliver to',

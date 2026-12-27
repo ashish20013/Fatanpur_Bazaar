@@ -283,6 +283,7 @@
 | C220 | P14i — gaadi ya ambulance | Samay chun kar ya **abhi**. "Abhi" par hospital ko 2 min me dobara ghanti; 5 min (`care_ambulance_minutes`) me na nikle to admin ko khabar, escalation chart, aur mareej ko 108 ki salah. Admin khud gaadi bhej kar "I have sent a vehicle" dabaye, uske shabd mareej padhta hai. 60 min tak kuch na ho to poora paisa wapas. **Har ambulance booking par pehle likha hai: haalat gambhir ho to 108 (muft).** | ✅ owner niyam |
 | C221 | Ghanti ki ghadi | Worker 5 minute me ek baar chalta tha, isliye sawari ki 2/1 minute wali ghanti (C191) aur baaki alarm der se bajte. Ab ghanti wale 9 kaam API khud **har 30 second** karta hai; API chup ho to 2 min baad worker sambhalta hai. VPS me kuch badalna nahi. | ✅ technical |
 | C222 | Hospital online booking ka kanoon | Booking ka platform hain, ilaaj hospital ka. Live par chalu karne se pehle CMO karyalay se pooch lena owner ka kaam. | ⚠️ owner |
+| C223 | Phone ka header ek line me (owner 27 Dec) | Poora logo aur uske neeche gaon · khoj ("खोजें/Search" hamesha dikhe, dabane par poori line me khule, mic saath) · bhasha ka ek button jo doosri bhasha dikhaye · menu. Website par thaila aur account menu me, ginti menu button par; app me dono neeche ki patti me pehle se hain. "30–60 मिनट" gaon ki list me. **Desktop nahi badla.** | ✅ owner |
 
 ## G. Khule sawaal (10 Dec)
 

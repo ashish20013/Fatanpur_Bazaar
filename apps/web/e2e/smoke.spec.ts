@@ -77,3 +77,23 @@ test('images declare width and height (CLS budget)', async ({ page }) => {
   );
   expect(missing, `images without width/height: ${missing.join(', ')}`).toHaveLength(0);
 });
+
+test('phone header is one line and the search opens over it (C223)', async ({ page }) => {
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/');
+    const header = page.locator('header').first();
+    const box = header.getByRole('searchbox');
+    const small = (await box.boundingBox())!.width;
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(57);
+    await expect(header.getByText('खोजें', { exact: true })).toBeVisible();
+    await box.click();
+    await expect.poll(async () => (await box.boundingBox())!.width).toBeGreaterThan(small * 2);
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(57);
+    await header.getByRole('button', { name: 'खोज बंद करें' }).click();
+    await expect.poll(async () => (await box.boundingBox())!.width).toBeLessThan(small + 2);
+    await box.fill('आलू');
+    await box.press('Enter');
+    await page.waitForURL(/khoj\?q=/);
+  }
+});

@@ -23,6 +23,7 @@ import { VillageList, type PickResult } from '../VillagePicker';
  */
 export default function AddressSheet({
   lang,
+  deliveryWindow,
   open,
   setOpen,
   selectedId,
@@ -30,6 +31,7 @@ export default function AddressSheet({
   supportPhone,
 }: {
   lang: Lang;
+  deliveryWindow: string;
   open: boolean;
   setOpen: (v: boolean) => void;
   selectedId: number | null;
@@ -105,6 +107,10 @@ export default function AddressSheet({
         title={t.header.deliverTo}
         closeLabel={t.common.close}
       >
+        {/* C223 — on a phone the header has no room for it, so it is said here */}
+        <p className="flex items-center gap-2 px-4 pt-3 text-body font-semibold text-em-700 lg:hidden">
+          <Icon name="scooter" size={18} /> {t.header.deliveryIn(deliveryWindow)}
+        </p>
         {/* Only rendered when there is something in it. With the "add an address" button gone, a
             signed-out visitor was getting an empty white band above the village list. */}
         {isLoggedIn && (list === null || list.length > 0) ? (

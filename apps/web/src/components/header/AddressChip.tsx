@@ -53,15 +53,15 @@ export function AddressChip({
           setLoaded(true);
           setOpen(true);
         }}
-        className="group flex min-w-0 max-w-full flex-col items-start rounded-lg px-1.5 py-1 text-left hover:bg-em-900/30"
+        className="group flex min-w-0 max-w-full flex-col items-start rounded-lg text-left hover:bg-em-900/30 max-lg:h-7 max-lg:w-full max-lg:justify-center lg:px-1.5 lg:py-1"
         aria-haspopup="dialog"
       >
         <span
-          className={`flex items-center gap-1 font-semibold text-au-300 ${lang === 'en' ? 'text-[11px] uppercase tracking-[0.08em]' : 'text-xs'}`}
+          className={`hidden items-center gap-1 font-semibold text-au-300 lg:flex ${lang === 'en' ? 'text-[11px] uppercase tracking-[0.08em]' : 'text-xs'}`}
         >
           <Icon name="scooter" size={14} /> {t.header.deliveryIn(deliveryWindow)}
         </span>
-        <span className="flex min-w-0 max-w-full items-center gap-1 text-[15px] font-semibold leading-tight text-[#fffaf0]">
+        <span className="flex min-w-0 max-w-full items-center gap-1 text-[13px] font-semibold leading-tight max-lg:gap-0.5 lg:text-[15px] text-[#fffaf0]">
           <Icon name="map-pin" size={16} className="shrink-0 text-au-300" />
           <span className="truncate">{label ?? t.header.chooseAddress}</span>
           <Icon
@@ -75,6 +75,7 @@ export function AddressChip({
       {loaded ? (
         <AddressSheet
           lang={lang}
+          deliveryWindow={deliveryWindow}
           open={open}
           setOpen={setOpen}
           selectedId={selectedId}
