@@ -1,6 +1,7 @@
 /** v2 P9a — rate boards (same words as the website's /bhav pages). */
 const hi = {
   rates: 'आज के भाव',
+  both: 'खेती और मंडी के भाव',
   changed: 'कब बदला',
   empty: 'अभी कोई भाव नहीं डाला गया है। थोड़ी देर बाद देखें।',
   noRate: 'अभी नहीं',
@@ -11,6 +12,7 @@ const hi = {
 };
 const en: typeof hi = {
   rates: "Today's rates",
+  both: 'Farm and mandi rates',
   changed: 'Changed on',
   empty: 'No rates have been entered yet. Please check again later.',
   noRate: 'Not yet',

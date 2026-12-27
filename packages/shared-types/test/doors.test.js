@@ -4,7 +4,7 @@ const { DOORS, doorOpen, categoryHref, joinRoleOf, joinOpen, joinHref } = requir
 
 test('a feature category opens its own page, goods open their shelf', () => {
   assert.equal(categoryHref({ slug: 'list', feature: 'list_shopping' }), '/list');
-  assert.equal(categoryHref({ slug: 'bhav-mandi', feature: 'mandi_rates' }), '/bhav/mandi');
+  assert.equal(categoryHref({ slug: 'bhav-mandi', feature: 'mandi_rates' }), '/bhav/kheti');
   assert.equal(categoryHref({ slug: 'kirana', feature: null }), '/kirana');
   assert.equal(categoryHref({ slug: 'x', feature: 'toString' }), '/x');
 });

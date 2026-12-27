@@ -4,6 +4,7 @@ import { isFeatureOn } from '@fb/shared-types';
 import { getSettings } from '@/lib/data';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { MoreRows } from '@/components/MoreRows';
 import { Pagination } from '@/components/list';
 import { EmptyState } from '@/components/ui';
 import { apiPaged } from '@/lib/api';
@@ -45,7 +46,7 @@ export default async function BlogListPage({ searchParams }: Params): Promise<Re
       <h1 className="fb-display text-3xl leading-tight">{t.blog.title}</h1>
       {list.items.length ? (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul id="rows" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {list.items.map((p, i) => {
               const img = imageUrl(p.coverUrl, PUBLIC_API_URL);
               return (
@@ -75,7 +76,8 @@ export default async function BlogListPage({ searchParams }: Params): Promise<Re
               );
             })}
           </ul>
-          <Pagination lang={lang} basePath="/blog" meta={list.meta} />
+          <MoreRows id="rows" href={'/blog'} page={list.meta.page} pages={Math.ceil(list.meta.total / list.meta.perPage)} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" />
+          <noscript><Pagination lang={lang} basePath="/blog" meta={list.meta} /></noscript>
         </>
       ) : (
         <EmptyState icon="article" title={t.blog.empty} />

@@ -77,7 +77,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isFeatureOn(raw, 'labs')) entries.push({ url: `${SITE_URL}/jaanch`, lastModified: now, changeFrequency: 'daily', priority: 0.7 });
   if (work.length) entries.push({ url: `${SITE_URL}/sevayen`, lastModified: now, changeFrequency: 'daily', priority: 0.7 });
   for (const w of work.filter((x) => x.people)) entries.push({ url: `${SITE_URL}/sevayen/${w.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
-  for (const r of rates) entries.push({ url: `${SITE_URL}/bhav/${r.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
+  for (const r of rates) if (r.slug !== 'mandi' || !rates.some((x) => x.slug === 'kheti')) entries.push({ url: `${SITE_URL}/bhav/${r.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
   for (const a of areas.villages ?? []) entries.push({ url: `${SITE_URL}/area/${a.slug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 });
   for (const b of content.blog) entries.push({ url: `${SITE_URL}/blog/${b.slug}`, lastModified: new Date(b.updatedAt), changeFrequency: 'monthly', priority: 0.4 });
   for (const slug of content.pages) entries.push({ url: `${SITE_URL}/${slug}`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 });

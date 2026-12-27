@@ -18,7 +18,7 @@ export const DOORS = {
   schools: '/school',
   plans: '/plans',
   kheti_rates: '/bhav/kheti',
-  mandi_rates: '/bhav/mandi',
+  mandi_rates: '/bhav/kheti', // C224 — one page shows both boards
   jewellery_rates: '/bhav/sona-chandi',
 } as const satisfies Partial<Record<FeatureKey, string>>;
 export type DoorKey = keyof typeof DOORS;
@@ -35,6 +35,7 @@ export function doorOpen(k: DoorKey, s: Settings, app = false): boolean {
   if (k === 'doctor') return isFeatureOn(s, 'doctor') && (!app || isFeatureOn(s, 'doctor_app'));
   if (k === 'medstore') return isFeatureOn(s, 'medstore') && (!app || isFeatureOn(s, 'pharmacy_app'));
   if (k === 'labs' || k === 'hospital') return isFeatureOn(s, k) && (!app || isFeatureOn(s, 'doctor_app'));
+  if (k === 'kheti_rates') return isFeatureOn(s, 'kheti_rates') || isFeatureOn(s, 'mandi_rates'); // one category for both (C224)
   return isFeatureOn(s, k);
 }
 export const categoryHref = (c: { slug: string; feature?: string | null }): string => (isDoor(c.feature) ? DOORS[c.feature] : `/${c.slug}`);

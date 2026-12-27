@@ -29,6 +29,8 @@ describe('feature categories (P12c)', () => {
       const x = readFileSync(join(__dirname, `../../src/database/migrations/${f}.sql`), 'utf8');
       await t.db.raw(x.slice(x.indexOf('INSERT IGNORE INTO categories')).split(';\n')[0]!.trim().replace(/;$/, ''));
     }
+    const one = readFileSync(join(__dirname, '../../src/database/migrations/076_one_rates_category.sql'), 'utf8').replace(/^--.*$/gm, '');
+    for (const q of one.split(';').filter((x) => x.trim())) await t.db.raw(q);
   });
   // other specs may leave a switch on: every page off first
   beforeEach(async () => {
@@ -63,7 +65,7 @@ describe('feature categories (P12c)', () => {
     await set('feature_mandi_rates_enabled', '1');
     await set('feature_rides_enabled', '1');
     let h = await home();
-    assert.deepEqual(h.rail.filter((c) => c.feature).map((c) => [c.feature, c.href, c.joinRole]), [['list_shopping', '/list', 'SELLER'], ['mandi_rates', '/bhav/mandi', 'SELLER']], 'rides need a vehicle with a fare too');
+    assert.deepEqual(h.rail.filter((c) => c.feature).map((c) => [c.feature, c.href, c.joinRole]), [['list_shopping', '/list', 'SELLER'], ['kheti_rates', '/bhav/kheti', 'SELLER']], 'rides need a vehicle with a fare too');
     assert.equal(h.roots.length, 1);
     assert.equal(h.rail.length, 3);
     assert.equal(h.rail.find((c) => c.id === cat.id)!.joinRole, 'SELLER', 'goods → a shop');

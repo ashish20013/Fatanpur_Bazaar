@@ -48,11 +48,20 @@ const otpFor = (p) => {
       await page.waitForTimeout(2500);
     };
     await search(process.env.FB_PRODUCT_Q || 'आलू');
-    check(!/\d विकल्प/.test(await texts()) && /\+1 पैक/.test(await texts()), 'search tile: "खरीदें" for the cheapest pack, "+1 पैक" for the other');
+    check(!/\d विकल्प/.test(await texts()) && /\+1 पैक/.test(await texts()), 'search tile: "खरीदें" and "+1 पैक"');
+    // C225 — "buy" on a card with several packs asks which one; nothing is chosen for him
+    const tile = page.getByText('+1 पैक', { exact: true }).first().locator('xpath=ancestor::*[.//*[text()="खरीदें"]][1]');
+    await tile.getByText('खरीदें', { exact: true }).first().click();
+    await page.waitForTimeout(1800);
+    check(/कौन सा लेंगे/.test(await texts()) && /नीचे से एक चुनें/.test(await texts()), 'buy asks which pack, none chosen');
+    await shot(page, dir, 'pack_ask');
+    await page.getByLabel('बंद करें', { exact: true }).last().click();
+    await page.waitForTimeout(800);
     await page.getByText('+1 पैक', { exact: true }).first().click();
     await page.waitForTimeout(2500);
     const chips = page.getByRole('radio');
     check((await chips.count()) >= 2, `pack chips on the product (${await chips.count()})`);
+    check(/से शुरू/.test(await texts()), 'product: price reads "from" until a pack is chosen');
     await chips.nth(1).click();
     await page.waitForTimeout(500);
     check(/₹\s?115/.test(await texts()), 'second pack price shown');

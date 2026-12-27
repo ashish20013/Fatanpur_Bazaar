@@ -284,6 +284,11 @@
 | C221 | Ghanti ki ghadi | Worker 5 minute me ek baar chalta tha, isliye sawari ki 2/1 minute wali ghanti (C191) aur baaki alarm der se bajte. Ab ghanti wale 9 kaam API khud **har 30 second** karta hai; API chup ho to 2 min baad worker sambhalta hai. VPS me kuch badalna nahi. | ✅ technical |
 | C222 | Hospital online booking ka kanoon | Booking ka platform hain, ilaaj hospital ka. Live par chalu karne se pehle CMO karyalay se pooch lena owner ka kaam. | ⚠️ owner |
 | C223 | Phone ka header ek line me (owner 27 Dec) | Poora logo aur uske neeche gaon · khoj ("खोजें/Search" hamesha dikhe, dabane par poori line me khule, mic saath) · bhasha ka ek button jo doosri bhasha dikhaye · menu. Website par thaila aur account menu me, ginti menu button par; app me dono neeche ki patti me pehle se hain. "30–60 मिनट" gaon ki list me. **Desktop nahi badla.** | ✅ owner |
+| C224 | Kheti aur mandi bhav ek category (owner 27 Dec) | Ek category "खेती-मंडी भाव", ek page `/bhav/kheti` par dono list; `/bhav/mandi` wahi khulta hai. Dono ke switch, bhav aur history alag hi rehte hain. Migration 076 sirf doosri category band karta hai, kuch mitata nahi. | ✅ owner |
+| C225 | Kai pack wala saman (owner 27 Dec) — C184 ko badalta hai | "खरीदें" dabane par poochhe **kaun sa pack**; pehle se kuch chuna nahi. Card par sabse kam daam ke aage "+" . Wahi order hota hai jo grahak chune. | ✅ owner |
+| C226 | Payment me online pehle (owner 27 Dec) | Checkout par online chuna hua aata hai; cash tabhi jab grahak khud chune. Online ka koi raasta chalu na ho to cash. | ✅ owner |
+| C227 | "अगला" ki jagah apne aap (owner 27 Dec) | Category, dukan, mere order, school, review, blog: neeche jaate hi agle 24 aate hain, ek samay me ek hi maang, 800 px pehle se. Door ke card screen ke paas aane par hi bante hain. "Back" par wahi jagah, dobara server se nahi. Bina script aur khoj engine ke liye page ke link bane rehte hain. | ✅ owner |
+| C228 | Dukan patti aadhi (owner 27 Dec) | 48 se ~26 px; naam ek line bhar dein to apne aap daayein se baayein, warna sthir. | ✅ owner |
 
 ## G. Khule sawaal (10 Dec)
 

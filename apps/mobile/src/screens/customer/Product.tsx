@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { cheapestPack, type ProductDetail } from '@fb/shared-types';
+import type { ProductDetail } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { useCart } from '../../store/cart';
@@ -19,6 +19,7 @@ import { useSite } from '../../store/lang';
 import { rupees } from '../../utils/format';
 import { assetUrl, CONFIG } from '../../config';
 import { useBuy } from '../../hooks/useBuy';
+import { PackSheet } from '../../components/PackSheet';
 import { OtherSellers } from '../../components/OtherSellers';
 
 /** As the API sends it: first name only (P3b-2). */
@@ -61,12 +62,14 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
   // P3b (A36) — several packs: chips pick one; its best seller decides price, stock and the buy button.
   const [sel, setSel] = useState<number | null>(null);
   const packs = product?.variants ?? [];
-  const at = sel ?? cheapestPack(packs); // C184 — opens on the cheapest pack
-  const pack = packs.length > 1 ? packs[at] : null;
+  const many = packs.length > 1;
+  const pack = many && sel !== null ? packs[sel] : null; // C225 — nothing is chosen for him
+  const low = many ? packs.reduce((a, v) => (Number(v.price) < Number(a.price) ? v : a), packs[0]) : null;
+  const [asking, setAsking] = useState(false);
   const variantId = pack?.variantId ?? null;
   const cartItem = product ? cart?.items.find((i) => i.productId === product.id && (i.variantId ?? null) === variantId) : undefined;
   const view = product
-    ? { price: pack ? pack.price : product.price, seller: pack ? pack.seller : product.seller, inStock: pack ? pack.inStock : product.inStock, offerId: pack ? pack.offerId : product.offerId }
+    ? { price: pack ? pack.price : low ? low.price : product.price, seller: pack ? pack.seller : low ? null : product.seller, inStock: pack ? pack.inStock : many ? packs.some((v) => v.inStock) : product.inStock, offerId: pack ? pack.offerId : product.offerId }
     : null;
   const packLabel = (v: { labelHi: string | null; labelEn: string | null; displayUnit: string }): string => pick(v.labelEn || v.labelHi || v.displayUnit, v.labelHi || v.labelEn || null);
 
@@ -128,10 +131,10 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
           <Text style={styles.unit}>{unitOf(product.unitValue, product.unit)}</Text>
           {product.supplier ? <Text style={styles.supplier}>{hi.product.supplierPrefix(product.supplier.name)}</Text> : null}
 
-          {pack ? (
+          {many ? (
             <View style={styles.packs} accessibilityRole="radiogroup" accessibilityLabel={site.product.packTitle}>
               {packs.map((v, i) => (
-                <Pressable key={v.variantId ?? 'base'} onPress={() => setSel(i)} accessibilityRole="radio" accessibilityState={{ selected: i === at }} style={[styles.pack, i === at && styles.packOn, !v.inStock && { opacity: 0.6 }]}>
+                <Pressable key={v.variantId ?? 'base'} onPress={() => setSel(i)} accessibilityRole="radio" accessibilityState={{ selected: i === sel }} style={[styles.pack, i === sel && styles.packOn, !v.inStock && { opacity: 0.6 }]}>
                   <Text style={styles.packName}>{packLabel(v)}</Text>
                   <Money value={v.price} size={t.sm} />
                 </Pressable>
@@ -141,7 +144,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
 
           {/* C09 — selling price only: no MRP strike, no "% छूट" */}
           <View style={styles.priceRow}>
-            <Money value={view!.price} size={t.xxl} />
+            {many && !pack ? <Text style={styles.name}>{site.product.fromPrice(`₹${Number(view!.price)}`)}</Text> : <Money value={view!.price} size={t.xxl} />}
             {/* P3a — the price is another shop's (A34 best seller) */}
             {view!.seller ? <Text style={styles.unit}>{site.product.from(pick(view!.seller.name, view!.seller.nameHi))}</Text> : null}
           </View>
@@ -168,6 +171,8 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
                   </View>
                 </View>
               )
+            ) : many && !pack ? (
+              <Button label={site.buy.buy} onPress={() => setAsking(true)} />
             ) : cartItem ? (
               <QtyStepper quantity={cartItem.quantity} max={product.maxQtyPerOrder || undefined} onChange={(q) => setQuantity(cartItem.id, q)} />
             ) : (
@@ -175,7 +180,8 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
             )}
           </View>
 
-          {product.buyEnabled === false ? null : (
+          {asking ? <PackSheet slug={product.slug} onClose={() => setAsking(false)} /> : null}
+          {product.buyEnabled === false || (many && !pack) ? null : (
             <OtherSellers offers={(product.offers ?? []).filter((o) => (o.variantId ?? null) === variantId)} cartOfferId={cartItem ? (cartItem.offerId ?? null) : undefined} onPick={(offerId) => buy(product.id, 1, undefined, undefined, offerId, variantId)} />
           )}
           {product.video && /^[\w-]{11}$/.test(product.video.youtubeId) ? (

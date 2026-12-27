@@ -62,14 +62,14 @@ export const FEATURES = [
     defaultOn: false,
     labelHi: 'खेती के भाव (बीज, खाद, दवा)',
     labelEn: 'Farm input rates (seed, fertiliser)',
-    hintEn: 'Public page /bhav/kheti with today\'s rates typed by admin/supervisor (permission rates.manage), a home link and sitemap entry.',
+    hintEn: 'Farm rates on the page /bhav/kheti (it shows farm and mandi rates together) with today\'s rates typed by admin/supervisor (permission rates.manage), a home link and sitemap entry.',
   },
   {
     key: 'mandi_rates',
     defaultOn: false,
     labelHi: 'मंडी भाव (फ़सल)',
     labelEn: 'Mandi crop rates',
-    hintEn: 'Public page /bhav/mandi — what traders pay for crops today. Typed by admin/supervisor; no outside price feed.',
+    hintEn: 'Mandi rates on the page /bhav/kheti — what traders pay for crops today. Typed by admin/supervisor; no outside price feed.',
   },
   {
     key: 'jewellery_rates',

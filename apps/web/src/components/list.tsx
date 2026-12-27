@@ -7,6 +7,7 @@ import { cart as nsCart } from '@/lib/i18n/ns/cart';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { nav as nsNav } from '@/lib/i18n/ns/nav';
 import { search as nsSearch } from '@/lib/i18n/ns/search';
+import { MoreProducts } from './MoreProducts';
 import { ProductGrid } from './product';
 import { EmptyState, buttonClass } from './ui';
 
@@ -86,6 +87,7 @@ export function ListBody({
   basePath,
   sort,
   cartMap,
+  moreQuery,
 }: {
   lang: Lang;
   title: string;
@@ -95,6 +97,7 @@ export function ListBody({
   basePath: string;
   sort?: string;
   cartMap?: Map<number, { itemId: number; quantity: number }>;
+  moreQuery: string;
 }): ReactNode {
   const t = pickNs(lang, { cart: nsCart, common: nsCommon, nav: nsNav, search: nsSearch });
   return (
@@ -103,8 +106,12 @@ export function ListBody({
       <SortChips lang={lang} basePath={basePath} active={sort} />
       {items.length ? (
         <>
-          <ProductGrid items={items} lang={lang} cartMap={cartMap} />
-          <Pagination lang={lang} basePath={basePath} meta={meta} query={sort ? `sort=${sort}` : ''} />
+          <ProductGrid items={items} lang={lang} cartMap={cartMap}>
+            {meta.hasMore && meta.page === 1 ? <MoreProducts key={moreQuery} lang={lang} query={moreQuery} perPage={meta.perPage} total={meta.total} shopOnly /> : null}
+          </ProductGrid>
+          <noscript>
+            <Pagination lang={lang} basePath={basePath} meta={meta} query={sort ? `sort=${sort}` : ''} />
+          </noscript>
         </>
       ) : (
         <EmptyState

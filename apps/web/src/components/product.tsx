@@ -60,7 +60,7 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
           {quote ? (
             <span className="fb-pcard-quote">{t.buy.rateOnCall}</span>
           ) : (
-            <span className="fb-price fb-pcard-price">{rupees(p.price)}</span>
+            <span className="fb-price fb-pcard-price">{rupees(p.price)}{p.variantCount ? '+' : ''}</span>
           )}
         </div>
         {/* Unit and supplier share the next line for the same reason — two facts, one row. */}
@@ -68,7 +68,6 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
           <span>{isService ? sub || t.home.services : p.unit}</span>
           {/* P3a — another shop is the best seller: say whose price this is (A34). */}
           {p.variantCount ? (
-            // C184 — the card sells the cheapest pack; the others are one tap away
             <Link prefetch={false} href={href} className="fb-pcard-more">{t.product.morePacks(p.variantCount)}</Link>
           ) : p.seller ? <span className="fb-pcard-shop">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
         </p>
@@ -96,8 +95,8 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
               lang={lang}
               tight
               disabled={!p.inStock}
-              inCart={p.variantId ? undefined : inCart}
-              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, offerId: p.offerId, variantId: p.variantId }}
+              inCart={inCart}
+              product={{ id: p.id, name: p.name, nameHi: p.nameHi, unit: p.unit, price: p.price, mrp: p.mrp, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, offerId: p.offerId, variantId: p.variantId, packsOf: p.variantCount ? p.slug : undefined }}
             />
           )}
         </div>
@@ -114,12 +113,13 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
  * screen is always full of goods and never a narrow shop with empty space beside it. The desktop
  * five-column step is the fixed one; the phone never drops below three.
  */
-export function ProductGrid({ items, lang, cartMap }: { items: Card[]; lang: Lang; cartMap?: CartMap }): React.ReactNode {
+export function ProductGrid({ items, lang, cartMap, children }: { items: Card[]; lang: Lang; cartMap?: CartMap; /** the rest of the list, see MoreProducts */ children?: React.ReactNode }): React.ReactNode {
   return (
     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 lg:gap-2.5 2xl:grid-cols-6">
       {items.map((p, i) => (
         <ProductTile key={p.id} p={p} lang={lang} priority={i < 2} inCart={cartMap?.get(p.id)} />
       ))}
+      {children}
     </div>
   );
 }

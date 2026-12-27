@@ -4,6 +4,7 @@ import type { Widen } from '../widen';
 const hi = {
   home: 'होम',
   rates: 'आज के भाव',
+  both: 'खेती और मंडी के भाव',
   item: 'चीज़',
   rate: 'भाव',
   changed: 'कब बदला',
@@ -17,6 +18,7 @@ const hi = {
 const en: Widen<typeof hi> = {
   home: 'Home',
   rates: "Today's rates",
+  both: 'Farm and mandi rates',
   item: 'Item',
   rate: 'Rate',
   changed: 'Changed on',

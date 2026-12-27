@@ -39,9 +39,10 @@ export default async function ShopPage({ params, searchParams }: Params): Promis
   if (!shop) notFound();
   const sort = sp.sort && SORTS.has(sp.sort) ? sp.sort : undefined;
   const page = Math.max(1, Math.min(500, Number(sp.page) || 1));
+  const query = `shop=${shop.slug}${sort ? `&sort=${sort}` : ''}`;
   const [lang, list, cart] = await Promise.all([
     currentLang(),
-    apiPaged<ProductCard>(`/catalog/products?shop=${shop.slug}&page=${page}&perPage=24${sort ? `&sort=${sort}` : ''}`, { revalidate: 60 }),
+    apiPaged<ProductCard>(`/catalog/products?${query}&page=${page}&perPage=24`, { revalidate: 60 }),
     getCart(),
   ]);
   const t = dict(lang);
@@ -64,7 +65,7 @@ export default async function ShopPage({ params, searchParams }: Params): Promis
       <p className="text-base text-ink-3">
         {[place, t.shops.items(list.meta.total), shop.ratingCount > 0 ? t.shops.rating(shop.ratingAvg, shop.ratingCount) : null].filter(Boolean).join(' · ')}
       </p>
-      <ListBody lang={lang} title={name} items={list.items} meta={list.meta} basePath={`/dukan/${shop.slug}`} sort={sort} cartMap={cartMap} />
+      <ListBody lang={lang} title={name} items={list.items} meta={list.meta} basePath={`/dukan/${shop.slug}`} sort={sort} cartMap={cartMap} moreQuery={query} />
       <p className="text-sm text-ink-3">{t.shops.shopNote}</p>
       <JsonLd data={[breadcrumbLd(crumbs)]} />
     </div>

@@ -49,7 +49,8 @@ export default async function CategoryPage({ params, searchParams }: Params): Pr
   const maxPrice = (PRICE_STEPS as readonly number[]).includes(Number(sp.price)) ? Number(sp.price) : null;
   const minRating = sp.rating === '4' ? 4 : null;
   const extra = `${maxPrice ? `&maxPrice=${maxPrice}` : ''}${minRating ? `&minRating=${minRating}` : ''}`;
-  const list = await apiPaged<ProductCard>(`/catalog/products?category=${c.slug}&sort=${apiSort}&page=${page}&perPage=48${extra}`, { revalidate: 60 });
+  const query = `category=${c.slug}&sort=${apiSort}${extra}`;
+  const list = await apiPaged<ProductCard>(`/catalog/products?${query}&page=${page}&perPage=24`, { revalidate: 60 });
   const cartMap = new Map((s.cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
-  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} filter={{ maxPrice, minRating }} consultOn={isFeatureOn(s.settings.raw, 'doctor')} />;
+  return <CategoryView lang={s.lang} c={c} items={list.items} meta={list.meta} sort={sort} cartMap={cartMap} rootSlug={c.parent?.slug ?? c.slug} filter={{ maxPrice, minRating }} moreQuery={query} consultOn={isFeatureOn(s.settings.raw, 'doctor')} />;
 }

@@ -61,13 +61,13 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const [addressId, setAddressId] = useState<number | null>(null);
   // A52 / §10 — "इसी जगह डिलीवरी": the saved pin on a small map, confirmed for THIS order (asked again on another address)
   const [hereFor, setHereFor] = useState<number | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>('COD');
+  const [method, setMethod] = useState<PaymentMethod>('UPI'); // C226 — online first; cash is picked by hand
   // P4 — which online ways are open (server rule: old UPI closes once Cashfree is live)
   const [online, setOnline] = useState<{ upi: boolean; gateway: boolean }>({ upi: true, gateway: false });
   useEffect(() => {
     void api.get<{ upi: boolean; gateway: boolean }>('/payments/methods').then((o) => {
       setOnline(o);
-      setMethod((m) => (m === 'UPI' && !o.upi ? (o.gateway ? 'GATEWAY' : 'COD') : m));
+      setMethod((m) => (m === 'COD' ? m : o.gateway ? 'GATEWAY' : o.upi ? 'UPI' : 'COD'));
     }).catch(() => undefined);
   }, []);
   const [couponInput, setCouponInput] = useState('');

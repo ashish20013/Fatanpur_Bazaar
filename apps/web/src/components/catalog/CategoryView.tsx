@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { DoorKey, JoinRole, PageMeta, ProductCard } from '@fb/shared-types';
 import { Breadcrumbs, Pagination } from '@/components/list';
+import { MoreProducts } from '@/components/MoreProducts';
 import { JoinButton } from '@/components/JoinButton';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductGrid } from '@/components/product';
@@ -61,6 +62,7 @@ export function CategoryView({
   rootSlug,
   filter = { maxPrice: null, minRating: null },
   consultOn = false,
+  moreQuery,
 }: {
   lang: Lang;
   c: CategoryPayload;
@@ -71,6 +73,8 @@ export function CategoryView({
   rootSlug: string;
   filter?: ListFilter;
   consultOn?: boolean;
+  /** the list's own question to the API; the next pages ask it again */
+  moreQuery: string;
 }): ReactNode {
   const t = dict(lang);
   const nm = (x: { name: string; nameHi: string | null }): string => (lang === 'hi' ? (x.nameHi ?? x.name) : x.name);
@@ -152,8 +156,13 @@ export function CategoryView({
 
       {items.length ? (
         <>
-          <ProductGrid items={items} lang={lang} cartMap={cartMap} />
-          <Pagination lang={lang} basePath={`/${c.slug}`} meta={meta} query={qs(sort, filter)} />
+          <ProductGrid items={items} lang={lang} cartMap={cartMap}>
+            {meta.hasMore && meta.page === 1 ? <MoreProducts key={moreQuery} lang={lang} query={moreQuery} perPage={meta.perPage} total={meta.total} /> : null}
+          </ProductGrid>
+          {/* for search engines, and where scripts are off */}
+          <noscript>
+            <Pagination lang={lang} basePath={`/${c.slug}`} meta={meta} query={qs(sort, filter)} />
+          </noscript>
         </>
       ) : (
         <EmptyState

@@ -4,11 +4,11 @@ import type { ShopCard } from '@fb/shared-types';
 import { api } from '../services/api';
 import { useName, useSite } from '../store/lang';
 import { useSettings } from '../store/settings';
-import { colors, type as t } from '../theme/tokens';
+import { colors } from '../theme/tokens';
 
 /**
  * v2 P13 (owner 25 Dec) — "हमारी दुकानें", one slim line that stays above the tabs, like the website's. The names move
- * right→left on the native driver, stop while a finger is on them, and stand still for "reduce motion".
+ * right→left on the native driver as soon as they are wider than the line (C228: half as tall as before), stop while a finger is on them, and stand still for "reduce motion".
  */
 export function ShopStrip({ onShop }: { onShop: (s: ShopCard) => void }): React.JSX.Element | null {
   const site = useSite();
@@ -31,8 +31,9 @@ function Patti({ shops, onShop, label }: { shops: ShopCard[]; onShop: (s: ShopCa
   const [still, setStill] = useState(true);
   const x = useRef(new Animated.Value(0)).current;
   const width = useRef(0);
+  const [sizes, setSizes] = useState({ line: 0, names: 0 });
   const anim = useRef<Animated.CompositeAnimation | null>(null);
-  const moving = shops.length >= 4;
+  const moving = sizes.line > 0 && sizes.names > sizes.line;
 
   useEffect(() => {
     let alive = true;
@@ -68,15 +69,17 @@ function Patti({ shops, onShop, label }: { shops: ShopCard[]; onShop: (s: ShopCa
       accessibilityRole="link"
       accessibilityElementsHidden={copy}
       importantForAccessibility={copy ? 'no-hide-descendants' : 'auto'}
+      hitSlop={{ top: 6, bottom: 6 }}
       style={styles.chip}
     >
       <Text style={styles.chipText}>{label(s)}</Text>
     </Pressable>
   );
 
+  const line = (w: number): void => setSizes((s) => (Math.abs(s.line - w) < 1 ? s : { ...s, line: w }));
   if (still) {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} onLayout={(e) => line(e.nativeEvent.layout.width)} onContentSizeChange={(w) => setSizes((s) => (Math.abs(s.names - w) < 1 ? s : { ...s, names: w }))}>
         {shops.map((s) => chip(s, false))}
       </ScrollView>
     );
@@ -106,8 +109,8 @@ function Patti({ shops, onShop, label }: { shops: ShopCard[]; onShop: (s: ShopCa
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', height: 48, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.card },
-  title: { paddingHorizontal: 12, fontSize: t.base, fontWeight: '700', color: colors.em700 },
-  chip: { height: 48, justifyContent: 'center', paddingHorizontal: 12 },
-  chipText: { fontSize: t.base, fontWeight: '600', color: colors.ink },
+  bar: { flexDirection: 'row', alignItems: 'center', height: 26, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.card },
+  title: { paddingHorizontal: 10, fontSize: 13, lineHeight: 20, fontWeight: '700', color: colors.em700 },
+  chip: { height: 25, justifyContent: 'center', paddingHorizontal: 8 },
+  chipText: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: colors.ink },
 });

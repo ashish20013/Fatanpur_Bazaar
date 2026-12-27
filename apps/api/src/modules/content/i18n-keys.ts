@@ -613,6 +613,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कितना चाहिए?",
     "en": "How much do you need?"
   },
+  "buy.whichPack": {
+    "hi": "कौन सा लेंगे?",
+    "en": "Which one would you like?"
+  },
+  "buy.pickOne": {
+    "hi": "नीचे से एक चुनें",
+    "en": "Choose one below"
+  },
   "buy.total": {
     "hi": "कुल",
     "en": "Total"
@@ -5256,6 +5264,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "rates.rates": {
     "hi": "आज के भाव",
     "en": "Today's rates"
+  },
+  "rates.both": {
+    "hi": "खेती और मंडी के भाव",
+    "en": "Farm and mandi rates"
   },
   "rates.item": {
     "hi": "चीज़",

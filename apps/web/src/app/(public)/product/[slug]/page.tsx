@@ -118,6 +118,7 @@ export default async function ProductPage({ params }: Params): Promise<ReactNode
             <PackPicker
               lang={lang}
               base={{ id: p.id, name: p.name, nameHi: p.nameHi, image: p.image?.urlSm ?? null, icon: p.icon, family: p.family, maxQty: p.maxQtyPerOrder }}
+              slug={p.slug}
               packs={p.variants ?? []}
               offers={p.offers ?? []}
               cartItems={(cart?.items ?? []).filter((i) => i.productId === p.id)}

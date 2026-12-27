@@ -41,6 +41,8 @@ export interface BuyProduct {
   offerId?: number | null;
   /** P3b — the pack (null/absent = the product's base pack). */
   variantId?: number | null;
+  /** C225 — sold in several packs: this product's slug, so the sheet asks which pack before anything is added */
+  packsOf?: string;
 }
 
 
@@ -50,7 +52,6 @@ export function BuyButton({
   disabled,
   inCart,
   size = 'sm',
-  compact = false,
   tight = false,
 }: {
   lang: Lang;
@@ -58,8 +59,6 @@ export function BuyButton({
   disabled?: boolean;
   inCart?: { itemId: number; quantity: number };
   size?: 'sm' | 'md';
-  /** A 44 px round control that sits on a picture instead of taking its own row. */
-  compact?: boolean;
   /**
    * Product-card sizing: the same full-width button with the word on it, two pixels shorter and a
    * point smaller on a phone so three cards still fit across a 390 px screen and two rows still
@@ -73,9 +72,6 @@ export function BuyButton({
   const [open, setOpen] = useState(false);
 
   if (disabled) {
-    // Compact has no room for the words, so it just goes away — the card still reads as a product,
-    // and the product page says why it cannot be bought. Responsive keeps the words from `sm` up.
-    if (compact) return null;
     return (
       <button
         type="button"
@@ -86,7 +82,8 @@ export function BuyButton({
       </button>
     );
   }
-  if (line && line.quantity > 0) {
+  // several packs: always "buy"; the sheet shows what is already in the bag, pack by pack
+  if (line && line.quantity > 0 && !product.packsOf) {
     return (
       <QtyStepper
         lang={lang}
@@ -95,22 +92,11 @@ export function BuyButton({
         quantity={line.quantity}
         max={product.maxQty}
         size={size}
-        compact={compact}
         tight={tight}
       />
     );
   }
   const label = `${t.buy.buy} — ${lang === 'hi' ? (product.nameHi ?? product.name) : product.name}`;
-  if (compact) {
-    return (
-      <>
-        <button type="button" onClick={() => setOpen(true)} aria-label={label} className={ROUND}>
-          <Icon name="plus" size={19} />
-        </button>
-        {open ? <BuySheet lang={lang} product={product} onClose={() => setOpen(false)} /> : null}
-      </>
-    );
-  }
   return (
     <>
       <button
@@ -128,9 +114,6 @@ export function BuyButton({
   );
 }
 
-/** The round "+" used where there is genuinely no room for a word (the bag bar, not a card). */
-const ROUND =
-  'grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-em-700 text-white shadow-2 transition-transform duration-150 active:scale-95';
 /**
  * Product-card sizing on a phone: 34 px tall and a point smaller, so the word still fits on a
  * 115 px card and two complete rows still fit on a 390 × 844 screen. Full size from `sm` up.
@@ -146,7 +129,6 @@ export function QtyStepper({
   quantity,
   max,
   size = 'sm',
-  compact = false,
   tight = false,
 }: {
   lang: Lang;
@@ -155,7 +137,6 @@ export function QtyStepper({
   quantity: number;
   max?: number;
   size?: 'sm' | 'md';
-  compact?: boolean;
   /** Product card: 34 px tall on a phone, full height from `sm` up — matches the Buy button. */
   tight?: boolean;
 }): React.ReactNode {
@@ -180,33 +161,6 @@ export function QtyStepper({
     } finally {
       setBusy(false);
     }
-  }
-  if (compact) {
-    // The same three controls, sized to sit on a picture. Each half is 36×44, comfortably past
-    // the 44 px the rest of the site holds itself to in the direction that matters for a thumb.
-    return (
-      <div className="flex h-9 items-stretch overflow-hidden rounded-full border-2 border-white bg-em-700 text-white shadow-2">
-        <button
-          type="button"
-          aria-label="−"
-          disabled={busy}
-          onClick={() => void change(qty - 1)}
-          className="grid w-8 place-items-center active:bg-em-800"
-        >
-          <Icon name={qty <= 1 ? 'trash' : 'minus'} size={16} />
-        </button>
-        <span className="grid min-w-6 place-items-center px-0.5 text-base font-bold tabular-nums">{qty}</span>
-        <button
-          type="button"
-          aria-label="+"
-          disabled={busy || (max !== undefined && qty >= max)}
-          onClick={() => void change(qty + 1)}
-          className="grid w-8 place-items-center active:bg-em-800 disabled:opacity-50"
-        >
-          <Icon name="plus" size={16} />
-        </button>
-      </div>
-    );
   }
   // The stepper replaces the Buy button in place, so it has to be exactly as tall as it was —
   // otherwise every card in the row jumps a few pixels the moment one item goes into the bag.

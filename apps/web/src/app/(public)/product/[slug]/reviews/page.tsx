@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { ProductDetail } from '@fb/shared-types';
+import { MoreRows } from '@/components/MoreRows';
 import { Breadcrumbs, Pagination } from '@/components/list';
 import { ReviewBars, ReviewItem, type ReviewRow, type ReviewSummary } from '@/components/ReviewsBlock';
 import { ApiError, apiPaged, publicApi } from '@/lib/api';
@@ -50,8 +51,9 @@ export default async function Page({ params, searchParams }: Params): Promise<Re
       <Breadcrumbs items={[{ name: t.nav.home, path: '/' }, { name: item, path: `/product/${p.slug}` }, { name: t.reviews.title, path: `/product/${p.slug}/reviews` }]} />
       <h1 className="fb-display text-2xl">{t.reviews.pageTitle(item)}</h1>
       {summary && summary.count ? <ReviewBars s={summary} lang={lang} /> : <p className="text-base text-ink-3">{t.reviews.none} {t.reviews.howTo}</p>}
-      <ul className="rounded-2xl border border-line bg-card px-4">{list.items.map((r, i) => <ReviewItem key={i} r={r} lang={lang} />)}</ul>
-      <Pagination lang={lang} basePath={`/product/${p.slug}/reviews`} meta={list.meta} />
+      <ul id="rows" className="rounded-2xl border border-line bg-card px-4">{list.items.map((r, i) => <ReviewItem key={i} r={r} lang={lang} />)}</ul>
+      <MoreRows id="rows" href={`/product/${p.slug}/reviews`} page={list.meta.page} pages={Math.ceil(list.meta.total / list.meta.perPage)} className="rounded-2xl border border-line bg-card px-4 empty:hidden" />
+      <noscript><Pagination lang={lang} basePath={`/product/${p.slug}/reviews`} meta={list.meta} /></noscript>
       <Link href={`/product/${p.slug}`} className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">← {t.reviews.backToItem}</Link>
     </main>
   );

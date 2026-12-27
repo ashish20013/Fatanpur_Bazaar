@@ -138,6 +138,7 @@ export const site = {
     // P3b — packs (A36) and "पूछताछ करें" (MASTER §6)
     morePacks: (n: number): string => `+${n} पैक`,
     packTitle: 'पैक चुनें',
+    fromPrice: (p: string) => `${p} से शुरू`,
     ask: 'पूछताछ करें',
     askHelp: 'अभी इसकी ऑनलाइन खरीद बंद है। अपना सवाल लिखें — हम आपके लॉगिन वाले नंबर पर संपर्क करेंगे।',
     askName: 'आपका नाम (ज़रूरी नहीं)',
@@ -520,6 +521,8 @@ export const site = {
     book: 'बुक करें',
     view: 'देखें',
     howMuch: 'कितना चाहिए?',
+    whichPack: 'कौन सा लेंगे?',
+    pickOne: 'नीचे से एक चुनें',
     unitEach: (u: string): string => `एक = ${u}`,
     total: 'कुल',
     moreShopping: 'और सामान खरीदना है',

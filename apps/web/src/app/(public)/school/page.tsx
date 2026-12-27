@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { ListingView } from '@fb/shared-types';
+import { MoreRows } from '@/components/MoreRows';
 import { Breadcrumbs, Pagination } from '@/components/list';
 import { JsonLd } from '@/components/JsonLd';
 import { ApiError, apiPaged } from '@/lib/api';
@@ -57,7 +58,7 @@ export default async function Page({ searchParams }: SP): Promise<ReactNode> {
         {chip('COACHING', t.COACHING)}
       </div>
       {list.items.length === 0 ? <p className="fb-card p-4 text-base text-ink-2">{t.empty}</p> : null}
-      <ul className="space-y-2">
+      <ul id="rows" className="space-y-2">
         {list.items.map((l) => (
           <li key={l.id}>
             <Link href={`/school/${l.slug}`} className="fb-card block space-y-1 p-3 no-underline">
@@ -74,7 +75,8 @@ export default async function Page({ searchParams }: SP): Promise<ReactNode> {
           </li>
         ))}
       </ul>
-      <Pagination lang={lang} basePath="/school" meta={list.meta} query={kind ? `kind=${kind}` : ''} />
+      <MoreRows id="rows" href={kind ? `/school?kind=${kind}` : '/school'} page={list.meta.page} pages={Math.ceil(list.meta.total / list.meta.perPage)} className="space-y-2" />
+      <noscript><Pagination lang={lang} basePath="/school" meta={list.meta} query={kind ? `kind=${kind}` : ''} /></noscript>
     </div>
   );
 }

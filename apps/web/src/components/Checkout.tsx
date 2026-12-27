@@ -61,7 +61,7 @@ const addrText = (a: AddressView): string => [a.line1, a.landmark, a.villageName
 
 /**
  * Checkout = the owner's last three steps on ONE page: ① पता ② भुगतान ③ ऑर्डर पक्का.
- * Returning customers: default address + COD are pre-selected → one tap. Desktop: two columns with
+ * Returning customers: default address and paying online are pre-selected (C226: cash only if he picks it) → one tap. Desktop: two columns with
  * a sticky order summary (the old page had a fixed bar that floated in mid-air on desktop).
  * Every rupee shown comes from the server quote (A12) — the client never computes totals.
  */
@@ -73,14 +73,15 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
     list.find((a) => a.id === id && a.isServiceable)?.id ?? list.find((a) => a.isDefault && a.isServiceable)?.id ?? list.find((a) => a.isServiceable)?.id ?? null;
   const [addressId, setAddressId] = useState<number | null>(() => firstOk(preferredAddressId));
   const [adding, setAdding] = useState(addresses.length === 0);
-  const [method, setMethod] = useState<PaymentMethod>(codEnabled ? 'COD' : 'UPI');
+  const [method, setMethod] = useState<PaymentMethod>(upiEnabled || !codEnabled ? 'UPI' : 'GATEWAY');
   // P4 — online options open right now (server decides: UPI direct closes once Cashfree is live)
   const [online, setOnline] = useState<{ upi: boolean; gateway: boolean; gatewayOptions: string[] }>({ upi: upiEnabled, gateway: false, gatewayOptions: [] });
   useEffect(() => {
     void call<{ upi: boolean; gateway: boolean; gatewayOptions: string[] }>('/payments/methods')
       .then((o) => {
         setOnline(o);
-        setMethod((m) => (m === 'UPI' && !o.upi ? (o.gateway ? 'GATEWAY' : 'COD') : m === 'COD' && !codEnabled ? (o.gateway ? 'GATEWAY' : 'UPI') : m));
+        // online wherever there is a way to pay online; cash is picked by hand (or is all there is)
+        setMethod((m) => (m === 'COD' ? m : o.gateway ? 'GATEWAY' : o.upi || !codEnabled ? 'UPI' : 'COD'));
       })
       .catch(() => undefined);
   }, [codEnabled]);

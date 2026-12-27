@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '../navigation/CustomerTabs';
@@ -10,6 +10,7 @@ import { colors, font, radius, shadow1, space, type as t } from '../theme/tokens
 import { toneFor } from '../theme/tones';
 import { useName, useSite, useT, useUnitLabel } from '../store/lang';
 import { ColourArt } from './Icon';
+import { PackSheet } from './PackSheet';
 import { QtyStepper } from './QtyStepper';
 
 /**
@@ -42,6 +43,8 @@ export function ProductTile({
   onQtyChange: (q: number) => Promise<void> | void;
 }): React.JSX.Element {
   const pick = useName();
+  const [packs, setPacks] = useState(false);
+  const many = Boolean(p.variantCount);
   const nav = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const unitOf = useUnitLabel();
   const site = useSite();
@@ -82,7 +85,10 @@ export function ProductTile({
           {quote ? (
             <Text style={styles.quote}>{site.buy.rateOnCall}</Text>
           ) : (
-            <Text style={styles.price}>₹{rupees(p.price)}</Text>
+            <Text style={styles.price}>
+              ₹{rupees(p.price)}
+              {many ? '+' : ''}
+            </Text>
           )}
         </View>
 
@@ -101,7 +107,6 @@ export function ProductTile({
           </Text>
           {/* P3a — another shop is the best seller: say whose price this is (A34). */}
           {p.variantCount ? (
-            // C184 — the card sells the cheapest pack; tapping the picture shows the others
             <Text style={[styles.supplier, { color: colors.em700 }]} numberOfLines={1}>{site.product.morePacks(p.variantCount)}</Text>
           ) : p.seller || p.supplierName ? (
             <Text style={styles.supplier} numberOfLines={1}>
@@ -124,15 +129,16 @@ export function ProductTile({
             <Pressable style={styles.buy} onPress={() => nav.navigate('Enquiry', { slug: p.slug, productId: p.id, name: pick(p.name, p.nameHi) })} accessibilityRole="button">
               <Text style={styles.buyText}>{site.product.ask}</Text>
             </Pressable>
-          ) : quantityInCart > 0 ? (
+          ) : quantityInCart > 0 && !many ? (
             <QtyStepper quantity={quantityInCart} onChange={onQtyChange} />
           ) : (
-            <Pressable style={[styles.buy, !p.inStock && styles.buyOff]} disabled={!p.inStock} onPress={onAdd}>
+            <Pressable style={[styles.buy, !p.inStock && styles.buyOff]} disabled={!p.inStock} onPress={many ? () => setPacks(true) : onAdd} accessibilityRole="button">
               <Text style={styles.buyText}>{site.buy.buy}</Text>
             </Pressable>
           )}
         </View>
       </View>
+      {packs ? <PackSheet slug={p.slug} onClose={() => setPacks(false)} /> : null}
     </Pressable>
   );
 }

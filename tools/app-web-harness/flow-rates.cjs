@@ -70,13 +70,13 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
       await page.mouse.wheel(0, 20000);
       await page.waitForTimeout(1500);
       let body = await texts();
-      check(body.includes('मंडी भाव'), 'home shows the rate category');
-      await page.getByText('मंडी भाव', { exact: true }).first().click();
+      check(body.includes('खेती-मंडी भाव'), 'home shows the one rates category');
+      await page.getByText('खेती-मंडी भाव', { exact: true }).first().click();
       await page.waitForTimeout(2500);
       body = await texts();
       await shot(page, dir, 'rates-customer');
       check(body.includes('हार्नेस गेहूँ') && body.includes('₹2,450.5'), 'board lists the rate');
-      check(body.includes('प्रति क्विंटल'), 'unit shown');
+      check(body.includes('प्रति क्विंटल') && body.includes('खेती के भाव'), 'unit shown, farm rates on the same screen');
       const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(w <= 0, 'no horizontal scroll');
     }

@@ -21,58 +21,66 @@ export default function RateBoardScreen({ route, navigation }: Props): React.JSX
   const { lang } = useLang();
   const L = lang === 'en' ? 'en' : 'hi';
   const k = ratesDict[L];
-  const [b, setB] = useState<RateBoardView | null>(null);
+  const [boards, setBoards] = useState<RateBoardView[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const r = await api.get<RateBoardView>(`/rates/${route.params.slug}`);
-      setB(r);
-      navigation.setOptions({ title: L === 'hi' ? r.nameHi : r.nameEn });
+      // C224 — farm and mandi rates are one screen; a board that is switched off is simply not there
+      const pair = route.params.slug === 'kheti' || route.params.slug === 'mandi';
+      const got = pair ? await Promise.allSettled(['mandi', 'kheti'].map((x) => api.get<RateBoardView>(`/rates/${x}`))) : [{ status: 'fulfilled' as const, value: await api.get<RateBoardView>(`/rates/${route.params.slug}`) }];
+      const r = got.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []));
+      if (!r.length) throw (got[0] as PromiseRejectedResult).reason;
+      setBoards(r);
+      navigation.setOptions({ title: r.length > 1 ? k.both : L === 'hi' ? r[0].nameHi : r[0].nameEn });
     } catch (e) {
       setErr(errText(e));
     }
-  }, [route.params.slug, navigation, L]);
+  }, [route.params.slug, navigation, L, k.both]);
   useEffect(() => {
     void load();
   }, [load]);
   if (err) return <ErrorState message={err} onRetry={() => void load()} />;
-  if (!b) return <ListRowSkeleton />;
+  if (!boards) return <ListRowSkeleton />;
   return (
     <ScrollView
       contentContainerStyle={styles.wrap}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
     >
-      <Text style={styles.h1}>{L === 'hi' ? b.nameHi : b.nameEn}</Text>
-      <Text style={styles.body}>{L === 'hi' ? b.introHi : b.introEn}</Text>
-      {b.updatedOn ? <Text style={styles.help}>{k.updated(day(b.updatedOn, L))}</Text> : null}
-      {b.items.length === 0 ? <Text style={styles.body}>{k.empty}</Text> : null}
-      {b.items.map((i) => (
-        <View key={i.id} style={styles.card}>
-          <View style={styles.row}>
-            <Text style={styles.name}>{L === 'hi' ? i.nameHi : i.nameEn}</Text>
-            <Text style={styles.rate}>{i.rate ? inr(i.rate) : k.noRate}</Text>
-          </View>
-          <Text style={styles.help}>
-            {k.per(L === 'hi' ? i.unitHi : i.unitEn)}
-            {i.rateDate ? ` · ${k.changed}: ${day(i.rateDate, L)}` : ''}
-          </Text>
-          {i.noteHi && L === 'hi' ? <Text style={styles.body}>{i.noteHi}</Text> : null}
-          {i.trend.length > 1 ? (
-            <Pressable accessibilityRole="button" onPress={() => setOpen(open === i.id ? null : i.id)} style={styles.more}>
-              <Text style={styles.link}>{k.last7}</Text>
-            </Pressable>
-          ) : null}
-          {open === i.id
-            ? i.trend.map((p) => (
-                <View key={p.date} style={styles.row}>
-                  <Text style={styles.help}>{day(p.date, L)}</Text>
-                  <Text style={styles.body}>{inr(p.rate)}</Text>
-                </View>
-              ))
-            : null}
+      {boards.map((b) => (
+        <View key={b.slug} style={{ gap: space[3] }}>
+          <Text style={styles.h1}>{L === 'hi' ? b.nameHi : b.nameEn}</Text>
+          <Text style={styles.body}>{L === 'hi' ? b.introHi : b.introEn}</Text>
+          {b.updatedOn ? <Text style={styles.help}>{k.updated(day(b.updatedOn, L))}</Text> : null}
+          {b.items.length === 0 ? <Text style={styles.body}>{k.empty}</Text> : null}
+          {b.items.map((i) => (
+            <View key={i.id} style={styles.card}>
+              <View style={styles.row}>
+                <Text style={styles.name}>{L === 'hi' ? i.nameHi : i.nameEn}</Text>
+                <Text style={styles.rate}>{i.rate ? inr(i.rate) : k.noRate}</Text>
+              </View>
+              <Text style={styles.help}>
+                {k.per(L === 'hi' ? i.unitHi : i.unitEn)}
+                {i.rateDate ? ` · ${k.changed}: ${day(i.rateDate, L)}` : ''}
+              </Text>
+              {i.noteHi && L === 'hi' ? <Text style={styles.body}>{i.noteHi}</Text> : null}
+              {i.trend.length > 1 ? (
+                <Pressable accessibilityRole="button" onPress={() => setOpen(open === i.id ? null : i.id)} style={styles.more}>
+                  <Text style={styles.link}>{k.last7}</Text>
+                </Pressable>
+              ) : null}
+              {open === i.id
+                ? i.trend.map((p) => (
+                    <View key={p.date} style={styles.row}>
+                      <Text style={styles.help}>{day(p.date, L)}</Text>
+                      <Text style={styles.body}>{inr(p.rate)}</Text>
+                    </View>
+                  ))
+                : null}
+            </View>
+          ))}
         </View>
       ))}
       <Text style={styles.help}>{k.note}</Text>
