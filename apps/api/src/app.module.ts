@@ -42,6 +42,7 @@ import { ShoppingModule } from './modules/shopping/shopping.module';
 import { ShelfModule } from './modules/shelf/shelf.module';
 import { RidesModule } from './modules/rides/rides.module';
 import { WorkModule } from './modules/work/work.module';
+import { MedicalModule } from './modules/medical/medical.module';
 import { DealsModule } from './modules/deals/deals.module';
 import { ContentModule } from './modules/content/content.module';
 import { LocationModule } from './modules/location/location.module';
@@ -100,6 +101,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     DoctorsModule,
     RidesModule,
     WorkModule,
+    MedicalModule,
     DealsModule,
     ShelfModule,
     ShoppingModule,

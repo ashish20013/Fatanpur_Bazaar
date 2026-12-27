@@ -25,7 +25,7 @@ import { useName, useSite } from '../store/lang';
  * It hides itself on the screens where it would be in the way — the cart and checkout have their
  * own buttons, and it must never cover the login or the address form.
  */
-const HIDE_ON = new Set(['Cart', 'Checkout', 'Phone', 'Otp', 'Setup']);
+const HIDE_ON = new Set(['Cart', 'Checkout', 'Phone', 'Otp', 'Setup', 'Medical', 'MedOrder']);
 /** The website shows at most three faces, overlapping. */
 const THUMBS = 3;
 

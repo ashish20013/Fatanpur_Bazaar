@@ -47,6 +47,12 @@ export async function openDealPayment(dealNumber: string): Promise<void> {
   await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(dealNumber)}`);
 }
 
+/** v2 P14g — the same checkout for medicines (MD-…): the server takes the bill's total. */
+export async function openMedPayment(medNumber: string): Promise<void> {
+  const { session: s } = await api.post<{ session: { paymentSessionId: string; mode: string } }>(`/med/orders/${medNumber}/pay?client=app`, { method: 'ONLINE' });
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(medNumber)}`);
+}
+
 /** v2 P14e — extra money of a job (its own reference, DX-…). */
 export async function openExtraPayment(dealNumber: string, extraId: number): Promise<void> {
   const { session: s } = await api.post<{ session: { paymentSessionId: string; mode: string } }>(`/deals/${dealNumber}/extra/${extraId}/pay?client=app`, { payMethod: 'ONLINE' });

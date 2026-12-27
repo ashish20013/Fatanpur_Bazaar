@@ -36,6 +36,8 @@ export interface PartnerAppRow {
     bank: { ifsc: string; last4: string } | null;
     sellerId: number | null;
   } | null;
+  /** v2 P14g — a medical store */
+  med?: { licenceNo: string; licenceTill: string; pharmacist: string; pharmacistReg: string } | null;
   /** v2 P9d-1 — check regNo against the council register before approving (needs doctors.verify) */
   doctor?: { regNo: string; council: string; qualification: string; speciality: string; experienceYears: number | null; fee: string } | null;
 }
@@ -103,6 +105,15 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                   {r.doctor.experienceYears !== null ? <div><dt className="inline text-ink-3">Experience: </dt><dd className="inline">{r.doctor.experienceYears} years</dd></div> : null}
                   <div><dt className="inline text-ink-3">Fee: </dt><dd className="inline tabular-nums">₹{r.doctor.fee}</dd></div>
                   <p className="text-sm text-ink-3 sm:col-span-2">Check the number on the NMC / State Medical Council register, open and accept every paper below, then approve. Approving needs the "Verify doctors" permission.</p>
+                </dl>
+              ) : null}
+              {r.med ? (
+                <dl className="grid gap-1 text-base sm:grid-cols-2">
+                  <div><dt className="inline text-ink-3">Drug licence: </dt><dd className="inline font-semibold tabular-nums">{r.med.licenceNo}</dd></div>
+                  <div><dt className="inline text-ink-3">Valid until: </dt><dd className="inline tabular-nums">{r.med.licenceTill}</dd></div>
+                  <div><dt className="inline text-ink-3">Pharmacist: </dt><dd className="inline">{r.med.pharmacist}</dd></div>
+                  <div><dt className="inline text-ink-3">Registration no.: </dt><dd className="inline tabular-nums">{r.med.pharmacistReg}</dd></div>
+                  <p className="text-sm text-ink-3 sm:col-span-2">Medical store. Match the licence number, name, address and date with the photo and with the drug office, open and accept every paper below, then approve. Approving needs the “Medical stores” permission.</p>
                 </dl>
               ) : null}
               {r.shop ? (

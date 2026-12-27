@@ -5,7 +5,7 @@ import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Card, Empty } from '../../components/admin/AdminKit';
 import { colors, font, space, type as t } from '../../theme/tokens';
 
-type Kind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY';
+type Kind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE';
 type Stats = {
   series: { date: string; counts: Record<Kind, number> }[];
   kinds: { kind: Kind; count: number; open: number; avgWaitSec: number | null; avgResolveSec: number | null }[];
@@ -20,6 +20,7 @@ const KINDS: { kind: Kind; label: string; color: string }[] = [
   { kind: 'RIDE', label: 'Ride not accepted', color: '#f2a600' },
   { kind: 'BULK_CONTACT', label: 'Big order not contacted', color: '#ee7fac' },
   { kind: 'WORK_REPLY', label: 'Worker did not answer', color: '#8a5a2b' },
+  { kind: 'MED_STORE', label: 'Medical store did not answer', color: '#0f7c8a' },
 ];
 const mins = (s: number | null): string => (s === null ? '—' : s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
 const name = (k: string): string => KINDS.find((x) => x.kind === k)?.label ?? k;

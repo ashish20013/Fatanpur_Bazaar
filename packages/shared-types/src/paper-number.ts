@@ -16,6 +16,8 @@ const RULES: Record<string, { re: RegExp; hi: string; en: string }> = {
   SHOP_LICENCE: { re: /^[A-Z0-9/]{4,40}$/, hi: 'लाइसेंस का पूरा नंबर लिखें', en: 'Write the full licence number' },
   REGISTRATION: { re: /^[A-Z0-9/]{3,40}$/, hi: 'प्रमाण-पत्र पर लिखा पूरा रजिस्ट्रेशन नंबर लिखें', en: 'Write the full registration number on the certificate' },
   DEGREE: { re: /^[A-Z0-9/]{3,40}$/, hi: 'डिग्री पर लिखा रोल या प्रमाण-पत्र नंबर लिखें', en: 'Write the roll or certificate number on the degree' },
+  DRUG_LICENCE: { re: /^[A-Z0-9/,&]{5,40}$/, hi: 'ड्रग लाइसेंस का पूरा नंबर लिखें (फ़ॉर्म 20/21 पर लिखा है)', en: 'Write the full drug licence number (on Form 20/21)' },
+  PHARMACIST: { re: /^[A-Z0-9/]{3,40}$/, hi: 'फ़ार्मासिस्ट का रजिस्ट्रेशन नंबर लिखें', en: 'Write the pharmacist’s registration number' },
   INSURANCE: { re: /^[A-Z0-9/]{5,40}$/, hi: 'बीमा पॉलिसी का पूरा नंबर लिखें', en: 'Write the full policy number' },
   PERMIT: { re: /^[A-Z0-9/]{4,40}$/, hi: 'परमिट का पूरा नंबर लिखें', en: 'Write the full permit number' },
 };
@@ -28,6 +30,6 @@ export function paperNumberError(kind: PaperKind, value: string, vehicleNo?: str
 }
 
 /** Papers of a shop or a worker: which of them carry a number, and is it right? (`LICENCE` here is a trade licence.) */
-export const KYC_WITH_NUMBER: readonly PaperKind[] = ['GST', 'FSSAI', 'PAN', 'LICENCE', 'AADHAAR', 'REGISTRATION', 'DEGREE'];
+export const KYC_WITH_NUMBER: readonly PaperKind[] = ['GST', 'FSSAI', 'PAN', 'LICENCE', 'AADHAAR', 'REGISTRATION', 'DEGREE', 'DRUG_LICENCE', 'PHARMACIST'];
 export const kycNumberError = (kind: PaperKind, value: string): { hi: string; en: string } | null =>
   KYC_WITH_NUMBER.includes(kind) ? paperNumberError(kind === 'LICENCE' ? 'SHOP_LICENCE' : kind, value) : null;

@@ -9,6 +9,9 @@ import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang } from '../../store/lang';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { SellerStackParamList } from '../../navigation/SellerStack';
+import { medDict } from '../../i18n/medical';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { shopDict } from '../../i18n/shop';
 import { shopKycDict } from '../../i18n/shopKyc';
@@ -21,7 +24,7 @@ import { SellerItems } from '../../components/seller/SellerItems';
  * while the screen is open), "पैक करना शुरू करें", "पिकअप के लिए तैयार". Items and order numbers only —
  * never the customer's number or address.
  */
-export default function SellerOrdersScreen(): React.JSX.Element {
+export default function SellerOrdersScreen({ navigation }: NativeStackScreenProps<SellerStackParamList, 'SellerOrders'>): React.JSX.Element {
   const { staffLang, setStaffLang } = useLang();
   const lang = staffLang ?? 'hi';
   const d = shopDict[lang];
@@ -124,6 +127,7 @@ export default function SellerOrdersScreen(): React.JSX.Element {
           <Text style={styles.pill} onPress={() => setTab('money')} accessibilityRole="button">{d.due(home.due)}</Text>
         </View>
       ) : null}
+      {home?.medical ? <Button label={medDict[lang === 'en' ? 'en' : 'hi'].toPanel} onPress={() => navigation.navigate('MedDesk')} /> : null}
       <View style={styles.row}>
         {(['open', 'done', 'money', 'items'] as const).map((k) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabOn]}>

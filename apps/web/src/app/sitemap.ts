@@ -72,6 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const d of doctors) entries.push({ url: `${SITE_URL}/doctors/${d.id}`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
   }
   // v2 P14e — services: the kinds that have people
+  if (isFeatureOn(raw, 'medstore')) entries.push({ url: `${SITE_URL}/medical`, lastModified: now, changeFrequency: 'daily', priority: 0.7 });
   if (work.length) entries.push({ url: `${SITE_URL}/sevayen`, lastModified: now, changeFrequency: 'daily', priority: 0.7 });
   for (const w of work.filter((x) => x.people)) entries.push({ url: `${SITE_URL}/sevayen/${w.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
   for (const r of rates) entries.push({ url: `${SITE_URL}/bhav/${r.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });

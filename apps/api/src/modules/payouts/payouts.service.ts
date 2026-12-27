@@ -186,7 +186,7 @@ export class PayoutsService implements OnModuleInit {
   async sellerMoney(sellerId: number): Promise<SellerMoney> {
     const s = await this.db('sellers').where({ id: sellerId }).first('commission_pct');
     const sales = (await this.db('seller_ledger as l').leftJoin('orders as o', 'o.id', 'l.order_id').where('l.seller_id', sellerId).orderBy('l.id', 'desc').limit(100)
-      .select('l.kind', 'o.order_number', 'l.gross', 'l.commission_pct', 'l.commission', 'l.net', 'l.earned_at', 'l.payout_id')) as Record<string, unknown>[];
+      .select('l.kind', this.db.raw('COALESCE(o.order_number, l.ref) AS order_number'), 'l.gross', 'l.commission_pct', 'l.commission', 'l.net', 'l.earned_at', 'l.payout_id')) as Record<string, unknown>[];
     const pays = (await this.db('payouts').where({ party: 'SELLER', party_id: sellerId }).orderBy('id', 'desc').limit(50)) as Record<string, unknown>[];
     const due = (await this.db('seller_ledger').where({ seller_id: sellerId }).whereNull('payout_id').sum({ v: 'net' }).first()) as { v: string | null };
     const paid = (await this.db('payouts').where({ party: 'SELLER', party_id: sellerId }).sum({ v: 'amount' }).first()) as { v: string | null };

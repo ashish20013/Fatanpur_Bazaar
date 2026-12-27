@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-27 16:18 IST — P14g medical store: register, dawa, parchi, bill, wapsi
+Kya maanga gaya: owner 26 Dec, baat 8 aur jawab 4; 27 Dec "mistri ke liye sirf Aadhaar".
+Kya kiya: C203–C210. Website, app aur admin teeno. Saath me: dawa ke page par kirana ka thaila nahi dikhta (do patti se grahak galat button dabata).
+DB: migration 073 (7 table, kuch khaane, settings, ek permission `medstore.manage`, ek category). Additive. Feature band ship hota hai. Deploy se pehle backup.
+Test: shared 93/93 · unit 223/223 · int 338/338 (MD-01…08) · website E2E 24/24 · website par poori kahani (register → kaagaz → dawa → order → code → wapsi → parchi) PASS · app med 31, doctor 12, consult-video 7, seller 14, photo 16, seller-apply 9 · API raaste 919/0 galat · home JS 159.6 KB (seema 160).
+Dhyan: hamle wala test (ATK-01) khoj me apne hi likhe shabd wapas dekh kar ruka; jaanch ki wajah theek ki, server me kuch leak nahi tha. `flow-doctor` ko kabhi admin ke phone se na chalayein: wo us phone ko customer bana deta hai (sirf sandbox ka test khaata, wapas theek kiya).
+Nahi jaancha: asli Cashfree, staging, asli phone, asli dawa licence.
+Kahan hai: v2-p2. Staging/live: owner.
+Owner ko karna hai: backup + staging deploy · Features me "Medical stores" chalu, purani दवाइयाँ category band · live se pehle drug inspector/vakeel se poochhna (C210).
+Baaki / agla kadam: jaanch kendra (074) → hospital → school/coaching/library ka dummy test.
+
 ## 2026-12-27 15:04 IST — P14f doctor: saare vibhag, kaagaz ki jaanch, saaf tareekh
 Kya maanga gaya: owner 26 Dec, baat 7.
 Kya kiya: C199–C202. Saath me: tareekh-samay ab "28 दिसंबर · शाम 5:15" jaisa (pehle 2026-12-28 17:15), doctor panel me paramarsh upar aur profile ka form neeche, slot banate hi nayi booking apne aap chalu.

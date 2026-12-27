@@ -15,6 +15,8 @@ import { NotificationService } from '../notifications/notification.service';
 import { TokenService } from '../auth/token.service';
 import { StaffService } from '../staff/staff.service';
 import type { ApplyDto, ShopKyc } from './partners.schemas';
+import { KYC_KINDS } from './kyc-documents.service';
+import { dateOnly, istDate } from '../../common/utils/time';
 
 const PAGE = 50;
 const ROLE_HI: Record<PartnerRole, string> = { SELLER: 'सेलर (दुकान)', WORKER: 'वर्कर (मज़दूर/कारीगर)', DELIVERY_BOY: 'डिलीवरी पार्टनर', DOCTOR: 'डॉक्टर' };
@@ -60,7 +62,8 @@ export class PartnersService {
     const kyc = dto.requestedRole === 'SELLER' && dto.shop ? await this.kycColumns(user.id, dto.shop) : {};
     const doc = dto.requestedRole === 'DOCTOR' ? await this.doctorColumns(dto) : {};
     // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)
-    const cat = dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id', 'name', 'name_hi')) as { id: number; name: string; name_hi: string | null } | undefined) : undefined;
+    const cat = dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id', 'name', 'name_hi', 'feature_key')) as { id: number; name: string; name_hi: string | null; feature_key: string | null } | undefined) : undefined;
+    const med = dto.requestedRole === 'SELLER' && cat?.feature_key === 'medstore' ? await this.medColumns(dto) : {};
     const id = await this.db.transaction(async (trx) => {
       // Lock the applicant so two taps of "submit" cannot create two PENDING rows.
       await trx('users').where({ id: user.id }).forUpdate().first('id');
@@ -77,6 +80,7 @@ export class PartnersService {
         ip_address: ip.slice(0, 45),
         ...kyc,
         ...doc,
+        ...med,
       });
       await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'partner.apply', entityType: 'partner_application', entityId: newId, after: { requestedRole: dto.requestedRole }, ip }, trx);
       return newId as number;
@@ -103,6 +107,14 @@ export class PartnersService {
       bank_last4: k.bank.account.slice(-4),
       bank_ifsc: k.bank.ifsc,
     };
+  }
+
+  /** C203 — a medical store: its drug licence must still be running. */
+  private async medColumns(dto: ApplyDto): Promise<Record<string, unknown>> {
+    if (!(await this.settings.feature('medstore'))) throw notFound();
+    if (!dto.med) throw new AppError('VALIDATION_FAILED', {}, { field: 'med' });
+    if (dto.med.licenceTill <= istDate()) throw new AppError('BUSINESS_RULE', { reason: 'ड्रग लाइसेंस की तारीख़ निकल चुकी है — पहले नया करवाएँ', reasonEn: 'The drug licence has run out — renew it first' }, { field: 'med.licenceTill' });
+    return { med_licence_no: dto.med.licenceNo, med_licence_till: dto.med.licenceTill, med_pharmacist: dto.med.pharmacist, med_pharmacist_reg: dto.med.pharmacistReg };
   }
 
   /**
@@ -134,7 +146,7 @@ export class PartnersService {
       .where({ user_id: user.id })
       .orderBy('id', 'desc')
       .limit(10)
-      .select('id', 'requested_role', 'status', 'full_name', 'business_name', 'village_text', 'review_note', 'created_at', 'reviewed_at');
+      .select('id', 'requested_role', 'status', 'full_name', 'business_name', 'village_text', 'review_note', 'created_at', 'reviewed_at', 'med_licence_no');
     return rows.map((r) => ({
       id: r.id,
       requestedRole: r.requested_role,
@@ -143,6 +155,7 @@ export class PartnersService {
       businessName: r.business_name,
       villageText: r.village_text,
       reviewNote: r.review_note,
+      medical: r.med_licence_no !== null,
       createdAt: r.created_at,
       reviewedAt: r.reviewed_at,
     }));
@@ -167,7 +180,8 @@ export class PartnersService {
       .offset((page - 1) * PAGE)
       .select('a.id', 'a.user_id', 'u.phone', 'u.role as current_role', 'a.requested_role', 'a.status', 'a.full_name', 'a.business_name', 'a.village_text', 'a.about', 'a.review_note', 'a.created_at', 'a.reviewed_at', 'r.name as reviewer_name')
       .select('a.shop_address', 'a.gstin', 'a.fssai', 'a.aadhaar_last4', 'a.pin_lat', 'a.pin_lng', 'a.pin_source', 'a.pin_accuracy_m', 'a.bank_last4', 'a.bank_ifsc', 'a.seller_id', 'c.name_hi as category_hi')
-      .select('a.doctor_reg_no', 'a.doctor_council', 'a.doctor_qualification', 'a.doctor_speciality', 'a.doctor_experience', 'a.doctor_fee');
+      .select('a.doctor_reg_no', 'a.doctor_council', 'a.doctor_qualification', 'a.doctor_speciality', 'a.doctor_experience', 'a.doctor_fee')
+      .select('a.med_licence_no', 'a.med_licence_till', 'a.med_pharmacist', 'a.med_pharmacist_reg');
     return {
       items: rows.map((r) => ({
         id: r.id,
@@ -189,6 +203,7 @@ export class PartnersService {
         shop: r.shop_address
           ? { address: r.shop_address, gstin: r.gstin, fssai: r.fssai, aadhaarLast4: r.aadhaar_last4, pin: r.pin_lat !== null ? { lat: String(r.pin_lat), lng: String(r.pin_lng), source: r.pin_source, accuracyM: r.pin_accuracy_m } : null, bank: r.bank_last4 ? { ifsc: r.bank_ifsc, last4: r.bank_last4 } : null, sellerId: r.seller_id }
           : null,
+        med: r.med_licence_no ? { licenceNo: r.med_licence_no, licenceTill: dateOnly(r.med_licence_till), pharmacist: r.med_pharmacist, pharmacistReg: r.med_pharmacist_reg } : null,
         // v2 P9d-1 — what the reviewer checks against the council register
         doctor: r.doctor_reg_no
           ? { regNo: r.doctor_reg_no, council: r.doctor_council, qualification: r.doctor_qualification, speciality: r.doctor_speciality, experienceYears: r.doctor_experience, fee: String(r.doctor_fee) }
@@ -205,7 +220,10 @@ export class PartnersService {
       // v2 P9d-1 — a doctor is let in only by someone who checks the council register (doctors.verify), not by
       // whoever reviews shops and riders.
       if (app.requested_role === 'DOCTOR' && !isGlobalAdmin(actor) && !actor.permissions.has('doctors.verify')) throw new AppError('FORBIDDEN');
-      if (app.requested_role === 'DOCTOR') await this.assertDoctorPapers(trx, app.user_id);
+      if (app.requested_role === 'DOCTOR') await this.assertPapers(trx, app.user_id, await this.settings.str('doctor_docs_required', 'REGISTRATION,DEGREE,PAN,AADHAAR'));
+      const medical = Boolean((await trx('partner_applications').where({ id }).first('med_licence_no'))?.med_licence_no);
+      if (medical && !isGlobalAdmin(actor) && !actor.permissions.has('medstore.manage')) throw new AppError('FORBIDDEN');
+      if (medical) await this.assertPapers(trx, app.user_id, await this.settings.str('med_docs_required', 'DRUG_LICENCE,PHARMACIST,SHOP_PHOTO,PAN,AADHAAR'));
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
       // Decided on the account as it is NOW, not as it was when he applied: an admin may have
@@ -228,6 +246,7 @@ export class PartnersService {
       }
       // v2 P7c — a shop gets its shop: a new one from the application, or an existing one without a login.
       const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, linkSellerId) : null;
+      if (medical && sellerId) await this.medStoreFor(trx, id, sellerId, actor);
       if (app.requested_role === 'DOCTOR') await this.doctorProfileFor(trx, id, u.id, actor);
       // v2 P12c — he came from a category whose bookings go to workers: that work is his first skill (he adds more in his panel)
       if (app.requested_role === 'WORKER') await trx.raw('INSERT IGNORE INTO worker_skills (user_id, category_id) SELECT ?, c.id FROM partner_applications a JOIN categories c ON c.id = a.category_id AND c.worker_booking = 1 WHERE a.id = ?', [u.id, id]);
@@ -242,13 +261,21 @@ export class PartnersService {
       .catch(() => undefined);
   }
 
-  /** C199 (owner 26 Dec) — no doctor is let in before every paper the panel asks for was looked at and accepted. */
-  private async assertDoctorPapers(trx: Knex.Transaction, userId: number): Promise<void> {
-    const need = (await this.settings.str('doctor_docs_required', 'REGISTRATION,DEGREE,PAN,AADHAAR')).split(',').map((x) => x.trim().toUpperCase()).filter((x) => ['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR'].includes(x));
+  /** C199, C203 (owner 26 Dec) — no doctor and no medical store is let in before every paper the panel asks for was looked at and accepted. */
+  private async assertPapers(trx: Knex.Transaction, userId: number, list: string): Promise<void> {
+    const need = list.split(',').map((x) => x.trim().toUpperCase()).filter((x) => (KYC_KINDS as readonly string[]).includes(x));
     if (!need.length) return;
     const have = (await trx('kyc_documents').where({ user_id: userId, status: 'ACCEPTED' }).whereIn('kind', need).pluck('kind')) as string[];
     const missing = need.filter((k) => !have.includes(k));
     if (missing.length) throw new AppError('BUSINESS_RULE', { reason: `पहले ये काग़ज़ जाँचकर मंज़ूर करें: ${missing.join(', ')}`, reasonEn: `Check and accept these papers first: ${missing.join(', ')}`, missing: missing.join(',') });
+  }
+
+  /** C203 — the shop becomes a medical store; its commission is the medical one, not the shop's. */
+  private async medStoreFor(trx: Knex.Transaction, appId: number, sellerId: number, actor: AuthUser): Promise<void> {
+    const a = await trx('partner_applications').where({ id: appId }).first('med_licence_no', 'med_licence_till', 'med_pharmacist', 'med_pharmacist_reg');
+    const row = { licence_no: a.med_licence_no, licence_till: a.med_licence_till, pharmacist: a.med_pharmacist, pharmacist_reg: a.med_pharmacist_reg, blocked_reason: null, verified_by: actor.id, verified_at: trx.fn.now() };
+    await trx('med_stores').insert({ seller_id: sellerId, ...row }).onConflict('seller_id').merge(row);
+    await trx('sellers').where({ id: sellerId }).update({ commission_pct: String(Math.min(50, Math.max(0, await this.settings.num('med_commission_pct', 0)))) });
   }
 
   /** v2 P9d-1 — the doctor's profile from his application; the fee he typed is the first line of his fee history. */

@@ -155,6 +155,7 @@ export class SellerService implements OnModuleInit {
       grossToday: Number(counts.gross_today ?? 0).toFixed(2),
       acceptMinutes,
       pin: await this.db('sellers').where({ id: shop.id }).first('lat', 'lng', 'pin_source as source', 'pin_confirmed_at as confirmedAt').then((p: { lat: string | null; lng: string | null; source: string | null; confirmedAt: Date | null } | undefined) => (p && p.lat !== null ? { lat: String(p.lat), lng: String(p.lng), source: p.source, confirmedAt: p.confirmedAt ? new Date(p.confirmedAt).toISOString() : null } : null)),
+      medical: (await this.settings.bool('feature_medstore_enabled', false)) && Boolean(await this.db('med_stores').where({ seller_id: shop.id }).first('seller_id')),
       due: Number(((await this.db('seller_ledger').where({ seller_id: shop.id }).whereNull('payout_id').sum({ v: 'net' }).first()) as { v: string | null } | undefined)?.v ?? 0).toFixed(2),
     };
   }

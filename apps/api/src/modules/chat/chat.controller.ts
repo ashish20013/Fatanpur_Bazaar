@@ -79,6 +79,15 @@ export class ChatController {
     return this.chat.openDealChat(u, n);
   }
 
+  /** v2 P14g — customer ↔ medical store of a paid medicine order. */
+  @Post('chats/med/:medNumber')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
+  openMed(@Param('medNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    if (!/^MD-\d{8}-\d{4,6}$/.test(n)) throw notFound();
+    return this.chat.openMedChat(u, n);
+  }
+
   /** Customer: the rider chat of this order, if there is one. */
   @Get('chats/order/:orderNumber')
   forOrder(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {

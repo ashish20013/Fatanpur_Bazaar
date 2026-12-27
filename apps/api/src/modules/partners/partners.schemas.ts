@@ -50,6 +50,16 @@ export const DoctorApplySchema = z
   .refine((d) => Boolean(d.deptIds || d.speciality), { path: ['deptIds'] });
 export type DoctorApply = z.infer<typeof DoctorApplySchema>;
 
+/** v2 P14g (C203) — a medical store also gives its drug licence and its pharmacist; both are checked against the papers. */
+export const MedApplySchema = z
+  .object({
+    licenceNo: z.string().trim().toUpperCase().min(5).max(60),
+    licenceTill: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    pharmacist: z.string().trim().min(3).max(100),
+    pharmacistReg: z.string().trim().toUpperCase().min(3).max(40),
+  })
+  .strict();
+
 export const ApplySchema = z
   .object({
     requestedRole: z.enum(PARTNER_ROLES as unknown as [string, ...string[]]),
@@ -61,6 +71,7 @@ export const ApplySchema = z
     /** v2 P9b — the category page the shop applied from ("इस श्रेणी में दुकान जोड़ें"); the reviewer sees it. */
     categorySlug: z.string().trim().regex(/^[a-z0-9-]{2,80}$/).optional(),
     doctor: DoctorApplySchema.optional(),
+    med: MedApplySchema.optional(),
   })
   // A shop cannot be paid or picked up from without these — asked once, at the door.
   .refine((d) => d.requestedRole !== 'SELLER' || Boolean(d.shop), { path: ['shop'] })

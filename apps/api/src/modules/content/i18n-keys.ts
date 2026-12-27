@@ -1221,6 +1221,26 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "डॉक्टर से परामर्श",
     "en": "Doctor consultation"
   },
+  "consult.depts": {
+    "hi": "किस तकलीफ़ के लिए",
+    "en": "What is the trouble"
+  },
+  "consult.allDocs": {
+    "hi": "सभी डॉक्टर",
+    "en": "All doctors"
+  },
+  "consult.allDepts": {
+    "hi": "सभी विभाग",
+    "en": "All departments"
+  },
+  "consult.noneInDept": {
+    "hi": "इस विभाग में अभी कोई डॉक्टर नहीं जुड़े हैं। जनरल फ़िज़ीशियन से पहले सलाह ले सकते हैं।",
+    "en": "No doctor has joined this department yet. You can ask a general physician first."
+  },
+  "consult.whole": {
+    "hi": "सब",
+    "en": "All"
+  },
   "consult.lead": {
     "hi": "पंजीकृत डॉक्टर से वीडियो पर सलाह — घर बैठे। समय चुनें, फ़ीस पहले दें।",
     "en": "Advice from a registered doctor on video — from home. Pick a time, pay the fee first."
@@ -1718,12 +1738,12 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Your profile is not shown to patients right now — please talk to the admin."
   },
   "doctorPanel.available": {
-    "hi": "आज परामर्श के लिए उपलब्ध हूँ",
-    "en": "Available for consultations today"
+    "hi": "नई बुकिंग चालू",
+    "en": "Taking new bookings"
   },
   "doctorPanel.availableHint": {
-    "hi": "बंद रहने पर आपके पास नई बुकिंग नहीं आएगी।",
-    "en": "While off, no new bookings come to you."
+    "hi": "स्लॉट बनाते ही अपने आप चालू। बंद रहने पर मरीज़ को आपका समय नहीं दिखेगा।",
+    "en": "Turns on by itself when you add slots. While off, patients do not see your times."
   },
   "doctorPanel.fee": {
     "hi": "परामर्श फ़ीस (₹)",
@@ -2569,6 +2589,726 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "रिकॉर्ड",
     "en": "records"
   },
+  "medical.title": {
+    "hi": "मेडिकल स्टोर",
+    "en": "Medical stores"
+  },
+  "medical.lead": {
+    "hi": "लाइसेंस वाली दुकानों की दवाएँ। बिल पर दुकान का नाम, बैच और एक्सपायरी लिखी मिलेगी।",
+    "en": "Medicines from licensed stores. The bill carries the store’s name, batch and expiry."
+  },
+  "medical.notSeller": {
+    "hi": "दवा दुकानदार बेचते हैं, फतनपुर बाज़ार सिर्फ़ मिलाता है।",
+    "en": "The stores sell the medicine; Fatanpur Bazaar only connects you."
+  },
+  "medical.emergency": {
+    "hi": "तबीयत ज़्यादा ख़राब हो तो इंतज़ार न करें, 108 पर फ़ोन करें या नज़दीकी अस्पताल जाएँ।",
+    "en": "If somebody is very ill do not wait: call 108 or go to the nearest hospital."
+  },
+  "medical.join": {
+    "hi": "मेडिकल स्टोर रजिस्ट्रेशन",
+    "en": "Medical store registration"
+  },
+  "medical.parchiTitle": {
+    "hi": "डॉक्टर की पर्ची है?",
+    "en": "Have a doctor’s prescription?"
+  },
+  "medical.parchiLead": {
+    "hi": "फ़ोटो भेज दें। जिस दुकान में दवा होगी वह बिल बनाकर घर भेज देगी।",
+    "en": "Send a photo. A store that has the medicine makes the bill and brings it home."
+  },
+  "medical.parchiOpen": {
+    "hi": "पर्ची भेजें",
+    "en": "Send prescription"
+  },
+  "medical.search": {
+    "hi": "दवा या साल्ट का नाम",
+    "en": "Medicine or salt name"
+  },
+  "medical.find": {
+    "hi": "खोजें",
+    "en": "Search"
+  },
+  "medical.all": {
+    "hi": "सब दवाएँ",
+    "en": "All medicines"
+  },
+  "medical.stores": {
+    "hi": "दुकानें",
+    "en": "Stores"
+  },
+  "medical.licence": {
+    "hi": "लाइसेंस",
+    "en": "Licence"
+  },
+  "medical.pharmacist": {
+    "hi": "फ़ार्मासिस्ट",
+    "en": "Pharmacist"
+  },
+  "medical.shut": {
+    "hi": "अभी बंद",
+    "en": "Closed now"
+  },
+  "medical.rx": {
+    "hi": "पर्ची ज़रूरी",
+    "en": "Prescription needed"
+  },
+  "medical.noRx": {
+    "hi": "बिना पर्ची",
+    "en": "No prescription"
+  },
+  "medical.add": {
+    "hi": "जोड़ें",
+    "en": "Add"
+  },
+  "medical.gone": {
+    "hi": "ख़त्म",
+    "en": "Out of stock"
+  },
+  "medical.expiry": {
+    "hi": "एक्सपायरी",
+    "en": "Expiry"
+  },
+  "medical.none": {
+    "hi": "यह दवा अभी किसी दुकान में नहीं मिली। पर्ची भेजकर पूछ सकते हैं।",
+    "en": "No store has this right now. You can send your prescription and ask."
+  },
+  "medical.noneYet": {
+    "hi": "अभी कोई मेडिकल स्टोर नहीं जुड़ा है।",
+    "en": "No medical store has joined yet."
+  },
+  "medical.more": {
+    "hi": "और देखें",
+    "en": "See more"
+  },
+  "medical.swapYes": {
+    "hi": "हाँ, यह रखें",
+    "en": "Yes, take this"
+  },
+  "medical.swapNo": {
+    "hi": "नहीं, पहले वाली",
+    "en": "No, keep the first"
+  },
+  "medical.next": {
+    "hi": "आगे बढ़ें",
+    "en": "Continue"
+  },
+  "medical.back": {
+    "hi": "और दवा जोड़ें",
+    "en": "Add more medicines"
+  },
+  "medical.yourOrder": {
+    "hi": "आपकी दवाएँ",
+    "en": "Your medicines"
+  },
+  "medical.goods": {
+    "hi": "दवा",
+    "en": "Medicines"
+  },
+  "medical.fee": {
+    "hi": "डिलीवरी",
+    "en": "Delivery"
+  },
+  "medical.total": {
+    "hi": "कुल",
+    "en": "Total"
+  },
+  "medical.less": {
+    "hi": "कम करें",
+    "en": "Less"
+  },
+  "medical.plus": {
+    "hi": "बढ़ाएँ",
+    "en": "More"
+  },
+  "medical.where": {
+    "hi": "कहाँ पहुँचाएँ",
+    "en": "Deliver to"
+  },
+  "medical.noAddress": {
+    "hi": "पहले अपना पता जोड़ें",
+    "en": "Add your address first"
+  },
+  "medical.addAddress": {
+    "hi": "पता जोड़ें",
+    "en": "Add address"
+  },
+  "medical.rxTitle": {
+    "hi": "डॉक्टर की पर्ची की फ़ोटो",
+    "en": "Photo of the prescription"
+  },
+  "medical.rxNeed": {
+    "hi": "इनमें पर्ची वाली दवा है। दुकानदार पर्ची देखकर ही दवा देगा।",
+    "en": "Some of these need a prescription. The store gives them only after reading it."
+  },
+  "medical.rxPick": {
+    "hi": "फ़ोटो खींचें या चुनें",
+    "en": "Take or choose a photo"
+  },
+  "medical.rxAgain": {
+    "hi": "दूसरी फ़ोटो",
+    "en": "Another photo"
+  },
+  "medical.rxOk": {
+    "hi": "फ़ोटो आ गई",
+    "en": "Photo received"
+  },
+  "medical.rxTypes": {
+    "hi": "JPG, PNG, WEBP या PDF, 5 MB तक",
+    "en": "JPG, PNG, WEBP or PDF, up to 5 MB"
+  },
+  "medical.rxSee": {
+    "hi": "पर्ची देखें",
+    "en": "See prescription"
+  },
+  "medical.note": {
+    "hi": "कुछ बताना है? (ज़रूरी नहीं)",
+    "en": "Anything to tell? (optional)"
+  },
+  "medical.noteHint": {
+    "hi": "जैसे: 5 दिन की ही दवा दें",
+    "en": "For example: only 5 days of medicine"
+  },
+  "medical.placeIt": {
+    "hi": "ऑर्डर बनाएँ",
+    "en": "Make the order"
+  },
+  "medical.consentParchi": {
+    "hi": "ठीक है, पास की जाँची हुई मेडिकल दुकानें मेरी पर्ची की फ़ोटो देख सकती हैं।",
+    "en": "Fine: verified medical stores nearby may see the photo of my prescription."
+  },
+  "medical.parchiPay": {
+    "hi": "पैसा तभी लगेगा जब दुकान बिल भेजेगी।",
+    "en": "You pay only after a store sends its bill."
+  },
+  "medical.send": {
+    "hi": "दुकानों को भेजें",
+    "en": "Send to stores"
+  },
+  "medical.mine": {
+    "hi": "मेरी दवा के ऑर्डर",
+    "en": "My medicine orders"
+  },
+  "medical.noneMine": {
+    "hi": "अभी कोई ऑर्डर नहीं है।",
+    "en": "No orders yet."
+  },
+  "medical.parchi": {
+    "hi": "पर्ची",
+    "en": "Prescription"
+  },
+  "medical.st.OPEN": {
+    "hi": "दुकान ढूँढ रहे हैं",
+    "en": "Finding a store"
+  },
+  "medical.st.TAKEN": {
+    "hi": "दुकान बिल बना रही है",
+    "en": "The store is making the bill"
+  },
+  "medical.st.UNPAID": {
+    "hi": "भुगतान बाकी",
+    "en": "Payment pending"
+  },
+  "medical.st.PLACED": {
+    "hi": "दुकान के जवाब का इंतज़ार",
+    "en": "Waiting for the store"
+  },
+  "medical.st.ACCEPTED": {
+    "hi": "दवा पैक हो रही है",
+    "en": "Being packed"
+  },
+  "medical.st.OUT": {
+    "hi": "दवा रास्ते में है",
+    "en": "On its way"
+  },
+  "medical.st.DELIVERED": {
+    "hi": "दवा मिल गई",
+    "en": "Delivered"
+  },
+  "medical.st.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "medical.stShop.OPEN": {
+    "hi": "नई पर्ची",
+    "en": "New prescription"
+  },
+  "medical.stShop.TAKEN": {
+    "hi": "बिल बनाइए",
+    "en": "Make the bill"
+  },
+  "medical.stShop.UNPAID": {
+    "hi": "ग्राहक के भुगतान का इंतज़ार",
+    "en": "Waiting for the customer’s payment"
+  },
+  "medical.stShop.PLACED": {
+    "hi": "नया ऑर्डर",
+    "en": "New order"
+  },
+  "medical.stShop.ACCEPTED": {
+    "hi": "पैक करके भेजिए",
+    "en": "Pack and send"
+  },
+  "medical.stShop.OUT": {
+    "hi": "पहुँचाना है",
+    "en": "To deliver"
+  },
+  "medical.stShop.DELIVERED": {
+    "hi": "पहुँच गई",
+    "en": "Delivered"
+  },
+  "medical.stShop.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "medical.openHelp": {
+    "hi": "आपकी पर्ची पास की दुकानों को दिख रही है। जवाब आते ही सूचना मिलेगी।",
+    "en": "Stores nearby can see your prescription. We tell you as soon as one answers."
+  },
+  "medical.billTitle": {
+    "hi": "बिल",
+    "en": "Bill"
+  },
+  "medical.payTitle": {
+    "hi": "भुगतान करें",
+    "en": "Pay"
+  },
+  "medical.payOnline": {
+    "hi": "UPI / कार्ड से दें",
+    "en": "Pay by UPI / card"
+  },
+  "medical.code": {
+    "hi": "पैकेट देखकर दुकान के आदमी को यह कोड बताएँ",
+    "en": "Look at the packet, then tell the store’s person this code"
+  },
+  "medical.batch": {
+    "hi": "बैच",
+    "en": "Batch"
+  },
+  "medical.billPrint": {
+    "hi": "पूरा बिल देखें / छापें",
+    "en": "See / print the full bill"
+  },
+  "medical.billFor": {
+    "hi": "ग्राहक",
+    "en": "Customer"
+  },
+  "medical.regNo": {
+    "hi": "रजि. नं.",
+    "en": "Reg. no."
+  },
+  "medical.paidBy": {
+    "hi": "भुगतान हो चुका",
+    "en": "Paid"
+  },
+  "medical.print": {
+    "hi": "छापें / PDF",
+    "en": "Print / PDF"
+  },
+  "medical.qty": {
+    "hi": "मात्रा",
+    "en": "Qty"
+  },
+  "medical.rate": {
+    "hi": "दाम",
+    "en": "Price"
+  },
+  "medical.cancel": {
+    "hi": "ऑर्डर रद्द करें",
+    "en": "Cancel the order"
+  },
+  "medical.cancelWhy": {
+    "hi": "क्यों रद्द कर रहे हैं?",
+    "en": "Why are you cancelling?"
+  },
+  "medical.cancelYes": {
+    "hi": "हाँ, रद्द करें",
+    "en": "Yes, cancel"
+  },
+  "medical.cancelBack": {
+    "hi": "पूरा पैसा वॉलेट में लौट आएगा।",
+    "en": "All the money goes back to the wallet."
+  },
+  "medical.close": {
+    "hi": "रहने दें",
+    "en": "Leave it"
+  },
+  "medical.chat": {
+    "hi": "चैट",
+    "en": "Chat"
+  },
+  "medical.retTitle": {
+    "hi": "दवा वापस या बदलनी है?",
+    "en": "Return or replace a medicine?"
+  },
+  "medical.retOpen": {
+    "hi": "वापसी / बदली",
+    "en": "Return / replace"
+  },
+  "medical.retKind.RETURN": {
+    "hi": "पैसा वापस",
+    "en": "Money back"
+  },
+  "medical.retKind.REPLACE": {
+    "hi": "दूसरी दवा दें",
+    "en": "Send another"
+  },
+  "medical.retWhat": {
+    "hi": "कौन सी दवा, कितनी",
+    "en": "Which medicine, how many"
+  },
+  "medical.retWhy": {
+    "hi": "क्या हुआ",
+    "en": "What happened"
+  },
+  "medical.retReason.WRONG": {
+    "hi": "ग़लत दवा आई",
+    "en": "Wrong medicine"
+  },
+  "medical.retReason.DAMAGED": {
+    "hi": "टूटी या ख़राब है",
+    "en": "Broken or damaged"
+  },
+  "medical.retReason.EXPIRED": {
+    "hi": "एक्सपायरी निकल गई",
+    "en": "Past its expiry"
+  },
+  "medical.retReason.NOT_NEEDED": {
+    "hi": "अब ज़रूरत नहीं",
+    "en": "Not needed any more"
+  },
+  "medical.retFree": {
+    "hi": "पहली वापसी पर कोई चार्ज नहीं।",
+    "en": "The first return has no charge."
+  },
+  "medical.retFeeWallet": {
+    "hi": "यह चार्ज अभी वॉलेट से कटेगा।",
+    "en": "It is taken from your wallet now."
+  },
+  "medical.retFeeCut": {
+    "hi": "यह चार्ज लौटने वाले पैसे से कटेगा।",
+    "en": "It is taken out of the money that comes back."
+  },
+  "medical.retSend": {
+    "hi": "दुकान को भेजें",
+    "en": "Send to the store"
+  },
+  "medical.retSt.ASKED": {
+    "hi": "दुकान के जवाब का इंतज़ार",
+    "en": "Waiting for the store"
+  },
+  "medical.retSt.ACCEPTED": {
+    "hi": "मान लिया, दवा लेने आएँगे",
+    "en": "Accepted, somebody will come"
+  },
+  "medical.retSt.DONE": {
+    "hi": "पूरा हुआ",
+    "en": "Done"
+  },
+  "medical.retSt.REFUSED": {
+    "hi": "मना किया",
+    "en": "Refused"
+  },
+  "medical.panel": {
+    "hi": "दवा की दुकान",
+    "en": "Medicine desk"
+  },
+  "medical.toPanel": {
+    "hi": "दवा के ऑर्डर और सूची",
+    "en": "Medicine orders and list"
+  },
+  "medical.orders": {
+    "hi": "ऑर्डर",
+    "en": "Orders"
+  },
+  "medical.items": {
+    "hi": "मेरी दवाएँ",
+    "en": "My medicines"
+  },
+  "medical.setup": {
+    "hi": "दुकान",
+    "en": "Store"
+  },
+  "medical.noOrders": {
+    "hi": "अभी कोई ऑर्डर नहीं। नया आते ही फ़ोन बजेगा।",
+    "en": "No orders yet. The phone rings when one comes."
+  },
+  "medical.isOpen": {
+    "hi": "दुकान खुली है",
+    "en": "Store is open"
+  },
+  "medical.isOpenHelp": {
+    "hi": "बंद करने पर नया ऑर्डर और पर्ची नहीं आएगी।",
+    "en": "While closed, no new order or prescription comes."
+  },
+  "medical.feeLabel": {
+    "hi": "घर पहुँचाने का चार्ज (₹)",
+    "en": "Delivery charge (₹)"
+  },
+  "medical.minLabel": {
+    "hi": "कितने मिनट में पहुँचाएँगे",
+    "en": "Minutes to deliver"
+  },
+  "medical.save": {
+    "hi": "सेव करें",
+    "en": "Save"
+  },
+  "medical.saved": {
+    "hi": "सेव हो गया",
+    "en": "Saved"
+  },
+  "medical.newLicence": {
+    "hi": "नया लाइसेंस या काग़ज़",
+    "en": "New licence or paper"
+  },
+  "medical.take": {
+    "hi": "मैं दूँगा",
+    "en": "I have it"
+  },
+  "medical.pass": {
+    "hi": "मेरे पास नहीं है",
+    "en": "I do not have it"
+  },
+  "medical.passAfter": {
+    "hi": "नहीं दे पाऊँगा, दूसरों को दें",
+    "en": "I cannot, give it to others"
+  },
+  "medical.makeBill": {
+    "hi": "बिल बनाइए",
+    "en": "Make the bill"
+  },
+  "medical.fromMine": {
+    "hi": "अपनी सूची से चुनें",
+    "en": "Pick from my list"
+  },
+  "medical.medName": {
+    "hi": "दवा का नाम",
+    "en": "Medicine"
+  },
+  "medical.company": {
+    "hi": "कंपनी",
+    "en": "Company"
+  },
+  "medical.pack": {
+    "hi": "पैक (जैसे 10 गोली)",
+    "en": "Pack (e.g. 10 tablets)"
+  },
+  "medical.price": {
+    "hi": "दाम (₹)",
+    "en": "Price (₹)"
+  },
+  "medical.addLine": {
+    "hi": "एक और दवा",
+    "en": "One more medicine"
+  },
+  "medical.dropLine": {
+    "hi": "हटाएँ",
+    "en": "Remove"
+  },
+  "medical.billSent": {
+    "hi": "बिल भेज दिया। ग्राहक के पैसे देते ही सूचना आएगी, तब तक दवा न भेजें।",
+    "en": "Bill sent. We tell you when the customer has paid; do not send the medicine before that."
+  },
+  "medical.billFix": {
+    "hi": "बिल सुधारें",
+    "en": "Correct the bill"
+  },
+  "medical.rxSeen": {
+    "hi": "मैंने पर्ची देख ली है, दवा और मात्रा पर्ची के मुताबिक़ है।",
+    "en": "I have read the prescription; medicine and quantity match it."
+  },
+  "medical.accept": {
+    "hi": "ऑर्डर लें",
+    "en": "Take the order"
+  },
+  "medical.refuse": {
+    "hi": "नहीं दे सकते",
+    "en": "Cannot supply"
+  },
+  "medical.packTitle": {
+    "hi": "पैक पर लिखा बैच और एक्सपायरी भरें",
+    "en": "Write the batch and expiry printed on the pack"
+  },
+  "medical.batchNo": {
+    "hi": "बैच नंबर",
+    "en": "Batch number"
+  },
+  "medical.expMonth": {
+    "hi": "एक्सपायरी (महीना/साल)",
+    "en": "Expiry (month/year)"
+  },
+  "medical.packOath": {
+    "hi": "दवा असली है, पक्के बिल की है, एक्सपायर नहीं है और दाम MRP से ज़्यादा नहीं है। मैंने हर पैक ख़ुद जाँचा है।",
+    "en": "The medicine is genuine, bought on a bill, in date and not above MRP. I have checked every pack myself."
+  },
+  "medical.sendOut": {
+    "hi": "दवा भेज दी",
+    "en": "Medicine sent"
+  },
+  "medical.deliverTitle": {
+    "hi": "दवा हाथ में देकर कोड पूछें",
+    "en": "Hand it over, then ask for the code"
+  },
+  "medical.deliver": {
+    "hi": "पहुँचा दी",
+    "en": "Delivered"
+  },
+  "medical.map": {
+    "hi": "नक्शा",
+    "en": "Map"
+  },
+  "medical.retYes": {
+    "hi": "वापसी मानें",
+    "en": "Accept the return"
+  },
+  "medical.retNo": {
+    "hi": "मना करें",
+    "en": "Refuse"
+  },
+  "medical.retNoWhy": {
+    "hi": "मना करने की वजह",
+    "en": "Reason for refusing"
+  },
+  "medical.retGot": {
+    "hi": "दवा वापस मिल गई, पैसा लौटाएँ",
+    "en": "Got it back, return the money"
+  },
+  "medical.retGave": {
+    "hi": "नई दवा दे दी",
+    "en": "Gave the new one"
+  },
+  "medical.itemAdd": {
+    "hi": "दवा जोड़ें",
+    "en": "Add a medicine"
+  },
+  "medical.itemNone": {
+    "hi": "अभी कोई दवा नहीं जोड़ी। पहले वे जोड़ें जो सबसे ज़्यादा बिकती हैं।",
+    "en": "No medicines yet. Start with the ones that sell most."
+  },
+  "medical.salt": {
+    "hi": "साल्ट (पैक पर लिखा)",
+    "en": "Salt (as on the pack)"
+  },
+  "medical.saltHint": {
+    "hi": "जैसे: Paracetamol 650mg",
+    "en": "For example: Paracetamol 650mg"
+  },
+  "medical.form": {
+    "hi": "किस तरह की",
+    "en": "Kind"
+  },
+  "medical.forms.TABLET": {
+    "hi": "गोली / कैप्सूल",
+    "en": "Tablet / capsule"
+  },
+  "medical.forms.SYRUP": {
+    "hi": "पीने की दवा",
+    "en": "Syrup"
+  },
+  "medical.forms.CREAM": {
+    "hi": "मलहम / क्रीम",
+    "en": "Ointment / cream"
+  },
+  "medical.forms.DROPS": {
+    "hi": "ड्रॉप",
+    "en": "Drops"
+  },
+  "medical.forms.INJECTION": {
+    "hi": "इंजेक्शन",
+    "en": "Injection"
+  },
+  "medical.forms.POWDER": {
+    "hi": "पाउडर",
+    "en": "Powder"
+  },
+  "medical.forms.ITEM": {
+    "hi": "पट्टी, मशीन आदि",
+    "en": "Bandage, device etc."
+  },
+  "medical.stock": {
+    "hi": "कितने पैक हैं",
+    "en": "Packs in stock"
+  },
+  "medical.rxAsk": {
+    "hi": "पर्ची",
+    "en": "Prescription"
+  },
+  "medical.rxYes": {
+    "hi": "पर्ची ज़रूरी है",
+    "en": "Prescription needed"
+  },
+  "medical.rxNoOpt": {
+    "hi": "बिना पर्ची बिक सकती है",
+    "en": "Can be sold without one"
+  },
+  "medical.rxNoHelp": {
+    "hi": "बिना पर्ची वाली दवा एडमिन की जाँच के बाद दिखेगी। पक्का न हो तो \"पर्ची ज़रूरी है\" रखें।",
+    "en": "A medicine without prescription is shown after the admin has checked it. If unsure keep \"Prescription needed\"."
+  },
+  "medical.itemOath": {
+    "hi": "यह दवा असली और पक्के बिल की है, एक्सपायर नहीं है और दाम MRP से ज़्यादा नहीं है।",
+    "en": "This medicine is genuine, bought on a bill, in date and not above MRP."
+  },
+  "medical.itemSave": {
+    "hi": "सूची में रखें",
+    "en": "Put it in the list"
+  },
+  "medical.itemSt.LIVE": {
+    "hi": "दिख रही है",
+    "en": "Shown"
+  },
+  "medical.itemSt.PENDING": {
+    "hi": "एडमिन की जाँच में",
+    "en": "Being checked"
+  },
+  "medical.itemSt.REJECTED": {
+    "hi": "नहीं दिखेगी",
+    "en": "Not shown"
+  },
+  "medical.off": {
+    "hi": "रोकें",
+    "en": "Pause"
+  },
+  "medical.on": {
+    "hi": "फिर दिखाएँ",
+    "en": "Show again"
+  },
+  "medical.isOff": {
+    "hi": "आपने रोक रखी है",
+    "en": "Paused by you"
+  },
+  "medical.edit": {
+    "hi": "बदलें",
+    "en": "Edit"
+  },
+  "medical.remove": {
+    "hi": "हटाएँ",
+    "en": "Remove"
+  },
+  "medical.kycTitle": {
+    "hi": "मेडिकल स्टोर की जानकारी",
+    "en": "About the medical store"
+  },
+  "medical.kLicence": {
+    "hi": "ड्रग लाइसेंस नंबर (फ़ॉर्म 20/21)",
+    "en": "Drug licence number (Form 20/21)"
+  },
+  "medical.kTill": {
+    "hi": "लाइसेंस कब तक है",
+    "en": "Licence valid until"
+  },
+  "medical.kPharm": {
+    "hi": "फ़ार्मासिस्ट का नाम",
+    "en": "Pharmacist’s name"
+  },
+  "medical.kPharmReg": {
+    "hi": "फ़ार्मासिस्ट का रजिस्ट्रेशन नंबर",
+    "en": "Pharmacist’s registration number"
+  },
+  "medical.kHelp": {
+    "hi": "फ़ॉर्म भेजने के बाद लाइसेंस, फ़ार्मासिस्ट का रजिस्ट्रेशन, दुकान की फ़ोटो, पैन और आधार की फ़ोटो माँगी जाएगी। जाँच पूरी होने पर ही दुकान खुलेगी।",
+    "en": "After the form we ask for photos of the licence, the pharmacist’s registration, the shop, PAN and Aadhaar. The store opens only after all are checked."
+  },
   "menu.guest": {
     "hi": "नमस्ते!",
     "en": "Hello!"
@@ -2916,6 +3656,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "partner.docQual": {
     "hi": "डिग्री (जैसे MBBS, MD)",
     "en": "Degree (e.g. MBBS, MD)"
+  },
+  "partner.docDepts": {
+    "hi": "विभाग चुनें (पहला मुख्य, कुल 5 तक)",
+    "en": "Departments (the first is the main one, up to 5)"
+  },
+  "partner.docDeptPick": {
+    "hi": "पहले बड़ा विभाग चुनें",
+    "en": "Choose the broad department first"
   },
   "partner.docSpec": {
     "hi": "विशेषज्ञता (जैसे सामान्य चिकित्सक, बाल रोग)",
@@ -4669,6 +5417,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "आधार की वह फ़ोटो डालें जिसमें सिर्फ़ आख़िरी 4 अंक दिखें, बाकी अंक छिपे हों।",
     "en": "Aadhaar: a photo with only the last 4 digits showing, the rest covered."
   },
+  "shopKyc.docAll": {
+    "hi": "सब काग़ज़ मिल गए। जाँच के बाद सूचना मिलेगी।",
+    "en": "All papers received. You will hear after the check."
+  },
   "shopKyc.docNo": {
     "hi": "काग़ज़ पर लिखा पूरा नंबर",
     "en": "Full number on the paper"
@@ -4705,6 +5457,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "अभी कोई दस्तावेज़ नहीं",
     "en": "No documents yet"
   },
+  "shopKyc.kinds.DRUG_LICENCE": {
+    "hi": "ड्रग लाइसेंस (फ़ॉर्म 20/21)",
+    "en": "Drug licence (Form 20/21)"
+  },
+  "shopKyc.kinds.PHARMACIST": {
+    "hi": "फ़ार्मासिस्ट रजिस्ट्रेशन",
+    "en": "Pharmacist registration"
+  },
   "shopKyc.kinds.SHOP_PHOTO": {
     "hi": "दुकान की फ़ोटो",
     "en": "Shop photo"
@@ -4728,6 +5488,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shopKyc.kinds.AADHAAR": {
     "hi": "आधार कार्ड (नंबर छिपा हुआ)",
     "en": "Aadhaar card (number covered)"
+  },
+  "shopKyc.kinds.REGISTRATION": {
+    "hi": "काउंसिल का रजिस्ट्रेशन प्रमाण-पत्र",
+    "en": "Council registration certificate"
+  },
+  "shopKyc.kinds.DEGREE": {
+    "hi": "डिग्री (MBBS, MD…)",
+    "en": "Degree (MBBS, MD…)"
   },
   "shopKyc.kinds.LICENCE": {
     "hi": "दूसरा लाइसेंस",

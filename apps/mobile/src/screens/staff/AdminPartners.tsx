@@ -31,6 +31,8 @@ interface AppRow {
     pin: { lat: string; lng: string; source: string | null; accuracyM: number | null } | null;
     bank: { ifsc: string; last4: string } | null;
   } | null;
+  /** v2 P14g — a medical store */
+  med?: { licenceNo: string; licenceTill: string; pharmacist: string; pharmacistReg: string } | null;
   /** v2 P9d-1 — check against the council register (approving needs doctors.verify) */
   doctor?: { regNo: string; council: string; qualification: string; speciality: string; experienceYears: number | null; fee: string } | null;
 }
@@ -117,6 +119,14 @@ export default function AdminPartnersScreen(): React.JSX.Element {
               {r.shop.fssai ? <Row label="FSSAI" value={r.shop.fssai} /> : null}
               {r.shop.aadhaarLast4 ? <Row label="Aadhaar" value={`XXXX XXXX ${r.shop.aadhaarLast4}`} /> : null}
             </View>
+          ) : null}
+          {r.med ? (
+            <>
+              <Row label="Drug licence" value={r.med.licenceNo} strong />
+              <Row label="Valid until" value={r.med.licenceTill} />
+              <Row label="Pharmacist" value={`${r.med.pharmacist} · ${r.med.pharmacistReg}`} />
+              <Text style={styles.about}>Medical store. Accept every paper (website: Partner applications → Documents) before approving. Approving needs “Medical stores”.</Text>
+            </>
           ) : null}
           {r.doctor ? (
             <View style={{ gap: space[1] }}>

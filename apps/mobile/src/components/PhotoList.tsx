@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, PermissionsAndroid, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { launchCamera, launchImageLibrary, type CameraOptions } from 'react-native-image-picker';
 import type { ListPhotoView } from '@fb/shared-types';
 import { photoListDict } from '../i18n/photoList';
 import { api, errText } from '../services/api';
+import { mayUseCamera } from '../services/camera';
 import { filePart } from '../services/filePart';
 import { readList } from '../services/reader';
 import { useAuth } from '../store/auth';
@@ -13,11 +14,6 @@ import { Button } from './Button';
 
 type Shot = { uri: string; name: string; type: string };
 const OPTIONS: CameraOptions = { mediaType: 'photo', quality: 0.8, maxWidth: 1800, maxHeight: 1800 };
-
-async function mayUseCamera(): Promise<boolean> {
-  if (Platform.OS !== 'android') return true;
-  return (await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA)) === PermissionsAndroid.RESULTS.GRANTED;
-}
 
 /**
  * v2 P11e (C170, A46) — photo of a written list. The phone reads it itself and the words go into the list box; only when he

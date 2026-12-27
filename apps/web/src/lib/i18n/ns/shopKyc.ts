@@ -38,7 +38,7 @@ const hi = {
   docTypes: 'JPG, PNG, WEBP या PDF ही भेजें',
   docTooBig: 'फ़ाइल 5 MB से छोटी होनी चाहिए',
   noDocs: 'अभी कोई दस्तावेज़ नहीं',
-  kinds: { SHOP_PHOTO: 'दुकान की फ़ोटो', GST: 'GST प्रमाण-पत्र', FSSAI: 'FSSAI लाइसेंस', BANK_PROOF: 'बैंक पासबुक / रद्द चेक', PAN: 'PAN कार्ड', AADHAAR: 'आधार कार्ड (नंबर छिपा हुआ)', REGISTRATION: 'काउंसिल का रजिस्ट्रेशन प्रमाण-पत्र', DEGREE: 'डिग्री (MBBS, MD…)', LICENCE: 'दूसरा लाइसेंस', OTHER: 'दूसरा' } as Record<string, string>,
+  kinds: { DRUG_LICENCE: 'ड्रग लाइसेंस (फ़ॉर्म 20/21)', PHARMACIST: 'फ़ार्मासिस्ट रजिस्ट्रेशन', SHOP_PHOTO: 'दुकान की फ़ोटो', GST: 'GST प्रमाण-पत्र', FSSAI: 'FSSAI लाइसेंस', BANK_PROOF: 'बैंक पासबुक / रद्द चेक', PAN: 'PAN कार्ड', AADHAAR: 'आधार कार्ड (नंबर छिपा हुआ)', REGISTRATION: 'काउंसिल का रजिस्ट्रेशन प्रमाण-पत्र', DEGREE: 'डिग्री (MBBS, MD…)', LICENCE: 'दूसरा लाइसेंस', OTHER: 'दूसरा' } as Record<string, string>,
   docStatus: { PENDING: 'जाँच बाकी', ACCEPTED: 'मंज़ूर', REJECTED: 'दोबारा डालें' } as Record<string, string>,
 };
 const en: Widen<typeof hi> = {
@@ -78,7 +78,7 @@ const en: Widen<typeof hi> = {
   docTypes: 'Only JPG, PNG, WEBP or PDF',
   docTooBig: 'The file must be under 5 MB',
   noDocs: 'No documents yet',
-  kinds: { SHOP_PHOTO: 'Shop photo', GST: 'GST certificate', FSSAI: 'FSSAI licence', BANK_PROOF: 'Bank passbook / cancelled cheque', PAN: 'PAN card', AADHAAR: 'Aadhaar card (number covered)', REGISTRATION: 'Council registration certificate', DEGREE: 'Degree (MBBS, MD…)', LICENCE: 'Other licence', OTHER: 'Other' },
+  kinds: { DRUG_LICENCE: 'Drug licence (Form 20/21)', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST certificate', FSSAI: 'FSSAI licence', BANK_PROOF: 'Bank passbook / cancelled cheque', PAN: 'PAN card', AADHAAR: 'Aadhaar card (number covered)', REGISTRATION: 'Council registration certificate', DEGREE: 'Degree (MBBS, MD…)', LICENCE: 'Other licence', OTHER: 'Other' },
   docStatus: { PENDING: 'Being checked', ACCEPTED: 'Accepted', REJECTED: 'Upload again' },
 };
 export const shopKyc = { hi, en };

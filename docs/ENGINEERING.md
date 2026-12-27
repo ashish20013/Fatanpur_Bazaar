@@ -621,3 +621,16 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 | Web | `DeptPicker`, `DoctorList`, `/doctors`, `/doctors/vibhag/[slug]`, `DoctorsAdmin` Departments tab |
 | App | `DeptPicker`, `Doctors` (`dept` param), `AdminDoctors` Departments tab |
 | Test | `doctors.spec.ts` DOC-03 · `when.test.js` · harness `flow-doctor.cjs` (set `FB_LOCAL_ENV` for `flow-consult-video.cjs`) |
+
+## P14g — Medical store (C203–C208)
+
+Kept apart from the shop's own orders on purpose: one order = one store, the store delivers, and every pack carries a batch and an expiry.
+
+| Layer | Where |
+|---|---|
+| DB | `073_medical_store.sql`: `med_stores`, `med_items`, `med_orders`, `med_order_items`, `med_returns`, `med_return_items`, `med_number_seq`; `prescriptions.for_stores`; `seller_ledger.ref` (unique: `MD-…` sale, `MR-<id>` return) |
+| Shared | `medical.ts` (types, `monthEnd`: a strip marked 08/2027 is good till the 31st) |
+| API | `modules/medical`: `medical.service` (stores, list, admin), `med-orders.service` (list order UNPAID→PLACED→ACCEPTED→OUT→DELIVERED; prescription OPEN→TAKEN→UNPAID→…; a sweep every minute). Papers: `partners.service` `assertPapers` |
+| Web | `components/medical`, `/medical`, `/mera/dawa`, `/seller/dawa`, `/admin/medical` |
+| App | `components/medical`, `screens/customer/{Medical,MedOrder,MyMedicines}`, `screens/seller/{MedDesk,SellerMedOrder}`, `screens/staff/AdminMedical` |
+| Test | `medical.spec.ts` MD-01…08 · `medical.test.js` · harness `flow-med.cjs` (two phones and the admin) |

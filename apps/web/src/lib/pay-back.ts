@@ -5,6 +5,7 @@ const PAGES: [RegExp, string][] = [
   [/^RD-\d{8}-\d{4,6}$/, '/mera/rides/'],
   [/^BK-\d{8}-\d{4,6}$/, '/mera/bada-order/'],
   [/^SUB-\d{8}-\d{4,6}$/, '/mera/plans/'],
+  [/^MD-\d{8}-\d{4,6}$/, '/mera/dawa/'],
   [/^DL-\d{8}-\d{4,6}$/, '/mera/deals/'],
 ];
 /** DX-…-n is extra money of the booking DL-… */

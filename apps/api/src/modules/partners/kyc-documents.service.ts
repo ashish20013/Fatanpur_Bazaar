@@ -16,7 +16,7 @@ import { NotificationService } from '../notifications/notification.service';
 
 const TOKEN_TTL_SEC = 600; // MASTER §12: signed URL, 10 min
 const MAX_DOCS = 12;
-export const KYC_KINDS: readonly KycDocKind[] = ['SHOP_PHOTO', 'GST', 'FSSAI', 'BANK_PROOF', 'PAN', 'LICENCE', 'OTHER', 'AADHAAR', 'REGISTRATION', 'DEGREE'];
+export const KYC_KINDS: readonly KycDocKind[] = ['SHOP_PHOTO', 'GST', 'FSSAI', 'BANK_PROOF', 'PAN', 'LICENCE', 'OTHER', 'AADHAAR', 'REGISTRATION', 'DEGREE', 'DRUG_LICENCE', 'PHARMACIST'];
 
 /**
  * v2 P7c-2 (A41, C148) — a partner's KYC papers. Same safety as prescriptions (A21): the real type from the bytes,

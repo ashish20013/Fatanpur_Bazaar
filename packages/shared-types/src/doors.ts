@@ -12,6 +12,7 @@ export const DOORS = {
   rides: '/sawari',
   work_booking: '/sevayen',
   doctor: '/doctors',
+  medstore: '/medical',
   schools: '/school',
   plans: '/plans',
   kheti_rates: '/bhav/kheti',
@@ -30,6 +31,7 @@ export const isDoor = (k: string | null | undefined): k is DoorKey => typeof k =
 export function doorOpen(k: DoorKey, s: Settings, app = false): boolean {
   if (k === 'rides') return rideKindsOn(s).length > 0 && (!app || isFeatureOn(s, 'rides_app'));
   if (k === 'doctor') return isFeatureOn(s, 'doctor') && (!app || isFeatureOn(s, 'doctor_app'));
+  if (k === 'medstore') return isFeatureOn(s, 'medstore') && (!app || isFeatureOn(s, 'pharmacy_app'));
   return isFeatureOn(s, k);
 }
 export const categoryHref = (c: { slug: string; feature?: string | null }): string => (isDoor(c.feature) ? DOORS[c.feature] : `/${c.slug}`);

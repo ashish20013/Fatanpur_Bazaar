@@ -8,6 +8,8 @@ import { Input } from '../../components/Input';
 import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
 import { joinDict } from '../../i18n/join';
 import { shopKycDict } from '../../i18n/shopKyc';
+import { medDict } from '../../i18n/medical';
+import { useRail } from '../../services/rail';
 import { DeptPicker } from '../../components/DeptPicker';
 import { KycDocs } from '../../components/KycDocs';
 import { useAuth } from '../../store/auth';
@@ -25,6 +27,8 @@ interface MyApplication {
   fullName: string;
   reviewNote: string | null;
   createdAt: string;
+  /** a medical store: its own papers are asked */
+  medical?: boolean;
 }
 
 const TONE: Record<Status, { bg: string; fg: string }> = {
@@ -47,10 +51,16 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
   const only = route.params?.role ?? null; // v2 P12c — one category's registration: only that form
   const doctorDoor = only === 'DOCTOR';
   const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', experience: '', fee: '' });
+  // v2 P14g — from the medical store screen
+  const rail = useRail();
+  const medical = only === 'SELLER' && rail.some((c) => c.feature === 'medstore' && c.slug === category?.slug);
+  const [med, setMed] = useState({ licenceNo: '', till: '', pharmacist: '', pharmacistReg: '' });
+  const till = med.till.split('/').reverse().join('-');
   const [depts, setDepts] = useState<number[]>([]);
   const site = useSite();
   const p = site.partner;
   const { lang } = useLang();
+  const md = medDict[lang === 'en' ? 'en' : 'hi'];
   const j = joinDict[lang === 'en' ? 'en' : 'hi'];
   const { user } = useAuth();
   const [apps, setApps] = useState<MyApplication[] | null>(null);
@@ -112,6 +122,10 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
         return;
       }
     }
+    if (medical && (med.licenceNo.trim().length < 5 || !/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(till) || med.pharmacist.trim().length < 3 || med.pharmacistReg.trim().length < 3)) {
+      setErr(md.kNeed);
+      return;
+    }
     if (role === 'DOCTOR' && (doc.regNo.trim().length < 3 || doc.council.trim().length < 3 || doc.qualification.trim().length < 2 || !depts.length || !doc.fee)) {
       setErr(p.docNeed);
       return;
@@ -140,6 +154,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
       about: about.trim() || undefined,
       categorySlug: category?.slug,
       doctor,
+      med: medical ? { licenceNo: med.licenceNo.trim(), licenceTill: till, pharmacist: med.pharmacist.trim(), pharmacistReg: med.pharmacistReg.trim() } : undefined,
     };
     void act(() => api.post('/partners/applications', body), p.sent);
   };
@@ -187,13 +202,13 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               void act(() => api.patch(`/partners/applications/${pending.id}/withdraw`), p.withdrawn)
             }
           />
-          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
+          {pending.medical ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
         </View>
       ) : (
         <View style={styles.card}>
           {only ? (
             <>
-              <Text style={styles.h2}>{j.role[only]}</Text>
+              <Text style={styles.h2}>{medical ? md.join : j.role[only]}</Text>
               {category ? <Text style={styles.forCat}>{j.forCategory(category.name)}</Text> : null}
               <Button label={j.otherWork} variant="ghost" onPress={() => navigation.navigate('Join')} />
             </>
@@ -219,6 +234,27 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
           <Input label={p.fullName} required value={fullName} onChangeText={setFullName} maxLength={100} />
           {role !== 'DOCTOR' ? <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} /> : null}
           <Input label={p.village} required value={village} onChangeText={setVillage} maxLength={120} />
+          {medical ? (
+            <View style={[styles.card, { gap: space[2] }]}>
+              <Text style={styles.label}>{md.kycTitle}</Text>
+              <Input label={md.kLicence} required value={med.licenceNo} onChangeText={(v) => setMed({ ...med, licenceNo: v.toUpperCase() })} maxLength={60} />
+              <Input
+                label={md.kTill}
+                required
+                placeholder={md.tillHint}
+                keyboardType="number-pad"
+                value={med.till}
+                maxLength={10}
+                onChangeText={(v) => {
+                  const x = v.replace(/\D/g, '').slice(0, 8);
+                  setMed({ ...med, till: [x.slice(0, 2), x.slice(2, 4), x.slice(4)].filter(Boolean).join('/') });
+                }}
+              />
+              <Input label={md.kPharm} required value={med.pharmacist} onChangeText={(v) => setMed({ ...med, pharmacist: v })} maxLength={100} />
+              <Input label={md.kPharmReg} required value={med.pharmacistReg} onChangeText={(v) => setMed({ ...med, pharmacistReg: v.toUpperCase() })} maxLength={40} />
+              <Text style={styles.muted}>{md.kHelp}</Text>
+            </View>
+          ) : null}
           {role === 'SELLER' ? (
             <View style={[styles.card, { gap: space[2] }]}>
               <Text style={styles.label}>{shopKycDict[lang === 'en' ? 'en' : 'hi'].kycTitle}</Text>

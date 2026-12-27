@@ -101,6 +101,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: `${b}/ride-sos`, label: 'Ride SOS', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
     { href: `${b}/ride-vehicles`, label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
     { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
+    { href: '/admin/medical', label: 'Medical stores', icon: 'stethoscope', group: 'Sales', perm: 'medstore.manage' },
     { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
     { href: '/admin/consultations', label: 'Doctor consultations', icon: 'calendar', group: 'Sales', perm: 'doctors.verify' },
     { href: `${b}/reports`, label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },

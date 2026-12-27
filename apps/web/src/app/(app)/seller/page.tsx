@@ -7,6 +7,7 @@ import { authedRaw } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shopPanel } from '@/lib/i18n/ns/shopPanel';
+import { medical as nsMed } from '@/lib/i18n/ns/medical';
 import { currentLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -31,5 +32,16 @@ export default async function SellerHomePage({ searchParams }: { searchParams: P
       </div>
     );
   }
-  return <SellerPanel lang={lang} initialHome={data[0]} initialOpen={data[1]} initialTab={tab} />;
+  return (
+    <>
+      {/* v2 P14g — a medical store has its own desk for medicines */}
+      {data[0].medical ? (
+        <Link href="/seller/dawa" className="fb-card mb-4 flex min-h-14 items-center justify-between gap-3 border-em-700 p-4 text-body font-bold no-underline">
+          {pickNs(lang, { m: nsMed }).m.toPanel}
+          <span aria-hidden="true">→</span>
+        </Link>
+      ) : null}
+      <SellerPanel lang={lang} initialHome={data[0]} initialOpen={data[1]} initialTab={tab} />
+    </>
+  );
 }

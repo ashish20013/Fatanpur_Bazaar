@@ -14,6 +14,7 @@ const j = async (p, tok, body) => (await fetch(API + p, { method: body ? 'POST' 
   let fail = 0;
   const check = (ok, m) => { console.log(ok ? '  ✓' : '  ✗', m); if (!ok) fail++; };
   const uid = sql(`SELECT id FROM users WHERE phone LIKE '%${phone.slice(-10)}' LIMIT 1`);
+  if (sql(`SELECT role FROM users WHERE id=${uid}`) === 'ADMIN') throw new Error('run this with a customer phone: it makes the phone a customer again');
   sql(`UPDATE users SET role='CUSTOMER' WHERE id=${uid}; DELETE FROM partner_applications WHERE user_id=${uid}; DELETE FROM doctor_fee_history WHERE doctor_id=${uid}; DELETE FROM doctor_profiles WHERE user_id=${uid}`);
   sql("UPDATE settings SET value='1' WHERE \\`key\\` IN ('feature_partner_apply_enabled','feature_doctor_enabled','feature_doctor_app_enabled'); UPDATE categories SET doctor_booking=1 WHERE slug='doctor'");
   await new Promise((r) => setTimeout(r, 61000)); // the API reads flags through a 60 s settings cache

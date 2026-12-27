@@ -121,6 +121,13 @@ export const FEATURES = [
     hintEn: 'Workers list their jobs, a customer books at that price or agrees one in chat, and pays first. Kinds of work and listings: Admin → Services.',
   },
   {
+    key: 'medstore',
+    defaultOn: false,
+    labelHi: 'मेडिकल स्टोर',
+    labelEn: 'Medical stores',
+    hintEn: 'Licensed medical stores register, list their medicines and take prescriptions customers upload; paid first. Papers, medicines and returns: Admin → Medical stores. In the Android app it also needs "Medicines in the Android app".',
+  },
+  {
     key: 'smart_shelf',
     defaultOn: false,
     labelHi: '"आपके लिए" शेल्फ़',

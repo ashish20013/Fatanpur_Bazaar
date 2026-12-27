@@ -37,8 +37,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   }
   const t = dict(lang).partner;
   const doctorOn = isFeatureOn((await getShell()).settings.raw, 'doctor');
-  const cat = slug ? await safeApi<{ slug: string; name: string; nameHi: string | null } | null>(`/catalog/categories/${slug}`, null, 300) : null;
-  const category = cat ? { slug: cat.slug, name: lang === 'hi' ? (cat.nameHi ?? cat.name) : cat.name } : null;
+  const cat = slug ? await safeApi<{ slug: string; name: string; nameHi: string | null; feature?: string | null } | null>(`/catalog/categories/${slug}`, null, 300) : null;
+  const category = cat ? { slug: cat.slug, name: lang === 'hi' ? (cat.nameHi ?? cat.name) : cat.name, medical: cat.feature === 'medstore' } : null;
   return (
     <div className="mx-auto max-w-xl space-y-3">
       <h1 className="text-xl font-bold">{t.applyTitle}</h1>

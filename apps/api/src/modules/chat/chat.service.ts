@@ -38,6 +38,8 @@ export type ConvRow = {
   ride_id?: number | null;
   /** v2 P14d — DEAL conversations */
   deal_id?: number | null;
+  /** v2 P14g — MED conversations: customer ↔ the store bringing his medicine */
+  med_order_id?: number | null;
   status: 'OPEN' | 'CLOSED';
   assigned_to: number | null;
   unread_user: number;
@@ -100,6 +102,10 @@ export class ChatService implements OnModuleInit {
       const d = c.deal_id ? ((await trx('deals').where({ id: c.deal_id }).first('status')) as { status: string } | undefined) : undefined;
       return !!d && ['TALK', 'AGREED', 'PAID', 'STARTED'].includes(d.status);
     }
+    if (c.kind === 'MED') {
+      const m = c.med_order_id ? ((await trx('med_orders').where({ id: c.med_order_id }).first('status')) as { status: string } | undefined) : undefined;
+      return !!m && ['PLACED', 'ACCEPTED', 'OUT'].includes(m.status);
+    }
     if (!c.order_id) return false;
     const o = (await trx('orders').where({ id: c.order_id }).first('status')) as { status: OrderStatus } | undefined;
     if (!o || !isActiveStatus(o.status)) return false;
@@ -118,13 +124,13 @@ export class ChatService implements OnModuleInit {
   /** Calls: customer ↔ customer care, customer care → anyone, rider ↔ customer (either side — C135). */
   static canStartCall(c: ConvRow, seat: Seat): boolean {
     void seat;
-    return c.kind === 'SUPPORT' || c.kind === 'ORDER_RIDER' || c.kind === 'RIDE' || c.kind === 'DEAL';
+    return c.kind === 'SUPPORT' || c.kind === 'ORDER_RIDER' || c.kind === 'RIDE' || c.kind === 'DEAL' || c.kind === 'MED';
   }
 
   async state(c: ConvRow, seat: Seat): Promise<{ active: boolean; online: boolean; canSend: boolean; canCall: boolean; blocked: ChatView['blocked'] }> {
     const [active, online, offlineOk, callsOn] = await Promise.all([this.isActive(c), this.peerOnline(c, seat), this.settings.bool('chat_offline_send_enabled', false), this.settings.feature('voice_call')]);
     // a booking for later is talked over in hours, not seconds: the other side need not be online
-    const canSend = active && (online || offlineOk || c.kind === 'DEAL');
+    const canSend = active && (online || offlineOk || c.kind === 'DEAL' || c.kind === 'MED');
     return { active, online, canSend, canCall: callsOn && active && online && ChatService.canStartCall(c, seat), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
   }
 
@@ -195,6 +201,17 @@ export class ChatService implements OnModuleInit {
     return this.view(c.id, u, null);
   }
 
+  /** v2 P14g (C206) — customer and store of a paid medicine order, until it is delivered. */
+  async openMedChat(u: AuthUser, medNumber: string): Promise<ChatView> {
+    await this.gate();
+    const m = (await this.db('med_orders as m').join('sellers as s', 's.id', 'm.seller_id').where('m.med_number', medNumber).whereIn('m.status', ['PLACED', 'ACCEPTED', 'OUT']).first('m.id', 'm.customer_id', 's.user_id')) as { id: number; customer_id: number; user_id: number | null } | undefined;
+    if (!m?.user_id || (Number(m.customer_id) !== u.id && Number(m.user_id) !== u.id)) throw notFound();
+    const ukey = `MD:${m.id}`;
+    await this.db.raw('INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, med_order_id) VALUES (?, ?, ?, ?, ?)', ['MED', ukey, m.customer_id, m.user_id, m.id]);
+    const c = (await this.db('conversations').where({ ukey }).first('id')) as { id: number };
+    return this.view(c.id, u, null);
+  }
+
   /** Customer side: the conversations a seller or rider started for this order (to answer them). */
   async forOrderAsCustomer(u: AuthUser, orderNumber: string): Promise<ChatListItem[]> {
     await this.gate();
@@ -235,6 +252,10 @@ export class ChatService implements OnModuleInit {
       if (c.kind === 'ORDER_SELLER') {
         const s = (await this.db('sellers').where({ id: c.seller_id }).first('name', 'name_hi')) as { name: string; name_hi: string | null } | undefined;
         return s?.name_hi ?? s?.name ?? 'दुकान';
+      }
+      if (c.kind === 'MED') {
+        const s = (await this.db('sellers as s').join('med_orders as m', 'm.seller_id', 's.id').where('m.id', c.med_order_id ?? 0).first('s.name')) as { name: string } | undefined;
+        return s?.name ?? 'मेडिकल स्टोर';
       }
       const r = (await this.db('users').where({ id: c.partner_id }).first('name')) as { name: string | null } | undefined;
       if (c.kind === 'CONSULT') return r?.name ?? 'डॉक्टर';
@@ -386,7 +407,8 @@ export class ChatService implements OnModuleInit {
     const to = seat === 'USER' ? Number(c.partner_id) : c.user_id;
     const title = seat === 'STAFF' ? 'कस्टमर केयर का जवाब' : 'नया संदेश';
     const deal = c.kind === 'DEAL' ? ((await this.db('deals').where({ id: c.deal_id }).first('deal_number', 'kind')) as { deal_number: string; kind: string }) : null;
-    const linkUrl = deal ? `/${seat === 'USER' ? (deal.kind === 'WORK' ? 'worker' : 'delivery') : 'mera'}/deals/${deal.deal_number}` : seat === 'USER' ? (c.kind === 'RIDE' ? '/delivery/rides' : c.kind === 'ORDER_RIDER' ? '/delivery' : '/seller') : c.kind === 'SUPPORT' ? '/mera/help' : '/mera/chats';
+    const med = c.kind === 'MED' ? ((await this.db('med_orders').where({ id: c.med_order_id }).first('med_number')) as { med_number: string }) : null;
+    const linkUrl = med ? `/${seat === 'USER' ? 'seller' : 'mera'}/dawa/${med.med_number}` : deal ? `/${seat === 'USER' ? (deal.kind === 'WORK' ? 'worker' : 'delivery') : 'mera'}/deals/${deal.deal_number}` : seat === 'USER' ? (c.kind === 'RIDE' ? '/delivery/rides' : c.kind === 'ORDER_RIDER' ? '/delivery' : '/seller') : c.kind === 'SUPPORT' ? '/mera/help' : '/mera/chats';
     await this.notify.send({ userId: to, type: seat === 'STAFF' ? 'support.reply' : 'chat.new', title, body: body.slice(0, 120), linkUrl, channels: ['IN_APP', 'PUSH'], dedupeKey });
   }
 

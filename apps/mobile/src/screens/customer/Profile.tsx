@@ -28,6 +28,7 @@ import { CONFIG } from '../../config';
 import { bulkDict } from '../../i18n/bulk';
 import { consultDict } from '../../i18n/consult';
 import { workDict } from '../../i18n/work';
+import { medDict } from '../../i18n/medical';
 import { ridesDict } from '../../i18n/rides';
 import { APP_VERSION } from '../../constants';
 
@@ -504,6 +505,8 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         // v2 P9d-2 — doctor consultations (doctor + doctor_app on)
         ...(settings.doctorAppOn ? [{ label: consultDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyConsultations' as const, icon: 'stethoscope' }] : []),
         // v2 P10b — rides
+        // v2 P14g — medicines
+        ...(settings.medicalOn ? [{ label: medDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyMedicines' as const, icon: 'stethoscope' }] : []),
         // v2 P14e — services
         ...(settings.workOn ? [{ label: workDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyWork' as const, icon: 'users' }] : []),
         ...(settings.ridesAppOn ? [{ label: ridesDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyRides' as const, icon: 'motorbike' }] : []),

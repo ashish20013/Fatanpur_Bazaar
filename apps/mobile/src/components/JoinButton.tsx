@@ -11,7 +11,7 @@ import { colors, font, radius, type as t } from '../theme/tokens';
 import { Icon } from './Icon';
 
 /** C186 (owner 26 Dec) — "डॉक्टर रजिस्ट्रेशन": small, at the right end of a service screen's title. */
-export function JoinButton({ role, category = null }: { role: JoinRole; category?: { slug: string; name: string } | null }): React.JSX.Element | null {
+export function JoinButton({ role, category = null, label }: { role: JoinRole; category?: { slug: string; name: string } | null; label?: string }): React.JSX.Element | null {
   const { navigate } = useNavigation();
   const d = joinDict[useLang().lang === 'en' ? 'en' : 'hi'];
   const { joins } = useSettings();
@@ -20,7 +20,7 @@ export function JoinButton({ role, category = null }: { role: JoinRole; category
   return (
     <Pressable accessibilityRole="button" hitSlop={6} style={styles.btn} onPress={() => openJoin(navigate, role, category, Boolean(user))}>
       <Icon name="user-plus" size={14} color={colors.em700} />
-      <Text style={styles.text}>{d.small[role]}</Text>
+      <Text style={styles.text}>{label ?? d.small[role]}</Text>
     </Pressable>
   );
 }

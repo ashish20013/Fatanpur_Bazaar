@@ -43,6 +43,9 @@ import ListShopScreen from '../screens/customer/ListShop';
 import WorkScreen from '../screens/customer/Work';
 import WorkPeopleScreen from '../screens/customer/WorkPeople';
 import MyWorkScreen from '../screens/customer/MyWork';
+import MedicalScreen from '../screens/customer/Medical';
+import MedOrderScreen from '../screens/customer/MedOrder';
+import MyMedicinesScreen from '../screens/customer/MyMedicines';
 import RideBookScreen from '../screens/customer/RideBook';
 import RideDetailScreen from '../screens/customer/RideDetail';
 import MyRidesScreen from '../screens/customer/MyRides';
@@ -113,6 +116,9 @@ export type CustomerStackParamList = {
   Work: undefined;
   WorkPeople: { slug: string };
   MyWork: undefined;
+  Medical: undefined;
+  MedOrder: { number: string };
+  MyMedicines: undefined;
   RideBook: undefined;
   RideDetail: { number: string };
   MyRides: undefined;
@@ -253,6 +259,9 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Work" component={WorkScreen} options={{ title: '' }} />
         <Stack.Screen name="WorkPeople" component={WorkPeopleScreen} options={{ title: '' }} />
         <Stack.Screen name="MyWork" component={MyWorkScreen} options={{ title: '' }} />
+        <Stack.Screen name="Medical" component={MedicalScreen} options={{ title: '' }} />
+        <Stack.Screen name="MedOrder" component={MedOrderScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyMedicines" component={MyMedicinesScreen} options={{ title: '' }} />
         <Stack.Screen name="RideBook" component={RideBookScreen} options={{ title: '' }} />
         <Stack.Screen name="RideDetail" component={RideDetailScreen} options={{ title: '' }} />
         <Stack.Screen name="Deal" component={DealScreen} options={{ title: '' }} />

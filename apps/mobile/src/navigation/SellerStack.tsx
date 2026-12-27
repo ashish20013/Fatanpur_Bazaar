@@ -1,15 +1,24 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SellerOrdersScreen from '../screens/seller/Orders';
+import MedDeskScreen from '../screens/seller/MedDesk';
+import SellerMedOrderScreen from '../screens/seller/SellerMedOrder';
+import SellerChatScreen from '../screens/seller/SellerChat';
+import { medDict } from '../i18n/medical';
+import { useLang } from '../store/lang';
 
-// v2 P7a — the shop's panel. One screen for now (orders to pack); payouts and KYC join it in P7b/P7c.
-export type SellerStackParamList = { SellerOrders: undefined };
+// v2 P7a — the shop's panel (orders, items, money in one screen); P14g — a medical store's desk, one order and its chat.
+export type SellerStackParamList = { SellerOrders: undefined; MedDesk: undefined; SellerMedOrder: { number: string }; SellerChat: { id: number } };
 const Stack = createNativeStackNavigator<SellerStackParamList>();
 
 export function SellerNavigator(): React.JSX.Element {
+  const m = medDict[useLang().staffLang === 'en' ? 'en' : 'hi'];
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="SellerOrders" component={SellerOrdersScreen} />
+    <Stack.Navigator>
+      <Stack.Screen name="SellerOrders" component={SellerOrdersScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="MedDesk" component={MedDeskScreen} options={{ title: m.panel }} />
+      <Stack.Screen name="SellerMedOrder" component={SellerMedOrderScreen} options={{ title: '' }} />
+      <Stack.Screen name="SellerChat" component={SellerChatScreen} options={{ title: m.chat }} />
     </Stack.Navigator>
   );
 }

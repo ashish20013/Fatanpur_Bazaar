@@ -808,3 +808,10 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 - Aur kaam: `POST /deals/:no/extra` `{amount, reason}` · `POST /deals/:no/extra/:id/pay` `{payMethod}` · `POST /deals/:no/extra/:id/refuse`. Cashfree ref `DX-…`.
 - Admin: `GET|POST /admin/work/types` · `PUT /admin/work/types/:id` · `GET /admin/work/workers` · `GET /admin/work/workers/:id/documents` · `POST /admin/work/ads/:id/hide` `{reason|null}` (partners.review) · `POST /admin/deals/:no/finish` `{reason}`. `/admin/deals` me sawari `rides.verify` ko, kaam `delivery.assign` ko.
 - `POST /partners/documents` me `docNo` (GST, FSSAI, PAN, LICENCE, AADHAAR ke liye zaroori); WORKER bhi bhej sakta hai.
+
+### Medical store (v2 P14g, C203–C208)
+- Public (feature `medstore`; app also needs `pharmacy_app`): `GET /med/items?q=&store=&page=` · `GET /med/stores`.
+- Customer: `POST /med/rx` (photo) · `GET|POST /med/orders` · `POST /med/parchi` · `GET /med/orders/:no` · `POST /med/orders/:no/pay|check|cancel|return`. Prices, delivery charge and "prescription needed" come from the server; a prescription medicine without a photo → 422 `PRESCRIPTION_REQUIRED`. Gateway ref `MD-…`.
+- Store (role SELLER; a shop that is not a medical store → 404): `GET|PUT /seller/med/store` · `POST /seller/med/items` · `PUT /seller/med/items/:id` · `POST /seller/med/items/:id/change` · `GET /seller/med/orders` · `POST /seller/med/orders/:no/take|pass|bill|accept|out|deliver` · `POST /seller/med/returns/:id/decide|done`. `take` is won by the first store (409 for the rest). `out` needs batch + expiry of every pack.
+- Admin (`medstore.manage`): `GET /admin/med/stores` · `PUT /admin/med/stores/:id` · `GET /admin/med/items` · `POST /admin/med/items/:id/decide` · `GET /admin/med/orders[/:no]` · `POST /admin/med/orders/:no/cancel|finish` · `POST /admin/med/returns/:id/decide`.
+- `GET /seller/home` also carries `medical: boolean`. Chat with the other side: `/chats/med/:no`. Socket: `med.update {link}`.

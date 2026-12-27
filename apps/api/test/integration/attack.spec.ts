@@ -12,7 +12,8 @@ import { TrackingGateway } from '../../src/modules/tracking/tracking.gateway';
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 /** SQL, HTML, path, template and "type confusion" pieces that real scanners send */
-const POISON = ["1' OR '1'='1", '1;DROP TABLE users--', '" onload=alert(1) x="', '<script>alert(1)</script>', '../../../../etc/passwd', '%00', '${7*7}{{7*7}}', '-1', '999999999999999999999', '1e309', 'NaN', '\u202e\ud83d', '१२३', "\\' UNION SELECT phone FROM users#", 'a'.repeat(4000)];
+const SQL_LINE = "\\' UNION SELECT phone FROM users#";
+const POISON = ["1' OR '1'='1", '1;DROP TABLE users--', '" onload=alert(1) x="', '<script>alert(1)</script>', '../../../../etc/passwd', '%00', '${7*7}{{7*7}}', '-1', '999999999999999999999', '1e309', 'NaN', '\u202e\ud83d', '१२३', SQL_LINE, 'a'.repeat(4000)];
 const KEYS = ['q', 'search', 'page', 'perPage', 'limit', 'sort', 'order', 'status', 'type', 'kind', 'from', 'to', 'date', 'day', 'month', 'lat', 'lng', 'id', 'ids', 'category', 'categoryId', 'village', 'villageId', 'before', 'after', 'device', 'userId', 'cursor', 'lang', 'tab', 'group', 'format', 'minPrice', 'maxPrice', 'no'];
 /** half a character (a lone surrogate) cannot be put into an address */
 const enc = (s: string): string => encodeURIComponent(s.replace(/[\ud800-\udfff]/g, '\ufffd'));
@@ -43,9 +44,11 @@ describe('attacks (P12b)', () => {
   const hit = async (r: Route, url: string, token: string | null, body: unknown, why: string): Promise<void> => {
     const res = await fetch(t.baseUrl + url, { method: r.method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: r.method === 'GET' ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
     const text = await res.text();
+    // a search says back the words it was asked for: that one SQL line is ours, not a word about the inside
+    const inside = text.split(JSON.stringify(SQL_LINE).slice(1, -1)).join('');
     if (res.status >= 500 && res.status !== 503) bad.push(`${r.key} ${res.status} ${why}`);
     // the owner's activity log shows him, on purpose, what this very test has been sending
-    if (LEAK.test(text) && r.key !== 'GET /admin/activity-logs') bad.push(`LEAK ${r.key} ${why} ${text.slice(0, 200)}`);
+    if (LEAK.test(inside) && r.key !== 'GET /admin/activity-logs') bad.push(`LEAK ${r.key} ${why} ${text.slice(0, 200)}`);
     if (/<script>alert/.test(text) && !/json/.test(res.headers.get('content-type') ?? '')) bad.push(`REFLECTED ${r.key} ${why}`);
   };
 
