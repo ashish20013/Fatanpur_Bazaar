@@ -259,6 +259,10 @@
 | C196 | P14e — karigar ke kaagaz | Aadhaar (masked photo + aakhri 4 ank, C190) manzoor hone par hi kaam grahak ko dikhta hai. PAN bhi zaroori karna ho to panel ki setting me `AADHAAR,PAN`. Har kaagaz (dukan ke bhi) ke saath uska poora number ab zaroori. | ✅ default |
 | C197 | P14e — kaam ka paisa | Kaam **shuru** bina code, **poora** grahak ke code se (kaam dekh kar) — sawari me ulta hai. Beech me aur kaam nikle to karigar pehle maange, grahak de ya mana kare; ek baar me ek maang. Grahak code na de to admin "Mark finished" kar sakta hai. Shuru hone se pehle radd = sab wapas (aur kaam ka paisa bhi). Ek aadmi ka ek samay do ko nahi bikta. Commission wahi `worker_commission_pct`, khaali = 0. | ✅ owner + default |
 | C198 | P14e — karigar jawab na de | Grahak ke daam par 30 min (panel se) jawab nahi → admin ko khabar + escalation chart me "Worker did not answer". | ✅ owner niyam |
+| C199 | P14f — doctor ke vibhag (owner 26 Dec, baat 7) | 20 bade vibhag aur unke andar 80 chhote, aam bhasha ki pankti ke saath ("ghutna, kamar, haddi tootna"). Doctor 1–5 chune; mareej bade se chhote tak dhoondhe. Admin panel se jode, badle, band kare. Kam doctor (6 tak) hon to list vibhagon se upar. | ✅ owner |
+| C200 | P14f — doctor ke kaagaz | Council registration, degree, PAN, Aadhaar (masked, 4 ank): photo + number. **Chaaron manzoor hone se pehle doctor manzoor nahi ho sakta** (server rokta hai). Kaun se zaroori: setting `doctor_docs_required`. Pehle se jude doctor par asar nahi. | ✅ owner |
+| C201 | P14f — paramarsh radd | Samay se pehle mareej kabhi bhi radd kare → poora paisa wapas (`consult_cancel_hours` 2 → 0; admin ne khud badla ho to waisa hi). Samay nikalne ke baad customer care. | ✅ owner |
+| C202 | P14f — doctor ki tasveer me insaan | "Category image me insaan nahi" (10 Dec) aur "doctor aala pahne baitha ho" (26 Dec) me takraav → naya faisla jeeta, sirf is category ke liye. Tasveer hamari banayi hui (kisi asli vyakti ki nahi). Laal cross kanooni roop se surakshit chinh hai, isliye hara plus. | ✅ owner |
 
 ## G. Khule sawaal (10 Dec)
 

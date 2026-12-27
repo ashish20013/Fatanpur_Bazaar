@@ -40,11 +40,14 @@ export const DoctorApplySchema = z
     regNo: z.string().trim().toUpperCase().regex(/^[A-Z0-9/.\- ]{3,40}$/),
     council: z.string().trim().min(3).max(80),
     qualification: z.string().trim().min(2).max(120),
-    speciality: z.string().trim().min(2).max(80),
+    /** v2 P14f — departments (the first is his main one); the older app sends the words instead */
+    deptIds: z.array(z.number().int().positive()).min(1).max(5).optional(),
+    speciality: z.string().trim().min(2).max(80).optional(),
     experienceYears: z.number().int().min(0).max(70).optional(),
     fee: z.number().int().min(0).max(20000),
   })
-  .strict();
+  .strict()
+  .refine((d) => Boolean(d.deptIds || d.speciality), { path: ['deptIds'] });
 export type DoctorApply = z.infer<typeof DoctorApplySchema>;
 
 export const ApplySchema = z

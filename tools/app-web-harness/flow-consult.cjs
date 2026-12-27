@@ -48,7 +48,7 @@ const ymd = (n) => new Date(Date.now() + 5.5 * 3600e3 + n * 864e5).toISOString()
     check((await texts()).includes('Dr Harness Rao'), 'doctor list');
     await page.getByRole('button', { name: /Dr Harness Rao/ }).last().click();
     await page.waitForTimeout(2500);
-    await page.getByText('09:00', { exact: true }).first().click();
+    await page.getByText('सुबह 9:00', { exact: true }).first().click();
     await page.getByLabel(/उम्र/).first().fill('40');
     await page.getByText('महिला', { exact: true }).first().click();
     await page.getByLabel(/क्या तकलीफ़ है/).first().fill('सिर दर्द दो दिन से');

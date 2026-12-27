@@ -114,11 +114,15 @@ export class PartnersService {
     const d = dto.doctor!;
     const max = await this.settings.int('doctor_fee_max', 2000);
     if (d.fee > max) throw new AppError('BUSINESS_RULE', { reason: `फ़ीस ₹${max} से ज़्यादा नहीं रख सकते`, reasonEn: `The fee cannot be more than ₹${max}` }, { field: 'doctor.fee' });
+    const ids = [...new Set(d.deptIds ?? [])];
+    const depts = ids.length ? ((await this.db('doctor_depts').whereIn('id', ids).where({ is_active: 1 }).select('id', 'name_hi')) as { id: number; name_hi: string }[]) : [];
+    if (depts.length !== ids.length) throw new AppError('BUSINESS_RULE', { reason: 'विभाग दोबारा चुनें', reasonEn: 'Pick the departments again' }, { field: 'doctor.deptIds' });
     return {
+      doctor_dept_ids: ids.length ? ids.join(',') : null,
       doctor_reg_no: d.regNo,
       doctor_council: d.council,
       doctor_qualification: d.qualification,
-      doctor_speciality: d.speciality,
+      doctor_speciality: d.speciality ?? depts.find((x) => Number(x.id) === ids[0])!.name_hi,
       doctor_experience: d.experienceYears ?? null,
       doctor_fee: d.fee.toFixed(2),
     };
@@ -201,6 +205,7 @@ export class PartnersService {
       // v2 P9d-1 — a doctor is let in only by someone who checks the council register (doctors.verify), not by
       // whoever reviews shops and riders.
       if (app.requested_role === 'DOCTOR' && !isGlobalAdmin(actor) && !actor.permissions.has('doctors.verify')) throw new AppError('FORBIDDEN');
+      if (app.requested_role === 'DOCTOR') await this.assertDoctorPapers(trx, app.user_id);
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
       // Decided on the account as it is NOW, not as it was when he applied: an admin may have
@@ -237,6 +242,15 @@ export class PartnersService {
       .catch(() => undefined);
   }
 
+  /** C199 (owner 26 Dec) — no doctor is let in before every paper the panel asks for was looked at and accepted. */
+  private async assertDoctorPapers(trx: Knex.Transaction, userId: number): Promise<void> {
+    const need = (await this.settings.str('doctor_docs_required', 'REGISTRATION,DEGREE,PAN,AADHAAR')).split(',').map((x) => x.trim().toUpperCase()).filter((x) => ['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR'].includes(x));
+    if (!need.length) return;
+    const have = (await trx('kyc_documents').where({ user_id: userId, status: 'ACCEPTED' }).whereIn('kind', need).pluck('kind')) as string[];
+    const missing = need.filter((k) => !have.includes(k));
+    if (missing.length) throw new AppError('BUSINESS_RULE', { reason: `पहले ये काग़ज़ जाँचकर मंज़ूर करें: ${missing.join(', ')}`, reasonEn: `Check and accept these papers first: ${missing.join(', ')}`, missing: missing.join(',') });
+  }
+
   /** v2 P9d-1 — the doctor's profile from his application; the fee he typed is the first line of his fee history. */
   private async doctorProfileFor(trx: Knex.Transaction, appId: number, userId: number, actor: AuthUser): Promise<void> {
     const a = await trx('partner_applications').where({ id: appId }).first();
@@ -259,6 +273,9 @@ export class PartnersService {
     const had = await trx('doctor_profiles').where({ user_id: userId }).forUpdate().first('user_id');
     if (had) await trx('doctor_profiles').where({ user_id: userId }).update(row);
     else await trx('doctor_profiles').insert({ user_id: userId, ...row });
+    await trx('doctor_dept_map').where({ doctor_id: userId }).delete();
+    const depts = String(a.doctor_dept_ids ?? '').split(',').map(Number).filter(Boolean);
+    if (depts.length) await trx('doctor_dept_map').insert(depts.map((dept_id) => ({ doctor_id: userId, dept_id })));
     await trx('doctor_fee_history').insert({ doctor_id: userId, old_fee: null, new_fee: a.doctor_fee, changed_by: userId, changed_role: 'DOCTOR', reason: 'registration' });
   }
 

@@ -610,3 +610,14 @@ Checkout (web + app) `place()` hamesha `expected` bhejta hai; web par sandesh ne
 - Aage ki booking: `modules/deals` (table `deals`, `kind` RIDE; WORK bijli/mistri ke liye agla). Website `components/deals`, app `components/deals.tsx`.
 - Bhugtan ke baad wapasi ka page: `web/src/lib/pay-back.ts`.
 - Sevaayein: `modules/work` (prakar, karigar ke kaam, kaun dikhega — ek hi `visible()`), booking `modules/deals` (`kind` WORK, `deal_extras`). Website `components/work`, `/sevayen`; app `screens/customer/Work*`, `components/WorkerAds.tsx`.
+
+## P14f — Doctor departments and papers (C199–C202)
+
+| Layer | Where |
+|---|---|
+| DB | `072_doctor_depts.sql`: `doctor_depts` (parent/child), `doctor_dept_map`, `partner_applications.doctor_dept_ids`, KYC kinds REGISTRATION and DEGREE |
+| Shared | `paper-number.ts` rules · `when.ts` says dates and times in plain words ("28 दिसंबर · शाम 5:15"); use it instead of raw `YYYY-MM-DD HH:MM`. Its own month names, because old phones have no Hindi in Intl |
+| API | `doctors.service.ts` depts, `saveDept`, `list(speciality, dept)` · `partners.service.ts` `assertDoctorPapers` |
+| Web | `DeptPicker`, `DoctorList`, `/doctors`, `/doctors/vibhag/[slug]`, `DoctorsAdmin` Departments tab |
+| App | `DeptPicker`, `Doctors` (`dept` param), `AdminDoctors` Departments tab |
+| Test | `doctors.spec.ts` DOC-03 · `when.test.js` · harness `flow-doctor.cjs` (set `FB_LOCAL_ENV` for `flow-consult-video.cjs`) |

@@ -1,3 +1,4 @@
+import { sayWhen } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { startCall } from '../../services/callBus';
@@ -17,7 +18,7 @@ const emptyRx = (): RxForm => ({ diagnosis: '', meds: [emptyMed()], investigatio
 const ymd = (days: number): string => new Date(Date.now() + 5.5 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 
 /** v2 P9d-2 (C158) — the doctor's consultations (finish / cancel with reason) and slots (make / remove free ones). */
-export function DoctorWork({ lang, reloadKey }: { lang: 'hi' | 'en'; reloadKey: number }): React.JSX.Element {
+export function DoctorWork({ lang, reloadKey, onSlots }: { lang: 'hi' | 'en'; reloadKey: number; onSlots: () => void }): React.JSX.Element {
   const d = doctorDict[lang];
   const minutes = useSettings().doctorSlotMinutes;
   const [slots, setSlots] = useState<MySlot[]>([]);
@@ -89,7 +90,7 @@ export function DoctorWork({ lang, reloadKey }: { lang: 'hi' | 'en'; reloadKey: 
         {consults.map((c) => (
           <View key={c.number} style={styles.item}>
             <Text style={styles.when}>
-              {c.date} · {c.start}–{c.end} · {d.cStatus[c.status] ?? c.status}
+              {sayWhen(c.date, c.start, lang)} · {d.cStatus[c.status] ?? c.status}
             </Text>
             <Text style={styles.body}>{d.patient(c.patientName, c.patientAge, c.patientGender)}</Text>
             <Text style={styles.meta}>{c.problem}</Text>
@@ -152,13 +153,13 @@ export function DoctorWork({ lang, reloadKey }: { lang: 'hi' | 'en'; reloadKey: 
             <Input label={d.to} value={to} maxLength={5} onChangeText={setTo} />
           </View>
         </View>
-        <Button variant="secondary" label={d.addSlots} disabled={busy} onPress={() => void run(() => api.post('/doctor/slots', { date: day, from, to }))} />
+        <Button variant="secondary" label={d.addSlots} disabled={busy} onPress={() => void run(() => api.post('/doctor/slots', { date: day, from, to })).then(onSlots)} />
         {slots.length === 0 ? <Text style={styles.meta}>{d.noSlots}</Text> : null}
         <View style={styles.grid}>
           {slots.map((s) => (
             <View key={s.id} style={styles.slot}>
               <Text style={styles.small}>
-                {s.date.slice(5)} {s.start} · {d.slotStatus[s.status] ?? s.status}
+                {sayWhen(s.date, s.start, lang)} · {d.slotStatus[s.status] ?? s.status}
               </Text>
               {s.status === 'OPEN' ? (
                 <Pressable accessibilityRole="button" onPress={() => void run(() => api.delete(`/doctor/slots/${s.id}`))} style={styles.remove}>

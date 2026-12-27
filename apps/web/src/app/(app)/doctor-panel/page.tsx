@@ -15,10 +15,9 @@ export default async function DoctorHome(): Promise<ReactNode> {
   const [doc, settings] = await Promise.all([authed<DoctorMe>('/doctor/me'), getSettings()]);
   const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
   return (
-    <div className="space-y-4">
-      <DoctorPanel lang={lang} initial={doc} />
-      {/* v2 P9d-2 — slots and consultations */}
+    <DoctorPanel key={String(doc.available)} lang={lang} initial={doc}>
+      {/* v2 P9d-2 — slots and consultations: what he opens this page for */}
       <DoctorWork lang={lang} slotMinutes={Number(settings.raw.doctor_slot_minutes ?? 15) || 15} today={today} />
-    </div>
+    </DoctorPanel>
   );
 }

@@ -1,8 +1,15 @@
+import { sayWhen } from '@fb/shared-types';
 import type { Widen } from '../widen';
 
 // v2 P9d-2 — doctor list, booking, "मेरे परामर्श"
 const hi = {
   title: 'डॉक्टर से परामर्श',
+  depts: 'किस तकलीफ़ के लिए',
+  allDocs: 'सभी डॉक्टर',
+  allDepts: 'सभी विभाग',
+  inDept: (n: number) => (n ? `${n} डॉक्टर` : 'जल्द'),
+  noneInDept: 'इस विभाग में अभी कोई डॉक्टर नहीं जुड़े हैं। जनरल फ़िज़ीशियन से पहले सलाह ले सकते हैं।',
+  whole: 'सब',
   lead: 'पंजीकृत डॉक्टर से वीडियो पर सलाह — घर बैठे। समय चुनें, फ़ीस पहले दें।',
   empty: 'अभी कोई डॉक्टर उपलब्ध नहीं है।',
   fee: (r: string) => `फ़ीस ₹${r}`,
@@ -28,17 +35,17 @@ const hi = {
   mine: 'मेरे परामर्श',
   mineEmpty: 'अभी कोई परामर्श नहीं।',
   status: { PENDING_PAYMENT: 'भुगतान बाक़ी', CONFIRMED: 'पक्का', COMPLETED: 'पूरा हुआ', CANCELLED: 'रद्द', EXPIRED: 'समय निकल गया' } as Record<string, string>,
-  when: (d: string, a: string, b: string) => `${d} · ${a}–${b}`,
+  when: (d: string, a: string) => sayWhen(d, a, 'hi'),
   payNow: 'अभी भुगतान करें',
   checkPay: 'भुगतान हो गया? जाँचें',
   cancel: 'परामर्श रद्द करें',
-  cancelHelp: (h: number) => `परामर्श से ${h} घंटे पहले तक रद्द करने पर पूरा पैसा वॉलेट में।`,
+  cancelHelp: (h: number) => (h > 0 ? `परामर्श से ${h} घंटे पहले तक रद्द करने पर पूरा पैसा वॉलेट में।` : 'समय से पहले रद्द करने पर पूरा पैसा वॉलेट में।'),
   refunded: (r: string) => `₹${r} आपके वॉलेट में लौटाए गए`,
   videoSoon: 'समय पर डॉक्टर वीडियो कॉल से जुड़ेंगे — वीडियो इसी पेज पर जल्द।',
   booked: 'परामर्श पक्का ✓',
   // v2 P9d-3
   video: 'वीडियो कॉल शुरू करें',
-  videoHelp: (a: string) => `वीडियो कॉल ${a} बजे से — डॉक्टर के जुड़ते ही कॉल करें या उनकी कॉल का इंतज़ार करें। कॉल 10 मिनट तक।`,
+  videoHelp: (a: string) => `वीडियो कॉल ${a} से — डॉक्टर के जुड़ते ही कॉल करें या उनकी कॉल का इंतज़ार करें। कॉल 10 मिनट तक।`,
   videoNow: 'डॉक्टर ऑनलाइन होते ही कॉल करें, या उनकी कॉल का इंतज़ार करें (यह पेज खुला रखें)।',
   rx: 'डॉक्टर की पर्ची देखें',
   rxTitle: 'पर्ची (Prescription)',
@@ -54,6 +61,12 @@ const hi = {
 };
 const en: Widen<typeof hi> = {
   title: 'Doctor consultation',
+  depts: 'What is the trouble',
+  allDocs: 'All doctors',
+  allDepts: 'All departments',
+  inDept: (n) => (n ? `${n} doctor${n > 1 ? 's' : ''}` : 'soon'),
+  noneInDept: 'No doctor has joined this department yet. You can ask a general physician first.',
+  whole: 'All',
   lead: 'Advice from a registered doctor on video — from home. Pick a time, pay the fee first.',
   empty: 'No doctor is available right now.',
   fee: (r) => `Fee ₹${r}`,
@@ -79,11 +92,11 @@ const en: Widen<typeof hi> = {
   mine: 'My consultations',
   mineEmpty: 'No consultations yet.',
   status: { PENDING_PAYMENT: 'Payment due', CONFIRMED: 'Confirmed', COMPLETED: 'Done', CANCELLED: 'Cancelled', EXPIRED: 'Time ran out' },
-  when: (d, a, b) => `${d} · ${a}–${b}`,
+  when: (d, a) => sayWhen(d, a, 'en'),
   payNow: 'Pay now',
   checkPay: 'Paid? Check',
   cancel: 'Cancel consultation',
-  cancelHelp: (h) => `Cancel up to ${h} hours before and the whole fee returns to your wallet.`,
+  cancelHelp: (h) => (h > 0 ? `Cancel up to ${h} hours before and the whole fee returns to your wallet.` : 'Cancel before the time and all the money goes to your wallet.'),
   refunded: (r) => `₹${r} returned to your wallet`,
   videoSoon: 'At the time, the doctor joins by video call — video comes to this page soon.',
   booked: 'Consultation confirmed ✓',

@@ -14,7 +14,7 @@ const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 export const bffFile = (u: string): string => `/api/bff${u.replace(/^\/v1/, '')}`;
 
 /** v2 P7c-2 (C148) — a partner's own KYC papers: send one, see what was sent and its status. */
-export function KycDocs({ lang, kinds = SHOP }: { lang: Lang; kinds?: KycDocKind[] }): React.ReactNode {
+export function KycDocs({ lang, kinds = SHOP, all = false }: { lang: Lang; kinds?: KycDocKind[]; all?: boolean }): React.ReactNode {
   const t = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
   const [docs, setDocs] = useState<KycDocument[] | null>(null);
   const [kind, setKind] = useState<KycDocKind>(kinds[0]!);
@@ -22,8 +22,14 @@ export function KycDocs({ lang, kinds = SHOP }: { lang: Lang; kinds?: KycDocKind
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
+  // `all`: every one of these papers is needed → say what is left and move to the next by itself
+  const left = all && docs ? kinds.filter((x) => !docs.some((d) => d.kind === x && d.status !== 'REJECTED')) : [];
   const load = (): void => void call<KycDocument[]>('/partners/documents').then(setDocs).catch(() => setDocs([]));
   useEffect(load, []);
+  const next = left[0];
+  useEffect(() => {
+    if (next) setKind(next);
+  }, [next]);
 
   async function upload(file: File): Promise<void> {
     setErr(null);
@@ -55,6 +61,7 @@ export function KycDocs({ lang, kinds = SHOP }: { lang: Lang; kinds?: KycDocKind
     <section className="fb-card space-y-3 p-4" aria-labelledby="kyc-docs">
       <h2 id="kyc-docs" className="text-lg font-bold">{t.docsTitle}</h2>
       <p className="text-sm text-ink-3">{kinds.includes('AADHAAR') ? t.docsHelpWorker : t.docsHelp}</p>
+      {all && docs ? <p className={`text-base font-semibold ${left.length ? '' : 'text-em-700'}`}>{left.length ? t.docLeft(left.map((x) => t.kinds[x]).join(', ')) : t.docAll}</p> : null}
       <label className="flex flex-col gap-1 text-base">
         {t.docKind}
         <select className="h-12 rounded border border-line-2 bg-card px-3 text-body" value={kind} onChange={(e) => {

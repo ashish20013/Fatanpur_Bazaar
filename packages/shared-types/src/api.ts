@@ -961,7 +961,19 @@ export interface SupportThreadRow {
 
 // ───────────── v2 P7c-2 — KYC documents (C148) ─────────────
 /** No Aadhaar card image, ever (MASTER §12 — Aadhaar is last 4 digits only). */
-export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR';
+export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR' | 'REGISTRATION' | 'DEGREE';
+/** v2 P14f — a department of doctors; `parentId` null = a broad one */
+export interface DoctorDept {
+  id: number;
+  parentId: number | null;
+  slug: string;
+  nameHi: string;
+  nameEn: string;
+  hintHi: string | null;
+  hintEn: string | null;
+  /** listed doctors in it (a broad one counts its small ones too, each doctor once) */
+  doctors: number;
+}
 export interface KycDocument {
   id: number;
   applicationId: number | null;

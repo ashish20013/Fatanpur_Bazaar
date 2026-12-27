@@ -102,7 +102,7 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                   <div><dt className="inline text-ink-3">Speciality: </dt><dd className="inline">{r.doctor.speciality}</dd></div>
                   {r.doctor.experienceYears !== null ? <div><dt className="inline text-ink-3">Experience: </dt><dd className="inline">{r.doctor.experienceYears} years</dd></div> : null}
                   <div><dt className="inline text-ink-3">Fee: </dt><dd className="inline tabular-nums">₹{r.doctor.fee}</dd></div>
-                  <p className="text-sm text-ink-3 sm:col-span-2">Check the number on the NMC / State Medical Council register before approving. Approving needs the "Verify doctors" permission.</p>
+                  <p className="text-sm text-ink-3 sm:col-span-2">Check the number on the NMC / State Medical Council register, open and accept every paper below, then approve. Approving needs the "Verify doctors" permission.</p>
                 </dl>
               ) : null}
               {r.shop ? (
@@ -125,7 +125,7 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                   <div><dt className="inline text-ink-3">Aadhaar: </dt><dd className="inline">{r.shop.aadhaarLast4 ? `XXXX XXXX ${r.shop.aadhaarLast4}` : '—'}</dd></div>
                 </dl>
               ) : null}
-              {r.requestedRole === 'SELLER' || r.requestedRole === 'WORKER' ? <AdminKycDocs path={`/admin/partners/${r.id}/documents`} /> : null}
+              {r.requestedRole === 'SELLER' || r.requestedRole === 'WORKER' || r.requestedRole === 'DOCTOR' ? <AdminKycDocs path={`/admin/partners/${r.id}/documents`} /> : null}
               {r.about ? <p className="whitespace-pre-line rounded bg-paper px-3 py-2 text-base text-ink-2">{r.about}</p> : null}
               {r.reviewNote ? <p className="text-base text-ink-2">Note: {r.reviewNote}</p> : null}
               {r.status === 'PENDING' ? (

@@ -1,5 +1,6 @@
 'use client';
 
+import { sayTime } from '@fb/shared-types';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
@@ -77,7 +78,7 @@ export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: C
           {c.doctor.qualification} · {c.doctor.speciality}
         </p>
         <p className="text-sm text-ink-3">{t.reg(c.doctor.council, c.doctor.regNo)}</p>
-        <p className="pt-1 text-body font-semibold tabular-nums">{t.when(c.date, c.start, c.end)}</p>
+        <p className="pt-1 text-body font-semibold tabular-nums">{t.when(c.date, c.start)}</p>
         <p className="text-base tabular-nums">{t.fee(c.fee)}</p>
       </div>
       <div className="fb-card space-y-1 p-4 text-base text-ink-2">
@@ -88,7 +89,7 @@ export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: C
       </div>
       {c.status === 'CONFIRMED' ? (
         <div className="fb-card space-y-2 bg-em-50 p-3">
-          <p className="text-base text-em-700">{room?.open ? t.videoNow : t.videoHelp(room ? new Date(room.opensAt).toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : c.start)}</p>
+          <p className="text-base text-em-700">{room?.open ? t.videoNow : t.videoHelp(sayTime(room ? new Date(Date.parse(room.opensAt) + 5.5 * 3_600_000).toISOString().slice(11, 16) : c.start, lang))}</p>
           <button type="button" disabled={!room?.open} className={buttonClass('primary', 'md', true)} onClick={() => startCall({ consultNumber: c.number })}>
             {t.video}
           </button>

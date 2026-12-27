@@ -8,6 +8,7 @@ import { Input } from '../../components/Input';
 import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
 import { joinDict } from '../../i18n/join';
 import { shopKycDict } from '../../i18n/shopKyc';
+import { DeptPicker } from '../../components/DeptPicker';
 import { KycDocs } from '../../components/KycDocs';
 import { useAuth } from '../../store/auth';
 import { useLang, useSite } from '../../store/lang';
@@ -45,7 +46,8 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
   // v2 P9d-1 — doctors come only through a doctor category's door
   const only = route.params?.role ?? null; // v2 P12c — one category's registration: only that form
   const doctorDoor = only === 'DOCTOR';
-  const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', speciality: '', experience: '', fee: '' });
+  const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', experience: '', fee: '' });
+  const [depts, setDepts] = useState<number[]>([]);
   const site = useSite();
   const p = site.partner;
   const { lang } = useLang();
@@ -110,13 +112,13 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
         return;
       }
     }
-    if (role === 'DOCTOR' && (doc.regNo.trim().length < 3 || doc.council.trim().length < 3 || doc.qualification.trim().length < 2 || doc.speciality.trim().length < 2 || !doc.fee)) {
+    if (role === 'DOCTOR' && (doc.regNo.trim().length < 3 || doc.council.trim().length < 3 || doc.qualification.trim().length < 2 || !depts.length || !doc.fee)) {
       setErr(p.docNeed);
       return;
     }
     const doctor =
       role === 'DOCTOR'
-        ? { regNo: doc.regNo.trim().toUpperCase(), council: doc.council.trim(), qualification: doc.qualification.trim(), speciality: doc.speciality.trim(), experienceYears: doc.experience ? Number(doc.experience) : undefined, fee: Number(doc.fee) }
+        ? { regNo: doc.regNo.trim().toUpperCase(), council: doc.council.trim(), qualification: doc.qualification.trim(), deptIds: depts, experienceYears: doc.experience ? Number(doc.experience) : undefined, fee: Number(doc.fee) }
         : undefined;
     const shop =
       role === 'SELLER' && pin
@@ -185,7 +187,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               void act(() => api.patch(`/partners/applications/${pending.id}/withdraw`), p.withdrawn)
             }
           />
-          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : null}
+          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
         </View>
       ) : (
         <View style={styles.card}>
@@ -239,7 +241,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               <Input label={p.docRegNo} required value={doc.regNo} onChangeText={(v) => setDoc({ ...doc, regNo: v.toUpperCase() })} maxLength={40} />
               <Input label={p.docCouncil} required value={doc.council} onChangeText={(v) => setDoc({ ...doc, council: v })} maxLength={80} />
               <Input label={p.docQual} required value={doc.qualification} onChangeText={(v) => setDoc({ ...doc, qualification: v })} maxLength={120} />
-              <Input label={p.docSpec} required value={doc.speciality} onChangeText={(v) => setDoc({ ...doc, speciality: v })} maxLength={80} />
+              <DeptPicker lang={lang === 'en' ? 'en' : 'hi'} label={`${p.docDepts} *`} first={p.docDeptPick} value={depts} onChange={setDepts} />
               <Input label={p.docExp} keyboardType="number-pad" value={doc.experience} onChangeText={(v) => setDoc({ ...doc, experience: v.replace(/\D/g, '').slice(0, 2) })} maxLength={2} />
               <Input label={p.docFee} required keyboardType="number-pad" value={doc.fee} onChangeText={(v) => setDoc({ ...doc, fee: v.replace(/\D/g, '').slice(0, 5) })} maxLength={5} />
               <Text style={styles.muted}>{p.docFeeHelp}</Text>

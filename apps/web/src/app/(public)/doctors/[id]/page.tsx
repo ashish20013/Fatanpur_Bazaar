@@ -10,7 +10,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { consult as nsConsult } from '@/lib/i18n/ns/consult';
 import { breadcrumbLd, buildMetadata } from '@/lib/seo';
 import { currentLang } from '@/lib/session';
-import type { PublicDoctor } from '../page';
+import type { PublicDoctor } from '@/components/DoctorList';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +49,7 @@ export default async function Page({ params }: P): Promise<ReactNode> {
       <div className="fb-card space-y-1 p-4">
         <h1 className="text-xl font-bold">{d.name}</h1>
         <p className="text-base text-ink-2">
-          {d.qualification} · {d.speciality}
+          {d.qualification} · {d.depts?.length ? d.depts.map((x) => (lang === 'hi' ? x.nameHi : x.nameEn)).join(', ') : d.speciality}
           {d.experienceYears ? ` · ${t.years(d.experienceYears)}` : ''}
         </p>
         <p className="text-sm text-ink-3">{t.reg(d.council, d.regNo)}</p>

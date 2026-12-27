@@ -29,7 +29,7 @@ export default async function Page(): Promise<ReactNode> {
                   <span className="text-body font-semibold text-ink">{c.doctor.name}</span>
                   <Badge tone={c.status === 'CONFIRMED' || c.status === 'COMPLETED' ? 'ok' : c.status === 'PENDING_PAYMENT' ? 'warn' : 'muted'}>{t.status[c.status] ?? c.status}</Badge>
                 </span>
-                <span className="block text-base tabular-nums text-ink-2">{t.when(c.date, c.start, c.end)}</span>
+                <span className="block text-base tabular-nums text-ink-2">{t.when(c.date, c.start)}</span>
               </Link>
             </li>
           ))}

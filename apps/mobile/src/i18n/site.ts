@@ -35,6 +35,8 @@ export const site = {
     docRegNo: 'मेडिकल काउंसिल रजिस्ट्रेशन नंबर',
     docCouncil: 'किस काउंसिल में (जैसे UP Medical Council / NMC)',
     docQual: 'डिग्री (जैसे MBBS, MD)',
+    docDepts: 'विभाग चुनें (पहला मुख्य, कुल 5 तक)',
+    docDeptPick: 'पहले बड़ा विभाग चुनें',
     docSpec: 'विशेषज्ञता (जैसे सामान्य चिकित्सक, बाल रोग)',
     docExp: 'कितने साल का अनुभव',
     docFee: 'आपकी परामर्श फ़ीस (₹)',

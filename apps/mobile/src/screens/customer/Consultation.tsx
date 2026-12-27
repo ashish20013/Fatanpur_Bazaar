@@ -1,3 +1,4 @@
+import { sayTime, sayWhen } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { startCall } from '../../services/callBus';
@@ -76,7 +77,7 @@ export default function ConsultationScreen({ route }: Props): React.JSX.Element 
         </Text>
         <Text style={styles.small}>{d.reg(c.doctor.council, c.doctor.regNo)}</Text>
         <Text style={styles.when}>
-          {c.date} · {c.start}–{c.end}
+          {sayWhen(c.date, c.start, lang === 'en' ? 'en' : 'hi')}
         </Text>
         <Text style={styles.meta}>{d.fee(c.fee)}</Text>
       </View>
@@ -88,7 +89,7 @@ export default function ConsultationScreen({ route }: Props): React.JSX.Element 
       </View>
       {c.status === 'CONFIRMED' ? (
         <View style={[styles.card, { gap: space[2] }]}>
-          <Text style={styles.meta}>{room?.open ? d.videoNow : d.videoWait(room ? new Date(Date.parse(room.opensAt) + 5.5 * 3_600_000).toISOString().slice(11, 16) : c.start)}</Text>
+          <Text style={styles.meta}>{room?.open ? d.videoNow : d.videoWait(sayTime(room ? new Date(Date.parse(room.opensAt) + 5.5 * 3_600_000).toISOString().slice(11, 16) : c.start, lang === 'en' ? 'en' : 'hi'))}</Text>
           <Button label={d.video} disabled={!room?.open} onPress={() => startCall({ consultNumber: c.number })} />
         </View>
       ) : null}

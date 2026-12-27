@@ -28,7 +28,7 @@ export type DoctorMe = {
 };
 
 /** v2 P9d-1 (C157) — the doctor's own profile: fee (his own, audited, with history), available today, languages, about. */
-export function DoctorPanel({ lang, initial }: { lang: Lang; initial: DoctorMe }): React.ReactNode {
+export function DoctorPanel({ lang, initial, children }: { lang: Lang; initial: DoctorMe; children?: React.ReactNode }): React.ReactNode {
   const t = pickNs(lang, { doctorPanel }).doctorPanel;
   const [me, setMe] = useState(initial);
   const [fee, setFee] = useState(String(Math.round(Number(initial.fee))));
@@ -75,6 +75,7 @@ export function DoctorPanel({ lang, initial }: { lang: Lang; initial: DoctorMe }
         </label>
         <p className="text-sm text-ink-3">{t.availableHint}</p>
       </section>
+      {children}
       <form
         className="fb-card space-y-3 p-4"
         onSubmit={(e) => {

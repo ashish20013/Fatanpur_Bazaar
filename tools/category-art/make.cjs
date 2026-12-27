@@ -37,6 +37,38 @@ const pics = {
   'bada-order': `${crop('patakha', 330, 590, 610)}<g transform="translate(0 -14)"><svg x="0" y="0" width="1200" height="330" viewBox="120 150 960 264" preserveAspectRatio="xMidYMin slice"><image href="${photo('patakha')}" width="1200" height="1200"/></svg></g><rect y="230" width="1200" height="110" fill="url(#fade)"/>
     <g transform="translate(70 770)" ${soft}><rect width="270" height="220" rx="12" fill="#a61c28"/><rect y="-46" x="-14" width="298" height="72" rx="12" fill="#c62734"/><rect x="112" y="-46" width="46" height="266" fill="url(#gold)"/><path d="M135 -46 C60 -150 -10 -90 70 -50 Z M135 -46 C210 -150 280 -90 200 -50 Z" fill="url(#gold)"/></g>`,
   sawari: crop('bhada-gadi', 640, 440, 560),
+  // a doctor at his desk, stethoscope round the neck — drawn here, nobody's photograph
+  'video-doctor': `<defs>
+      <linearGradient id="dw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfeee6"/><stop offset="1" stop-color="#bfdccb"/></linearGradient>
+      <linearGradient id="sk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d79b6c"/><stop offset="1" stop-color="#b87847"/></linearGradient>
+      <linearGradient id="ct" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe4e6"/></linearGradient>
+      <linearGradient id="dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9793f"/><stop offset="1" stop-color="#7d4c22"/></linearGradient></defs>
+    <rect width="1200" height="1200" fill="url(#dw)"/>
+    <g ${soft}><rect x="70" y="120" width="250" height="300" rx="16" fill="#fff"/><rect x="92" y="142" width="206" height="256" rx="8" fill="#eaf5ef"/><path d="M195 200 v110 M140 255 h110" stroke="#166b3c" stroke-width="38" stroke-linecap="round"/><rect x="130" y="350" width="130" height="16" rx="8" fill="#9fb8ab"/></g>
+    <g ${soft}><rect x="880" y="330" width="270" height="22" rx="6" fill="#8a5a2c"/>${[['#1d5d8f', 0, 110], ['#c0392b', 46, 130], ['#2c7a4b', 92, 98], ['#d79a1e', 138, 122]].map(([c, x, h]) => `<rect x="${900 + x}" y="${330 - h}" width="38" height="${h}" rx="5" fill="${c}"/>`).join('')}<path d="M1092 330 h44 l8 -46 h-60z" fill="#a9562c"/><path d="M1114 288 C1080 250 1086 210 1104 190 C1112 220 1120 240 1114 288 M1114 288 C1150 256 1156 226 1142 204 C1122 226 1112 250 1114 288" fill="#2c7a4b"/></g>
+    <g ${soft}>
+      <path d="M250 1010 C250 800 330 720 470 690 L730 690 C870 720 950 800 950 1010 z" fill="url(#ct)"/>
+      <path d="M520 680 L600 800 L680 680 L700 1010 H500 z" fill="#2f7ab4"/><path d="M582 770 h36 l16 190 l-34 44 l-34 -44z" fill="#173f63"/><path d="M576 742 h48 l-8 44 h-32z" fill="#1d4f7c"/>
+      <path d="M516 676 L470 700 L520 880 L600 1010 L500 1010 L440 720z M684 676 L730 700 L680 880 L600 1010 L700 1010 L760 720z" fill="#fff"/>
+      <path d="M470 700 L528 870 L506 890 L574 1010 M730 700 L672 870 L694 890 L626 1010" fill="none" stroke="#b7c5c9" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M534 590 h132 v96 q-66 62 -132 0z" fill="#b87847"/>
+    </g>
+    <ellipse cx="452" cy="470" rx="26" ry="42" fill="#c48552"/><ellipse cx="748" cy="470" rx="26" ry="42" fill="#b87847"/>
+    <path d="M462 420 C456 300 520 250 600 250 C684 250 744 300 738 420 C740 560 680 648 600 648 C520 648 460 560 462 420z" fill="url(#sk)"/>
+    <path d="M452 440 C430 280 500 196 610 200 C730 200 776 290 748 440 C738 388 722 356 690 336 C620 352 560 344 510 326 C480 350 462 390 452 440z" fill="#221a17"/>
+    <path d="M512 326 C560 344 620 352 690 336" fill="none" stroke="#3b2f2a" stroke-width="6"/>
+    <path d="M500 418 q36 -22 70 -4 M630 414 q36 -18 70 4" fill="none" stroke="#221a17" stroke-width="12" stroke-linecap="round"/>
+    <ellipse cx="536" cy="456" rx="24" ry="15" fill="#fff"/><ellipse cx="664" cy="456" rx="24" ry="15" fill="#fff"/><circle cx="538" cy="457" r="13" fill="#2a1a12"/><circle cx="662" cy="457" r="13" fill="#2a1a12"/><circle cx="542" cy="452" r="4" fill="#fff"/><circle cx="666" cy="452" r="4" fill="#fff"/>
+    <rect x="492" y="428" width="88" height="60" rx="24" fill="none" stroke="#2b2b2b" stroke-width="7"/><rect x="620" y="428" width="88" height="60" rx="24" fill="none" stroke="#2b2b2b" stroke-width="7"/><path d="M580 452 q20 -12 40 0" fill="none" stroke="#2b2b2b" stroke-width="7"/>
+    <path d="M600 470 C592 506 584 520 594 530 q12 6 22 -2" fill="none" stroke="#9c6236" stroke-width="7" stroke-linecap="round"/>
+    <path d="M544 562 q56 -20 112 0" fill="none" stroke="#221a17" stroke-width="17" stroke-linecap="round"/>
+    <path d="M552 580 q48 44 96 0 z" fill="#fff" stroke="#8f3f33" stroke-width="7" stroke-linejoin="round"/>
+    <g fill="none" stroke-linecap="round" ${soft}><path d="M498 640 C450 700 470 830 520 880 C552 912 560 930 560 958" stroke="#1f2a30" stroke-width="19"/><path d="M702 640 C750 700 736 790 706 846" stroke="#1f2a30" stroke-width="19"/><path d="M498 640 C450 700 470 830 520 880 C552 912 560 930 560 958" stroke="#55666e" stroke-width="5"/></g>
+    <circle cx="704" cy="872" r="40" fill="url(#silver)" stroke="#6d7a80" stroke-width="8"/><circle cx="704" cy="872" r="18" fill="#e9eff1"/><rect x="544" y="950" width="32" height="30" rx="8" fill="#8f9a9f"/>
+    <g ${soft}><rect x="0" y="1000" width="1200" height="200" fill="url(#dk)"/><rect x="0" y="1000" width="1200" height="18" fill="#d49a5c"/></g>
+    <g ${soft}><path d="M250 1000 C262 930 330 900 420 920 L520 958 C548 972 540 1000 512 1000z" fill="url(#ct)"/><path d="M500 952 q52 -6 72 24 q10 26 -20 26 h-60z" fill="url(#sk)"/></g>
+    <g ${soft}><rect x="772" y="818" width="330" height="210" rx="16" fill="#2b3438"/><rect x="788" y="834" width="298" height="178" rx="8" fill="#166b3c"/><rect x="846" y="886" width="110" height="78" rx="16" fill="#fff"/><path d="M968 912 l52 -26 v78 l-52 -26z" fill="#fff"/><path d="M740 1028 h394 l26 34 h-446z" fill="#aab4b8"/></g>
+    <g ${soft}><rect x="70" y="1030" width="230" height="130" rx="8" fill="#fffdf6" transform="rotate(-6 180 1090)"/><path d="M100 1082 l150 -16 M104 1112 l120 -12" stroke="#8b8576" stroke-width="9" stroke-linecap="round"/><path d="M300 1140 L430 1064" stroke="#1d5d8f" stroke-width="16" stroke-linecap="round"/></g>`,
   doctors: `${crop('doctor-consult', 440, 330, 640)}<g transform="scale(1.875) translate(-440 -330)"><rect x="488" y="418" width="224" height="146" rx="8" fill="#0e5a86"/><rect x="496" y="426" width="208" height="130" rx="6" fill="#e9f6fb"/>
       <rect x="546" y="452" width="78" height="62" rx="12" fill="#166b3c"/><path d="M630 474 l30 -18 v54 l-30 -18z" fill="#166b3c"/><path d="M585 464 v38 M566 483 h38" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle cx="600" cy="538" r="7" fill="#d23b2f"/><rect x="560" y="534" width="30" height="8" rx="4" fill="#9db7c2"/></g>`,
   school: stall(`

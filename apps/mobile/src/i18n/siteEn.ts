@@ -37,6 +37,8 @@ export const siteEn: SiteDict = {
     docRegNo: 'Medical council registration number',
     docCouncil: 'Which council (e.g. UP Medical Council / NMC)',
     docQual: 'Degree (e.g. MBBS, MD)',
+    docDepts: 'Departments (the first is the main one, up to 5)',
+    docDeptPick: 'Choose the broad department first',
     docSpec: 'Speciality (e.g. general physician, paediatrics)',
     docExp: 'Years of experience',
     docFee: 'Your consultation fee (₹)',

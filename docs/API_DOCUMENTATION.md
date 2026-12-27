@@ -685,12 +685,14 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/partners/applications` | `requestedRole: 'DOCTOR'` + `doctor{regNo, council, qualification, speciality, experienceYears?, fee}` — feature `doctor` off → 404; fee > `doctor_fee_max` → 422 |
-| POST | `/admin/partners/:id/approve` | a DOCTOR application also needs `doctors.verify` (403 otherwise) |
-| GET | `/doctors?speciality=` · `/doctors/:id` | public, feature `doctor`; verified + listed only; `{id, name, qualification, speciality, regNo, council, experienceYears, languages, about, fee, available}` — no phone |
+| POST | `/partners/applications` | `requestedRole: 'DOCTOR'` + `doctor{regNo, council, qualification, deptIds[1–5] (old app: speciality), experienceYears?, fee}` — feature `doctor` off → 404; fee > `doctor_fee_max` → 422 |
+| POST | `/admin/partners/:id/approve` | a DOCTOR application also needs `doctors.verify` (403 otherwise) and every paper of `doctor_docs_required` accepted (422 names what is left) |
+| GET | `/doctors/depts` | public, feature `doctor`; active departments, big (`parentId: null`) and small, each with the number of listed doctors (P14f, C199) |
+| GET · POST · PUT | `/admin/doctors/depts` · `/admin/doctors/depts/:id` | doctors.verify; all departments, add, rename, order, on/off |
+| GET | `/doctors?speciality=&dept=slug` · `/doctors/:id` | public, feature `doctor`; verified + listed only; `{id, name, qualification, speciality, regNo, council, experienceYears, languages, about, fee, available}` — no phone |
 | GET · PUT | `/doctor/me` | role DOCTOR; PUT `{fee?, about?, languages?, available?, reason?}` — fee change → history + audit; phone-like text → 422 |
 | GET | `/admin/doctors` · `/admin/doctors/:id/fee-history` | doctors.verify |
-| PUT | `/admin/doctors/:id` | doctors.verify · `{fee?, listed?, displayName?, qualification?, speciality?, reason}` (reason required) — doctor notified of a fee change |
+| PUT | `/admin/doctors/:id` | doctors.verify · `{fee?, listed?, displayName?, qualification?, speciality?, deptIds?[1–5], reason}` (reason required) — doctor notified of a fee change |
 
 ### Doctor consultations (v2 P9d-2, C158)
 

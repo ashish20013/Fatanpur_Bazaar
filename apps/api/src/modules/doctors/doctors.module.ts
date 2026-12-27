@@ -26,10 +26,14 @@ const AdminSchema = z
     displayName: z.string().trim().min(2).max(100).optional(),
     qualification: z.string().trim().min(2).max(120).optional(),
     speciality: z.string().trim().min(2).max(80).optional(),
+    deptIds: z.array(z.number().int().positive()).min(1).max(5).optional(),
     reason: z.string().trim().min(3).max(255),
   })
   .strict();
-const ListQuery = z.object({ speciality: z.string().trim().max(80).optional() });
+const ListQuery = z.object({ speciality: z.string().trim().max(80).optional(), dept: z.string().regex(/^[a-z0-9-]{2,60}$/).optional() });
+const DeptSchema = z
+  .object({ parentId: z.number().int().positive().nullable(), name: z.string().trim().min(2).max(80), nameHi: z.string().trim().min(2).max(80), hint: z.string().trim().max(160).optional(), hintHi: z.string().trim().max(160).optional(), active: z.boolean(), sortOrder: z.number().int().min(0).max(9999) })
+  .strict();
 const NO = /^DC-\d{8}-\d{4,6}$/;
 const consultNo = (no: string): string => {
   if (!NO.test(no)) throw notFound();
@@ -73,7 +77,13 @@ export class DoctorsPublicController {
   @Public()
   @Get()
   list(@Query(new ZodPipe(ListQuery)) q: z.infer<typeof ListQuery>): Promise<unknown> {
-    return this.doctors.list(q.speciality);
+    return this.doctors.list(q.speciality, q.dept);
+  }
+
+  @Public()
+  @Get('depts')
+  depts(): Promise<unknown> {
+    return this.doctors.depts();
   }
 
   @Public()
@@ -240,6 +250,19 @@ export class AdminDoctorsController {
   @Get()
   list(): Promise<unknown> {
     return this.doctors.adminList();
+  }
+
+  @Get('depts')
+  depts(): Promise<unknown> {
+    return this.doctors.depts(true);
+  }
+  @Post('depts')
+  addDept(@Body(new ZodPipe(DeptSchema)) b: z.infer<typeof DeptSchema>, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.doctors.saveDept(null, b, actor, clientIp(req));
+  }
+  @Put('depts/:id')
+  saveDept(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(DeptSchema)) b: z.infer<typeof DeptSchema>, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.doctors.saveDept(id, b, actor, clientIp(req));
   }
 
   @Get(':id/fee-history')

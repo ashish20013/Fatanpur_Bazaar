@@ -95,7 +95,7 @@ export default function DoctorProfileScreen(): React.JSX.Element {
               <Text style={styles.meta}>{d.availableHint}</Text>
             </View>
             {/* v2 P9d-2 — consultations and slots */}
-            <DoctorWork lang={lang} reloadKey={reloadKey} />
+            <DoctorWork lang={lang} reloadKey={reloadKey} onSlots={() => void api.get<Me>('/doctor/me').then(setMe, () => undefined)} />
             <View style={styles.card}>
               <Input label={d.fee} value={fee} keyboardType="number-pad" maxLength={5} onChangeText={(v) => setFee(v.replace(/\D/g, ''))} />
               <Text style={styles.meta}>{d.feeHelp(me.feeMax, me.commissionPct)}</Text>

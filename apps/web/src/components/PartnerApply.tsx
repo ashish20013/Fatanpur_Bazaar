@@ -11,6 +11,7 @@ import { join as nsJoin } from '@/lib/i18n/ns/join';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 import { ShopPinField, type ShopPin } from './ShopPinField';
 import { KycDocs } from './KycDocs';
+import { DeptPicker } from './DeptPicker';
 import { formatDate } from '@/lib/format';
 import { Badge, buttonClass } from './ui';
 
@@ -46,7 +47,8 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
   const router = useRouter();
   // v2 P9d-1 — doctors come only through a doctor category's door (MASTER §4), so the choice shows only then
   const [role, setRole] = useState<PartnerRoleKey>(only ?? 'SELLER');
-  const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', speciality: '', experience: '', fee: '' });
+  const [doc, setDoc] = useState({ regNo: '', council: '', qualification: '', experience: '', fee: '' });
+  const [depts, setDepts] = useState<number[]>([]);
   const [fullName, setFullName] = useState(defaultName);
   const [business, setBusiness] = useState('');
   const [village, setVillage] = useState('');
@@ -60,7 +62,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
   const businessLabel = role === 'SELLER' ? t.businessSeller : role === 'WORKER' ? t.businessWorker : t.businessRider;
   const doctor =
     role === 'DOCTOR'
-      ? { regNo: doc.regNo.trim(), council: doc.council.trim(), qualification: doc.qualification.trim(), speciality: doc.speciality.trim(), experienceYears: doc.experience ? Number(doc.experience) : undefined, fee: Number(doc.fee) }
+      ? { regNo: doc.regNo.trim(), council: doc.council.trim(), qualification: doc.qualification.trim(), deptIds: depts, experienceYears: doc.experience ? Number(doc.experience) : undefined, fee: Number(doc.fee) }
       : undefined;
   const field = 'h-12 w-full rounded border border-line px-3 text-body outline-none focus:border-g-600';
 
@@ -83,6 +85,10 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
     e.preventDefault();
     if (role === 'SELLER' && !pin) {
       setErr(k.pinNeed);
+      return;
+    }
+    if (role === 'DOCTOR' && !depts.length) {
+      setErr(t.docDepts);
       return;
     }
     const shop =
@@ -121,7 +127,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
           <button type="button" disabled={busy} onClick={() => void act(() => call(`/partners/applications/${pending.id}/withdraw`, { method: 'PATCH' }), t.withdrawn)} className={buttonClass('secondary', 'md', true)}>
             {t.withdraw}
           </button>
-          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang} kinds={['AADHAAR', 'PAN']} /> : null}
+          {pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
         </div>
       ) : (
         <form onSubmit={submit} className="fb-card space-y-4 p-4">
@@ -206,7 +212,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
               <legend className="px-1 text-base font-semibold">{t.docTitle}</legend>
               <div>
                 <label htmlFor="pa-reg" className="mb-1 block text-base">{t.docRegNo} *</label>
-                <input id="pa-reg" required minLength={3} maxLength={40} pattern="[A-Za-z0-9/.\- ]{3,40}" value={doc.regNo} onChange={(e) => setDoc({ ...doc, regNo: e.target.value.toUpperCase() })} className={`${field} uppercase`} autoComplete="off" />
+                <input id="pa-reg" required minLength={3} maxLength={40} pattern="[A-Za-z0-9\/.\- ]{3,40}" value={doc.regNo} onChange={(e) => setDoc({ ...doc, regNo: e.target.value.toUpperCase() })} className={`${field} uppercase`} autoComplete="off" />
               </div>
               <div>
                 <label htmlFor="pa-council" className="mb-1 block text-base">{t.docCouncil} *</label>
@@ -216,10 +222,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
                 <label htmlFor="pa-qual" className="mb-1 block text-base">{t.docQual} *</label>
                 <input id="pa-qual" required minLength={2} maxLength={120} value={doc.qualification} onChange={(e) => setDoc({ ...doc, qualification: e.target.value })} className={field} />
               </div>
-              <div>
-                <label htmlFor="pa-spec" className="mb-1 block text-base">{t.docSpec} *</label>
-                <input id="pa-spec" required minLength={2} maxLength={80} value={doc.speciality} onChange={(e) => setDoc({ ...doc, speciality: e.target.value })} className={field} />
-              </div>
+              <DeptPicker lang={lang} label={`${t.docDepts} *`} first={t.docDeptPick} value={depts} onChange={setDepts} />
               <div>
                 <label htmlFor="pa-exp" className="mb-1 block text-base">{t.docExp}</label>
                 <input id="pa-exp" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={doc.experience} onChange={(e) => setDoc({ ...doc, experience: e.target.value.replace(/\D/g, '') })} className={field} />

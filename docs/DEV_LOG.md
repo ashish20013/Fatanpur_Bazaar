@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-27 15:04 IST — P14f doctor: saare vibhag, kaagaz ki jaanch, saaf tareekh
+Kya maanga gaya: owner 26 Dec, baat 7.
+Kya kiya: C199–C202. Saath me: tareekh-samay ab "28 दिसंबर · शाम 5:15" jaisa (pehle 2026-12-28 17:15), doctor panel me paramarsh upar aur profile ka form neeche, slot banate hi nayi booking apne aap chalu.
+DB: migration 072 (vibhag ki do table, ek khaana, do kaagaz ke prakar, setting, category ki tasveer). Additive; `consult_cancel_hours` sirf wahin 0 hua jahan purana default 2 tha. Deploy se pehle backup.
+Test: shared 92/92 · unit 223/223 · int 330/330 (DOC-03 naya) · website E2E 24/24 · website par poori kahani (register → 4 kaagaz → jaanch → samay → vibhag se dhoondhna → paisa → radd/wapasi → parchi → poora) · app flows doctor 12, consult 7, consult-video 7 · API raaste 862/0 galat · home JS 159.4 KB.
+Dhyan: E2E pehli baar me 23/24 tha (app flows ke turant baad usi number par OTP limit); limit saaf karke dobara 24/24.
+Nahi jaancha: asli Cashfree, staging, do asli phone par video call.
+Kahan hai: v2-p2. Staging/live: owner.
+Owner ko karna hai: backup + staging deploy · Features me doctor chalu · Doctors → Departments ek baar dekh lena.
+Baaki / agla kadam: medical store → jaanch kendra → hospital.
+
 ## 2026-12-27 14:09 IST — P14e sevaayein: mistri, mazdoor, bijli, kheti ka kaam
 Kya maanga gaya: owner 26 Dec, baat 12.
 Kya kiya: C195–C198. Saath me: chat me doctor/mistri ke naam ke aage "(राइडर)" likha aata tha — theek kiya.

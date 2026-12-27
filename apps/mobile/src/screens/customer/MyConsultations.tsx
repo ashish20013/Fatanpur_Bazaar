@@ -1,3 +1,4 @@
+import { sayWhen } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
@@ -50,7 +51,7 @@ export default function MyConsultationsScreen({ navigation }: Props): React.JSX.
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Consultation', { number: item.number })} style={styles.card}>
           <Text style={styles.name}>{item.doctor.name}</Text>
           <Text style={styles.meta}>
-            {item.date} · {item.start}–{item.end} · {d.status[item.status] ?? item.status}
+            {sayWhen(item.date, item.start, lang === 'en' ? 'en' : 'hi')} · {d.status[item.status] ?? item.status}
           </Text>
         </Pressable>
       )}

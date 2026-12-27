@@ -1,3 +1,4 @@
+import { sayWhen } from '@fb/shared-types';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
@@ -83,6 +84,7 @@ export class ConsultationsService implements OnModuleInit {
     }
     if (!rows.length) throw rule('यह समय निकल चुका है', 'That time has already passed', 'from');
     await this.db('doctor_slots').insert(rows).onConflict(['doctor_id', 'slot_date', 'start_time']).ignore();
+    await this.db('doctor_profiles').where({ user_id: u.id }).update({ is_available: 1 }); // he opens times: patients must see them
     return this.mySlots(u);
   }
 
@@ -241,11 +243,11 @@ export class ConsultationsService implements OnModuleInit {
         return;
       }
       if (c.status !== 'CONFIRMED') throw conflict('यह परामर्श अब रद्द नहीं हो सकता', undefined, 'This consultation can no longer be cancelled');
-      if (at(c.slot_date, c.start_time) - Date.now() < hours * 3_600_000) throw rule(`परामर्श से ${hours} घंटे पहले तक ही रद्द कर सकते हैं — कस्टमर केयर से बात करें`, `You can cancel only up to ${hours} hours before — please talk to customer care`);
+      if (at(c.slot_date, c.start_time) - Date.now() < hours * 3_600_000) throw hours > 0 ? rule(`परामर्श से ${hours} घंटे पहले तक ही रद्द कर सकते हैं — कस्टमर केयर से बात करें`, `You can cancel only up to ${hours} hours before — please talk to customer care`) : rule('परामर्श का समय हो चुका है — कस्टमर केयर से बात करें', 'The time has already come — please talk to customer care');
       await this.cancelPaid(trx, c, 'CUSTOMER', 'मरीज़ ने रद्द किया', u.id, ip, true);
     });
     const c = await this.row(no);
-    await this.notify.send({ userId: Number(c.doctor_id), type: 'consult.cancelled', title: 'परामर्श रद्द', body: `${no} · ${dateOnly(c.slot_date)} ${hhmm(c.start_time)} — मरीज़ ने रद्द किया`, linkUrl: '/doctor-panel', channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
+    await this.notify.send({ userId: Number(c.doctor_id), type: 'consult.cancelled', title: 'परामर्श रद्द', body: `${no} · ${sayWhen(dateOnly(c.slot_date), hhmm(c.start_time), 'hi')} — मरीज़ ने रद्द किया`, linkUrl: '/doctor-panel', channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
     return this.patientView(c);
   }
 
@@ -450,7 +452,7 @@ export class ConsultationsService implements OnModuleInit {
   private async afterProviderCancel(no: string, reason: string): Promise<void> {
     const c = await this.row(no);
     await this.notify.send({ userId: Number(c.patient_id), type: 'consult.cancelled', title: 'परामर्श रद्द — पैसा वॉलेट में', body: `${no}: ${reason} — पूरा पैसा आपके वॉलेट में लौटा दिया गया`, linkUrl: `/mera/consultations/${no}`, channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
-    await this.notify.send({ userId: Number(c.doctor_id), type: 'consult.cancelled', title: 'परामर्श रद्द', body: `${no} · ${dateOnly(c.slot_date)} ${hhmm(c.start_time)}`, linkUrl: '/doctor-panel', channels: ['IN_APP'] }).catch(() => undefined);
+    await this.notify.send({ userId: Number(c.doctor_id), type: 'consult.cancelled', title: 'परामर्श रद्द', body: `${no} · ${sayWhen(dateOnly(c.slot_date), hhmm(c.start_time), 'hi')}`, linkUrl: '/doctor-panel', channels: ['IN_APP'] }).catch(() => undefined);
   }
 
   private async freeSlot(trx: Knex.Transaction, c: Row): Promise<void> {
@@ -458,7 +460,7 @@ export class ConsultationsService implements OnModuleInit {
   }
 
   private async confirmedNotice(c: Row): Promise<void> {
-    const when = `${dateOnly(c.slot_date)} ${hhmm(c.start_time)}`;
+    const when = `${sayWhen(dateOnly(c.slot_date), hhmm(c.start_time), 'hi')}`;
     // no problem text and no medicine in a notification — it shows on the lock screen
     await this.notify.send({ userId: Number(c.doctor_id), type: 'consult.new', title: '🩺 नया परामर्श', body: `${String(c.consult_number)} · ${when}`, linkUrl: '/doctor-panel', channels: ['IN_APP', 'PUSH'], dedupeKey: `consult:new:${String(c.consult_number)}` }).catch(() => undefined);
     await this.notify.send({ userId: Number(c.patient_id), type: 'consult.confirmed', title: 'परामर्श पक्का ✓', body: `${String(c.consult_number)} · ${when}`, linkUrl: `/mera/consultations/${String(c.consult_number)}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `consult:ok:${String(c.consult_number)}` }).catch(() => undefined);

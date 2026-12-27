@@ -1,3 +1,4 @@
+import { sayTime } from '@fb/shared-types';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -80,7 +81,7 @@ export default function DoctorBookScreen({ navigation, route }: Props): React.JS
       <View style={styles.card}>
         <Text style={styles.h1}>{doc.name}</Text>
         <Text style={styles.meta}>
-          {doc.qualification} · {doc.speciality}
+          {doc.qualification} · {doc.depts?.length ? doc.depts.map((x) => (lang === 'en' ? x.nameEn : x.nameHi)).join(', ') : doc.speciality}
           {doc.experienceYears ? ` · ${d.years(doc.experienceYears)}` : ''}
         </Text>
         <Text style={styles.small}>{d.reg(doc.council, doc.regNo)}</Text>
@@ -101,7 +102,7 @@ export default function DoctorBookScreen({ navigation, route }: Props): React.JS
         <View style={styles.grid}>
           {slots.filter((s) => s.date === day).map((s) => (
             <Pressable key={s.id} accessibilityRole="radio" accessibilityState={{ checked: slot === s.id }} onPress={() => setSlot(s.id)} style={[styles.slot, slot === s.id && styles.chipOn]}>
-              <Text style={[styles.chipText, slot === s.id && styles.chipTextOn]}>{s.start}</Text>
+              <Text style={[styles.chipText, slot === s.id && styles.chipTextOn]}>{sayTime(s.start, lang === 'en' ? 'en' : 'hi')}</Text>
             </Pressable>
           ))}
         </View>

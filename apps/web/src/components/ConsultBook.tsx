@@ -1,5 +1,6 @@
 'use client';
 
+import { sayTime } from '@fb/shared-types';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
@@ -74,7 +75,7 @@ export function ConsultBook({ lang, doctorId, fee, slots, signedIn, defaultName 
           {slots.filter((s) => s.date === day).map((s) => (
             <label key={s.id} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border text-base tabular-nums ${slot === s.id ? 'border-em-700 bg-em-50 font-bold text-em-700' : 'border-line'}`}>
               <input type="radio" name="slot" className="sr-only" checked={slot === s.id} onChange={() => setSlot(s.id)} />
-              {s.start}
+              {sayTime(s.start, lang)}
             </label>
           ))}
         </div>

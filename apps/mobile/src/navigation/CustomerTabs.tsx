@@ -101,7 +101,7 @@ export type CustomerStackParamList = {
   School: { slug: string };
   SchoolAdd: undefined;
   // v2 P9d-2 — doctor consultations
-  Doctors: undefined;
+  Doctors: { dept?: string } | undefined;
   DoctorBook: { id: number };
   Consultation: { number: string };
   MyConsultations: undefined;

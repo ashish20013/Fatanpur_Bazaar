@@ -14,7 +14,7 @@ const SHOP: KycDocKind[] = ['SHOP_PHOTO', 'GST', 'FSSAI', 'BANK_PROOF', 'PAN', '
  * v2 P7c-2 (C148) — a partner's KYC photos from the phone. The system photo picker (no storage permission on
  * Android 13+); the server sniffs, re-encodes and keeps them private. Same list + status as the website.
  */
-export function KycDocs({ lang, kinds = SHOP }: { lang: 'hi' | 'en'; kinds?: KycDocKind[] }): React.JSX.Element {
+export function KycDocs({ lang, kinds = SHOP, all = false }: { lang: 'hi' | 'en'; kinds?: KycDocKind[]; all?: boolean }): React.JSX.Element {
   const k = shopKycDict[lang];
   const [docs, setDocs] = useState<KycDocument[] | null>(null);
   const [kind, setKind] = useState<KycDocKind>(kinds[0]!);
@@ -26,6 +26,12 @@ export function KycDocs({ lang, kinds = SHOP }: { lang: 'hi' | 'en'; kinds?: Kyc
     api.get<KycDocument[]>('/partners/documents').then(setDocs).catch(() => setDocs([]));
   }, []);
   useEffect(load, [load]);
+  // `all`: every one of these papers is needed → say what is left and move to the next by itself
+  const left = all && docs ? kinds.filter((x) => !docs.some((d) => d.kind === x && d.status !== 'REJECTED')) : [];
+  const next = left[0];
+  useEffect(() => {
+    if (next) setKind(next);
+  }, [next]);
 
   const pick = async (): Promise<void> => {
     setErr(null);
@@ -57,6 +63,7 @@ export function KycDocs({ lang, kinds = SHOP }: { lang: 'hi' | 'en'; kinds?: Kyc
     <View style={styles.card}>
       <Text style={styles.h}>{k.docsTitle}</Text>
       <Text style={styles.help}>{kinds.includes('AADHAAR') ? k.docsHelpWorker : k.docsHelp}</Text>
+      {all && docs ? <Text style={left.length ? styles.body : styles.ok}>{left.length ? k.docLeft(left.map((x) => k.kinds[x]).join(', ')) : k.docAll}</Text> : null}
       <View style={styles.kinds}>
         {kinds.map((x) => (
           <Pressable key={x} accessibilityRole="radio" accessibilityState={{ selected: kind === x }} onPress={() => { setKind(x); setNo(''); }} style={[styles.kind, kind === x && styles.kindOn]}>

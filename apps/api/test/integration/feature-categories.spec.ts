@@ -1,6 +1,6 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DOORS, type CategoryNode, type HomeResponse } from '@fb/shared-types';
@@ -39,7 +39,8 @@ describe('feature categories (P12c)', () => {
     assert.deepEqual(rows.map((r) => r.feature_key).sort(), Object.keys(DOORS).sort());
     // the server's storage is a volume without them: the start puts in what is missing and leaves what is there
     const dir = mkdtempSync(join(tmpdir(), 'art-'));
-    assert.equal(putShippedArt(dir, 'src/data/category-art'), rows.length * 2);
+    assert.equal(putShippedArt(dir, 'src/data/category-art'), readdirSync('src/data/category-art').length);
+    assert.ok(existsSync(join(dir, 'categories/seed/cat-video-doctor-600.webp')), 'the picture migration 072 points to');
     const own = join(dir, 'categories/seed/cat-list-320.webp');
     writeFileSync(own, 'mine');
     assert.equal(putShippedArt(dir, 'src/data/category-art'), 0);

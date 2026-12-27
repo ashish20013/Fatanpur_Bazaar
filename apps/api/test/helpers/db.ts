@@ -144,6 +144,7 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     ride_min_fare: '20.00',
     ride_detour_factor: '1.30',
     ride_max_km: '40',
+    doctor_docs_required: 'NONE',
     feature_work_booking_enabled: '0',
     work_max_price: '50000',
     work_reply_minutes: '30',

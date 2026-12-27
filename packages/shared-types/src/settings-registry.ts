@@ -149,6 +149,7 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   work_reply_minutes: S('order', 'int', 'सेवा: मिस्त्री इतने मिनट में दाम का जवाब न दे तो एडमिन को बताएँ', 'Services: tell the admin when a worker has not answered a price within (min)', { min: 5, max: 1440 }),
   work_max_price: S('order', 'int', 'सेवा: एक बुकिंग का सबसे ज़्यादा दाम (₹)', 'Services: highest price of one booking (₹)', { min: 100, max: 500000 }),
   work_docs_required: S('order', 'string', 'सेवा: काम दिखने से पहले ज़रूरी काग़ज़', 'Services: papers needed before a worker is shown', { max: 60, helpEn: 'AADHAAR, PAN — comma between them. A photo of each, with its number (Aadhaar: masked card, last 4 digits).' }),
+  doctor_docs_required: S('order', 'string', 'डॉक्टर: मंज़ूरी से पहले ज़रूरी काग़ज़', 'Doctors: papers needed before approval', { max: 80, helpEn: 'REGISTRATION, DEGREE, PAN, AADHAAR — comma between them. Each is a photo with its number (Aadhaar: masked card, last 4 digits).' }),
   doctor_slot_minutes: S('order', 'int', 'डॉक्टर परामर्श का एक स्लॉट (मिनट)', 'Doctor consultation slot length (min)', { min: 5, max: 60 }),
   consult_pay_minutes: S('order', 'int', 'परामर्श का भुगतान इतने मिनट में (फिर स्लॉट खुल जाता है)', 'Time to pay for a consultation (min) — then the slot is freed', { min: 5, max: 60 }),
   consult_cancel_hours: S('order', 'int', 'मरीज़ इतने घंटे पहले तक परामर्श रद्द कर सके', 'Patient may cancel up to (hours before)', { min: 0, max: 48 }),

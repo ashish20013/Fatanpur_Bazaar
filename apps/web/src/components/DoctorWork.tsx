@@ -1,6 +1,8 @@
 'use client';
 
+import { sayWhen } from '@fb/shared-types';
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
@@ -18,6 +20,7 @@ const emptyMed = (): Med => ({ name: '', dose: '', when: '', days: '' });
 /** v2 P9d-2 (C158) — the doctor's slots (make / remove free ones) and his consultations (finish / cancel with reason). */
 export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinutes: number; today: string }): React.ReactNode {
   const t = pickNs(lang, { doctorPanel }).doctorPanel;
+  const router = useRouter();
   const [slots, setSlots] = useState<MySlot[]>([]);
   const [consults, setConsults] = useState<DocConsult[]>([]);
   const [date, setDate] = useState(today);
@@ -106,7 +109,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
             <li key={c.number} className="space-y-1 rounded-xl border border-line p-3">
               <p className="flex flex-wrap justify-between gap-2 text-base font-semibold tabular-nums">
                 <span>
-                  {c.date} · {c.start}–{c.end}
+                  {sayWhen(c.date, c.start, lang)}
                 </span>
                 <span className={c.status === 'CONFIRMED' ? 'text-em-700' : 'text-ink-3'}>{t.cStatus[c.status] ?? c.status}</span>
               </p>
@@ -226,7 +229,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
             <input type="time" className={`mt-1 ${field}`} value={to} onChange={(e) => setTo(e.target.value)} />
           </label>
         </div>
-        <button type="button" disabled={busy} className={buttonClass('secondary', 'md', true)} onClick={() => void run(() => call('/doctor/slots', { method: 'POST', body: { date, from, to } }))}>
+        <button type="button" disabled={busy} className={buttonClass('secondary', 'md', true)} onClick={() => void run(() => call('/doctor/slots', { method: 'POST', body: { date, from, to } })).then(() => router.refresh())}>
           {t.addSlots}
         </button>
         {slots.length === 0 ? <p className="text-base text-ink-2">{t.noSlots}</p> : null}
@@ -234,7 +237,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
           {slots.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-1 rounded-xl border border-line px-2 py-1 text-sm tabular-nums">
               <span>
-                {s.date.slice(5)} {s.start}
+                {sayWhen(s.date, s.start, lang)}
                 <span className="block text-ink-3">{t.slotStatus[s.status] ?? s.status}</span>
               </span>
               {s.status === 'OPEN' ? (

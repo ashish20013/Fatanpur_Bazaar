@@ -52,7 +52,8 @@ const j = async (p, tok, body) => (await fetch(API + p, { method: body ? 'POST' 
     await page.getByLabel(/रजिस्ट्रेशन नंबर/).first().fill('upmc-45812');
     await page.getByLabel(/किस काउंसिल/).first().fill('UP Medical Council');
     await page.getByLabel(/डिग्री/).first().fill('MBBS');
-    await page.getByLabel(/विशेषज्ञता/).first().fill('सामान्य चिकित्सक');
+    await page.getByText('सामान्य रोग', { exact: true }).last().click();
+    await page.getByText('जनरल फ़िज़ीशियन (MBBS)', { exact: true }).last().click();
     await page.getByLabel(/परामर्श फ़ीस/).first().fill('300');
     await shot(page, dir, 'doctor-1-apply');
     await page.getByText('आवेदन भेजें', { exact: true }).last().click();
@@ -62,6 +63,9 @@ const j = async (p, tok, body) => (await fetch(API + p, { method: body ? 'POST' 
     sql('DELETE FROM otp_requests; DELETE FROM rate_limits');
     await j('/auth/otp/send', null, { phone: adm });
     const at = (await j('/auth/otp/verify', null, { phone: adm, otp })).data.accessToken;
+    check((await j(`/admin/partners/${app[0]}/approve`, at, {})).ok !== true, 'not before the papers');
+    check(/अभी बाकी: काउंसिल का रजिस्ट्रेशन/.test(await texts()), 'papers asked');
+    for (const k of ['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']) sql(`INSERT INTO kyc_documents (user_id, application_id, kind, doc_no, file_path, file_mime, file_size, status) VALUES (${uid}, ${app[0]}, '${k}', '4381', 'x', 'image/jpeg', 1, 'ACCEPTED')`);
     check((await j(`/admin/partners/${app[0]}/approve`, at, {})).ok === true, 'approved');
     sql('DELETE FROM otp_requests; DELETE FROM rate_limits');
     // sessions were revoked on approval → a fresh app, log in again
@@ -80,7 +84,7 @@ const j = async (p, tok, body) => (await fetch(API + p, { method: body ? 'POST' 
     check(sql(`SELECT fee FROM doctor_profiles WHERE user_id=${uid}`) === '250.00', 'fee 250 in DB');
     body = await texts();
     check(body.includes('₹300.00 → ₹250.00'), 'history in the panel');
-    await page.getByRole('switch', { name: 'आज परामर्श के लिए उपलब्ध हूँ' }).click();
+    await page.getByRole('switch', { name: 'नई बुकिंग चालू' }).click();
     await page.waitForTimeout(2000);
     check(sql(`SELECT is_available FROM doctor_profiles WHERE user_id=${uid}`) === '1', 'available in DB');
     await shot(page, dir, 'doctor-2-panel');
@@ -91,8 +95,8 @@ const j = async (p, tok, body) => (await fetch(API + p, { method: body ? 'POST' 
     console.log('ERROR', String(e).slice(0, 300));
     fail++;
   } finally {
-    sql(`UPDATE users SET role='CUSTOMER' WHERE id=${uid}; DELETE FROM doctor_fee_history WHERE doctor_id=${uid}; DELETE FROM doctor_profiles WHERE user_id=${uid}`);
-    sql("UPDATE settings SET value='0' WHERE \\`key\\` IN ('feature_doctor_enabled','feature_doctor_app_enabled'); UPDATE categories SET doctor_booking=0 WHERE slug='doctor'");
+    sql(`UPDATE users SET role='CUSTOMER' WHERE id=${uid}; DELETE FROM kyc_documents WHERE user_id=${uid} AND file_path='x'; DELETE FROM doctor_dept_map WHERE doctor_id=${uid}; DELETE FROM doctor_fee_history WHERE doctor_id=${uid}; DELETE FROM doctor_profiles WHERE user_id=${uid}`);
+    sql("UPDATE settings SET value='1' WHERE \\`key\\` IN ('feature_doctor_enabled','feature_doctor_app_enabled'); UPDATE categories SET doctor_booking=0 WHERE slug='doctor'");
     await browser.close();
     console.log(fail ? `FAIL ${fail}` : 'PASS');
   }
