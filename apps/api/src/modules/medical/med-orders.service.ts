@@ -20,6 +20,7 @@ import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { WalletService } from '../wallet/wallet.service';
 import { MedicalService, rule, type Row } from './medical.service';
+import { shipFor } from './ship';
 
 type Trx = Knex.Transaction;
 type Side = MedOrderListItem['side'];
@@ -67,15 +68,6 @@ export class MedOrdersService implements OnModuleInit {
   }
 
   // ── the customer orders ──
-  private async ship(u: AuthUser, addressId: number): Promise<Record<string, string | number | null>> {
-    const a = (await this.db('addresses as a').leftJoin('villages as v', 'v.id', 'a.village_id').where({ 'a.id': addressId, 'a.user_id': u.id }).whereNull('a.deleted_at').first('a.*', 'v.name as v_name', 'v.name_hi as v_name_hi', 'v.is_active as v_on')) as Row | undefined;
-    if (!a) throw new AppError('VALIDATION_FAILED', {}, { field: 'addressId' });
-    const served = Number(a.v_on) === 1 || (a.latitude !== null && (await this.rides.pickupServed({ lat: Number(a.latitude), lng: Number(a.longitude) }, null)));
-    if (!served) throw rule('इस पते पर अभी डिलीवरी नहीं है', 'We do not deliver to this address yet', 'addressId');
-    const text = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
-    return { ship_name: String(a.receiver_name), ship_village: text(a.v_name_hi) ?? text(a.v_name) ?? text(a.area_text), ship_line1: String(a.line1), ship_landmark: text(a.landmark), ship_lat: text(a.latitude), ship_lng: text(a.longitude) };
-  }
-
   /** His own prescription, sent for stores, not used in an order that still counts. */
   private async rxFor(trx: Trx, userId: number, rxId: number): Promise<void> {
     const rx = await trx('prescriptions').where({ id: rxId, user_id: userId, for_stores: 1 }).whereNull('purged_at').forUpdate().first('id');
@@ -97,7 +89,7 @@ export class MedOrdersService implements OnModuleInit {
   /** Listed medicines of ONE store. Prices, stock and the prescription rule are the server's; the stock is held until it is paid or closed. */
   async place(u: AuthUser, b: { storeId: number; items: { itemId: number; quantity: number }[]; addressId: number; rxId?: number; note?: string }): Promise<MedOrderView> {
     await this.med.gate();
-    const ship = await this.ship(u, b.addressId);
+    const ship = await shipFor(this.db, this.rides, u, b.addressId);
     const last = istDate(new Date(Date.now() + (await this.settings.int('med_min_expiry_days', 30)) * 86_400_000));
     const want = new Map<number, number>();
     for (const i of b.items) want.set(i.itemId, (want.get(i.itemId) ?? 0) + i.quantity);
@@ -132,7 +124,7 @@ export class MedOrdersService implements OnModuleInit {
   /** C205 — a prescription for whichever store says yes first. */
   async sendParchi(u: AuthUser, b: { rxId: number; addressId: number; note?: string }): Promise<MedOrderView> {
     await this.med.gate();
-    const ship = await this.ship(u, b.addressId);
+    const ship = await shipFor(this.db, this.rides, u, b.addressId);
     const no = await this.db.transaction(async (trx) => {
       await this.few(trx, u.id);
       await this.rxFor(trx, u.id, b.rxId);

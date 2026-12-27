@@ -815,3 +815,11 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 - Store (role SELLER; a shop that is not a medical store → 404): `GET|PUT /seller/med/store` · `POST /seller/med/items` · `PUT /seller/med/items/:id` · `POST /seller/med/items/:id/change` · `GET /seller/med/orders` · `POST /seller/med/orders/:no/take|pass|bill|accept|out|deliver` · `POST /seller/med/returns/:id/decide|done`. `take` is won by the first store (409 for the rest). `out` needs batch + expiry of every pack.
 - Admin (`medstore.manage`): `GET /admin/med/stores` · `PUT /admin/med/stores/:id` · `GET /admin/med/items` · `POST /admin/med/items/:id/decide` · `GET /admin/med/orders[/:no]` · `POST /admin/med/orders/:no/cancel|finish` · `POST /admin/med/returns/:id/decide`.
 - `GET /seller/home` also carries `medical: boolean`. Chat with the other side: `/chats/med/:no`. Socket: `med.update {link}`.
+
+### Test centres (v2 P14h, C211–C216)
+- Public (feature `labs`; app also needs `doctor_app`): `GET /care/centres` · `GET /care/services?q=&type=&centre=&page=` · `GET /care/centres/:id/slots?date=YYYY-MM-DD` → `[{time, left}]`.
+- Customer: `POST /care/rx` · `GET|POST /care/bookings` `{centreId, serviceIds[], how: HOME|VISIT|RIDE, date, time, patient, addressId?, rxId?, wantPaper, noSexTest?}` · `GET /care/bookings/:no` · `POST /care/bookings/:no/pay|check|cancel`. A time taken meanwhile → 409. Gateway ref `CB-…`.
+- Report file: `GET /files/care-report/:token` — signed for one person, 10 minutes, rights checked again.
+- Centre (role SELLER; any other shop → 404): `GET|PUT /seller/care/centre` · `POST /seller/care/services` · `PUT /seller/care/services/:id` · `POST …/:id/change` · `GET /seller/care/bookings` · `POST /seller/care/bookings/:no/accept|go|done|report|reported|paper` (`done` takes the customer's code, `report` one file, `reported` ends it and books the money).
+- Admin (`care.manage`): `GET /admin/care/centres` · `PUT /admin/care/centres/:id` · `GET /admin/care/services` · `POST …/:id/stop` `{reason|null}` · `GET /admin/care/bookings?status=LATE|…` · `POST …/:no/cancel|finish`.
+- Chat `/chats/care/:no`. Socket `care.update {link}`. `GET /seller/home` also carries `care: boolean`.

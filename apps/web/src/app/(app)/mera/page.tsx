@@ -8,6 +8,7 @@ import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
+import { care as nsCare } from '@/lib/i18n/ns/care';
 import { pickNs } from '@/lib/i18n/pick';
 import { bulk as nsBulk } from '@/lib/i18n/ns/bulk';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
@@ -34,6 +35,7 @@ export default async function MeraPage(): Promise<ReactNode> {
   const list = Array.isArray(orders) ? orders : (orders.items ?? []);
   const tb = pickNs(lang, { b: nsBulk }).b; // v2 P11d
   const tm = pickNs(lang, { m: nsMed }).m; // v2 P14g
+  const tl = pickNs(lang, { m: nsCare }).m; // v2 P14h
   const tv = pickNs(lang, { v: nsVoiceGuide }).v; // v2 P11c
   const showReferral = isFeatureOn(settings.raw, 'referral');
   const showPlans = isFeatureOn(settings.raw, 'plans'); // v2 P5d
@@ -78,6 +80,16 @@ export default async function MeraPage(): Promise<ReactNode> {
           <span className="min-w-0 flex-1">
             <span className="block text-body font-semibold text-ink">{tm.mine}</span>
             <span className="block text-base text-ink-2">{tm.title}</span>
+          </span>
+          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
+        </Link>
+      ) : null}
+      {isFeatureOn(settings.raw, 'labs') ? (
+        <Link href="/mera/jaanch" className="fb-card flex items-center gap-3 p-3 no-underline">
+          <Icon name="clipboard-check" size={24} className="shrink-0 text-em-700" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-ink">{tl.mine}</span>
+            <span className="block text-base text-ink-2">{tl.title}</span>
           </span>
           <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
         </Link>

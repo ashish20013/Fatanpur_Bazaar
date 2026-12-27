@@ -64,3 +64,9 @@ export async function openBulkPayment(bulkNumber: string, version: number, part:
   const s = await api.post<{ paymentSessionId: string; mode: string }>(`/bulk-requests/${bulkNumber}/pay?client=app`, { method: 'ONLINE', version, part });
   await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(bulkNumber)}`);
 }
+
+/** v2 P14h — the same checkout for a test booking (CB-…). */
+export async function openCarePayment(bookingNo: string): Promise<void> {
+  const { session: s } = await api.post<{ session: { paymentSessionId: string; mode: string } }>(`/care/bookings/${bookingNo}/pay?client=app`, { method: 'ONLINE' });
+  await Linking.openURL(`${CONFIG.siteUrl}/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(bookingNo)}`);
+}

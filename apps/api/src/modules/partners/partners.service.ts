@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { PartnerRole } from '@fb/shared-types';
+import { careLawPapers, type CareType, type PartnerRole } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -14,6 +14,7 @@ import { IdentityService } from '../identity/identity.service';
 import { NotificationService } from '../notifications/notification.service';
 import { TokenService } from '../auth/token.service';
 import { StaffService } from '../staff/staff.service';
+import { CareService } from '../care/care.service';
 import type { ApplyDto, ShopKyc } from './partners.schemas';
 import { KYC_KINDS } from './kyc-documents.service';
 import { dateOnly, istDate } from '../../common/utils/time';
@@ -49,6 +50,7 @@ export class PartnersService {
     private readonly tokens: TokenService,
     private readonly staff: StaffService,
     private readonly location: LocationService,
+    private readonly care: CareService,
   ) {}
 
   /** While the owner keeps the feature OFF the public endpoints do not exist (404, not 403). */
@@ -64,6 +66,7 @@ export class PartnersService {
     // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)
     const cat = dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id', 'name', 'name_hi', 'feature_key')) as { id: number; name: string; name_hi: string | null; feature_key: string | null } | undefined) : undefined;
     const med = dto.requestedRole === 'SELLER' && cat?.feature_key === 'medstore' ? await this.medColumns(dto) : {};
+    const care = dto.requestedRole === 'SELLER' && cat?.feature_key === 'labs' ? await this.careColumns(dto) : {};
     const id = await this.db.transaction(async (trx) => {
       // Lock the applicant so two taps of "submit" cannot create two PENDING rows.
       await trx('users').where({ id: user.id }).forUpdate().first('id');
@@ -81,6 +84,7 @@ export class PartnersService {
         ...kyc,
         ...doc,
         ...med,
+        ...care,
       });
       await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'partner.apply', entityType: 'partner_application', entityId: newId, after: { requestedRole: dto.requestedRole }, ip }, trx);
       return newId as number;
@@ -117,6 +121,14 @@ export class PartnersService {
     return { med_licence_no: dto.med.licenceNo, med_licence_till: dto.med.licenceTill, med_pharmacist: dto.med.pharmacist, med_pharmacist_reg: dto.med.pharmacistReg };
   }
 
+  /** C211 — a test centre: its registration must still be running. */
+  private async careColumns(dto: ApplyDto): Promise<Record<string, unknown>> {
+    await this.care.gate();
+    if (!dto.care) throw new AppError('VALIDATION_FAILED', {}, { field: 'care' });
+    if (dto.care.regTill <= istDate()) throw new AppError('BUSINESS_RULE', { reason: 'रजिस्ट्रेशन की तारीख़ निकल चुकी है — पहले नया करवाएँ', reasonEn: 'The registration has run out — renew it first' }, { field: 'care.regTill' });
+    return { care_kind: dto.care.kind, care_reg_no: dto.care.regNo, care_reg_till: dto.care.regTill, care_doctor: dto.care.doctor, care_doctor_reg: dto.care.doctorReg, care_types: [...new Set(dto.care.types)].join(',') };
+  }
+
   /**
    * v2 P9d-1 — a doctor applies only while doctor consultation is on (404 otherwise, like every switched-off door),
    * with a fee inside the panel's limit.
@@ -146,7 +158,7 @@ export class PartnersService {
       .where({ user_id: user.id })
       .orderBy('id', 'desc')
       .limit(10)
-      .select('id', 'requested_role', 'status', 'full_name', 'business_name', 'village_text', 'review_note', 'created_at', 'reviewed_at', 'med_licence_no');
+      .select('id', 'requested_role', 'status', 'full_name', 'business_name', 'village_text', 'review_note', 'created_at', 'reviewed_at', 'med_licence_no', 'care_types');
     return rows.map((r) => ({
       id: r.id,
       requestedRole: r.requested_role,
@@ -156,6 +168,8 @@ export class PartnersService {
       villageText: r.village_text,
       reviewNote: r.review_note,
       medical: r.med_licence_no !== null,
+      /** the kinds of test it asked for — decides which papers it must send */
+      care: (r.care_types as string | null)?.split(',') ?? null,
       createdAt: r.created_at,
       reviewedAt: r.reviewed_at,
     }));
@@ -181,7 +195,8 @@ export class PartnersService {
       .select('a.id', 'a.user_id', 'u.phone', 'u.role as current_role', 'a.requested_role', 'a.status', 'a.full_name', 'a.business_name', 'a.village_text', 'a.about', 'a.review_note', 'a.created_at', 'a.reviewed_at', 'r.name as reviewer_name')
       .select('a.shop_address', 'a.gstin', 'a.fssai', 'a.aadhaar_last4', 'a.pin_lat', 'a.pin_lng', 'a.pin_source', 'a.pin_accuracy_m', 'a.bank_last4', 'a.bank_ifsc', 'a.seller_id', 'c.name_hi as category_hi')
       .select('a.doctor_reg_no', 'a.doctor_council', 'a.doctor_qualification', 'a.doctor_speciality', 'a.doctor_experience', 'a.doctor_fee')
-      .select('a.med_licence_no', 'a.med_licence_till', 'a.med_pharmacist', 'a.med_pharmacist_reg');
+      .select('a.med_licence_no', 'a.med_licence_till', 'a.med_pharmacist', 'a.med_pharmacist_reg')
+      .select('a.care_kind', 'a.care_reg_no', 'a.care_reg_till', 'a.care_doctor', 'a.care_doctor_reg', 'a.care_types');
     return {
       items: rows.map((r) => ({
         id: r.id,
@@ -204,6 +219,7 @@ export class PartnersService {
           ? { address: r.shop_address, gstin: r.gstin, fssai: r.fssai, aadhaarLast4: r.aadhaar_last4, pin: r.pin_lat !== null ? { lat: String(r.pin_lat), lng: String(r.pin_lng), source: r.pin_source, accuracyM: r.pin_accuracy_m } : null, bank: r.bank_last4 ? { ifsc: r.bank_ifsc, last4: r.bank_last4 } : null, sellerId: r.seller_id }
           : null,
         med: r.med_licence_no ? { licenceNo: r.med_licence_no, licenceTill: dateOnly(r.med_licence_till), pharmacist: r.med_pharmacist, pharmacistReg: r.med_pharmacist_reg } : null,
+        care: r.care_kind ? { kind: r.care_kind, regNo: r.care_reg_no, regTill: dateOnly(r.care_reg_till), doctor: r.care_doctor, doctorReg: r.care_doctor_reg, types: String(r.care_types).split(',') } : null,
         // v2 P9d-1 — what the reviewer checks against the council register
         doctor: r.doctor_reg_no
           ? { regNo: r.doctor_reg_no, council: r.doctor_council, qualification: r.doctor_qualification, speciality: r.doctor_speciality, experienceYears: r.doctor_experience, fee: String(r.doctor_fee) }
@@ -224,6 +240,9 @@ export class PartnersService {
       const medical = Boolean((await trx('partner_applications').where({ id }).first('med_licence_no'))?.med_licence_no);
       if (medical && !isGlobalAdmin(actor) && !actor.permissions.has('medstore.manage')) throw new AppError('FORBIDDEN');
       if (medical) await this.assertPapers(trx, app.user_id, await this.settings.str('med_docs_required', 'DRUG_LICENCE,PHARMACIST,SHOP_PHOTO,PAN,AADHAAR'));
+      const care = (await trx('partner_applications').where({ id }).first('care_types'))?.care_types as string | null;
+      if (care && !isGlobalAdmin(actor) && !actor.permissions.has('care.manage')) throw new AppError('FORBIDDEN');
+      if (care) await this.assertPapers(trx, app.user_id, [await this.settings.str('care_docs_required', 'CLINIC_REG,REGISTRATION,SHOP_PHOTO,PAN,AADHAAR'), ...careLawPapers(care.split(',') as CareType[])].join(','));
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
       // Decided on the account as it is NOW, not as it was when he applied: an admin may have
@@ -247,6 +266,7 @@ export class PartnersService {
       // v2 P7c — a shop gets its shop: a new one from the application, or an existing one without a login.
       const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, linkSellerId) : null;
       if (medical && sellerId) await this.medStoreFor(trx, id, sellerId, actor);
+      if (care && sellerId) await this.care.centreFor(trx, id, sellerId, actor);
       if (app.requested_role === 'DOCTOR') await this.doctorProfileFor(trx, id, u.id, actor);
       // v2 P12c — he came from a category whose bookings go to workers: that work is his first skill (he adds more in his panel)
       if (app.requested_role === 'WORKER') await trx.raw('INSERT IGNORE INTO worker_skills (user_id, category_id) SELECT ?, c.id FROM partner_applications a JOIN categories c ON c.id = a.category_id AND c.worker_booking = 1 WHERE a.id = ?', [u.id, id]);

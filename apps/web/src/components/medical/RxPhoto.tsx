@@ -11,7 +11,7 @@ import { upload } from '../admin/admin-client';
 import { buttonClass } from '../ui';
 
 /** One photo (or PDF) of the prescription; the server keeps it privately and gives back its number. */
-export function RxPhoto({ lang, value, onChange }: { lang: Lang; value: number | null; onChange: (id: number | null) => void }): React.ReactNode {
+export function RxPhoto({ lang, value, onChange, path = '/med/rx' }: { lang: Lang; value: number | null; onChange: (id: number | null) => void; path?: '/med/rx' | '/care/rx' }): React.ReactNode {
   const m = pickNs(lang, { m: nsMed }).m;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function RxPhoto({ lang, value, onChange }: { lang: Lang; value: number |
     try {
       const fd = new FormData();
       fd.append('file', f);
-      onChange((await upload<{ rxId: number }>('/med/rx', fd)).rxId);
+      onChange((await upload<{ rxId: number }>(path, fd)).rxId);
     } catch (e) {
       setErr(errText(e, lang));
     } finally {
@@ -54,11 +54,11 @@ export function RxPhoto({ lang, value, onChange }: { lang: Lang; value: number |
 }
 
 /** His saved places; the default one is already chosen. */
-export function AddressPick({ lang, addresses, value, onChange }: { lang: Lang; addresses: AddressView[]; value: number | null; onChange: (id: number) => void }): React.ReactNode {
+export function AddressPick({ lang, addresses, value, onChange, label }: { label?: string; lang: Lang; addresses: AddressView[]; value: number | null; onChange: (id: number) => void }): React.ReactNode {
   const m = pickNs(lang, { m: nsMed }).m;
   return (
     <fieldset className="space-y-2 text-base">
-      <legend className="font-semibold">{m.where}</legend>
+      <legend className="font-semibold">{label ?? m.where}</legend>
       {addresses.length ? (
         addresses.map((a) => (
           <label key={a.id} className={`flex min-h-12 items-center gap-3 rounded border px-3 py-2 ${value === a.id ? 'border-em-700 bg-em-50' : 'border-line-2 bg-card'}`}>

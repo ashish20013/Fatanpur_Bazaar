@@ -10,6 +10,8 @@ import { partner as nsPartner } from '@/lib/i18n/ns/partner';
 import { join as nsJoin } from '@/lib/i18n/ns/join';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
+import { care as nsCare } from '@/lib/i18n/ns/care';
+import { CARE_TYPES, LAB_KINDS, careLawPapers, type CareType } from '@fb/shared-types';
 import { ShopPinField, type ShopPin } from './ShopPinField';
 import { KycDocs } from './KycDocs';
 import { DeptPicker } from './DeptPicker';
@@ -30,6 +32,8 @@ export interface MyApplication {
   createdAt: string;
   /** a medical store: its own papers are asked */
   medical?: boolean;
+  /** a test centre: the tests it asked for */
+  care?: CareType[] | null;
 }
 
 const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: 'warn', APPROVED: 'ok', REJECTED: 'danger', WITHDRAWN: 'muted' };
@@ -40,7 +44,7 @@ const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: '
  * ⚠️ The form only ASKS. It sends `requestedRole`, never `role`, and the API stores it as a request;
  * the account's role changes only when an admin approves it. So nothing here is a security gate.
  */
-export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string; medical?: boolean } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null }): React.ReactNode {
+export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string; medical?: boolean; care?: boolean } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null }): React.ReactNode {
   const t = pickNs(lang, { partner: nsPartner }).partner;
   const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
   const j = pickNs(lang, { join: nsJoin }).join;
@@ -55,6 +59,10 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
   const medical = Boolean(category?.medical);
   const md = pickNs(lang, { md: nsMed }).md;
   const [med, setMed] = useState({ licenceNo: '', licenceTill: '', pharmacist: '', pharmacistReg: '' });
+  // v2 P14h — from the test page
+  const lab = Boolean(category?.care);
+  const cd = pickNs(lang, { cd: nsCare }).cd;
+  const [care, setCare] = useState({ kind: 'PATHOLOGY' as (typeof LAB_KINDS)[number], regNo: '', regTill: '', doctor: '', doctorReg: '', types: ['LAB'] as CareType[] });
   const [depts, setDepts] = useState<number[]>([]);
   const [fullName, setFullName] = useState(defaultName);
   const [business, setBusiness] = useState('');
@@ -109,7 +117,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
             bank: { holder: kyc.holder.trim(), account: kyc.account.replace(/\s/g, ''), ifsc: kyc.ifsc.trim().toUpperCase() },
           }
         : undefined;
-    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: category?.slug, doctor, med: medical && role === 'SELLER' ? { licenceNo: med.licenceNo.trim(), licenceTill: med.licenceTill, pharmacist: med.pharmacist.trim(), pharmacistReg: med.pharmacistReg.trim() } : undefined };
+    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: category?.slug, doctor, med: medical && role === 'SELLER' ? { licenceNo: med.licenceNo.trim(), licenceTill: med.licenceTill, pharmacist: med.pharmacist.trim(), pharmacistReg: med.pharmacistReg.trim() } : undefined, care: lab && role === 'SELLER' ? { ...care, regNo: care.regNo.trim(), doctor: care.doctor.trim(), doctorReg: care.doctorReg.trim() } : undefined };
     void act(() => call('/partners/applications', { method: 'POST', body }), t.sent);
   }
 
@@ -134,13 +142,13 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
           <button type="button" disabled={busy} onClick={() => void act(() => call(`/partners/applications/${pending.id}/withdraw`, { method: 'PATCH' }), t.withdrawn)} className={buttonClass('secondary', 'md', true)}>
             {t.withdraw}
           </button>
-          {pending.medical ? <KycDocs lang={lang} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
+          {pending.care ? <KycDocs lang={lang} kinds={['CLINIC_REG', 'REGISTRATION', ...careLawPapers(pending.care), 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.medical ? <KycDocs lang={lang} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
         </div>
       ) : (
         <form onSubmit={submit} className="fb-card space-y-4 p-4">
           {only ? (
             <div className="space-y-1">
-              <h2 className="text-lg font-bold">{medical && only === 'SELLER' ? md.join : j.role[only]}</h2>
+              <h2 className="text-lg font-bold">{medical && only === 'SELLER' ? md.join : lab && only === 'SELLER' ? cd.join : j.role[only]}</h2>
               {category ? <p className="inline-block rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{j.forCategory(category.name)}</p> : null}
               <p>
                 <Link href="/judein" prefetch={false} className="inline-flex min-h-11 items-center text-base font-semibold text-em-700">{j.otherWork}</Link>
@@ -187,6 +195,30 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
               <p className="text-sm text-ink-3">{md.kHelp}</p>
             </fieldset>
           ) : null}
+          {role === 'SELLER' && lab ? (
+            <fieldset className="space-y-3 rounded border border-line p-3">
+              <legend className="px-1 text-base font-semibold">{cd.kTitle}</legend>
+              <label className="block text-base">{cd.kKind} *
+                <select value={care.kind} onChange={(e) => setCare({ ...care, kind: e.target.value as typeof care.kind })} className={`mt-1 ${field}`}>
+                  {LAB_KINDS.map((x) => <option key={x} value={x}>{cd.kinds[x]}</option>)}
+                </select>
+              </label>
+              <div className="space-y-2">
+                <p className="text-base">{cd.kTypes} *</p>
+                <div className="flex flex-wrap gap-2">
+                  {CARE_TYPES.map((x) => {
+                    const on = care.types.includes(x);
+                    return <button key={x} type="button" aria-pressed={on} onClick={() => setCare({ ...care, types: on ? care.types.filter((y) => y !== x) : [...care.types, x] })} className={`min-h-11 rounded-full border px-4 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}>{on ? '✓ ' : ''}{cd.types[x]}</button>;
+                  })}
+                </div>
+              </div>
+              <label className="block text-base">{cd.kReg} *<input required minLength={4} maxLength={60} value={care.regNo} onChange={(e) => setCare({ ...care, regNo: e.target.value })} className={`mt-1 ${field} uppercase`} autoComplete="off" /></label>
+              <label className="block text-base">{cd.kTill} *<input required type="date" value={care.regTill} onChange={(e) => setCare({ ...care, regTill: e.target.value })} className={`mt-1 ${field}`} /></label>
+              <label className="block text-base">{cd.kDoctor} *<input required minLength={3} maxLength={100} value={care.doctor} onChange={(e) => setCare({ ...care, doctor: e.target.value })} className={`mt-1 ${field}`} /></label>
+              <label className="block text-base">{cd.kDoctorReg} *<input required minLength={3} maxLength={40} value={care.doctorReg} onChange={(e) => setCare({ ...care, doctorReg: e.target.value })} className={`mt-1 ${field} uppercase`} autoComplete="off" /></label>
+              <p className="text-sm text-ink-3">{cd.kHelp}</p>
+            </fieldset>
+          ) : null}
           {role === 'SELLER' ? (
             <fieldset className="space-y-3 rounded border border-line p-3">
               <legend className="px-1 text-base font-semibold">{k.kycTitle}</legend>
@@ -213,7 +245,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
                 <label htmlFor="pa-gst" className="mb-1 block text-base">{k.gstin}</label>
                 <input id="pa-gst" maxLength={15} value={kyc.gstin} onChange={(e) => setKyc({ ...kyc, gstin: e.target.value.toUpperCase() })} className={`${field} uppercase`} />
               </div>
-              {medical ? null : <div>
+              {medical || lab ? null : <div>
                 <label htmlFor="pa-fssai" className="mb-1 block text-base">{k.fssai}</label>
                 <input id="pa-fssai" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} value={kyc.fssai} onChange={(e) => setKyc({ ...kyc, fssai: e.target.value })} className={field} />
               </div>}

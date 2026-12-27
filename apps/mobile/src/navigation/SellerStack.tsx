@@ -1,6 +1,9 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SellerOrdersScreen from '../screens/seller/Orders';
+import LabDeskScreen from '../screens/seller/LabDesk';
+import SellerLabBookingScreen from '../screens/seller/SellerLabBooking';
+import { careDict } from '../i18n/care';
 import MedDeskScreen from '../screens/seller/MedDesk';
 import SellerMedOrderScreen from '../screens/seller/SellerMedOrder';
 import SellerChatScreen from '../screens/seller/SellerChat';
@@ -8,16 +11,19 @@ import { medDict } from '../i18n/medical';
 import { useLang } from '../store/lang';
 
 // v2 P7a — the shop's panel (orders, items, money in one screen); P14g — a medical store's desk, one order and its chat.
-export type SellerStackParamList = { SellerOrders: undefined; MedDesk: undefined; SellerMedOrder: { number: string }; SellerChat: { id: number } };
+export type SellerStackParamList = { SellerOrders: undefined; MedDesk: undefined; SellerMedOrder: { number: string }; SellerChat: { id: number }; LabDesk: undefined; SellerLabBooking: { number: string } };
 const Stack = createNativeStackNavigator<SellerStackParamList>();
 
 export function SellerNavigator(): React.JSX.Element {
-  const m = medDict[useLang().staffLang === 'en' ? 'en' : 'hi'];
+  const lang = useLang().staffLang === 'en' ? 'en' : 'hi';
+  const m = medDict[lang];
   return (
     <Stack.Navigator>
       <Stack.Screen name="SellerOrders" component={SellerOrdersScreen} options={{ headerShown: false }} />
       <Stack.Screen name="MedDesk" component={MedDeskScreen} options={{ title: m.panel }} />
       <Stack.Screen name="SellerMedOrder" component={SellerMedOrderScreen} options={{ title: '' }} />
+      <Stack.Screen name="LabDesk" component={LabDeskScreen} options={{ title: careDict[lang].panel }} />
+      <Stack.Screen name="SellerLabBooking" component={SellerLabBookingScreen} options={{ title: '' }} />
       <Stack.Screen name="SellerChat" component={SellerChatScreen} options={{ title: m.chat }} />
     </Stack.Navigator>
   );

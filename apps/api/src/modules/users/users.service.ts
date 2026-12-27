@@ -244,6 +244,7 @@ export class UsersService {
     else if (await this.db('bulk_refunds as f').join('bulk_requests as r', 'r.id', 'f.request_id').where('r.customer_id', userId).whereNot('f.status', 'SENT').first('f.id')) blockedReason = 'आपके बड़े ऑर्डर का पैसा अभी आपको लौटाया जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।';
     else if (await this.db('rides').where({ customer_id: userId }).whereIn('status', ['SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED']).first('id')) blockedReason = 'आपकी एक सवारी अभी चल रही है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
     else if (await this.db('med_orders').where({ customer_id: userId }).whereIn('status', ['PLACED', 'ACCEPTED', 'OUT']).first('id')) blockedReason = 'दवा का एक ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके मिलने या रद्द होने के बाद खाता बंद कर सकते हैं।';
+    else if (await this.db('care_bookings').where({ customer_id: userId }).whereIn('status', ['BOOKED', 'ACCEPTED', 'COMING', 'DONE']).first('id')) blockedReason = 'जाँच की एक बुकिंग (भुगतान हो चुका) अभी बाकी है। रिपोर्ट मिलने या रद्द होने के बाद खाता बंद कर सकते हैं।';
     else if (await this.db('deals').where((w) => w.where({ customer_id: userId }).orWhere({ provider_id: userId })).whereIn('status', ['PAID', 'STARTED']).first('id')) blockedReason = 'एक पक्की बुकिंग अभी बाकी है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
     else if (await this.db('consultations').where({ patient_id: userId, status: 'CONFIRMED' }).first('id')) blockedReason = 'डॉक्टर से आपका परामर्श बुक है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
     else if (await this.db('subscriptions').where({ user_id: userId }).where((q) => q.where('status', 'ACTIVE').orWhere('refund_status', 'PENDING')).first('id')) blockedReason = 'आपका एक प्लान चल रहा है या उसका पैसा लौटाना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
@@ -348,6 +349,11 @@ export class UsersService {
     await trx('work_ads').where({ worker_id: userId }).update({ archived_at: trx.fn.now(), about: null });
     await trx('med_orders').where({ customer_id: userId }).whereIn('status', ['OPEN', 'TAKEN', 'UNPAID']).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'SYSTEM', cancel_reason: 'खाता बंद हुआ' });
     await trx('med_orders').where({ customer_id: userId }).update({ ship_name: '-', ship_line1: '-', ship_landmark: null, ship_lat: null, ship_lng: null, note: null });
+    const tests = trx('care_bookings').where({ customer_id: userId }).select('id');
+    files.push(...((await trx('care_reports').whereIn('booking_id', tests.clone()).pluck('file_path')) as string[]));
+    await trx('care_reports').whereIn('booking_id', tests.clone()).delete();
+    await trx('care_bookings').where({ customer_id: userId, status: 'UNPAID' }).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'SYSTEM', cancel_reason: 'खाता बंद हुआ' });
+    await trx('care_bookings').where({ customer_id: userId }).update({ patient_name: '-', patient_age: 0, patient_sex: 'O', ship_name: null, ship_line1: null, ship_landmark: null, ship_lat: null, ship_lng: null, note: null });
     await trx('deals').where({ customer_id: userId }).update({ pickup_lat: null, pickup_lng: null, pickup_label: null, drop_lat: null, drop_lng: null, drop_label: null, note: null });
     await trx('deals').where((w) => w.where({ customer_id: userId }).orWhere({ provider_id: userId })).whereIn('status', ['TALK', 'AGREED']).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'SYSTEM', cancel_reason: 'खाता बंद हुआ' });
     await trx('rides').where({ customer_id: userId }).update({ pickup_lat: 0, pickup_lng: 0, pickup_label: '-', pickup_fix_id: null, drop_lat: 0, drop_lng: 0, drop_label: '-', passenger_note: null, last_lat: null, last_lng: null });

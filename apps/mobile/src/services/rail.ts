@@ -36,6 +36,7 @@ const SCREEN: Record<DoorKey, [string, object?]> = {
   work_booking: ['Work'],
   doctor: ['Doctors'],
   medstore: ['Medical'],
+  labs: ['Labs'],
   schools: ['Schools'],
   plans: ['Plans'],
   kheti_rates: ['RateBoard', { slug: 'kheti' }],

@@ -46,6 +46,7 @@ import AdminDoctorsScreen from '../screens/staff/AdminDoctors';
 import AdminRideVehiclesScreen from '../screens/staff/AdminRideVehicles';
 import AdminRidesScreen from '../screens/staff/AdminRides';
 import AdminWorkScreen from '../screens/staff/AdminWork';
+import AdminJaanchScreen from '../screens/staff/AdminJaanch';
 import AdminMedicalScreen from '../screens/staff/AdminMedical';
 import AdminDealsScreen from '../screens/staff/AdminDeals';
 import AdminRideSosScreen from '../screens/staff/AdminRideSos';
@@ -116,6 +117,7 @@ export type StaffStackParamList = {
   AdminDeals: undefined;
   AdminWork: undefined;
   AdminMedical: undefined;
+  AdminJaanch: undefined;
   AdminRideSos: undefined;
   AdminConsultations: undefined;
 };
@@ -204,6 +206,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminRideVehicles', component: AdminRideVehiclesScreen, title: 'Ride vehicles' },
   { name: 'AdminRides', component: AdminRidesScreen, title: 'Rides' },
   { name: 'AdminWork', component: AdminWorkScreen, title: 'Services' },
+  { name: 'AdminJaanch', component: AdminJaanchScreen, title: 'Test centres' },
   { name: 'AdminMedical', component: AdminMedicalScreen, title: 'Medical stores' },
   { name: 'AdminDeals', component: AdminDealsScreen, title: 'Bookings for later' },
   { name: 'AdminRideSos', component: AdminRideSosScreen, title: 'Ride SOS' },

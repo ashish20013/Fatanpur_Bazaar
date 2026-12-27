@@ -8,6 +8,7 @@ import { dict } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shopPanel } from '@/lib/i18n/ns/shopPanel';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
+import { care as nsCare } from '@/lib/i18n/ns/care';
 import { currentLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,12 @@ export default async function SellerHomePage({ searchParams }: { searchParams: P
       {data[0].medical ? (
         <Link href="/seller/dawa" className="fb-card mb-4 flex min-h-14 items-center justify-between gap-3 border-em-700 p-4 text-body font-bold no-underline">
           {pickNs(lang, { m: nsMed }).m.toPanel}
+          <span aria-hidden="true">→</span>
+        </Link>
+      ) : null}
+      {data[0].care ? (
+        <Link href="/seller/jaanch" className="fb-card mb-4 flex min-h-14 items-center justify-between gap-3 border-em-700 p-4 text-body font-bold no-underline">
+          {pickNs(lang, { m: nsCare }).m.toPanel}
           <span aria-hidden="true">→</span>
         </Link>
       ) : null}

@@ -9,6 +9,9 @@ import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
 import { joinDict } from '../../i18n/join';
 import { shopKycDict } from '../../i18n/shopKyc';
 import { medDict } from '../../i18n/medical';
+import { careDict } from '../../i18n/care';
+import { CARE_TYPES, LAB_KINDS, careLawPapers, type CareType } from '@fb/shared-types';
+import { Choice, Tick } from '../../components/medical/bits';
 import { useRail } from '../../services/rail';
 import { DeptPicker } from '../../components/DeptPicker';
 import { KycDocs } from '../../components/KycDocs';
@@ -29,6 +32,8 @@ interface MyApplication {
   createdAt: string;
   /** a medical store: its own papers are asked */
   medical?: boolean;
+  /** a test centre: the tests it asked for */
+  care?: CareType[] | null;
 }
 
 const TONE: Record<Status, { bg: string; fg: string }> = {
@@ -61,6 +66,11 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
   const p = site.partner;
   const { lang } = useLang();
   const md = medDict[lang === 'en' ? 'en' : 'hi'];
+  // v2 P14h — from the test screen
+  const lab = only === 'SELLER' && rail.some((c) => c.feature === 'labs' && c.slug === category?.slug);
+  const [care, setCare] = useState({ kind: 'PATHOLOGY' as (typeof LAB_KINDS)[number], regNo: '', till: '', doctor: '', doctorReg: '', types: ['LAB'] as CareType[] });
+  const careTill = care.till.split('/').reverse().join('-');
+  const cd = careDict[lang === 'en' ? 'en' : 'hi'];
   const j = joinDict[lang === 'en' ? 'en' : 'hi'];
   const { user } = useAuth();
   const [apps, setApps] = useState<MyApplication[] | null>(null);
@@ -122,6 +132,10 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
         return;
       }
     }
+    if (lab && (care.regNo.trim().length < 4 || !/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(careTill) || care.doctor.trim().length < 3 || care.doctorReg.trim().length < 3 || !care.types.length)) {
+      setErr(cd.kNeed);
+      return;
+    }
     if (medical && (med.licenceNo.trim().length < 5 || !/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(till) || med.pharmacist.trim().length < 3 || med.pharmacistReg.trim().length < 3)) {
       setErr(md.kNeed);
       return;
@@ -154,6 +168,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
       about: about.trim() || undefined,
       categorySlug: category?.slug,
       doctor,
+      care: lab ? { kind: care.kind, regNo: care.regNo.trim(), regTill: careTill, doctor: care.doctor.trim(), doctorReg: care.doctorReg.trim(), types: care.types } : undefined,
       med: medical ? { licenceNo: med.licenceNo.trim(), licenceTill: till, pharmacist: med.pharmacist.trim(), pharmacistReg: med.pharmacistReg.trim() } : undefined,
     };
     void act(() => api.post('/partners/applications', body), p.sent);
@@ -202,13 +217,13 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               void act(() => api.patch(`/partners/applications/${pending.id}/withdraw`), p.withdrawn)
             }
           />
-          {pending.medical ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
+          {pending.care ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['CLINIC_REG', 'REGISTRATION', ...careLawPapers(pending.care), 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.medical ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
         </View>
       ) : (
         <View style={styles.card}>
           {only ? (
             <>
-              <Text style={styles.h2}>{medical ? md.join : j.role[only]}</Text>
+              <Text style={styles.h2}>{medical ? md.join : lab ? cd.join : j.role[only]}</Text>
               {category ? <Text style={styles.forCat}>{j.forCategory(category.name)}</Text> : null}
               <Button label={j.otherWork} variant="ghost" onPress={() => navigation.navigate('Join')} />
             </>
@@ -234,6 +249,36 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
           <Input label={p.fullName} required value={fullName} onChangeText={setFullName} maxLength={100} />
           {role !== 'DOCTOR' ? <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} /> : null}
           <Input label={p.village} required value={village} onChangeText={setVillage} maxLength={120} />
+          {lab ? (
+            <View style={[styles.card, { gap: space[2] }]}>
+              <Text style={styles.label}>{cd.kTitle}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+                {LAB_KINDS.map((x) => (
+                  <Choice key={x} label={cd.kinds[x]} on={care.kind === x} onPress={() => setCare({ ...care, kind: x })} />
+                ))}
+              </View>
+              <Text style={styles.label}>{cd.kTypes}</Text>
+              {CARE_TYPES.map((x) => (
+                <Tick key={x} label={cd.types[x]} on={care.types.includes(x)} onChange={(v) => setCare({ ...care, types: v ? [...care.types, x] : care.types.filter((y) => y !== x) })} />
+              ))}
+              <Input label={cd.kReg} required value={care.regNo} onChangeText={(v) => setCare({ ...care, regNo: v.toUpperCase() })} maxLength={60} />
+              <Input
+                label={cd.kTill}
+                required
+                placeholder={cd.tillHint}
+                keyboardType="number-pad"
+                value={care.till}
+                maxLength={10}
+                onChangeText={(v) => {
+                  const x = v.replace(/\D/g, '').slice(0, 8);
+                  setCare({ ...care, till: [x.slice(0, 2), x.slice(2, 4), x.slice(4)].filter(Boolean).join('/') });
+                }}
+              />
+              <Input label={cd.kDoctor} required value={care.doctor} onChangeText={(v) => setCare({ ...care, doctor: v })} maxLength={100} />
+              <Input label={cd.kDoctorReg} required value={care.doctorReg} onChangeText={(v) => setCare({ ...care, doctorReg: v.toUpperCase() })} maxLength={40} />
+              <Text style={styles.muted}>{cd.kHelp}</Text>
+            </View>
+          ) : null}
           {medical ? (
             <View style={[styles.card, { gap: space[2] }]}>
               <Text style={styles.label}>{md.kycTitle}</Text>

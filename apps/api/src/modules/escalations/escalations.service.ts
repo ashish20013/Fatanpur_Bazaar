@@ -5,8 +5,8 @@ import { istDate } from '../../common/utils/time';
 import { Log } from '../../common/logger';
 import { CronService } from '../jobs/cron.service';
 
-export type EscalationKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE';
-export const ESCALATION_KINDS: EscalationKind[] = ['ORDER_RIDER', 'SELLER_PACK', 'WORKER_ACCEPT', 'RIDE', 'BULK_CONTACT', 'WORK_REPLY', 'MED_STORE'];
+export type EscalationKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE' | 'CARE_ACCEPT' | 'CARE_GO' | 'CARE_REPORT';
+export const ESCALATION_KINDS: EscalationKind[] = ['ORDER_RIDER', 'SELLER_PACK', 'WORKER_ACCEPT', 'RIDE', 'BULK_CONTACT', 'WORK_REPLY', 'MED_STORE', 'CARE_ACCEPT', 'CARE_GO', 'CARE_REPORT'];
 
 type OpenRow = { id: number; kind: EscalationKind; ref_id: number; opened_at: Date | string };
 
@@ -114,6 +114,13 @@ export class EscalationsService implements OnModuleInit {
       if (!m) return { how: 'GONE', at: null };
       if (m.status === 'OPEN' || m.status === 'PLACED') return null;
       return m.status === 'CANCELLED' ? { how: 'CANCELLED', at: m.cancelled_at } : { how: 'ACCEPTED', at: m.accepted_at ?? m.updated_at };
+    }
+    if (e.kind === 'CARE_ACCEPT' || e.kind === 'CARE_GO' || e.kind === 'CARE_REPORT') {
+      const b = await this.db('care_bookings').where({ id: e.ref_id }).first('status', 'cancelled_at', 'accepted_at', 'coming_at', 'done_at', 'reported_at');
+      if (!b) return { how: 'GONE', at: null };
+      if (b.status === 'CANCELLED') return { how: 'CANCELLED', at: b.cancelled_at };
+      const at = e.kind === 'CARE_ACCEPT' ? b.accepted_at : e.kind === 'CARE_GO' ? (b.coming_at ?? b.done_at) : b.reported_at;
+      return at ? { how: 'DONE', at } : null;
     }
     if (e.kind === 'RIDE') {
       const r = await this.db('rides').where({ id: e.ref_id }).first('status', 'accepted_at', 'cancelled_at', 'updated_at');

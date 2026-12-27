@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-27 17:21 IST — P14h jaanch kendra: khoon jaanch, X-ray, ultrasound
+Kya maanga gaya: owner 26 Dec, baat 9 aur jawab 3.
+Kya kiya: C211–C216. Website, app aur admin teeno. Tables `care_*` naam se, hospital isi par banega.
+DB: migration 074 (6 table, kuch khaane, settings, permission `care.manage`, ek category). Additive. Feature band ship hota hai. Deploy se pehle backup.
+Test: shared 94/94 · unit 223/223 · int 346/346 (LAB-01…08) · website E2E 24/24 · website par poori kahani (register → 7 kaagaz → list → booking → code → report → paisa → ultrasound radd → admin) PASS · app care 32, med 31, seller 14, seller-apply 9 · home JS 159.6 KB (seema 160).
+Test ne jo pakda, theek kiya: do log ek saath aakhri samay le paa rahe the · kaagaz baad me reject ho to admin kendra ko rok nahi paata tha.
+Nahi jaancha: asli Cashfree, staging, asli phone (camera se report), PDF report app me (website par khulti hai).
+Kahan hai: v2-p2. Staging/live: owner.
+Owner ko karna hai: backup + staging deploy · Features me "Test centres" chalu · CMO karyalay se pooch lena ki online booking ke liye alag anumati to nahi chahiye.
+Baaki / agla kadam: hospital (075) → school/coaching/library ka dummy test.
+
 ## 2026-12-27 16:18 IST — P14g medical store: register, dawa, parchi, bill, wapsi
 Kya maanga gaya: owner 26 Dec, baat 8 aur jawab 4; 27 Dec "mistri ke liye sirf Aadhaar".
 Kya kiya: C203–C210. Website, app aur admin teeno. Saath me: dawa ke page par kirana ka thaila nahi dikhta (do patti se grahak galat button dabata).

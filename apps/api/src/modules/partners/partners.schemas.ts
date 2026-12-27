@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PARTNER_ROLES } from '@fb/shared-types';
+import { CARE_TYPES, LAB_KINDS, PARTNER_ROLES } from '@fb/shared-types';
 
 /**
  * A partner application. `requestedRole` is what the customer ASKS for — it is stored in
@@ -60,6 +60,18 @@ export const MedApplySchema = z
   })
   .strict();
 
+/** v2 P14h (C211) — a test centre: its registration, the doctor in charge and what it will do. */
+export const CareApplySchema = z
+  .object({
+    kind: z.enum(LAB_KINDS),
+    regNo: z.string().trim().toUpperCase().min(4).max(60),
+    regTill: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    doctor: z.string().trim().min(3).max(100),
+    doctorReg: z.string().trim().toUpperCase().min(3).max(40),
+    types: z.array(z.enum(CARE_TYPES)).min(1).max(7),
+  })
+  .strict();
+
 export const ApplySchema = z
   .object({
     requestedRole: z.enum(PARTNER_ROLES as unknown as [string, ...string[]]),
@@ -72,6 +84,7 @@ export const ApplySchema = z
     categorySlug: z.string().trim().regex(/^[a-z0-9-]{2,80}$/).optional(),
     doctor: DoctorApplySchema.optional(),
     med: MedApplySchema.optional(),
+    care: CareApplySchema.optional(),
   })
   // A shop cannot be paid or picked up from without these — asked once, at the door.
   .refine((d) => d.requestedRole !== 'SELLER' || Boolean(d.shop), { path: ['shop'] })

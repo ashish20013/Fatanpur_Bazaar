@@ -38,6 +38,8 @@ export interface PartnerAppRow {
   } | null;
   /** v2 P14g — a medical store */
   med?: { licenceNo: string; licenceTill: string; pharmacist: string; pharmacistReg: string } | null;
+  /** v2 P14h — a test centre */
+  care?: { kind: string; regNo: string; regTill: string; doctor: string; doctorReg: string; types: string[] } | null;
   /** v2 P9d-1 — check regNo against the council register before approving (needs doctors.verify) */
   doctor?: { regNo: string; council: string; qualification: string; speciality: string; experienceYears: number | null; fee: string } | null;
 }
@@ -114,6 +116,16 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                   <div><dt className="inline text-ink-3">Pharmacist: </dt><dd className="inline">{r.med.pharmacist}</dd></div>
                   <div><dt className="inline text-ink-3">Registration no.: </dt><dd className="inline tabular-nums">{r.med.pharmacistReg}</dd></div>
                   <p className="text-sm text-ink-3 sm:col-span-2">Medical store. Match the licence number, name, address and date with the photo and with the drug office, open and accept every paper below, then approve. Approving needs the “Medical stores” permission.</p>
+                </dl>
+              ) : null}
+              {r.care ? (
+                <dl className="grid gap-1 text-base sm:grid-cols-2">
+                  <div><dt className="inline text-ink-3">Clinical registration: </dt><dd className="inline font-semibold tabular-nums">{r.care.regNo}</dd></div>
+                  <div><dt className="inline text-ink-3">Valid until: </dt><dd className="inline tabular-nums">{r.care.regTill}</dd></div>
+                  <div><dt className="inline text-ink-3">Doctor in charge: </dt><dd className="inline">{r.care.doctor}</dd></div>
+                  <div><dt className="inline text-ink-3">Council no.: </dt><dd className="inline tabular-nums">{r.care.doctorReg}</dd></div>
+                  <div className="sm:col-span-2"><dt className="inline text-ink-3">Will do: </dt><dd className="inline">{r.care.types.join(', ')}</dd></div>
+                  <p className="text-sm text-ink-3 sm:col-span-2">Test centre. Match every number with its photo and with the CMO office, open and accept every paper below, then approve. Ultrasound also needs PC-PNDT, X-ray and CT an AERB paper. Approving needs the “Test centres” permission.</p>
                 </dl>
               ) : null}
               {r.shop ? (

@@ -749,6 +749,646 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "यह ब्राउज़र कॉल नहीं कर सकता — Chrome में खोलें",
     "en": "This browser cannot make calls — open it in Chrome"
   },
+  "care.title": {
+    "hi": "ख़ून जाँच, एक्स-रे, अल्ट्रासाउंड",
+    "en": "Blood tests, X-ray, ultrasound"
+  },
+  "care.lead": {
+    "hi": "ख़ून-पेशाब की जाँच के लिए घर से सैंपल ले जाएँगे। एक्स-रे और अल्ट्रासाउंड के लिए समय चुनकर जाएँ या गाड़ी बुला लें।",
+    "en": "For blood and urine tests the sample is taken from your home. For X-ray and ultrasound pick a time and go, or have the vehicle sent."
+  },
+  "care.join": {
+    "hi": "जाँच केंद्र रजिस्ट्रेशन",
+    "en": "Register a test centre"
+  },
+  "care.search": {
+    "hi": "जाँच या केंद्र का नाम",
+    "en": "Name of a test or centre"
+  },
+  "care.find": {
+    "hi": "खोजें",
+    "en": "Search"
+  },
+  "care.all": {
+    "hi": "सब",
+    "en": "All"
+  },
+  "care.types.LAB": {
+    "hi": "ख़ून-पेशाब",
+    "en": "Blood, urine"
+  },
+  "care.types.XRAY": {
+    "hi": "एक्स-रे",
+    "en": "X-ray"
+  },
+  "care.types.ULTRASOUND": {
+    "hi": "अल्ट्रासाउंड",
+    "en": "Ultrasound"
+  },
+  "care.types.CT": {
+    "hi": "सीटी स्कैन",
+    "en": "CT scan"
+  },
+  "care.types.MRI": {
+    "hi": "एमआरआई",
+    "en": "MRI"
+  },
+  "care.types.ECG": {
+    "hi": "ईसीजी",
+    "en": "ECG"
+  },
+  "care.types.OTHER": {
+    "hi": "दूसरी जाँच",
+    "en": "Other tests"
+  },
+  "care.kinds.PATHOLOGY": {
+    "hi": "पैथोलॉजी",
+    "en": "Pathology"
+  },
+  "care.kinds.DIAGNOSTIC": {
+    "hi": "डायग्नोस्टिक सेंटर",
+    "en": "Diagnostic centre"
+  },
+  "care.kinds.HOSPITAL": {
+    "hi": "अस्पताल",
+    "en": "Hospital"
+  },
+  "care.centres": {
+    "hi": "केंद्र",
+    "en": "Centres"
+  },
+  "care.regNo": {
+    "hi": "रजि. नं.",
+    "en": "Reg. no."
+  },
+  "care.shut": {
+    "hi": "अभी बुकिंग बंद",
+    "en": "Not booking now"
+  },
+  "care.none": {
+    "hi": "यह जाँच अभी किसी केंद्र में नहीं मिली।",
+    "en": "No centre has this test yet."
+  },
+  "care.noneYet": {
+    "hi": "अभी कोई जाँच केंद्र नहीं जुड़ा है।",
+    "en": "No test centre has joined yet."
+  },
+  "care.more": {
+    "hi": "और देखें",
+    "en": "Show more"
+  },
+  "care.atHome": {
+    "hi": "घर पर सैंपल",
+    "en": "Sample at home"
+  },
+  "care.rx": {
+    "hi": "पर्ची ज़रूरी",
+    "en": "Prescription needed"
+  },
+  "care.add": {
+    "hi": "चुनें",
+    "en": "Choose"
+  },
+  "care.added": {
+    "hi": "चुना हुआ",
+    "en": "Chosen"
+  },
+  "care.swapYes": {
+    "hi": "हाँ, यह रखें",
+    "en": "Yes, keep this"
+  },
+  "care.swapNo": {
+    "hi": "नहीं, पहले वाली",
+    "en": "No, the first one"
+  },
+  "care.next": {
+    "hi": "आगे बढ़ें",
+    "en": "Continue"
+  },
+  "care.back": {
+    "hi": "और जाँच चुनें",
+    "en": "Choose more tests"
+  },
+  "care.yours": {
+    "hi": "आपकी जाँच",
+    "en": "Your tests"
+  },
+  "care.dropIt": {
+    "hi": "हटाएँ",
+    "en": "Remove"
+  },
+  "care.how": {
+    "hi": "जाँच कैसे करानी है",
+    "en": "How do you want it done"
+  },
+  "care.hows.HOME": {
+    "hi": "घर आकर सैंपल ले जाएँ",
+    "en": "Come home for the sample"
+  },
+  "care.hows.VISIT": {
+    "hi": "मैं ख़ुद केंद्र जाऊँगा",
+    "en": "I will go to the centre"
+  },
+  "care.hows.RIDE": {
+    "hi": "घर से ले जाएँ और वापस छोड़ें",
+    "en": "Pick me up and drop me back"
+  },
+  "care.howsDesk.HOME": {
+    "hi": "घर जाकर सैंपल लेना है",
+    "en": "Go home for the sample"
+  },
+  "care.howsDesk.VISIT": {
+    "hi": "मरीज़ ख़ुद आएँगे",
+    "en": "The patient comes"
+  },
+  "care.howsDesk.RIDE": {
+    "hi": "घर से लाना और वापस छोड़ना है",
+    "en": "Pick up and drop back"
+  },
+  "care.addr": {
+    "hi": "घर का पता",
+    "en": "Home address"
+  },
+  "care.free": {
+    "hi": "कोई चार्ज नहीं",
+    "en": "No charge"
+  },
+  "care.day": {
+    "hi": "दिन",
+    "en": "Day"
+  },
+  "care.today": {
+    "hi": "आज",
+    "en": "Today"
+  },
+  "care.tomorrow": {
+    "hi": "कल",
+    "en": "Tomorrow"
+  },
+  "care.time": {
+    "hi": "समय",
+    "en": "Time"
+  },
+  "care.timeHome": {
+    "hi": "किस समय आएँ",
+    "en": "When should they come"
+  },
+  "care.noTime": {
+    "hi": "इस दिन कोई समय ख़ाली नहीं है। दूसरा दिन देखें।",
+    "en": "No free time on this day. Try another day."
+  },
+  "care.patient": {
+    "hi": "किसकी जाँच है",
+    "en": "Who is the test for"
+  },
+  "care.pName": {
+    "hi": "मरीज़ का नाम",
+    "en": "Patient’s name"
+  },
+  "care.pAge": {
+    "hi": "उम्र (साल)",
+    "en": "Age (years)"
+  },
+  "care.sexes.M": {
+    "hi": "पुरुष",
+    "en": "Male"
+  },
+  "care.sexes.F": {
+    "hi": "महिला",
+    "en": "Female"
+  },
+  "care.sexes.O": {
+    "hi": "अन्य",
+    "en": "Other"
+  },
+  "care.rxNeed": {
+    "hi": "इस जाँच के लिए डॉक्टर की पर्ची चाहिए।",
+    "en": "This test needs a doctor’s prescription."
+  },
+  "care.rxMaybe": {
+    "hi": "पर्ची हो तो लगा दें (ज़रूरी नहीं)",
+    "en": "Add the prescription if you have one (not required)"
+  },
+  "care.oath": {
+    "hi": "मैं जानता/जानती हूँ कि जन्म से पहले बच्चे का लिंग जाँचना या पूछना अपराध है।",
+    "en": "I know that testing or asking the sex of a child before birth is a crime."
+  },
+  "care.paper": {
+    "hi": "छपी हुई रिपोर्ट भी घर पहुँचा दें",
+    "en": "Bring the printed report home too"
+  },
+  "care.tests": {
+    "hi": "जाँच",
+    "en": "Tests"
+  },
+  "care.trip.HOME": {
+    "hi": "घर आने का",
+    "en": "Coming home"
+  },
+  "care.trip.RIDE": {
+    "hi": "गाड़ी का",
+    "en": "Vehicle"
+  },
+  "care.trip.VISIT": {
+    "hi": "",
+    "en": ""
+  },
+  "care.paperFee": {
+    "hi": "छपी रिपोर्ट घर तक",
+    "en": "Printed report to your home"
+  },
+  "care.total": {
+    "hi": "कुल",
+    "en": "Total"
+  },
+  "care.note": {
+    "hi": "कुछ बताना है? (ज़रूरी नहीं)",
+    "en": "Anything to tell them? (not required)"
+  },
+  "care.noteHint": {
+    "hi": "जैसे: मरीज़ चल नहीं पाते",
+    "en": "For example: the patient cannot walk"
+  },
+  "care.bookIt": {
+    "hi": "बुकिंग बनाएँ",
+    "en": "Make the booking"
+  },
+  "care.payNote": {
+    "hi": "भुगतान होते ही समय आपका पक्का होगा। केंद्र न कर पाए तो पूरा पैसा वापस।",
+    "en": "The time is yours once you have paid. If the centre cannot do it, all the money comes back."
+  },
+  "care.law": {
+    "hi": "भ्रूण का लिंग जाँचना क़ानूनन अपराध है। यहाँ कोई केंद्र यह जाँच नहीं करता।",
+    "en": "Testing the sex of an unborn child is a crime. No centre here does it."
+  },
+  "care.mine": {
+    "hi": "मेरी जाँच और रिपोर्ट",
+    "en": "My tests and reports"
+  },
+  "care.noneMine": {
+    "hi": "अभी कोई बुकिंग नहीं है।",
+    "en": "No bookings yet."
+  },
+  "care.st.UNPAID": {
+    "hi": "भुगतान बाकी",
+    "en": "To be paid"
+  },
+  "care.st.BOOKED": {
+    "hi": "केंद्र के जवाब का इंतज़ार",
+    "en": "Waiting for the centre"
+  },
+  "care.st.ACCEPTED": {
+    "hi": "बुकिंग पक्की",
+    "en": "Booking confirmed"
+  },
+  "care.st.COMING": {
+    "hi": "आपके पास आ रहे हैं",
+    "en": "On the way to you"
+  },
+  "care.st.DONE": {
+    "hi": "जाँच हो गई, रिपोर्ट आनी है",
+    "en": "Test done, report to come"
+  },
+  "care.st.REPORTED": {
+    "hi": "रिपोर्ट आ गई",
+    "en": "Report is here"
+  },
+  "care.st.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "care.stDesk.UNPAID": {
+    "hi": "भुगतान बाकी",
+    "en": "To be paid"
+  },
+  "care.stDesk.BOOKED": {
+    "hi": "नई बुकिंग",
+    "en": "New booking"
+  },
+  "care.stDesk.ACCEPTED": {
+    "hi": "समय पर करनी है",
+    "en": "To be done on time"
+  },
+  "care.stDesk.COMING": {
+    "hi": "रास्ते में",
+    "en": "On the way"
+  },
+  "care.stDesk.DONE": {
+    "hi": "रिपोर्ट डालनी है",
+    "en": "Add the report"
+  },
+  "care.stDesk.REPORTED": {
+    "hi": "पूरी हुई",
+    "en": "Complete"
+  },
+  "care.stDesk.CANCELLED": {
+    "hi": "रद्द",
+    "en": "Cancelled"
+  },
+  "care.prep": {
+    "hi": "जाँच से पहले",
+    "en": "Before the test"
+  },
+  "care.payTitle": {
+    "hi": "भुगतान करें",
+    "en": "Pay"
+  },
+  "care.payOnline": {
+    "hi": "UPI / कार्ड से दें",
+    "en": "Pay by UPI / card"
+  },
+  "care.code": {
+    "hi": "जाँच या सैंपल हो जाने पर यह कोड बताएँ",
+    "en": "Tell this code once the test or the sample is done"
+  },
+  "care.reports": {
+    "hi": "रिपोर्ट",
+    "en": "Report"
+  },
+  "care.paperWait": {
+    "hi": "छपी रिपोर्ट घर पहुँचाई जाएगी।",
+    "en": "The printed report will be brought home."
+  },
+  "care.paperDone": {
+    "hi": "छपी रिपोर्ट घर पहुँचा दी।",
+    "en": "The printed report was brought home."
+  },
+  "care.map": {
+    "hi": "नक्शा",
+    "en": "Map"
+  },
+  "care.rxSee": {
+    "hi": "पर्ची देखें",
+    "en": "See the prescription"
+  },
+  "care.chat": {
+    "hi": "चैट",
+    "en": "Chat"
+  },
+  "care.cancel": {
+    "hi": "बुकिंग रद्द करें",
+    "en": "Cancel the booking"
+  },
+  "care.cancelWhy": {
+    "hi": "क्यों रद्द कर रहे हैं?",
+    "en": "Why are you cancelling?"
+  },
+  "care.cancelYes": {
+    "hi": "हाँ, रद्द करें",
+    "en": "Yes, cancel"
+  },
+  "care.cancelBack": {
+    "hi": "पूरा पैसा वॉलेट में लौट आएगा।",
+    "en": "All the money comes back to your wallet."
+  },
+  "care.close": {
+    "hi": "रहने दें",
+    "en": "Leave it"
+  },
+  "care.showDoctor": {
+    "hi": "रिपोर्ट अपने डॉक्टर को ज़रूर दिखाएँ।",
+    "en": "Do show the report to your doctor."
+  },
+  "care.panel": {
+    "hi": "जाँच केंद्र",
+    "en": "Test centre"
+  },
+  "care.toPanel": {
+    "hi": "जाँच की बुकिंग और सूची",
+    "en": "Test bookings and list"
+  },
+  "care.bookings": {
+    "hi": "बुकिंग",
+    "en": "Bookings"
+  },
+  "care.services": {
+    "hi": "जाँच की सूची",
+    "en": "Tests"
+  },
+  "care.setup": {
+    "hi": "समय और चार्ज",
+    "en": "Times and charges"
+  },
+  "care.noBookings": {
+    "hi": "अभी कोई बुकिंग नहीं। नई आते ही फ़ोन बजेगा।",
+    "en": "No bookings yet. The phone rings when one comes."
+  },
+  "care.accept": {
+    "hi": "बुकिंग लें",
+    "en": "Take the booking"
+  },
+  "care.refuse": {
+    "hi": "नहीं कर पाएँगे",
+    "en": "We cannot do it"
+  },
+  "care.goHome": {
+    "hi": "सैंपल लेने निकल गए",
+    "en": "Set out for the sample"
+  },
+  "care.goRide": {
+    "hi": "गाड़ी निकल गई",
+    "en": "Vehicle has left"
+  },
+  "care.doneTitle": {
+    "hi": "जाँच या सैंपल के बाद मरीज़ से 4 अंक का कोड पूछें",
+    "en": "After the test or sample ask the patient for the 4-digit code"
+  },
+  "care.doneIt": {
+    "hi": "जाँच हो गई",
+    "en": "Test done"
+  },
+  "care.repTitle": {
+    "hi": "रिपोर्ट की फ़ोटो या PDF डालें",
+    "en": "Add a photo or PDF of the report"
+  },
+  "care.repAdd": {
+    "hi": "फ़ाइल चुनें",
+    "en": "Choose a file"
+  },
+  "care.repTypes": {
+    "hi": "JPG, PNG, WEBP या PDF, 5 MB तक",
+    "en": "JPG, PNG, WEBP or PDF, up to 5 MB"
+  },
+  "care.repSend": {
+    "hi": "पूरी रिपोर्ट भेज दी",
+    "en": "The whole report is sent"
+  },
+  "care.repHelp": {
+    "hi": "नाम और उम्र मिलाकर ही भेजें।",
+    "en": "Match the name and age before sending."
+  },
+  "care.paperGive": {
+    "hi": "छपी रिपोर्ट दे दी",
+    "en": "Printed report given"
+  },
+  "care.isOpen": {
+    "hi": "बुकिंग चालू है",
+    "en": "Taking bookings"
+  },
+  "care.isOpenHelp": {
+    "hi": "बंद करने पर नई बुकिंग नहीं आएगी।",
+    "en": "Switched off, no new booking comes."
+  },
+  "care.from": {
+    "hi": "कब खुलता है",
+    "en": "Opens at"
+  },
+  "care.to": {
+    "hi": "कब बंद होता है",
+    "en": "Closes at"
+  },
+  "care.off": {
+    "hi": "छुट्टी के दिन",
+    "en": "Days off"
+  },
+  "care.step": {
+    "hi": "एक मरीज़ को कितना समय",
+    "en": "Time for one patient"
+  },
+  "care.cap": {
+    "hi": "एक समय में कितने मरीज़",
+    "en": "Patients at the same time"
+  },
+  "care.onHome": {
+    "hi": "घर जाकर सैंपल लेते हैं",
+    "en": "We go home for samples"
+  },
+  "care.onRide": {
+    "hi": "मरीज़ को घर से लाते और छोड़ते हैं",
+    "en": "We pick up and drop patients"
+  },
+  "care.onPaper": {
+    "hi": "छपी रिपोर्ट घर पहुँचाते हैं",
+    "en": "We bring the printed report home"
+  },
+  "care.charge": {
+    "hi": "चार्ज (₹)",
+    "en": "Charge (₹)"
+  },
+  "care.save": {
+    "hi": "सेव करें",
+    "en": "Save"
+  },
+  "care.saved": {
+    "hi": "सेव हो गया",
+    "en": "Saved"
+  },
+  "care.papers": {
+    "hi": "नए काग़ज़",
+    "en": "New papers"
+  },
+  "care.papersHelp": {
+    "hi": "नई तरह की जाँच (जैसे एक्स-रे) जोड़नी हो तो उसका सरकारी काग़ज़ डालें, एडमिन जाँचकर चालू करेंगे।",
+    "en": "To add a new kind of test (X-ray, say) upload its government paper; the admin checks it and switches it on."
+  },
+  "care.svcAdd": {
+    "hi": "जाँच जोड़ें",
+    "en": "Add a test"
+  },
+  "care.svcNone": {
+    "hi": "अभी कोई जाँच नहीं जोड़ी। पहले वे जोड़ें जो लोग सबसे ज़्यादा कराते हैं।",
+    "en": "No tests yet. Start with the ones people ask for most."
+  },
+  "care.sType": {
+    "hi": "किस तरह की जाँच",
+    "en": "Kind of test"
+  },
+  "care.sName": {
+    "hi": "जाँच का नाम",
+    "en": "Name of the test"
+  },
+  "care.sNameHint": {
+    "hi": "जैसे: CBC (ख़ून की पूरी जाँच)",
+    "en": "For example: CBC (complete blood count)"
+  },
+  "care.sDetail": {
+    "hi": "इसमें क्या-क्या है (ज़रूरी नहीं)",
+    "en": "What is in it (not required)"
+  },
+  "care.sPrep": {
+    "hi": "पहले क्या ध्यान रखें (ज़रूरी नहीं)",
+    "en": "What to do before (not required)"
+  },
+  "care.sPrepHint": {
+    "hi": "जैसे: सुबह ख़ाली पेट",
+    "en": "For example: empty stomach in the morning"
+  },
+  "care.sPrice": {
+    "hi": "दाम (₹)",
+    "en": "Price (₹)"
+  },
+  "care.sHours": {
+    "hi": "रिपोर्ट कितने घंटे में",
+    "en": "Report within (hours)"
+  },
+  "care.sHome": {
+    "hi": "घर पर हो सकती है",
+    "en": "Can be done at home"
+  },
+  "care.sRx": {
+    "hi": "डॉक्टर की पर्ची ज़रूरी",
+    "en": "Doctor’s prescription needed"
+  },
+  "care.sRxAlways": {
+    "hi": "इस जाँच में पर्ची हमेशा ज़रूरी रहती है।",
+    "en": "This test always needs a prescription."
+  },
+  "care.isOff": {
+    "hi": "आपने रोक रखी है",
+    "en": "You have switched it off"
+  },
+  "care.live": {
+    "hi": "दिख रही है",
+    "en": "Shown"
+  },
+  "care.turnOff": {
+    "hi": "रोकें",
+    "en": "Hide"
+  },
+  "care.turnOn": {
+    "hi": "फिर दिखाएँ",
+    "en": "Show again"
+  },
+  "care.edit": {
+    "hi": "बदलें",
+    "en": "Change"
+  },
+  "care.remove": {
+    "hi": "हटाएँ",
+    "en": "Remove"
+  },
+  "care.kTitle": {
+    "hi": "जाँच केंद्र की जानकारी",
+    "en": "About the test centre"
+  },
+  "care.kKind": {
+    "hi": "केंद्र",
+    "en": "Centre"
+  },
+  "care.kReg": {
+    "hi": "क्लिनिकल रजिस्ट्रेशन नंबर (CMO कार्यालय)",
+    "en": "Clinical registration number (CMO office)"
+  },
+  "care.kTill": {
+    "hi": "रजिस्ट्रेशन कब तक है",
+    "en": "Registration valid until"
+  },
+  "care.kDoctor": {
+    "hi": "केंद्र के डॉक्टर का नाम (पैथोलॉजिस्ट / रेडियोलॉजिस्ट)",
+    "en": "Doctor in charge (pathologist / radiologist)"
+  },
+  "care.kDoctorReg": {
+    "hi": "डॉक्टर का काउंसिल रजिस्ट्रेशन नंबर",
+    "en": "Doctor’s council registration number"
+  },
+  "care.kTypes": {
+    "hi": "कौन-कौन सी जाँच करते हैं",
+    "en": "Which tests do you do"
+  },
+  "care.kHelp": {
+    "hi": "फ़ॉर्म भेजने के बाद रजिस्ट्रेशन, डॉक्टर का प्रमाण-पत्र, केंद्र की फ़ोटो, पैन और आधार माँगा जाएगा। अल्ट्रासाउंड के लिए PC-PNDT और एक्स-रे/सीटी के लिए AERB का काग़ज़ भी। जाँच पूरी होने पर ही केंद्र खुलेगा।",
+    "en": "After this form we ask for the registration, the doctor’s certificate, a photo of the centre, PAN and Aadhaar; for ultrasound also PC-PNDT, for X-ray/CT the AERB paper. The centre opens only when all of it is checked."
+  },
   "cart.title": {
     "hi": "कार्ट",
     "en": "Cart"
@@ -2898,8 +3538,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Reg. no."
   },
   "medical.paidBy": {
-    "hi": "भुगतान हो चुका",
-    "en": "Paid"
+    "hi": "भुगतान हो चुका है।",
+    "en": "Paid."
   },
   "medical.print": {
     "hi": "छापें / PDF",
@@ -5456,6 +6096,18 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "shopKyc.noDocs": {
     "hi": "अभी कोई दस्तावेज़ नहीं",
     "en": "No documents yet"
+  },
+  "shopKyc.kinds.CLINIC_REG": {
+    "hi": "क्लिनिकल रजिस्ट्रेशन (CMO कार्यालय)",
+    "en": "Clinical registration (CMO office)"
+  },
+  "shopKyc.kinds.PCPNDT": {
+    "hi": "PC-PNDT रजिस्ट्रेशन (अल्ट्रासाउंड)",
+    "en": "PC-PNDT registration (ultrasound)"
+  },
+  "shopKyc.kinds.AERB": {
+    "hi": "AERB लाइसेंस (एक्स-रे / सीटी)",
+    "en": "AERB licence (X-ray / CT)"
   },
   "shopKyc.kinds.DRUG_LICENCE": {
     "hi": "ड्रग लाइसेंस (फ़ॉर्म 20/21)",

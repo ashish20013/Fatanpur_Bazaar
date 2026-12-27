@@ -88,6 +88,15 @@ export class ChatController {
     return this.chat.openMedChat(u, n);
   }
 
+  /** v2 P14h — customer ↔ test centre of a paid booking. */
+  @Post('chats/care/:bookingNo')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
+  openCare(@Param('bookingNo') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    if (!/^CB-\d{8}-\d{4,6}$/.test(n)) throw notFound();
+    return this.chat.openCareChat(u, n);
+  }
+
   /** Customer: the rider chat of this order, if there is one. */
   @Get('chats/order/:orderNumber')
   forOrder(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {

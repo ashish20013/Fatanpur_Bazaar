@@ -61,6 +61,30 @@ const pics = {
     <g ${soft}><rect x="0" y="980" width="1200" height="220" fill="url(#mc)"/><rect x="0" y="962" width="1200" height="34" rx="6" fill="#a9713c"/><rect x="40" y="1030" width="350" height="140" rx="8" fill="#fff" opacity=".75"/><rect x="425" y="1030" width="350" height="140" rx="8" fill="#fff" opacity=".75"/><rect x="810" y="1030" width="350" height="140" rx="8" fill="#fff" opacity=".75"/></g>
     <g ${soft} transform="translate(860 820) rotate(-5)"><rect width="230" height="140" rx="14" fill="#cfd8dc"/>${[0, 1, 2, 3].map((i) => [0, 1].map((j) => `<ellipse cx="${36 + i * 53}" cy="${42 + j * 56}" rx="20" ry="17" fill="${(i + j) % 2 ? '#e9836f' : '#f3c14b'}" stroke="#aab6bb" stroke-width="3"/>`).join('')).join('')}</g>
     <g ${soft} transform="translate(150 780)"><rect x="24" width="72" height="40" rx="8" fill="#fff"/><rect y="34" width="120" height="152" rx="22" fill="#8a4b1f"/><rect y="78" width="120" height="70" fill="#fffaf0"/><path d="M60 92 v42 M39 113 h42" stroke="#166b3c" stroke-width="12" stroke-linecap="round"/></g>`,
+  // blood tubes in a rack, an X-ray film on the light box, an ultrasound machine with its probe
+  'jaanch-kendra': `<defs>
+      <linearGradient id="lw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4f1ee"/><stop offset="1" stop-color="#bcd9d2"/></linearGradient>
+      <linearGradient id="lt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfefe"/><stop offset="1" stop-color="#cddbe0"/></linearGradient>
+      <linearGradient id="bl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f1717"/><stop offset=".45" stop-color="#d23a33"/><stop offset="1" stop-color="#8f1717"/></linearGradient>
+      <radialGradient id="xr"><stop offset="0" stop-color="#3f6f93"/><stop offset="1" stop-color="#0e2335"/></radialGradient></defs>
+    <rect width="1200" height="1200" fill="url(#lw)"/>
+    <g ${soft}><rect x="0" y="0" width="1200" height="236" fill="#166b3c"/><rect x="0" y="212" width="1200" height="24" fill="#0f4f2b"/><text x="600" y="164" text-anchor="middle" font-size="136" font-weight="700" fill="#fff">जाँच केंद्र</text></g>
+    <g ${soft}><rect x="70" y="300" width="500" height="560" rx="22" fill="#eef4f6"/><rect x="100" y="330" width="440" height="500" rx="10" fill="url(#xr)"/></g>
+    <g fill="none" stroke="#e6f1f7" stroke-linecap="round">
+      <path d="M320 350 V800" stroke-width="30" stroke-dasharray="26 12" opacity=".95"/>
+      <path d="M320 398 C260 366 190 372 150 412 M320 398 C380 366 450 372 490 412" stroke-width="17"/>
+      ${[0, 1, 2, 3, 4].map((i) => `<path d="M306 ${446 + i * 62} C${220 - i * 6} ${426 + i * 62} ${158 - i * 3} ${470 + i * 62} ${172 - i * 4} ${528 + i * 58}" stroke-width="15" opacity="${0.92 - i * 0.05}"/><path d="M334 ${446 + i * 62} C${420 + i * 6} ${426 + i * 62} ${482 + i * 3} ${470 + i * 62} ${468 + i * 4} ${528 + i * 58}" stroke-width="15" opacity="${0.92 - i * 0.05}"/>`).join('')}
+    </g><path d="M330 570 C390 560 420 620 396 676 C376 712 340 700 330 690z" fill="#e6f1f7" opacity=".4"/>
+    <g ${soft}><rect x="640" y="300" width="490" height="380" rx="26" fill="#dfe7ea"/><rect x="668" y="328" width="434" height="306" rx="10" fill="#0b1318"/>
+      <path d="M885 340 L1062 590 Q885 660 708 590z" fill="#5d7480"/><path d="M885 340 L1062 590 Q885 660 708 590z" fill="url(#shade)" opacity=".6"/>
+      <g fill="none" stroke="#b9cbd4" stroke-width="5" opacity=".55">${[0, 1, 2, 3].map((i) => `<path d="M${828 - i * 32} ${430 + i * 44} Q885 ${456 + i * 50} ${942 + i * 32} ${430 + i * 44}"/>`).join('')}</g>
+      <ellipse cx="872" cy="520" rx="62" ry="38" fill="#0f1a20"/><ellipse cx="946" cy="556" rx="30" ry="20" fill="#18262e"/>
+      <circle cx="700" cy="657" r="8" fill="#2c9b5c"/></g>
+    <g ${soft}><rect x="850" y="680" width="70" height="56" fill="#b7c4ca"/><path d="M660 736 h450 l34 92 h-518z" fill="#eef3f5"/>${[0, 1, 2].map((r) => [0, 1, 2, 3, 4, 5, 6].map((c) => `<rect x="${694 + c * 48 - r * 6}" y="${750 + r * 24}" width="38" height="16" rx="5" fill="${c === 6 ? '#166b3c' : '#a9b9c1'}"/>`).join('')).join('')}</g>
+    <g ${soft}><rect x="0" y="850" width="1200" height="350" fill="url(#lt)"/><rect x="0" y="840" width="1200" height="26" rx="6" fill="#8fb3aa"/></g>
+    <g ${soft}>${['#7b3fa0', '#d23a33', '#e0a32a', '#1d5d8f'].map((c, i) => `<g transform="translate(${108 + i * 112} 770)"><rect x="0" y="34" width="72" height="300" rx="34" fill="#f5fafc" stroke="#a9bcc5" stroke-width="5"/><path d="M6 ${150 + (i % 2) * 24} h60 V298 a30 30 0 0 1 -60 0z" fill="${i === 2 ? '#e7c24b' : 'url(#bl)'}"/><rect x="-6" y="0" width="84" height="66" rx="14" fill="${c}"/><rect x="14" y="80" width="10" height="190" rx="5" fill="#fff" opacity=".6"/></g>`).join('')}
+      <path d="M70 960 h490 v60 h-490z" fill="#fff" opacity=".94"/><path d="M70 1112 h490 v52 h-490z" fill="#dbe6ea"/><rect x="70" y="940" width="24" height="224" fill="#c3d2d8"/><rect x="536" y="940" width="24" height="224" fill="#c3d2d8"/></g>
+    <g ${soft}><path d="M1096 800 C1180 880 1150 960 1050 984" fill="none" stroke="#45545c" stroke-width="16" stroke-linecap="round"/><g transform="translate(700 900) rotate(-14)"><path d="M0 60 Q-8 130 40 150 L250 128 Q330 124 356 96 Q330 66 250 62 L40 40 Q4 34 0 60z" fill="#f4f7f8"/><path d="M0 60 Q-8 130 40 150 L62 148 V42 L40 40 Q4 34 0 60z" fill="#5d7480"/><rect x="180" y="72" width="56" height="42" rx="20" fill="#166b3c"/></g></g>`,
   // a doctor at his desk, stethoscope round the neck — drawn here, nobody's photograph
   'video-doctor': `<defs>
       <linearGradient id="dw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfeee6"/><stop offset="1" stop-color="#bfdccb"/></linearGradient>

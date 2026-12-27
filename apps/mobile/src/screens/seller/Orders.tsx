@@ -12,6 +12,7 @@ import { useLang } from '../../store/lang';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SellerStackParamList } from '../../navigation/SellerStack';
 import { medDict } from '../../i18n/medical';
+import { careDict } from '../../i18n/care';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { shopDict } from '../../i18n/shop';
 import { shopKycDict } from '../../i18n/shopKyc';
@@ -127,6 +128,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
           <Text style={styles.pill} onPress={() => setTab('money')} accessibilityRole="button">{d.due(home.due)}</Text>
         </View>
       ) : null}
+      {home?.care ? <Button label={careDict[lang === 'en' ? 'en' : 'hi'].toPanel} onPress={() => navigation.navigate('LabDesk')} /> : null}
       {home?.medical ? <Button label={medDict[lang === 'en' ? 'en' : 'hi'].toPanel} onPress={() => navigation.navigate('MedDesk')} /> : null}
       <View style={styles.row}>
         {(['open', 'done', 'money', 'items'] as const).map((k) => (

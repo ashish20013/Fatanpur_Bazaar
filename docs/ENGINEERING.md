@@ -634,3 +634,17 @@ Kept apart from the shop's own orders on purpose: one order = one store, the sto
 | Web | `components/medical`, `/medical`, `/mera/dawa`, `/seller/dawa`, `/admin/medical` |
 | App | `components/medical`, `screens/customer/{Medical,MedOrder,MyMedicines}`, `screens/seller/{MedDesk,SellerMedOrder}`, `screens/staff/AdminMedical` |
 | Test | `medical.spec.ts` MD-01…08 · `medical.test.js` · harness `flow-med.cjs` (two phones and the admin) |
+
+## P14h — Test centres (C211–C216)
+
+Named `care`, not `labs`: hospitals (P14i) use the same tables, slots, clocks and pages.
+
+| Layer | Where |
+|---|---|
+| DB | `074_care_labs.sql`: `care_centres`, `care_services`, `care_bookings`, `care_booking_items`, `care_reports`, `care_number_seq`; KYC kinds CLINIC_REG, PCPNDT, AERB |
+| Shared | `care.ts` (types, `careLawPapers`, `HOME_TYPES`, `CARE_RX_TYPES`) |
+| API | `modules/care`: `care.service` (centres, tests, free times), `care-bookings.service` (UNPAID→BOOKED→ACCEPTED→COMING→DONE→REPORTED, sweep every minute). In `book()` both row locks come before the first plain read; otherwise REPEATABLE READ shows an old snapshot and two people get the last place |
+| Common | `common/utils/private-file.ts` (prescriptions and reports are saved one way) · `modules/medical/ship.ts` (address → what is kept on an order) |
+| Web | `components/care`, `/jaanch`, `/mera/jaanch`, `/seller/jaanch`, `/admin/jaanch` |
+| App | `components/care`, `screens/customer/{Labs,LabBooking,MyLabs}`, `screens/seller/{LabDesk,SellerLabBooking}`, `screens/staff/AdminJaanch`. A PDF report opens on the website, a photo in the app |
+| Test | `care-labs.spec.ts` LAB-01…08 · harness `flow-care.cjs` |

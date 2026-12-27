@@ -87,6 +87,10 @@ export interface PublicSettings {
   workOn: boolean;
   /** v2 P14g — medical stores (also needs "Medicines in the Android app") */
   medicalOn: boolean;
+  /** v2 P14h — test centres (also needs "Doctors in the Android app") */
+  labsOn: boolean;
+  /** how many days ahead a test can be booked */
+  careDays: number;
   /** v2 P10b — kinds a customer can book in the app now */
   rideKinds: RideVehicleKind[];
   /** v2 P9d-2 — length of one consultation slot (min) */
@@ -148,6 +152,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   ridesAppOn: false,
   workOn: false,
   medicalOn: false,
+  labsOn: false,
+  careDays: 7,
   rideKinds: [],
   otherBazaar: null,
   doctorSlotMinutes: 15,
@@ -216,6 +222,8 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     ridesOn: isFeatureOn(raw, 'rides'),
     ridesAppOn: isFeatureOn(raw, 'rides') && isFeatureOn(raw, 'rides_app'),
     workOn: isFeatureOn(raw, 'work_booking'),
+    careDays: Math.min(30, Number(raw.care_days_ahead ?? 7)),
+    labsOn: isFeatureOn(raw, 'labs') && isFeatureOn(raw, 'doctor_app'),
     medicalOn: isFeatureOn(raw, 'medstore') && isFeatureOn(raw, 'pharmacy_app'),
     rideKinds: isFeatureOn(raw, 'rides_app') ? rideKindsOn(raw) : [],
     doctorSlotMinutes: Number(raw.doctor_slot_minutes ?? 15) || 15,

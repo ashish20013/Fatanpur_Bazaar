@@ -19,3 +19,4 @@ export * from './voice-guide';
 export * from './photo-list';
 export * from './when';
 export * from './medical';
+export * from './care';

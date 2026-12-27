@@ -1,22 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
-import { openPhoto } from '../../common/utils/image';
 import { Log } from '../../common/logger';
-import { isImage, sniffMime } from '../../common/utils/filetype';
 import { signToken, verifyToken } from '../../common/utils/hash';
-import { uuid } from '../../common/utils/ids';
+import { savePrivate } from '../../common/utils/private-file';
 import { isGlobalAdmin, type AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 import { OrderStateService } from '../orders/order-state.service';
 
-const MAX_BYTES = 5 * 1024 * 1024;
 const TOKEN_TTL_SEC = 600;
 
 /** A21 — prescriptions are health data: private storage, signed + re-authorised reads, audited. */
@@ -32,23 +29,8 @@ export class PrescriptionsService {
   ) {}
 
   async upload(user: AuthUser, buf: Buffer, meta: { doctorName?: string; issuedOn?: string; forStores?: boolean }): Promise<{ id: number; status: string }> {
-    if (buf.length > MAX_BYTES) throw new AppError('PAYLOAD_TOO_LARGE');
-    const mime = sniffMime(buf); // real content, not the extension
-    if (!mime) throw new AppError('UNSUPPORTED_FILE');
-    let out = buf;
-    let ext = 'pdf';
-    if (isImage(mime)) {
-      // Re-encode: strips EXIF/GPS and any payload smuggled after the image data.
-      out = await openPhoto(buf).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
-      ext = 'jpg';
-    } else if (!buf.subarray(0, 1024).toString('latin1').startsWith('%PDF-')) {
-      throw new AppError('UNSUPPORTED_FILE');
-    }
-    const dir = join(this.env.STORAGE_PATH, 'private', 'rx', String(user.id));
-    await mkdir(dir, { recursive: true, mode: 0o700 });
-    const rel = `private/rx/${user.id}/${uuid()}.${ext}`; // server-generated name; user input never in the path
-    await writeFile(join(this.env.STORAGE_PATH, rel), out, { mode: 0o600 });
-    const [id] = await this.db('prescriptions').insert({ user_id: user.id, for_stores: meta.forStores ? 1 : 0, file_path: rel, file_mime: ext === 'jpg' ? 'image/jpeg' : 'application/pdf', file_size: out.length, doctor_name: meta.doctorName?.slice(0, 120) ?? null, issued_on: meta.issuedOn ?? null, status: 'PENDING_REVIEW' });
+    const { rel, mime, size } = await savePrivate(this.env.STORAGE_PATH, 'rx', user.id, buf);
+    const [id] = await this.db('prescriptions').insert({ user_id: user.id, for_stores: meta.forStores ? 1 : 0, file_path: rel, file_mime: mime, file_size: size, doctor_name: meta.doctorName?.slice(0, 120) ?? null, issued_on: meta.issuedOn ?? null, status: 'PENDING_REVIEW' });
     if (!meta.forStores) await this.notify.sendToPermission('prescriptions.review', { type: 'rx.pending', title: 'नई पर्ची', body: 'एक नई पर्ची जाँच के लिए आई है', linkUrl: '/admin/prescriptions', channels: ['IN_APP', 'PUSH'], dedupeKey: `rxup:${id}` });
     return { id, status: 'PENDING_REVIEW' };
   }
@@ -85,6 +67,8 @@ export class PrescriptionsService {
    */
   private async storeMaySee(viewer: AuthUser, rxId: number): Promise<boolean> {
     const orders = (await this.db('med_orders').where({ rx_id: rxId }).select('status', 'seller_id')) as { status: string; seller_id: number | null }[];
+    const care = (await this.db('care_bookings as b').join('sellers as s', 's.id', 'b.seller_id').where({ 'b.rx_id': rxId }).whereNotIn('b.status', ['UNPAID', 'CANCELLED']).select('s.user_id')) as { user_id: number | null }[];
+    if (care.length && (viewer.permissions.has('care.manage') || (viewer.role === 'SELLER' && care.some((b) => Number(b.user_id) === viewer.id)))) return true;
     if (!orders.length) return false;
     if (viewer.permissions.has('medstore.manage')) return true;
     if (viewer.role !== 'SELLER') return false;

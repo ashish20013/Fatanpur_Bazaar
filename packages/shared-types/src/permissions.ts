@@ -43,6 +43,7 @@ export const PERMISSIONS = [
   { code: 'coupons.manage', group: 'marketing', dangerous: true, labelHi: 'कूपन', labelEn: 'Manage coupons' },
   { code: 'prescriptions.review', group: 'pharmacy', dangerous: true, labelHi: 'पर्ची जाँचना', labelEn: 'Review prescriptions' },
   { code: 'medstore.manage', group: 'pharmacy', dangerous: true, labelHi: 'मेडिकल स्टोर: दुकान, दवा, ऑर्डर और वापसी देखना', labelEn: 'Medical stores: stores, medicines, orders and returns' },
+  { code: 'care.manage', group: 'pharmacy', dangerous: true, labelHi: 'जाँच केंद्र और अस्पताल: केंद्र, सेवाएँ और बुकिंग देखना', labelEn: 'Test centres and hospitals: centres, services and bookings' },
   { code: 'rates.manage', group: 'content', dangerous: false, labelHi: 'आज के भाव (खेती, मंडी, सोना-चाँदी) भरना', labelEn: 'Daily rates (farm, mandi, gold/silver)' },
   { code: 'content.manage', group: 'content', dangerous: false, labelHi: 'ब्लॉग/पेज/FAQ', labelEn: 'Blog, pages & FAQ' },
   { code: 'reports.view', group: 'reports', dangerous: false, labelHi: 'रिपोर्ट', labelEn: 'Reports & analytics' },

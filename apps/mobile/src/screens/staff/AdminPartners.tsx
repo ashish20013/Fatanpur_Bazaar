@@ -31,6 +31,8 @@ interface AppRow {
     pin: { lat: string; lng: string; source: string | null; accuracyM: number | null } | null;
     bank: { ifsc: string; last4: string } | null;
   } | null;
+  /** v2 P14h — a test centre */
+  care?: { regNo: string; regTill: string; doctor: string; doctorReg: string; types: string[] } | null;
   /** v2 P14g — a medical store */
   med?: { licenceNo: string; licenceTill: string; pharmacist: string; pharmacistReg: string } | null;
   /** v2 P9d-1 — check against the council register (approving needs doctors.verify) */
@@ -119,6 +121,15 @@ export default function AdminPartnersScreen(): React.JSX.Element {
               {r.shop.fssai ? <Row label="FSSAI" value={r.shop.fssai} /> : null}
               {r.shop.aadhaarLast4 ? <Row label="Aadhaar" value={`XXXX XXXX ${r.shop.aadhaarLast4}`} /> : null}
             </View>
+          ) : null}
+          {r.care ? (
+            <>
+              <Row label="Clinical registration" value={r.care.regNo} strong />
+              <Row label="Valid until" value={r.care.regTill} />
+              <Row label="Doctor in charge" value={`${r.care.doctor} · ${r.care.doctorReg}`} />
+              <Row label="Will do" value={r.care.types.join(', ')} />
+              <Text style={styles.about}>Test centre. Accept every paper (website: Partner applications → Documents) before approving. Approving needs “Test centres”.</Text>
+            </>
           ) : null}
           {r.med ? (
             <>

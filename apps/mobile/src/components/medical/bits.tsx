@@ -123,22 +123,29 @@ export function Choice({ label, on, onPress }: { label: string; on: boolean; onP
 }
 
 const OPTIONS: CameraOptions = { mediaType: 'photo', quality: 0.8, maxWidth: 2000, maxHeight: 2000 };
+/** One photo, ready to upload; null = he changed his mind, 'NO' = the camera is not allowed. */
+export async function takePhoto(camera: boolean, name: string): Promise<FormData | 'NO' | null> {
+  if (camera && !(await mayUseCamera())) return 'NO';
+  const r = await (camera ? launchCamera(OPTIONS) : launchImageLibrary({ ...OPTIONS, selectionLimit: 1 })).catch(() => null);
+  const a = r?.assets?.[0];
+  if (!a?.uri) return null;
+  const fd = new FormData();
+  fd.append('file', (await filePart(a.uri, a.fileName ?? name, a.type ?? 'image/jpeg')) as Blob);
+  return fd;
+}
 /** One photo of the prescription; the server keeps it privately and gives back its number. */
-export function RxPhoto({ lang, value, onChange }: { lang: L; value: number | null; onChange: (id: number) => void }): React.JSX.Element {
+export function RxPhoto({ lang, value, onChange, path = '/med/rx' }: { lang: L; value: number | null; onChange: (id: number) => void; path?: '/med/rx' | '/care/rx' }): React.JSX.Element {
   const m = medDict[lang];
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const take = async (camera: boolean): Promise<void> => {
     setErr(null);
-    if (camera && !(await mayUseCamera())) return setErr(m.camNo);
-    const r = await (camera ? launchCamera(OPTIONS) : launchImageLibrary({ ...OPTIONS, selectionLimit: 1 })).catch(() => null);
-    const a = r?.assets?.[0];
-    if (!a?.uri) return;
+    const fd = await takePhoto(camera, 'parchi.jpg');
+    if (fd === 'NO') return setErr(m.camNo);
+    if (!fd) return;
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append('file', (await filePart(a.uri, a.fileName ?? 'parchi.jpg', a.type ?? 'image/jpeg')) as Blob);
-      onChange((await api.upload<{ rxId: number }>('/med/rx', fd)).rxId);
+      onChange((await api.upload<{ rxId: number }>(path, fd)).rxId);
     } catch (e) {
       setErr(errText(e, lang === 'en'));
     } finally {
@@ -156,15 +163,15 @@ export function RxPhoto({ lang, value, onChange }: { lang: L; value: number | nu
   );
 }
 
-/** The prescription, opened on tap: the link is this person's own and lives 10 minutes. */
-export function RxView({ lang, url, web }: { lang: L; url: string; web: string }): React.JSX.Element {
+/** The prescription (or a report), opened on tap: the link is this person's own and lives 10 minutes. */
+export function RxView({ lang, url, web, label }: { lang: L; url: string; web: string; label?: string }): React.JSX.Element {
   const m = medDict[lang];
   const [open, setOpen] = useState(false);
   const [bad, setBad] = useState(false);
   return (
     <View style={{ gap: space[2] }}>
-      <Button label={m.rxSee} variant="secondary" onPress={() => setOpen(!open)} />
-      {open && !bad ? <Image accessibilityLabel={m.rxTitle} source={{ uri: `${CONFIG.apiUrl.replace(/\/v1\/?$/, '')}${url}`, headers: { Authorization: `Bearer ${accessTokenValue() ?? ''}` } }} style={styles.rx} resizeMode="contain" onError={() => setBad(true)} /> : null}
+      <Button label={label ?? m.rxSee} variant="secondary" onPress={() => setOpen(!open)} />
+      {open && !bad ? <Image accessibilityLabel={label ?? m.rxTitle} source={{ uri: `${CONFIG.apiUrl.replace(/\/v1\/?$/, '')}${url}`, headers: { Authorization: `Bearer ${accessTokenValue() ?? ''}` } }} style={styles.rx} resizeMode="contain" onError={() => setBad(true)} /> : null}
       {open && bad ? <Button label={m.rxOnSite} variant="ghost" onPress={() => void Linking.openURL(`${CONFIG.siteUrl}${web}`)} /> : null}
     </View>
   );
@@ -184,7 +191,7 @@ export function useAddresses(on: boolean): { list: AddressView[]; id: number | n
   }, [on, load]);
   return { list, id, setId, load };
 }
-export function AddressPick({ lang, a }: { lang: L; a: ReturnType<typeof useAddresses> }): React.JSX.Element {
+export function AddressPick({ lang, a, label }: { lang: L; a: ReturnType<typeof useAddresses>; label?: string }): React.JSX.Element {
   const m = medDict[lang];
   const [adding, setAdding] = useState(false);
   if (adding)
@@ -199,7 +206,7 @@ export function AddressPick({ lang, a }: { lang: L; a: ReturnType<typeof useAddr
     );
   return (
     <View style={{ gap: space[2] }}>
-      <Text style={styles.strong}>{m.where}</Text>
+      <Text style={styles.strong}>{label ?? m.where}</Text>
       {a.list.map((x) => (
         <Pressable key={x.id} accessibilityRole="radio" aria-checked={a.id === x.id} onPress={() => a.setId(x.id)} style={[styles.choice, a.id === x.id && styles.choiceOn]}>
           <Text style={styles.strong}>{x.receiverName}</Text>

@@ -128,6 +128,13 @@ export const FEATURES = [
     hintEn: 'Licensed medical stores register, list their medicines and take prescriptions customers upload; paid first. Papers, medicines and returns: Admin → Medical stores. In the Android app it also needs "Medicines in the Android app".',
   },
   {
+    key: 'labs',
+    defaultOn: false,
+    labelHi: 'जाँच केंद्र (पैथोलॉजी, एक्स-रे, अल्ट्रासाउंड)',
+    labelEn: 'Test centres (pathology, X-ray, ultrasound)',
+    hintEn: 'Registered pathology and diagnostic centres list their tests; customers book a time (sample at home, a visit, or picked up and dropped), pay first and get the report on the phone. Centres and bookings: Admin → Test centres. In the Android app it also needs "Doctors in the Android app".',
+  },
+  {
     key: 'smart_shelf',
     defaultOn: false,
     labelHi: '"आपके लिए" शेल्फ़',

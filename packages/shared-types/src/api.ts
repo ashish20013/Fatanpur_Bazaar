@@ -540,6 +540,8 @@ export interface ServerToClientEvents {
   'deal.update': (p: { dealNumber: string }) => void;
   /** v2 P14g — a medicine order changed; the link opens it */
   'med.update': (p: { link: string }) => void;
+  /** v2 P14h — a test booking changed */
+  'care.update': (p: { link: string }) => void;
   'ride.location': (e: { rideNumber: string; lat: number; lng: number; weak: boolean }) => void;
 }
 export interface ClientToServerEvents {
@@ -755,7 +757,7 @@ export interface WithdrawalHome {
 
 /** v2 P6a/P6a-2 — chat (owner 19 Dec, C127–C133): customer care, seller ↔ customer and rider ↔ customer while the order
  *  is on, read ticks, online-only. */
-export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT' | 'DEAL' | 'MED';
+export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT' | 'DEAL' | 'MED' | 'CARE';
 
 /** v2 P7a — a shop's part of one order (A41/A55). The shop sees items + order number + time — no customer number or address. */
 export type SellerTaskStatus = 'NEW' | 'ACCEPTED' | 'READY' | 'CANCELLED';
@@ -784,6 +786,8 @@ export interface SellerHome {
   pin: { lat: string; lng: string; source: string | null; confirmedAt: string | null } | null;
   /** v2 P14g — this shop is also a medical store (and medical stores are switched on). */
   medical: boolean;
+  /** v2 P14h — this shop is a test centre (and they are switched on). */
+  care: boolean;
 }
 /** v2 P7c — bank details for the person who pays (payouts.manage); every view is audited. */
 export interface PayoutBank {
@@ -965,7 +969,7 @@ export interface SupportThreadRow {
 
 // ───────────── v2 P7c-2 — KYC documents (C148) ─────────────
 /** No Aadhaar card image, ever (MASTER §12 — Aadhaar is last 4 digits only). */
-export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR' | 'REGISTRATION' | 'DEGREE' | 'DRUG_LICENCE' | 'PHARMACIST';
+export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR' | 'REGISTRATION' | 'DEGREE' | 'DRUG_LICENCE' | 'PHARMACIST' | 'CLINIC_REG' | 'PCPNDT' | 'AERB';
 /** v2 P14f — a department of doctors; `parentId` null = a broad one */
 export interface DoctorDept {
   id: number;
