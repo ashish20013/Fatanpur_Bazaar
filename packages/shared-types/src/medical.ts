@@ -1,4 +1,5 @@
 /** v2 P14g (C203–C208) — medical stores: verified stores list their own medicines or take an uploaded prescription. */
+import type { CardExtras } from './api';
 export const MED_FORMS = ['TABLET', 'SYRUP', 'CREAM', 'DROPS', 'INJECTION', 'POWDER', 'ITEM'] as const;
 export type MedForm = (typeof MED_FORMS)[number];
 export type MedStatus = 'OPEN' | 'TAKEN' | 'UNPAID' | 'PLACED' | 'ACCEPTED' | 'OUT' | 'DELIVERED' | 'CANCELLED';
@@ -6,7 +7,7 @@ export const MED_RETURN_REASONS = ['WRONG', 'DAMAGED', 'EXPIRED', 'NOT_NEEDED'] 
 export type MedReturnReason = (typeof MED_RETURN_REASONS)[number];
 export type MedReturnKind = 'RETURN' | 'REPLACE';
 
-export interface MedStoreCard {
+export interface MedStoreCard extends Partial<CardExtras> {
   id: number;
   name: string;
   address: string | null;

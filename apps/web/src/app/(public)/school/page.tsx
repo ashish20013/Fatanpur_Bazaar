@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import type { ListingView } from '@fb/shared-types';
+import { LISTING_KINDS, type ListingView } from '@fb/shared-types';
 import { MoreRows } from '@/components/MoreRows';
 import { Breadcrumbs, Pagination } from '@/components/list';
+import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
 import { JsonLd } from '@/components/JsonLd';
 import { ApiError, apiPaged } from '@/lib/api';
 import { pickNs } from '@/lib/i18n/pick';
@@ -16,7 +17,7 @@ import { currentLang } from '@/lib/session';
 export const revalidate = 300;
 
 export function generateMetadata(): Metadata {
-  return buildMetadata({ title: 'स्कूल और कोचिंग', description: 'फतनपुर बाज़ार, रानीगंज के आस-पास के गाँवों के स्कूल और कोचिंग — कक्षाएँ, माध्यम, फ़ीस और समय।', path: '/school' });
+  return buildMetadata({ title: 'स्कूल, कोचिंग और लाइब्रेरी', description: 'फतनपुर बाज़ार, रानीगंज के आस-पास के गाँवों के स्कूल, कोचिंग और लाइब्रेरी — कक्षाएँ, माध्यम, फ़ीस और समय।', path: '/school' });
 }
 
 type SP = { searchParams: Promise<{ kind?: string; page?: string }> };
@@ -25,7 +26,7 @@ type SP = { searchParams: Promise<{ kind?: string; page?: string }> };
 export default async function Page({ searchParams }: SP): Promise<ReactNode> {
   const [lang, sp] = await Promise.all([currentLang(), searchParams]);
   const t = pickNs(lang, { schools: nsSchools }).schools;
-  const kind = sp.kind === 'SCHOOL' || sp.kind === 'COACHING' ? sp.kind : null;
+  const kind = LISTING_KINDS.find((k) => k === sp.kind) ?? null;
   const page = Math.max(1, Math.min(100, Number(sp.page ?? 1) || 1));
   let list;
   try {
@@ -54,29 +55,40 @@ export default async function Page({ searchParams }: SP): Promise<ReactNode> {
       <p className="text-base text-ink-2">{t.lead}</p>
       <div className="flex flex-wrap gap-2">
         {chip(null, t.all)}
-        {chip('SCHOOL', t.SCHOOL)}
-        {chip('COACHING', t.COACHING)}
+        {LISTING_KINDS.map((k) => chip(k, t[k]))}
       </div>
       {list.items.length === 0 ? <p className="fb-card p-4 text-base text-ink-2">{t.empty}</p> : null}
       <ul id="rows" className="space-y-2">
         {list.items.map((l) => (
           <li key={l.id}>
             <Link href={`/school/${l.slug}`} className="fb-card block space-y-1 p-3 no-underline">
-              <span className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-base font-semibold text-ink">{l.name}</span>
-                <span className="rounded-full bg-paper-2 px-2 py-0.5 text-sm text-ink-2">{t[l.kind]}</span>
+              <span className="flex gap-3">
+                <CardPhoto photo={l.photo} alt={l.name} />
+                <span className="min-w-0 flex-1 space-y-1">
+                  <span className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-base font-semibold text-ink">{l.name}</span>
+                    <span className="rounded-full bg-paper-2 px-2 py-0.5 text-sm text-ink-2">{t[l.kind]}</span>
+                  </span>
+                  <span className="block text-sm text-ink-3">
+                    {l.villageHi && lang === 'hi' ? l.villageHi : l.villageText} · {t.classes}: {l.classes}
+                    {l.medium ? ` · ${l.medium}` : ''}
+                  </span>
+                  {l.feesText ? (
+                    <span className="block text-sm text-ink-2">
+                      {t.fees}: {l.feesText}
+                    </span>
+                  ) : null}
+                  <RatingLine rating={l.rating} lang={lang} />
+                </span>
               </span>
-              <span className="block text-sm text-ink-3">
-                {l.villageHi && lang === 'hi' ? l.villageHi : l.villageText} · {t.classes}: {l.classes}
-                {l.medium ? ` · ${l.medium}` : ''}
-              </span>
-              {l.feesText ? <span className="block text-sm text-ink-2">{t.fees}: {l.feesText}</span> : null}
             </Link>
           </li>
         ))}
       </ul>
       <MoreRows id="rows" href={kind ? `/school?kind=${kind}` : '/school'} page={list.meta.page} pages={Math.ceil(list.meta.total / list.meta.perPage)} className="space-y-2" />
-      <noscript><Pagination lang={lang} basePath="/school" meta={list.meta} query={kind ? `kind=${kind}` : ''} /></noscript>
+      <noscript>
+        <Pagination lang={lang} basePath="/school" meta={list.meta} query={kind ? `kind=${kind}` : ''} />
+      </noscript>
     </div>
   );
 }

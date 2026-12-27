@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { sayTime, type CareCentreCard } from '@fb/shared-types';
+import { CardPhoto, RatingLine } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -83,7 +84,13 @@ export default function HospitalsScreen({ navigation }: NativeStackScreenProps<C
       {list && !list.length ? <Text style={[styles.card, styles.text]}>{dept || asked ? m.hNone : m.hNoneYet}</Text> : null}
       {list?.map((h) => (
         <View key={h.id} style={styles.card}>
-          <Text style={styles.h2}>{h.name}</Text>
+          <View style={{ flexDirection: 'row', gap: space[3] }}>
+            <CardPhoto photo={h.photo} alt={h.name} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.h2}>{h.name}</Text>
+              <RatingLine rating={h.rating} lang={lang} />
+            </View>
+          </View>
           <HospitalFacts h={h} lang={lang} short />
           <Button label={m.hOpen} variant="secondary" onPress={() => navigation.navigate('Hospital', { id: h.id })} />
         </View>

@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/list';
+import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
+import { ServiceReviews } from '@/components/service/ServiceReviews';
 import { JsonLd } from '@/components/JsonLd';
 import { ConsultBook, type OpenSlot } from '@/components/ConsultBook';
 import { ApiError, api } from '@/lib/api';
@@ -47,7 +49,9 @@ export default async function Page({ params }: P): Promise<ReactNode> {
       <JsonLd data={breadcrumbLd(crumbs)} />
       <Breadcrumbs items={crumbs} />
       <div className="fb-card space-y-1 p-4">
+        <CardPhoto photo={d.photo} alt={d.name} big />
         <h1 className="text-xl font-bold">{d.name}</h1>
+        <RatingLine rating={d.rating} lang={lang} />
         <p className="text-base text-ink-2">
           {d.qualification} · {d.depts?.length ? d.depts.map((x) => (lang === 'hi' ? x.nameHi : x.nameEn)).join(', ') : d.speciality}
           {d.experienceYears ? ` · ${t.years(d.experienceYears)}` : ''}
@@ -59,6 +63,7 @@ export default async function Page({ params }: P): Promise<ReactNode> {
       </div>
       <p className="fb-card bg-au-50 p-3 text-sm text-ink-2">{t.emergency}</p>
       <ConsultBook lang={lang} doctorId={d.id} fee={d.fee} slots={slots} signedIn={Boolean(me)} defaultName={me?.name ?? ''} />
+      <ServiceReviews lang={lang} subject="DOCTOR" id={d.id} rating={d.rating} wide />
     </div>
   );
 }

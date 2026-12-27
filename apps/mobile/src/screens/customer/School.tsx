@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ListingView } from '@fb/shared-types';
+import { CardPhoto, RateService, RatingLine, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -46,7 +47,9 @@ export default function SchoolScreen({ route, navigation }: Props): React.JSX.El
     ) : null;
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      <CardPhoto photo={l.photo} alt={l.name} big />
       <Text style={styles.h1}>{l.name}</Text>
+      <RatingLine rating={l.rating} lang={L} />
       <Text style={styles.body}>
         {d[l.kind]} · {village}
       </Text>
@@ -61,6 +64,8 @@ export default function SchoolScreen({ route, navigation }: Props): React.JSX.El
       <Button label={d.enquire} onPress={() => navigation.navigate('Help', { prefill: d.enquireMsg(l.name, village) })} />
       <Text style={styles.meta}>{d.enquireHint}</Text>
       <Text style={styles.meta}>{d.note}</Text>
+      <ServiceReviews lang={L} subject="LISTING" id={l.id} rating={l.rating} wide />
+      {user ? <RateService lang={L} refNo={`SL-${l.id}`} /> : null}
     </ScrollView>
   );
 }

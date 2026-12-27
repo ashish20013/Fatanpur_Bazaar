@@ -2933,6 +2933,78 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "दोबारा कोशिश करें",
     "en": "Try again"
   },
+  "feedback.reviews": {
+    "hi": "ग्राहकों की राय",
+    "en": "What customers say"
+  },
+  "feedback.none": {
+    "hi": "अभी कोई रिव्यू नहीं",
+    "en": "No reviews yet"
+  },
+  "feedback.open": {
+    "hi": "रिव्यू पढ़ें",
+    "en": "Read reviews"
+  },
+  "feedback.more": {
+    "hi": "और रिव्यू",
+    "en": "More reviews"
+  },
+  "feedback.rate": {
+    "hi": "आपका अनुभव कैसा रहा?",
+    "en": "How was it?"
+  },
+  "feedback.rateSchool": {
+    "hi": "यहाँ पढ़ते हैं या पढ़ चुके हैं? अपनी राय दें",
+    "en": "Do you study here, or did you? Say how it is"
+  },
+  "feedback.words": {
+    "hi": "क्या अच्छा लगा, क्या नहीं? (न लिखें तो भी चलेगा)",
+    "en": "What was good, what was not? (optional)"
+  },
+  "feedback.send": {
+    "hi": "रिव्यू भेजें",
+    "en": "Send review"
+  },
+  "feedback.yours": {
+    "hi": "आपका रिव्यू",
+    "en": "Your review"
+  },
+  "feedback.waiting": {
+    "hi": "जाँच के बाद दिखेगा",
+    "en": "Shown after a check"
+  },
+  "feedback.thanks": {
+    "hi": "शुक्रिया! आपका रिव्यू मिल गया।",
+    "en": "Thank you! We have your review."
+  },
+  "feedback.photo": {
+    "hi": "फ़ोटो",
+    "en": "Photo"
+  },
+  "feedback.photoAdd": {
+    "hi": "फ़ोटो लगाएँ",
+    "en": "Add a photo"
+  },
+  "feedback.photoChange": {
+    "hi": "फ़ोटो बदलें",
+    "en": "Change photo"
+  },
+  "feedback.photoRemove": {
+    "hi": "फ़ोटो हटाएँ",
+    "en": "Remove photo"
+  },
+  "feedback.photoWait": {
+    "hi": "फ़ोटो जाँच में है। मंज़ूर होते ही ग्राहकों को दिखेगी।",
+    "en": "The photo is being checked. Customers see it once it is accepted."
+  },
+  "feedback.photoOk": {
+    "hi": "ग्राहकों को दिख रही है",
+    "en": "Customers see it"
+  },
+  "feedback.photoSending": {
+    "hi": "भेज रहे हैं…",
+    "en": "Sending…"
+  },
   "foot.callToOrderShort": {
     "hi": "कॉल करके भी ऑर्डर दें —",
     "en": "Order by phone too —"
@@ -5886,12 +5958,12 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Location not found — turn the phone’s location on."
   },
   "schools.title": {
-    "hi": "स्कूल और कोचिंग",
-    "en": "Schools & coaching"
+    "hi": "स्कूल, कोचिंग, लाइब्रेरी",
+    "en": "Schools, coaching, libraries"
   },
   "schools.lead": {
-    "hi": "फतनपुर बाज़ार के आस-पास के गाँवों के स्कूल और कोचिंग — कक्षाएँ, माध्यम, फ़ीस और समय। जानकारी स्कूल वालों ने दी है और हमारी टीम ने जाँची है।",
-    "en": "Schools and coaching centres in the villages around Fatanpur Bazaar — classes, medium, fees and timings. Details come from the schools and are checked by our team."
+    "hi": "फतनपुर बाज़ार के आस-पास के गाँवों के स्कूल, कोचिंग और लाइब्रेरी — कक्षाएँ, माध्यम, फ़ीस और समय। जानकारी स्कूल वालों ने दी है और हमारी टीम ने जाँची है।",
+    "en": "Schools, coaching centres and libraries in the villages around Fatanpur Bazaar — classes, medium, fees and timings. Details come from the schools and are checked by our team."
   },
   "schools.all": {
     "hi": "सभी",
@@ -5905,13 +5977,17 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कोचिंग",
     "en": "Coaching"
   },
+  "schools.LIBRARY": {
+    "hi": "लाइब्रेरी",
+    "en": "Library"
+  },
   "schools.empty": {
-    "hi": "अभी यहाँ कोई स्कूल या कोचिंग नहीं जुड़ा है।",
-    "en": "No school or coaching centre has been added here yet."
+    "hi": "अभी यहाँ कोई स्कूल, कोचिंग या लाइब्रेरी नहीं जुड़ा है।",
+    "en": "No school, coaching centre or library has been added here yet."
   },
   "schools.add": {
-    "hi": "अपना स्कूल / कोचिंग जोड़ें",
-    "en": "Add your school / coaching"
+    "hi": "अपना स्कूल / कोचिंग / लाइब्रेरी जोड़ें",
+    "en": "Add your school / coaching / library"
   },
   "schools.classes": {
     "hi": "कक्षाएँ",
@@ -5954,8 +6030,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Fees and timings can change — confirm with the school before admission."
   },
   "schools.addTitle": {
-    "hi": "अपना स्कूल / कोचिंग जोड़ें",
-    "en": "Add your school / coaching"
+    "hi": "अपना स्कूल / कोचिंग / लाइब्रेरी जोड़ें",
+    "en": "Add your school / coaching / library"
   },
   "schools.addLead": {
     "hi": "जानकारी भरें — हमारी टीम जाँच कर जोड़ देगी। फ़ोन नंबर न लिखें; लोग ऐप से पूछताछ करेंगे।",
@@ -5982,7 +6058,7 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Village / place name"
   },
   "schools.classesPh": {
-    "hi": "जैसे नर्सरी से 8, या 10वीं-12वीं गणित",
+    "hi": "जैसे नर्सरी से 8, या 10वीं-12वीं गणित; लाइब्रेरी हो तो कितनी सीट",
     "en": "e.g. Nursery to 8, or Class 10–12 maths"
   },
   "schools.mediumPh": {

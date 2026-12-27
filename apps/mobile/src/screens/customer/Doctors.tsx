@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import type { DoctorDept } from '@fb/shared-types';
+import type { CardExtras, DoctorDept } from '@fb/shared-types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { CardPhoto, RatingLine } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
@@ -11,7 +12,7 @@ import { useLang } from '../../store/lang';
 import { consultDict } from '../../i18n/consult';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Doctors'>;
-export type PublicDoctor = { id: number; name: string; qualification: string; speciality: string; depts?: { id: number; nameHi: string; nameEn: string }[]; regNo: string; council: string; experienceYears: number | null; languages: string | null; about: string | null; fee: string };
+export type PublicDoctor = { id: number; name: string; qualification: string; speciality: string; depts?: { id: number; nameHi: string; nameEn: string }[]; regNo: string; council: string; experienceYears: number | null; languages: string | null; about: string | null; fee: string } & Partial<CardExtras>;
 
 /** v2 P9d-2 (C158) — verified, listed doctors (doctor + doctor_app on). No phone numbers. P14f — by department; `dept` = one of them. */
 export default function DoctorsScreen({ navigation, route }: Props): React.JSX.Element {
@@ -93,11 +94,17 @@ export default function DoctorsScreen({ navigation, route }: Props): React.JSX.E
       ListEmptyComponent={rows ? <EmptyState icon="🩺" title={slug ? d.noneInDept : d.empty} /> : undefined}
       renderItem={({ item }) => (
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('DoctorBook', { id: item.id })} style={styles.card}>
-          <Text style={styles.name}>{item.name}</Text>
-          <Text style={styles.meta}>
-            {item.qualification} · {item.depts?.length ? item.depts.map(name).join(', ') : item.speciality}
-            {item.experienceYears ? ` · ${d.years(item.experienceYears)}` : ''}
-          </Text>
+          <View style={{ flexDirection: 'row', gap: space[3] }}>
+            <CardPhoto photo={item.photo} alt={item.name} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name}>{item.name}</Text>
+              <RatingLine rating={item.rating} lang={lang === 'en' ? 'en' : 'hi'} />
+              <Text style={styles.meta}>
+                {item.qualification} · {item.depts?.length ? item.depts.map(name).join(', ') : item.speciality}
+                {item.experienceYears ? ` · ${d.years(item.experienceYears)}` : ''}
+              </Text>
+            </View>
+          </View>
           <Text style={styles.small}>{d.reg(item.council, item.regNo)}</Text>
           <View style={styles.row}>
             <Text style={styles.fee}>{d.fee(item.fee)}</Text>

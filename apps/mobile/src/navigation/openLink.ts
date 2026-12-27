@@ -39,6 +39,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/(?:admin|supervisor)\/bulk(?:\?no=(BK-[\d-]+))?/, (m) => ({ name: 'AdminBulk', params: m[1] ? { no: m[1] } : undefined })],
   [/^\/list(?:\?photo=(\d+))?$/, (m) => ({ name: 'ListShop', params: m[1] ? { photo: Number(m[1]) } : undefined })],
   [/^\/bada-order(?:\?photo=(\d+))?$/, (m) => ({ name: 'BulkOrder', params: m[1] ? { photo: Number(m[1]) } : undefined })],
+  [/^\/(?:admin|supervisor)\/feedback/, () => ({ name: 'AdminFeedback' })],
   [/^\/(?:admin|supervisor)\/list-photos/, () => ({ name: 'AdminListPhotos' })],
   [/^\/mera\/plans\/(SUB-[A-Z0-9-]+)/, (m) => ({ name: 'PlanDetail', params: { subNumber: m[1] } })],
   [/^\/mera\/plans/, () => ({ name: 'MyPlans' })],

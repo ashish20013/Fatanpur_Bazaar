@@ -8,6 +8,8 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { deals as nsDeals } from '@/lib/i18n/ns/deals';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
+import { CardPhoto } from '../service/CardPhoto';
+import { ServiceReviews } from '../service/ServiceReviews';
 import { buttonClass } from '../ui';
 
 /** v2 P14d (C192) — vehicles that can be booked for a later time; one tap opens the talk with that rider. */
@@ -36,7 +38,9 @@ export function RideLater({ lang, cards, loggedIn }: { lang: Lang; cards: RideVe
   return (
     <section className="space-y-3 border-t border-line pt-5" aria-labelledby="later-h">
       <div>
-        <h2 id="later-h" className="text-xl font-bold">{d.later}</h2>
+        <h2 id="later-h" className="text-xl font-bold">
+          {d.later}
+        </h2>
         <p className="text-base text-ink-2">{d.laterLead}</p>
       </div>
       {kinds.length > 1 ? (
@@ -49,20 +53,30 @@ export function RideLater({ lang, cards, loggedIn }: { lang: Lang; cards: RideVe
         </div>
       ) : null}
       {shown.length === 0 ? <p className="rounded border border-line bg-card p-4 text-base">{d.none}</p> : null}
-      {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
+      {err ? (
+        <p role="alert" className="text-base text-danger">
+          {err}
+        </p>
+      ) : null}
       <ul className="space-y-2">
         {shown.map((c) => (
           <li key={c.vehicleId} className="space-y-2 rounded border border-line bg-card p-3">
-            <p className="flex flex-wrap items-baseline justify-between gap-2 text-base">
-              <b>
-                {r.kind[c.kind]} · {c.model}
-              </b>
-              {c.onDuty ? <span className="text-sm font-semibold text-em-700">{d.onDuty}</span> : null}
-            </p>
-            <p className="text-base text-ink-2">
-              {c.riderName} · {d.seats(c.seats)}
-              {c.colour ? ` · ${c.colour}` : ''} · {d.trips(c.trips)}
-            </p>
+            <div className="flex gap-3">
+              <CardPhoto photo={c.photo} alt={`${r.kind[c.kind]} ${c.model}`} />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-baseline justify-between gap-2 text-base">
+                  <b>
+                    {r.kind[c.kind]} · {c.model}
+                  </b>
+                  {c.onDuty ? <span className="text-sm font-semibold text-em-700">{d.onDuty}</span> : null}
+                </p>
+                <p className="text-base text-ink-2">
+                  {c.riderName} · {d.seats(c.seats)}
+                  {c.colour ? ` · ${c.colour}` : ''} · {d.trips(c.trips)}
+                </p>
+              </div>
+            </div>
+            <ServiceReviews lang={lang} subject="RIDER" id={c.riderId} rating={c.rating} />
             <button type="button" disabled={busy !== null} onClick={() => void talk(c.vehicleId)} className={buttonClass('secondary', 'md', true)}>
               {d.talk}
             </button>

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { sayTime, type CareCentreCard } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
 import { JoinButton } from '@/components/JoinButton';
+import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
 import { JsonLd } from '@/components/JsonLd';
 import { buttonClass } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
@@ -65,7 +66,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         <ul className="grid gap-3 sm:grid-cols-2">
           {list.map((h) => (
             <li key={h.id} className="flex flex-col gap-1 rounded border border-line bg-card p-4 text-base">
-              <h2 className="text-lg font-bold">{h.name}</h2>
+              <div className="flex gap-3">
+                <CardPhoto photo={h.photo} alt={h.name} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg font-bold">{h.name}</h2>
+                  <RatingLine rating={h.rating} lang={lang} />
+                </div>
+              </div>
               {h.address ? <p className="text-ink-2">{h.address}</p> : null}
               <p className="font-semibold text-em-700">{[h.emergency ? m.hEmergency : m.hours(sayTime(h.openFrom, lang), sayTime(h.openTo, lang)), h.ambulanceFee !== null ? m.hAmbulance : ''].filter(Boolean).join(' · ')}{h.isOpen ? '' : ` · ${m.shut}`}</p>
               {h.depts.length ? <p>{h.depts.slice(0, 6).map(name).join(', ')}</p> : null}

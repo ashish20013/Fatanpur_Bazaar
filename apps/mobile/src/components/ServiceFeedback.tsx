@@ -1,0 +1,252 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { launchImageLibrary } from 'react-native-image-picker';
+import { checkImage, imageRuleHint, type CardExtras, type PhotoSubject, type ReviewSubject, type ReviewSummaryView, type ServicePhoto, type ServiceReview } from '@fb/shared-types';
+import { chatDay } from '@fb/shared-types/dist/chat-time';
+import { assetUrl } from '../config';
+import { feedbackDict } from '../i18n/feedback';
+import { api, errText } from '../services/api';
+import { filePart } from '../services/filePart';
+import { colors, font, radius, space, type as t } from '../theme/tokens';
+import { Button } from './Button';
+
+type L = 'hi' | 'en';
+type Data = ReviewSummaryView & { items: ServiceReview[] };
+
+/** C234 — the square photo of a service; `fallback` stands in its place when there is none. */
+export function CardPhoto({ photo, alt, big = false, fallback = null }: { photo?: CardExtras['photo']; alt: string; big?: boolean; fallback?: React.ReactNode }): React.JSX.Element | null {
+  if (!photo) return <>{fallback}</>;
+  return <Image source={{ uri: assetUrl(big ? photo.url : photo.sm) }} accessibilityLabel={alt} style={big ? styles.big : styles.photo} resizeMode="cover" />;
+}
+
+/** "★ 4.6 · 12 रिव्यू" */
+export function RatingLine({ rating, lang }: { rating?: CardExtras['rating']; lang: L }): React.JSX.Element | null {
+  return rating ? (
+    <Text style={styles.line}>
+      <Text style={{ color: colors.au700 }}>★</Text> {feedbackDict[lang].count(rating.avg, rating.count)}
+    </Text>
+  ) : null;
+}
+
+/** C235 — who said what, inside the service itself: open on its own screen (`wide`), behind one tap on a card of a list. */
+export function ServiceReviews({ lang, subject, id, rating, wide = false }: { lang: L; subject: ReviewSubject; id: number; rating?: CardExtras['rating']; wide?: boolean }): React.JSX.Element | null {
+  const f = feedbackDict[lang];
+  const [d, setD] = useState<Data | null>(null);
+  const [open, setOpen] = useState(wide);
+  const load = useCallback(
+    (page: number) =>
+      void api.get<Data>(`/feedback/${subject}/${id}?page=${page}`).then(
+        (x) => setD((old) => (page === 1 || !old ? x : { ...x, items: [...old.items, ...x.items.filter((i) => !old.items.some((o) => o.id === i.id))] })),
+        () => undefined,
+      ),
+    [subject, id],
+  );
+  useEffect(() => {
+    if (open) load(1);
+  }, [open, load]);
+  if (!wide && !rating) return <Text style={styles.small}>{f.none}</Text>;
+  const body = !d ? null : d.count ? (
+    <View style={{ gap: space[2] }}>
+      <View style={styles.sum}>
+        <Text style={styles.avg}>{d.avg}</Text>
+        <View style={{ flex: 1, gap: 3 }}>
+          {(['5', '4', '3', '2', '1'] as const).map((k) => (
+            <View key={k} style={styles.bar}>
+              <Text style={styles.barText}>{k}★</Text>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${Math.round((d.stars[k] / d.count) * 100)}%` }]} />
+              </View>
+              <Text style={styles.barText}>{d.stars[k]}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      {d.items.map((r) => (
+        <View key={r.id} style={styles.review}>
+          <Text accessibilityLabel={f.star(r.rating)} style={{ color: colors.au700, fontSize: t.md }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
+          <Text style={styles.small}>{[r.name, r.what, chatDay(r.createdAt, lang)].filter(Boolean).join(' · ')}</Text>
+          {r.comment ? <Text style={styles.body}>{r.comment}</Text> : null}
+        </View>
+      ))}
+      {d.items.length < d.count ? <Button label={f.more} variant="ghost" onPress={() => load(Math.floor(d.items.length / 10) + 1)} /> : null}
+    </View>
+  ) : (
+    <Text style={styles.small}>{f.none}</Text>
+  );
+  if (wide)
+    return (
+      <View style={styles.card}>
+        <Text style={styles.h2}>{f.reviews}</Text>
+        {body}
+      </View>
+    );
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={styles.tap}>
+        <RatingLine rating={rating} lang={lang} />
+        <Text style={styles.link}>{f.open}</Text>
+      </Pressable>
+      {open ? body : null}
+    </View>
+  );
+}
+
+type State = { can: boolean; mine: { rating: number; comment: string | null; waiting: boolean } | null };
+
+/** C235 — the review of one finished booking (`refNo`), or of a school (`SL-<id>`). Shows nothing when he may not. */
+export function RateService({ lang, refNo }: { lang: L; refNo: string }): React.JSX.Element | null {
+  const f = feedbackDict[lang];
+  const [s, setS] = useState<State | null>(null);
+  const [stars, setStars] = useState(0);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  useEffect(() => void api.get<State>(`/feedback-state/${refNo}`).then(setS, () => undefined), [refNo]);
+  const send = async (): Promise<void> => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api.post<{ waiting: boolean }>('/feedback', { ref: refNo, rating: stars, comment: text.trim() || undefined });
+      setS({ can: false, mine: { rating: stars, comment: text.trim() || null, waiting: r.waiting } });
+      setSent(true);
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (s?.mine)
+    return (
+      <View style={styles.card}>
+        {sent ? <Text style={styles.ok}>{f.thanks}</Text> : null}
+        <Text style={styles.body}>
+          {f.yours}: <Text accessibilityLabel={f.star(s.mine.rating)} style={{ color: colors.au700 }}>{'★'.repeat(s.mine.rating)}</Text>
+        </Text>
+        {s.mine.comment ? <Text style={styles.body}>{s.mine.comment}</Text> : null}
+        {s.mine.waiting ? <Text style={styles.small}>{f.waiting}</Text> : null}
+      </View>
+    );
+  if (!s?.can) return null;
+  return (
+    <View style={[styles.card, { borderColor: colors.em700 }]}>
+      <Text style={styles.h2}>{refNo.startsWith('SL-') ? f.rateSchool : f.rate}</Text>
+      <View style={{ flexDirection: 'row' }} accessibilityRole="radiogroup">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: stars === n }} accessibilityLabel={f.star(n)} onPress={() => setStars(n)} style={styles.star}>
+            <Text style={{ fontSize: 32, color: n <= stars ? colors.au700 : colors.line2 }}>★</Text>
+          </Pressable>
+        ))}
+      </View>
+      {stars ? (
+        <>
+          <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 1000))} multiline maxLength={1000} accessibilityLabel={f.words} placeholder={f.words} placeholderTextColor={colors.ink3} style={styles.input} />
+          <Button label={f.send} loading={busy} onPress={() => void send()} />
+        </>
+      ) : null}
+      {err ? <Text style={styles.err}>{err}</Text> : null}
+    </View>
+  );
+}
+
+/** All my photos come with one request, however many jobs or tests are on the screen. */
+let mine: Promise<ServicePhoto[]> | null = null;
+let at = 0;
+const myPhotos = (): Promise<ServicePhoto[]> => {
+  if (!mine || Date.now() - at > 15_000) {
+    at = Date.now();
+    mine = api.get<ServicePhoto[]>('/service-photos').catch(() => []);
+  }
+  return mine;
+};
+
+/** C234 — the owner's photo of one service: put, change, remove, and whether customers see it yet. */
+export function PhotoPick({ lang, subject, id, name }: { lang: L; subject: PhotoSubject; id: number; name: string }): React.JSX.Element {
+  const f = feedbackDict[lang];
+  const [p, setP] = useState<ServicePhoto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    void myPhotos().then((all) => live.current && setP(all.find((x) => x.subject === subject && x.subjectId === id) ?? null));
+    return () => {
+      live.current = false;
+    };
+  }, [subject, id]);
+  const pick = async (): Promise<void> => {
+    setErr(null);
+    const r = await launchImageLibrary({ mediaType: 'photo', quality: 0.8, maxWidth: 2000, maxHeight: 2000, selectionLimit: 1 });
+    const a = r.assets?.[0];
+    if (r.didCancel || !a?.uri) return;
+    const bad = a.width && a.height ? checkImage('services', { bytes: a.fileSize ?? 0, width: a.width, height: a.height }) : null;
+    if (bad) return setErr(bad[lang]);
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('photo', (await filePart(a.uri, a.fileName ?? 'photo.jpg', a.type ?? 'image/jpeg')) as Blob);
+      const x = await api.upload<ServicePhoto>(`/service-photos/${subject}/${id}`, fd);
+      mine = null;
+      setP(x);
+    } catch (e) {
+      setErr(errText(e, lang === 'en'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async (): Promise<void> => {
+    setBusy(true);
+    await api.delete(`/service-photos/${subject}/${id}`).then(
+      () => {
+        mine = null;
+        setP(null);
+      },
+      () => undefined,
+    );
+    setBusy(false);
+  };
+  return (
+    <View style={styles.pick}>
+      {p && p.status !== 'REJECTED' ? <Image source={{ uri: assetUrl(p.sm) }} accessibilityLabel={name} style={styles.photo} /> : null}
+      <View style={{ flex: 1, gap: space[1] }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${p ? f.photoChange : f.photoAdd}: ${name}`} disabled={busy} onPress={() => void pick()} style={styles.btn}>
+            <Text style={styles.link}>{busy ? f.photoSending : p ? f.photoChange : f.photoAdd}</Text>
+          </Pressable>
+          {p ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${f.photoRemove}: ${name}`} disabled={busy} onPress={() => void remove()} style={[styles.btn, { borderColor: 'transparent' }]}>
+              <Text style={[styles.link, { color: colors.danger }]}>{f.photoRemove}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <Text style={[styles.small, p?.status === 'REJECTED' && { color: colors.danger }]}>{!p ? imageRuleHint('services', lang) : p.status === 'PENDING' ? f.photoWait : p.status === 'REJECTED' ? f.photoNo(p.reason ?? '') : f.photoOk}</Text>
+        {err ? <Text style={styles.err}>{err}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  photo: { width: 80, height: 80, borderRadius: radius.md, backgroundColor: colors.paper2 },
+  big: { width: '100%', maxWidth: 320, aspectRatio: 1, borderRadius: radius.lg, backgroundColor: colors.paper2 },
+  line: { fontFamily: font.bodySemi, fontSize: t.base, color: colors.ink },
+  tap: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 },
+  link: { fontFamily: font.bodySemi, fontSize: t.base, color: colors.em700 },
+  small: { fontSize: t.sm, color: colors.ink3 },
+  body: { fontSize: t.md, color: colors.ink },
+  ok: { fontFamily: font.bodySemi, fontSize: t.md, color: colors.em700 },
+  err: { fontSize: t.base, color: colors.danger },
+  h2: { fontFamily: font.bodySemi, fontSize: t.lg, color: colors.ink },
+  card: { gap: space[2], borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space[3], backgroundColor: colors.card },
+  sum: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
+  avg: { fontFamily: font.bodySemi, fontSize: 34, color: colors.ink },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  barText: { width: 26, fontSize: t.sm, color: colors.ink3 },
+  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.paper2, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.au400 },
+  review: { gap: 2, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[2] },
+  star: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 64, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, padding: space[3], fontSize: t.md, color: colors.ink, textAlignVertical: 'top' },
+  pick: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  btn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.em700 },
+});

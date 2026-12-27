@@ -72,7 +72,7 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
       await page.waitForTimeout(2500);
       await page.getByLabel('नाम', { exact: true }).fill('हार्नेस विद्यालय');
       await page.getByLabel('गाँव / जगह का नाम').fill('गुरा');
-      await page.getByLabel('पता').fill('गुरा पंचायत भवन के पास');
+      await page.getByLabel('पता', { exact: true }).last().fill('गुरा पंचायत भवन के पास');
       await page.getByLabel('कक्षाएँ').fill('1 से 5');
       await page.getByText('जाँच के लिए भेजें', { exact: true }).click();
       await page.waitForTimeout(2500);

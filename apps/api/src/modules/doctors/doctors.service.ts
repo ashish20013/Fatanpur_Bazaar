@@ -5,6 +5,7 @@ import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
+import { FeedbackService } from '../feedback/feedback.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -26,6 +27,7 @@ export class DoctorsService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   private view(r: Row): Record<string, unknown> {
@@ -94,7 +96,7 @@ export class DoctorsService {
     }
     const rows = (await q) as Row[];
     const own = await this.deptsOf(rows.map((r) => Number(r.user_id)));
-    return rows.map((r) => ({ ...this.view(r), depts: own.get(Number(r.user_id)) ?? [] }));
+    return this.dressed(rows.map((r) => ({ ...this.view(r), depts: own.get(Number(r.user_id)) ?? [] })));
   }
 
   async one(id: number): Promise<unknown> {
@@ -105,7 +107,11 @@ export class DoctorsService {
       .whereNotNull('d.verified_at')
       .first('d.*')) as Row | undefined;
     if (!r) throw notFound();
-    return { ...this.view(r), depts: (await this.deptsOf([id])).get(id) ?? [] };
+    return (await this.dressed([{ ...this.view(r), depts: (await this.deptsOf([id])).get(id) ?? [] }]))[0];
+  }
+
+  private dressed(cards: Record<string, unknown>[]): Promise<unknown[]> {
+    return this.feedback.dress(cards, ['DOCTOR', (c) => Number(c.id)], ['DOCTOR', (c) => Number(c.id)]);
   }
 
   private async deptsOf(ids: number[]): Promise<Map<number, { id: number; nameHi: string; nameEn: string }[]>> {

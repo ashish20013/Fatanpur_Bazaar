@@ -7,6 +7,7 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
+import { RateService } from './service/RateService';
 import { buttonClass } from './ui';
 import { OpenOrderChat } from './chat/OpenOrderChat';
 import { PinPreview } from './PinPreview';
@@ -58,6 +59,7 @@ export function RideDetail({ lang, initial, check, chatOn = false }: { lang: Lan
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
       <p className="text-sm text-ink-3 tabular-nums">{v.rideNumber}</p>
       <h1 className="text-xl font-bold">{r.status[v.status]}</h1>
+      {v.status === 'COMPLETED' ? <RateService lang={lang} refNo={v.rideNumber} /> : null}
       <section className="space-y-1 rounded border border-line bg-card p-4 text-base">
         <p>
           <b>{r.kind[v.kind]}</b> · {(v.distanceM / 1000).toFixed(1)} km · <b className="tabular-nums">₹{v.fare}</b>

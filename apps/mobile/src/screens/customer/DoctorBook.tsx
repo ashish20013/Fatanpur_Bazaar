@@ -2,6 +2,7 @@ import { sayTime } from '@fb/shared-types';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { CardPhoto, RatingLine, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { openConsultPayment } from '../../services/gateway';
@@ -79,7 +80,9 @@ export default function DoctorBookScreen({ navigation, route }: Props): React.JS
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       <View style={styles.card}>
+        <CardPhoto photo={doc.photo} alt={doc.name} big />
         <Text style={styles.h1}>{doc.name}</Text>
+        <RatingLine rating={doc.rating} lang={lang === 'en' ? 'en' : 'hi'} />
         <Text style={styles.meta}>
           {doc.qualification} · {doc.depts?.length ? doc.depts.map((x) => (lang === 'en' ? x.nameEn : x.nameHi)).join(', ') : doc.speciality}
           {doc.experienceYears ? ` · ${d.years(doc.experienceYears)}` : ''}
@@ -137,6 +140,7 @@ export default function DoctorBookScreen({ navigation, route }: Props): React.JS
           <Button label={d.book(doc.fee)} loading={busy} onPress={() => void submit()} />
         </View>
       ) : null}
+      <ServiceReviews lang={lang === 'en' ? 'en' : 'hi'} subject="DOCTOR" id={doc.id} rating={doc.rating} wide />
     </ScrollView>
   );
 }

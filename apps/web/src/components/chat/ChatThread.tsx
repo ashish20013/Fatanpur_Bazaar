@@ -121,7 +121,7 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
           <button type="button" onClick={() => void older()} className={buttonClass('ghost', 'sm')}>{t.older}</button>
         ) : null}
         {welcome ? <p className="mr-auto w-fit max-w-[85%] rounded-xl rounded-tl-sm bg-card px-3 py-2 text-base ring-1 ring-line">{welcome}</p> : null}
-        {v && !v.messages.length ? <p className="text-center text-sm text-ink-3">{t.empty}</p> : null}
+        {v?.canSend && !v.messages.length ? <p className="text-center text-sm text-ink-3">{t.empty}</p> : null}
         {v ? <ChatLog messages={v.messages} lang={lang} right={(m) => m.mine === true} who={(m) => (m.side === 'STAFF' && v.kind !== 'SUPPORT' ? t.care : null)} ticks={t} /> : null}
         <div ref={end} />
       </div>

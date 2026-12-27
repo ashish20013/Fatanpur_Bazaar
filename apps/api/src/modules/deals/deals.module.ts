@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { DEAL_STATUSES, RIDE_VEHICLE_KINDS } from '@fb/shared-types';
+import { FeedbackModule } from '../feedback/feedback.module';
 import { notFound } from '../../common/errors';
 import { CurrentUser, Public, RateLimit, RequireAnyPermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -159,7 +160,7 @@ export class AdminDealsController {
 }
 
 @Module({
-  imports: [PaymentsModule, TrackingModule, RidesModule, WorkModule],
+  imports: [PaymentsModule, TrackingModule, RidesModule, WorkModule, FeedbackModule],
   controllers: [RideLaterController, DealsController, AdminDealsController],
   providers: [DealsService],
   exports: [DealsService],

@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { DealExtra, DealListItem, DealStatus, DealView, RideVehicleCard, RideVehicleKind, WorkUnit } from '@fb/shared-types';
+import { FeedbackService } from '../feedback/feedback.service';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -62,6 +63,7 @@ export class DealsService implements OnModuleInit {
     private readonly rides: RidesService,
     private readonly work: WorkService,
     private readonly escalations: EscalationsService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   onModuleInit(): void {
@@ -92,8 +94,9 @@ export class DealsService implements OnModuleInit {
     const trips = new Map<number, number>();
     for (const [table, col, done] of [['rides', 'rider_id', 'COMPLETED'], ['deals', 'provider_id', 'DONE']] as const)
       for (const x of (await this.db(table).whereIn(col, riders).where({ status: done }).groupBy(col).select(`${col} as id`).count({ n: '*' })) as { id: number; n: number }[]) trips.set(Number(x.id), (trips.get(Number(x.id)) ?? 0) + Number(x.n));
-    return rows.map((r) => ({
+    const cards = rows.map((r) => ({
       vehicleId: Number(r.id),
+      riderId: Number(r.rider_id),
       kind: r.kind as RideVehicleKind,
       model: String(r.model),
       colour: (r.colour as string | null) ?? null,
@@ -103,6 +106,7 @@ export class DealsService implements OnModuleInit {
       onDuty: Number(r.is_available) === 1,
       updatedAt: iso(r.updated_at)!,
     }));
+    return this.feedback.dress(cards, ['VEHICLE', (c) => c.vehicleId], ['RIDER', (c) => c.riderId]);
   }
 
   // ── talk and agree ──

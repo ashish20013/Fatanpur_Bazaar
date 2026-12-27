@@ -61,6 +61,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminSellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', adminOnly: true },
   // v2 P11a (A44)
   { route: 'AdminShelf', label: 'For you row', icon: 'basket', group: 'Catalog', perm: 'products.manage' },
+  { route: 'AdminFeedback', label: 'Photos and reviews', icon: 'photo', group: 'Content', perm: 'content.manage' },
   { route: 'AdminEnquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', adminOnly: true },
   { route: 'AdminInventory', label: 'Inventory / stock', icon: 'box', group: 'Catalog', perm: 'inventory.manage' },
 

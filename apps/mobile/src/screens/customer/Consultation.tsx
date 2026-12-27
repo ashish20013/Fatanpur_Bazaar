@@ -1,6 +1,7 @@
 import { sayTime, sayWhen } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RateService } from '../../components/ServiceFeedback';
 import { startCall } from '../../services/callBus';
 import { CONFIG } from '../../config';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -120,6 +121,7 @@ export default function ConsultationScreen({ route, navigation }: Props): React.
           <Button variant="ghost" label={d.rxPrint} onPress={() => void Linking.openURL(`${CONFIG.siteUrl}/mera/consultations/${c.number}/parchi`)} />
         </View>
       ) : null}
+      {c.status === 'COMPLETED' ? <RateService lang={lang === 'en' ? 'en' : 'hi'} refNo={c.number} /> : null}
       {Number(c.refunded) > 0 ? <Text style={styles.note}>{d.refunded(c.refunded)}</Text> : null}
       {c.cancelReason ? <Text style={styles.small}>{c.cancelReason}</Text> : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}

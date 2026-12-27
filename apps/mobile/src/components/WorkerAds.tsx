@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { WORK_GROUPS, WORK_UNITS, type WorkAdMine, type WorkMine, type WorkUnit } from '@fb/shared-types';
+import { PhotoPick } from './ServiceFeedback';
 import { api, errText } from '../services/api';
 import { workDict } from '../i18n/work';
 import { updatedText } from '../screens/customer/WorkPeople';
@@ -68,6 +69,7 @@ export function WorkerAds({ lang, available, onAvailable }: { lang: 'hi' | 'en';
           <Text style={styles.name}>{a.price ? `₹${Number(a.price)} ${w.unit[a.unit]}` : w.talkPrice}</Text>
           {a.about ? <Text style={styles.help}>{a.about}</Text> : null}
           <Text style={a.hiddenReason || !a.on ? styles.err : styles.help}>{a.hiddenReason ? w.hidden(a.hiddenReason) : a.on ? updatedText(w, a.updatedAt, lang) : w.isOff}</Text>
+          <PhotoPick lang={lang} subject="WORK_AD" id={a.id} name={a.title} />
           <Button label={a.on ? w.fresh : w.on} variant="secondary" disabled={busy} onPress={() => change(a.id, a.on ? 'REFRESH' : 'ON')} />
           <View style={styles.row}>
             <View style={{ flex: 1 }}>

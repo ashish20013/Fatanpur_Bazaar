@@ -1,4 +1,5 @@
 /** v2 P14h, P14i (C211–C222) — test centres (pathology, diagnostic) and hospitals share these shapes. */
+import type { CardExtras } from './api';
 export const LAB_TYPES = ['LAB', 'XRAY', 'ULTRASOUND', 'CT', 'MRI', 'ECG', 'OTHER'] as const;
 /** what a hospital can list, in the order a patient looks for it */
 export const HOSPITAL_TYPES = ['OPD', 'OPERATION', 'BED', 'ICU', 'VENTILATOR', 'LAB', 'XRAY', 'ULTRASOUND', 'CT', 'MRI', 'ECG', 'OTHER'] as const;
@@ -20,7 +21,7 @@ export const CARE_DAY_TYPES: readonly CareType[] = ['BED', 'ICU', 'VENTILATOR'];
 /** Ends with a report on the phone; the rest ends with the patient's code. */
 export const CARE_REPORT_TYPES: readonly CareType[] = ['LAB', 'XRAY', 'ULTRASOUND', 'CT', 'MRI', 'ECG'];
 
-export interface CareCentreCard {
+export interface CareCentreCard extends Partial<CardExtras> {
   id: number;
   name: string;
   kind: CareKind;
@@ -40,7 +41,7 @@ export interface CareCentreCard {
   about: string | null;
   depts: { id: number; nameHi: string; nameEn: string }[];
 }
-export interface CareServiceCard {
+export interface CareServiceCard extends Partial<CardExtras> {
   id: number;
   type: CareType;
   name: string;

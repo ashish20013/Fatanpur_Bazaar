@@ -17,6 +17,19 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-28 00:28 IST — Owner ki 27 Dec wali list, tukda 3: har seva par photo aur review, library
+Kya maanga gaya: seva ki har list me ek fix naap ki photo ka option, aur har seva ke andar uske review (jaise product me).
+Kya kiya: C234 photo, C235 review, C236 library. Website, app aur admin ka "Photos and reviews" panna teeno. Saath me app me mili 4 purani galtiyan theek (neeche).
+DB: migration 078 (2 naye table, `listings.kind` me LIBRARY). Additive. Deploy se pehle backup.
+Test: shared 95/95 · unit 224/224 · int 359/359 (naye FB-01…03) · website E2E 26/26 · website kahani (photo → admin → list → review → school ka review admin ke baad) PASS · app kahani (admin, karigar, grahak) PASS · app flows: doctor 12, work 22, schools 6, ride-book 15, ride-vehicles 12, deal 17, header 14, worker 11, seller 14, med 31, care 32, hospital 33 · API raaste 1001 me 0 galat · home JS 159.8 KB, HTML 29.
+Suraksha: grahak, karigar aur rider se `/admin` ke 4 panne, `/supervisor` aur admin API ke 4 raaste try kiye: sab band.
+App me mila, theek kiya: (1) customer care ka gol nishaan andar ke pannon par thaile ke "aage badhen" button ke upar aa jaata tha · (2) 116 me se 62 chitra adhoore bante the (app sirf ek tarah ki aakriti banata tha) · (3) bina photo wale saman par rangeen chitra ki jagah khaali tokri · (4) category ke panne par "sasta pehle" wali patti aadhi kati dikhti thi.
+Galti: app test ke 3 run (27 Dec 23:33–23:37) sandbox ki jagah staging API par chale gaye. Admin test number par OTP maanga gaya; login nahi hua, data nahi badla. Test chalane wali script ab sandbox ke alawa kahin nahi chalti.
+Flow scripts: worker ab khaali samay API se poochh kar leta hai (10 baje ke khaane bhar chuke the), schools ka pata wala khaana theek.
+Nahi jaancha: asli Cashfree, staging, asli phone, asli mobile network par call.
+Kahan hai: v2-p2. Staging/live: owner.
+Baaki / agla kadam: tukda 4 (har role ka dummy registration aur poora workflow, polish, 360 degree audit).
+
 ## 2026-12-27 23:15 IST — Owner ki 27 Dec raat wali list, tukda 1 aur 2: bhav ek, pack pehle, apne aap list, seedhi chat, customer care
 Kya maanga gaya: owner 27 Dec 22:14 ki 6 baatein. Chaar tukdon me: (1) bhav, pack, payment, list, dukan patti · (2) chat, call, customer care · (3) seva ki photo aur review · (4) har role ka dummy test, polish, audit.
 Kya kiya: tukda 1 C224–C228 (commit 16b0a9f), tukda 2 C229–C233. Website, app aur admin teeno.

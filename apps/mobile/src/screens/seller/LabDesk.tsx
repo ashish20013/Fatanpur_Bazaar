@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CARE_DAY_TYPES, CARE_REPORT_TYPES, CARE_RX_TYPES, HOME_TYPES, sayDay, type CareBookingListItem, type CareCentreMine, type CareServiceMine, type CareType } from '@fb/shared-types';
+import { PhotoPick } from '../../components/ServiceFeedback';
 import type { SellerStackParamList } from '../../navigation/SellerStack';
 import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
@@ -87,6 +88,7 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
       <View style={styles.card}>
         <Tick label={m.isOpen} on={c.isOpen} onChange={(isOpen) => save({ ...setupOf(c), isOpen })} />
         <Text style={styles.small}>{m.isOpenHelp}</Text>
+        <PhotoPick lang={lang} subject="SELLER" id={c.id} name={c.name} />
       </View>
       <View style={styles.row}>
         {(['bookings', 'services', 'setup'] as const).map((k) => (
@@ -143,6 +145,7 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
                   <Text style={s.isOn && !s.stopped ? styles.ok : styles.warn}>{s.stopped ?? (s.isOn ? m.live : m.isOff)}</Text>
                 </View>
               </View>
+              <PhotoPick lang={lang} subject="CARE_SERVICE" id={s.id} name={s.name} />
               <View style={{ flexDirection: 'row', gap: space[2] }}>
                 <View style={{ flex: 1 }}>
                   <Button label={m.edit} variant="secondary" size="sm" disabled={busy} onPress={() => setEdit(s)} />

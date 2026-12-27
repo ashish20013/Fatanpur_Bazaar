@@ -6,6 +6,7 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { doctorPanel } from '@/lib/i18n/ns/doctorPanel';
 import { formatDate } from '@/lib/format';
+import { PhotoPick } from './service/PhotoPick';
 import { buttonClass } from './ui';
 
 export type FeeChange = { oldFee: string | null; newFee: string; byRole: string; byName: string | null; reason: string | null; at: string };
@@ -64,6 +65,9 @@ export function DoctorPanel({ lang, initial, children }: { lang: Lang; initial: 
           {me.qualification} · {me.speciality}
         </p>
         <p className="text-sm text-ink-3">{t.verified(me.council, me.regNo)}</p>
+      </div>
+      <div className="fb-card p-4">
+        <PhotoPick lang={lang} subject="DOCTOR" id={me.id} name={me.name} />
       </div>
       {!me.listed ? <p className="fb-card bg-au-50 p-3 text-base">{t.hidden}</p> : null}
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}

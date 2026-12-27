@@ -671,3 +671,14 @@ Why the visitor's socket is not used: `emitChat(null)` is the customer care room
 
 ## One rates category, packs, endless lists (C224–C228)
 `components/MoreProducts.tsx` + `MoreRows.tsx` load the next page when the end is 800 px away; the page links stay for no-script and crawlers. `PackPicker`/`BuySheet` (web) and `PackSheet` (app) ask for the pack first.
+
+## Photos and reviews of services (C234–C236)
+| Where | What |
+|---|---|
+| API | `modules/feedback` — one place for all kinds; other modules only call `dress(cards)`, which adds `photo` and `rating` in two queries for the whole list |
+| DB | `service_photos` (PENDING / APPROVED / REJECTED; the old one stays until the new one passes) · `service_reviews` (`ref` unique = one per booking) |
+| Web | `components/service/*` (`CardPhoto`, `ServiceReviews`, `RateService`, `PhotoPick`) · `/admin/feedback` |
+| App | `components/ServiceFeedback.tsx` · `screens/staff/AdminFeedback.tsx` |
+Why the products' own `ratings` table is not used: it hangs on order items, and a visit, a ride or a consultation has none.
+
+App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…); product drawings are named `art-<icon>`, as on the website.

@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CARE_DAY_TYPES, HOSPITAL_TYPES, LAB_TYPES, sayDay, sayTime, type CareBookingView, type CareCentreCard, type CareHow, type CareServiceCard, type CareSlot, type CareType } from '@fb/shared-types';
+import { CardPhoto, ServiceReviews } from '../ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../Button';
@@ -135,9 +136,10 @@ export function CareShop({ hospital, head }: { hospital?: CareCentreCard; head: 
         {found.items.map((s) => (
           <View key={s.id} style={styles.card}>
             <View style={{ flexDirection: 'row', gap: space[3] }}>
-              <CarePic type={s.type} />
+              <CardPhoto photo={s.photo} alt={s.name} fallback={<CarePic type={s.type} />} />
               <View style={{ flex: 1 }}>
-                <View style={styles.between}>
+                {hospital ? null : <ServiceReviews lang={lang} subject="SELLER" id={s.centre.id} rating={s.centre.rating} />}
+            <View style={styles.between}>
                   <Text style={[styles.strong, { flex: 1 }]}>{s.name}</Text>
                   <Text style={styles.strong}>
                     ₹{rs(s.price)}

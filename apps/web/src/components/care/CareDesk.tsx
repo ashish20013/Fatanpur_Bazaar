@@ -12,6 +12,7 @@ import { DeptPicker } from '../DeptPicker';
 import { KycDocs } from '../KycDocs';
 import { money } from '../medical/MedOrder';
 import { rs } from '../medical/bits';
+import { PhotoPick } from '../service/PhotoPick';
 import { buttonClass } from '../ui';
 import { CareList } from './CareList';
 import { CarePic, choice, input } from './bits';
@@ -104,6 +105,7 @@ export function CareDesk({ lang, initial, bookings: first }: { lang: Lang; initi
                   <p className={`text-sm font-semibold ${s.isOn && !s.stopped ? 'text-em-700' : 'text-danger'}`}>{s.stopped ?? (s.isOn ? m.live : m.isOff)}</p>
                 </div>
               </div>
+              <PhotoPick lang={lang} subject="CARE_SERVICE" id={s.id} name={s.name} />
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={busy} onClick={() => setEdit(s)} className={buttonClass('secondary', 'sm')}>{m.edit}</button>
                 <button type="button" disabled={busy} onClick={() => void change(s.id, s.isOn ? 'OFF' : 'ON')} className={buttonClass('ghost', 'sm')}>{s.isOn ? m.turnOff : m.turnOn}</button>
@@ -114,6 +116,9 @@ export function CareDesk({ lang, initial, bookings: first }: { lang: Lang; initi
         </div>
       ) : (
         <div className="space-y-3">
+          <div className="fb-card p-4">
+            <PhotoPick lang={lang} subject="SELLER" id={c.id} name={c.name} />
+          </div>
           <SetupForm lang={lang} c={c} busy={busy} onSave={(b) => void run('/seller/care/centre', 'PUT', b)} />
           <div className="fb-card space-y-1 p-4 text-base">
             <p><b>{m.regNo}</b> {c.regNo}</p>

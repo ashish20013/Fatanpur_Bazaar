@@ -9,6 +9,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { consult as nsConsult } from '@/lib/i18n/ns/consult';
 import Link from 'next/link';
 import { startCall } from '@/lib/call-bus';
+import { RateService } from './service/RateService';
 import { OpenOrderChat } from './chat/OpenOrderChat';
 import { useContact } from './ContactContext';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
@@ -100,6 +101,7 @@ export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: C
           {contact.chat ? <OpenOrderChat lang={lang} orderNumber={c.number} endpoint={`/chats/consult/${c.number}`} base="/mera/chats" label={pickNs(lang, { s: nsSupport }).s.talkDoctor} /> : null}
         </div>
       ) : null}
+      {c.status === 'COMPLETED' ? <RateService lang={lang} refNo={c.number} /> : null}
       {c.hasRx ? (
         <Link href={`/mera/consultations/${c.number}/parchi`} prefetch={false} className={buttonClass('secondary', 'md', true)}>
           {t.rx}

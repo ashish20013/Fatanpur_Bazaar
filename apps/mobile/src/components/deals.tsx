@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { DealListItem, DealView, RideVehicleCard, RideVehicleKind } from '@fb/shared-types';
+import { CardPhoto, RateService, ServiceReviews } from './ServiceFeedback';
 import { api, errText } from '../services/api';
 import { openDealPayment, openExtraPayment } from '../services/gateway';
 import { onSocketEvent } from '../services/socket';
@@ -80,6 +81,8 @@ export function RideLater({ lang, onOpen, onLogin, loggedIn }: { lang: L; onOpen
             {c.riderName} · {d.seats(c.seats)}
             {c.colour ? ` · ${c.colour}` : ''} · {d.trips(c.trips)}
           </Text>
+          <CardPhoto photo={c.photo} alt={`${r.kind[c.kind]} ${c.model}`} />
+          <ServiceReviews lang={lang} subject="RIDER" id={c.riderId} rating={c.rating} />
           <Button label={d.talk} variant="secondary" loading={busy === c.vehicleId} disabled={busy !== null} onPress={() => void talk(c.vehicleId)} />
         </View>
       ))}
@@ -194,6 +197,7 @@ export function DealRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: layout.bagBarH + space[8], gap: space[3] }} keyboardShouldPersistTaps="handled">
       <Text style={styles.help}>{v.dealNumber}</Text>
       <Text style={styles.h1}>{v.work && v.status === 'STARTED' ? d.workStarted : d.status[v.status]}</Text>
+      {v.side === 'CUSTOMER' && v.status === 'DONE' ? <RateService lang={lang} refNo={v.dealNumber} /> : null}
       <View style={styles.card}>
         <Text style={styles.strong}>{v.vehicle ? `${r.kind[v.vehicle.kind]} · ${v.vehicle.model}` : `${v.work?.title} · ${lang === 'hi' ? v.work?.typeHi : v.work?.typeEn}`}</Text>
         <Text style={styles.help}>

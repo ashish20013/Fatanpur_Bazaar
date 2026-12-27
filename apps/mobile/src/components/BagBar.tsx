@@ -7,6 +7,7 @@ import { assetUrl } from '../config';
 import { Icon } from './Icon';
 import { Money } from './Money';
 import { QtyStepper } from './QtyStepper';
+import { setBottomBar } from './CareFab';
 import { Sheet } from './Sheet';
 import { colors, font, radius, shadow2, space, type as t } from '../theme/tokens';
 import { useName, useSite } from '../store/lang';
@@ -60,13 +61,18 @@ export function BagBar({ place }: { place: 'tabs' | 'page' }): React.JSX.Element
     return navigationRef.addListener('state', read);
   }, []);
 
-  if (!cart || itemCount === 0 || HIDE_ON.has(active) || TABS.has(active) !== (place === 'tabs')) return null;
+  const shown = !!cart && itemCount > 0 && !HIDE_ON.has(active) && TABS.has(active) === (place === 'tabs');
+  // the customer care icon stands above this bar
+  useEffect(() => {
+    if (place === 'page' && !shown) setBottomBar(0, 'page');
+  }, [place, shown]);
+  if (!cart || !shown) return null;
 
   const thumbs = cart.items.slice(0, THUMBS);
 
   return (
     <>
-      <View style={[styles.wrap, { paddingBottom: space[2] + (place === 'page' ? insets.bottom : 0) }]}>
+      <View style={[styles.wrap, { paddingBottom: space[2] + (place === 'page' ? insets.bottom : 0) }]} onLayout={place === 'page' ? (e) => setBottomBar(e.nativeEvent.layout.height, 'page') : undefined}>
         <View style={styles.bar}>
           <Pressable style={styles.left} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={site.bag.open}>
             <View style={styles.thumbs}>

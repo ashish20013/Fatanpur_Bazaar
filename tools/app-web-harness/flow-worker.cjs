@@ -28,8 +28,15 @@ const j = async (path, { token, body } = {}) => {
     const ct = (await j('/auth/otp/verify', { body: { phone, otp } })).body.data.accessToken;
     const addr = (await j('/users/me/addresses', { token: ct })).body.data[0];
     const svc = sql(`SELECT id FROM products WHERE category_id=${cat} AND is_available=1 LIMIT 1`);
-    const day = String(10 + Math.floor(Math.random() * 18));
-    const b = await j('/orders', { token: ct, body: { addressId: addr.id, items: [{ productId: Number(svc), quantity: 1 }], paymentMethod: 'UPI', useWallet: true, orderType: 'SERVICE', slot: { date: `2027-02-${day}`, start: '10:00' } } });
+    // a free slot, asked for like the customer's screen does (a slot takes only so many bookings)
+    const slug = sql(`SELECT slug FROM products WHERE id=${svc}`);
+    let slot;
+    for (let d = 10; d <= 27 && !slot; d++) {
+      const date = `2027-02-${d}`;
+      const free = ((await j(`/catalog/services/${slug}/slots?date=${date}`)).body.data ?? []).find((x) => x.available);
+      if (free) slot = { date, start: free.start };
+    }
+    const b = await j('/orders', { token: ct, body: { addressId: addr.id, items: [{ productId: Number(svc), quantity: 1 }], paymentMethod: 'UPI', useWallet: true, orderType: 'SERVICE', slot } });
     check(b.status === 201, `booking paid from wallet ${b.status} ${b.body.error?.message ?? ''}`);
     const no = b.body.data.orderNumber;
     sql(`UPDATE users SET role='WORKER' WHERE id=${uid}; DELETE FROM otp_requests; DELETE FROM rate_limits`);

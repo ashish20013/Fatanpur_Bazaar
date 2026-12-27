@@ -294,6 +294,9 @@
 | C231 | Chat ka roop (owner 27 Dec) | Apni baat daayein, saamne wale ki baayein; din upar, samay aur tick bubble ke kone me: ✓ gaya, ✓✓ pahuncha, neela ✓✓ padha. Website, app aur care panel me ek hi hissa. | ✅ owner |
 | C232 | Customer care ke do hi darwaze (owner 27 Dec) | Menu, aur har screen par daayein gol nishaan (admin panel me nahi). Bina login bhi: naam likh kar baat, care ko naam se dikhe ("Not logged in"). Server us chaabi ka sirf hash rakhta hai. Login karte hi wahi baat uske khaate me. Bina login call nahi. School ki "poochhtaachh" pehle jaisi, `/chat` par khulti hai. | ✅ owner |
 | C233 | Call "not found" (owner 27 Dec) | Call ke darwaze ab wajah batate hain: dono taraf ek hi khaata, call khatam ho chuki, kisi aur ne utha li, suvidha band. Pehle in sab par "nahi mila" aata tha. Order abhi kisi ne na liya ho to bhi saaf likha aata hai. | ✅ |
+| C234 | Har seva par photo (owner 27 Dec) | Mistri ka kaam, jaanch/hospital ki seva, dukaan (medical store, kendra), doctor, school-coaching-library aur gaadi: ek photo. Kam se kam 600×600, zyada se zyada 8 MB; server beech ka chaukor kaat kar 600×600 aur 300×300 banata hai, isliye list me sab ek naap ki. Pehle admin dekhega, tab dikhegi; nayi photo pass hone tak purani dikhti rahegi. |
+| C235 | Har seva par review (owner 27 Dec) | Review usi seva ya aadmi ke panne par (karigar, rider, doctor, dukaan/kendra/hospital, school). Sirf wahi likh sakta hai jiski booking poori hui, ek booking par ek baar, 30 din tak. Naam ka pehla hissa hi dikhta hai. Link ya phone number wala review admin ke paas rukta hai. School ka saboot nahi hota, isliye ek khaate se ek review aur hamesha admin ke baad. |
+| C236 | Library alag prakar (owner 26 Dec) | School aur coaching ke saath "library" bhi: apni list, apna form. |
 
 ## G. Khule sawaal (10 Dec)
 

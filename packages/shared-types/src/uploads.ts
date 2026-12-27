@@ -33,13 +33,18 @@ export interface ImageRule {
   aspectTolerance: number;
 }
 
-export type ImageKind = 'products' | 'categories' | 'banners';
+export type ImageKind = 'products' | 'categories' | 'banners' | 'services';
 
 const MB = 1024 * 1024;
 
 export const IMAGE_RULES: Record<ImageKind, ImageRule> = {
   // Square. A tile, a detail view and a zoom are all cut from this one file.
   products: { maxBytes: 3 * MB, minWidth: 600, minHeight: 600, maxWidth: 2500, maxHeight: 2500, aspect: 1, aspectTolerance: 0.08 },
+  /*
+   * C234 — a worker, rider or doctor photographs his own work on his phone: any shape, straight from the camera. The server
+   * cuts the middle square and stores 600×600, so all it needs is enough of a picture to cut from.
+   */
+  services: { maxBytes: 8 * MB, minWidth: 600, minHeight: 600, maxWidth: 9000, maxHeight: 9000, aspect: null, aspectTolerance: 0 },
   categories: { maxBytes: 3 * MB, minWidth: 600, minHeight: 600, maxWidth: 2500, maxHeight: 2500, aspect: 1, aspectTolerance: 0.08 },
   /*
    * 6.4:1 — the 320×50 advertising strip, which is the shape the slot actually is.
@@ -104,6 +109,8 @@ export function checkImage(kind: ImageKind, input: ImageCheckInput): { hi: strin
 export function imageRuleHint(kind: ImageKind, lang: 'hi' | 'en' = 'hi'): string {
   const r = IMAGE_RULES[kind];
   const mb = (r.maxBytes / MB).toFixed(0);
+  if (r.aspect === null)
+    return lang === 'hi' ? `फ़ोटो कम से कम ${r.minWidth}×${r.minHeight} की, ${mb} MB तक। बीच का चौकोर हिस्सा 600×600 में दिखेगा।` : `At least ${r.minWidth}×${r.minHeight}, up to ${mb} MB. The middle square is shown at 600×600.`;
   const shape = r.aspect === 1 ? (lang === 'hi' ? 'चौकोर' : 'square') : `${r.aspect}:1`;
   return lang === 'hi'
     ? `${shape} फ़ोटो · ${r.minWidth}×${r.minHeight} से ${r.maxWidth}×${r.maxHeight} · ${mb} MB तक · JPG/PNG/WebP`

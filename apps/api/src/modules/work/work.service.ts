@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { KycDocKind, WorkAdCard, WorkAdMine, WorkGroup, WorkMine, WorkType, WorkUnit } from '@fb/shared-types';
+import type { CardExtras, KycDocKind, WorkAdCard, WorkAdMine, WorkGroup, WorkMine, WorkType, WorkUnit } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
+import { FeedbackService } from '../feedback/feedback.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -29,6 +30,7 @@ export class WorkService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   async gate(): Promise<void> {
@@ -88,7 +90,7 @@ export class WorkService {
     return {
       type,
       total: Number(n),
-      items: rows.map((r) => ({ ...this.ad(r), workerName: String(r.name ?? 'कारीगर').trim().split(/\s+/)[0]!, village: villages.get(Number(r.worker_id)) ?? null, jobsDone: done.get(Number(r.worker_id)) ?? 0 })),
+      items: await this.feedback.dress(rows.map((r) => ({ ...this.ad(r), workerId: Number(r.worker_id), workerName: String(r.name ?? 'कारीगर').trim().split(/\s+/)[0]!, village: villages.get(Number(r.worker_id)) ?? null, jobsDone: done.get(Number(r.worker_id)) ?? 0 })), ['WORK_AD', (c) => c.id], ['WORKER', (c) => c.workerId]),
     };
   }
 
@@ -100,7 +102,7 @@ export class WorkService {
     return { id: Number(r.id), workerId: Number(r.worker_id), title: String(r.title), priceMode: r.price_mode as 'FIXED' | 'TALK', price: r.price === null ? null : String(r.price), unit: r.unit as WorkUnit };
   }
 
-  private ad(r: Row): Omit<WorkAdCard, 'workerName' | 'village' | 'jobsDone'> {
+  private ad(r: Row): Omit<WorkAdCard, 'workerId' | 'workerName' | 'village' | 'jobsDone' | keyof CardExtras> {
     return { id: Number(r.id), title: String(r.title), about: (r.about as string | null) ?? null, priceMode: r.price_mode as 'FIXED' | 'TALK', price: r.price === null ? null : String(r.price), unit: r.unit as WorkUnit, updatedAt: new Date(r.refreshed_at as string).toISOString() };
   }
   private async villages(ids: number[]): Promise<Map<number, string>> {

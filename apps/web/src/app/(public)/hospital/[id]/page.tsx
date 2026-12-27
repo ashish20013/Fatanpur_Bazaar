@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { HOSPITAL_TYPES, sayTime, type AddressView, type CareCentreCard, type CareServiceCard } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
+import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
+import { ServiceReviews } from '@/components/service/ServiceReviews';
 import { JsonLd } from '@/components/JsonLd';
 import { CareShop } from '@/components/care/CareShop';
 import { ApiError, api } from '@/lib/api';
@@ -44,7 +46,9 @@ export default async function Page({ params }: P): Promise<ReactNode> {
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Hospital', name: h.name, ...(h.address ? { address: h.address } : {}), ...(h.emergency ? { openingHours: 'Mo-Su 00:00-23:59' } : {}) }} />
       <Breadcrumbs items={crumbs} />
       <div className="space-y-1 text-base">
+        <CardPhoto photo={h.photo} alt={h.name} big />
         <h1 className="text-xl font-bold">{h.name}</h1>
+        <RatingLine rating={h.rating} lang={lang} />
         {h.address ? <p className="text-ink-2">{h.address}</p> : null}
         <p className="font-semibold text-em-700">{[h.emergency ? m.hEmergency : m.hours(sayTime(h.openFrom, lang), sayTime(h.openTo, lang)), h.ambulanceFee !== null ? `${m.hAmbulance} ₹${Number(h.ambulanceFee)}` : ''].filter(Boolean).join(' · ')}{h.isOpen ? '' : ` · ${m.shut}`}</p>
         {h.depts.length ? <p>{h.depts.map((d) => (lang === 'hi' ? d.nameHi : d.nameEn)).join(', ')}</p> : null}
@@ -52,6 +56,7 @@ export default async function Page({ params }: P): Promise<ReactNode> {
         <p className="text-sm text-ink-2">{m.regNo} {h.regNo} · {h.doctor}</p>
       </div>
       <CareShop lang={lang} hospitalId={h.id} types={HOSPITAL_TYPES.filter((t) => found.items.length < found.total || found.items.some((s) => s.type === t))} initial={found} hasCentres addresses={addresses} loggedIn={Boolean(me)} myName={me?.name ?? ''} daysAhead={Math.min(30, Number(settings.raw.care_days_ahead ?? 7))} />
+      <ServiceReviews lang={lang} subject="SELLER" id={h.id} rating={h.rating} wide />
     </div>
   );
 }

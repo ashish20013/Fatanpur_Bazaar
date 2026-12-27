@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { ListingView } from '@fb/shared-types';
+import { LISTING_KINDS, type ListingKind, type ListingView } from '@fb/shared-types';
+import { CardPhoto, RatingLine } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
@@ -17,7 +18,7 @@ type Props = NativeStackScreenProps<CustomerStackParamList, 'Schools'>;
 export default function SchoolsScreen({ navigation }: Props): React.JSX.Element {
   const L = useLang().lang === 'en' ? 'en' : 'hi';
   const d = schoolsDict[L];
-  const [kind, setKind] = useState<'SCHOOL' | 'COACHING' | null>(null);
+  const [kind, setKind] = useState<ListingKind | null>(null);
   const [rows, setRows] = useState<ListingView[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -45,7 +46,7 @@ export default function SchoolsScreen({ navigation }: Props): React.JSX.Element 
           <JoinButton role="SCHOOL" />
           <Text style={styles.body}>{d.lead}</Text>
           <View style={styles.chips}>
-            {([null, 'SCHOOL', 'COACHING'] as const).map((k) => (
+            {[null, ...LISTING_KINDS].map((k) => (
               <Pressable key={String(k)} accessibilityRole="tab" accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={[styles.chip, kind === k && styles.chipOn]}>
                 <Text style={[styles.chipText, kind === k && styles.chipTextOn]}>{k ? d[k] : d.all}</Text>
               </Pressable>
@@ -57,6 +58,7 @@ export default function SchoolsScreen({ navigation }: Props): React.JSX.Element 
       renderItem={({ item: l }) => (
         <Pressable accessibilityRole="link" onPress={() => navigation.navigate('School', { slug: l.slug })} style={styles.card}>
           <View style={styles.row}>
+            <CardPhoto photo={l.photo} alt={l.name} />
             <Text style={styles.name}>{l.name}</Text>
             <Text style={styles.badge}>{d[l.kind]}</Text>
           </View>
@@ -65,6 +67,7 @@ export default function SchoolsScreen({ navigation }: Props): React.JSX.Element 
             {l.medium ? ` · ${l.medium}` : ''}
           </Text>
           {l.feesText ? <Text style={styles.body}>{d.fees}: {l.feesText}</Text> : null}
+          <RatingLine rating={l.rating} lang={L} />
         </Pressable>
       )}
     />

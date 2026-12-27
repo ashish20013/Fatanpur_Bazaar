@@ -3,6 +3,7 @@ import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put
 import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
 import { MED_FORMS, MED_RETURN_REASONS } from '@fb/shared-types';
+import { FeedbackModule } from '../feedback/feedback.module';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { AppError, notFound } from '../../common/errors';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -289,5 +290,5 @@ export class AdminMedicalController {
   }
 }
 
-@Module({ imports: [EscalationsModule, PaymentsModule, RidesModule, TrackingModule], controllers: [MedicalController, MedOrdersController, MedStoreController, AdminMedicalController], providers: [MedicalService, MedOrdersService] })
+@Module({ imports: [EscalationsModule, FeedbackModule, PaymentsModule, RidesModule, TrackingModule], controllers: [MedicalController, MedOrdersController, MedStoreController, AdminMedicalController], providers: [MedicalService, MedOrdersService] })
 export class MedicalModule {}

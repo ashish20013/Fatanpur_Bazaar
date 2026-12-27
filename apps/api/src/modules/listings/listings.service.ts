@@ -6,6 +6,7 @@ import { AppError, notFound } from '../../common/errors';
 import { slugify } from '../../common/utils/translit';
 import type { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
+import { FeedbackService } from '../feedback/feedback.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -36,6 +37,7 @@ export class ListingsService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   private async on(): Promise<void> {
@@ -93,14 +95,18 @@ export class ListingsService {
       .orderBy('l.name')
       .limit(perPage)
       .offset((page - 1) * perPage)) as Row[];
-    return { total, items: rows.map((r) => this.view(r, false)) };
+    return { total, items: await this.dressed(rows) };
   }
 
   async one(slug: string): Promise<ListingView> {
     await this.on();
     const r = (await this.base().where({ 'l.slug': slug, 'l.status': 'APPROVED' }).first()) as Row | undefined;
     if (!r) throw notFound();
-    return this.view(r, false);
+    return (await this.dressed([r]))[0]!;
+  }
+
+  private dressed(rows: Row[]): Promise<ListingView[]> {
+    return this.feedback.dress(rows.map((r) => this.view(r, false)), ['LISTING', (c) => c.id], ['LISTING', (c) => c.id]);
   }
 
   async mine(u: AuthUser): Promise<ListingView[]> {

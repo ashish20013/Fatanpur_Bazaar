@@ -7,6 +7,7 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { rideVehicles as nsRide } from '@/lib/i18n/ns/rideVehicles';
 import { bffFile } from '../KycDocs';
+import { PhotoPick } from '../service/PhotoPick';
 import { buttonClass } from '../ui';
 import { inputCls } from '../admin/form-kit';
 
@@ -142,6 +143,7 @@ function Vehicle({ v, lang, onChange }: { v: RideVehicle; lang: Lang; onChange: 
         {v.model}
         {v.colour ? ` · ${v.colour}` : ''}
       </p>
+      <PhotoPick lang={lang} subject="VEHICLE" id={v.id} name={`${t.kind[v.kind]} ${v.model}`} />
       {v.reviewNote && v.status !== 'APPROVED' ? <p className="text-base text-danger">{t.note(v.reviewNote)}</p> : null}
       <p className={`rounded border p-3 text-base font-semibold ${tone}`}>
         {v.ready ? t.ready : v.missing.length ? t.notReady(v.missing.map((k) => t.doc[k]).join(', ')) : t.waitApproval}

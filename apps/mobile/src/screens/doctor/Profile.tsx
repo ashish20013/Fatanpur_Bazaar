@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PhotoPick } from '../../components/ServiceFeedback';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -12,7 +13,7 @@ import { doctorDict } from '../../i18n/doctor';
 import { DoctorWork } from '../../components/doctor/DoctorWork';
 
 type Hist = { oldFee: string | null; newFee: string; byRole: string; byName: string | null; reason: string | null; at: string };
-type Me = { name: string; qualification: string; speciality: string; regNo: string; council: string; languages: string | null; about: string | null; fee: string; available: boolean; listed: boolean; feeMax: number; commissionPct: string; feeHistory: Hist[] };
+type Me = { id: number; name: string; qualification: string; speciality: string; regNo: string; council: string; languages: string | null; about: string | null; fee: string; available: boolean; listed: boolean; feeMax: number; commissionPct: string; feeHistory: Hist[] };
 
 /** v2 P9d-1 (C157) — the doctor's own profile in the app: fee (his own, audited), available today, languages, about. */
 export default function DoctorProfileScreen(): React.JSX.Element {
@@ -85,6 +86,7 @@ export default function DoctorProfileScreen(): React.JSX.Element {
                 {me.qualification} · {me.speciality}
               </Text>
               <Text style={styles.meta}>{d.verified(me.council, me.regNo)}</Text>
+              <PhotoPick lang={lang} subject="DOCTOR" id={me.id} name={me.name} />
             </View>
             {!me.listed ? <Text style={[styles.card, styles.item]}>{d.hidden}</Text> : null}
             <View style={styles.card}>

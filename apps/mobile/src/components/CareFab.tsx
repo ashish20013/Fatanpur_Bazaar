@@ -7,12 +7,12 @@ import { useT } from '../store/lang';
 import { colors, layout, shadow2 } from '../theme/tokens';
 import { Icon } from './Icon';
 
-/** Height of what is pinned to the bottom of the tab screens (bag, shops, tabs) — it changes with the bag. */
-let barH = 0;
+/** Height of what is pinned to the bottom: on the tab screens (bag, shops, tabs) and under the other pages (the bag). */
+let bars = { tabs: 0, page: 0 };
 const subs = new Set<() => void>();
-export function setBottomBar(h: number): void {
-  if (h === barH) return;
-  barH = h;
+export function setBottomBar(h: number, where: 'tabs' | 'page' = 'tabs'): void {
+  if (h === bars[where]) return;
+  bars = { ...bars, [where]: h };
   subs.forEach((f) => f());
 }
 const subscribe = (f: () => void): (() => void) => {
@@ -31,7 +31,7 @@ export function CareFab(): React.JSX.Element | null {
   const { supportChatOn } = useSettings();
   const label = useT().support.withCare;
   const insets = useSafeAreaInsets();
-  const bar = useSyncExternalStore(subscribe, () => barH);
+  const bar = useSyncExternalStore(subscribe, () => bars);
   const [active, setActive] = useState('Home');
   useEffect(() => {
     const read = (): void => {
@@ -41,7 +41,7 @@ export function CareFab(): React.JSX.Element | null {
     return navigationRef.addListener('state', read);
   }, []);
   if (!supportChatOn || HIDE_ON.has(active)) return null;
-  const base = TABS.has(active) ? bar || layout.bottomNavH + 8 + insets.bottom : insets.bottom;
+  const base = TABS.has(active) ? bar.tabs || layout.bottomNavH + 8 + insets.bottom : bar.page || insets.bottom;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => (navigationRef.navigate as (n: string) => void)('Help')} style={({ pressed }) => [styles.fab, { bottom: base + (OWN_BAR.has(active) ? 84 : 12) }, pressed && { backgroundColor: colors.em800 }]}>
       <Icon name="headset" size={24} color={colors.white} />

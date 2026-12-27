@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { ListingView, VillageOption } from '@fb/shared-types';
+import { LISTING_KINDS, type ListingKind, type ListingView, type VillageOption } from '@fb/shared-types';
+import { PhotoPick } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -12,7 +13,7 @@ import { schoolsDict } from '../../i18n/schools';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'SchoolAdd'>;
-const blank = { kind: 'SCHOOL' as 'SCHOOL' | 'COACHING', name: '', villageId: null as number | null, villageText: '', address: '', classes: '', medium: '', feesText: '', timings: '', about: '' };
+const blank = { kind: 'SCHOOL' as ListingKind, name: '', villageId: null as number | null, villageText: '', address: '', classes: '', medium: '', feesText: '', timings: '', about: '' };
 
 /** v2 P9b-2 (C154) — "अपना स्कूल / कोचिंग जोड़ें" in the app (signed in); the admin reviews it. */
 export default function SchoolAddScreen({ navigation }: Props): React.JSX.Element {
@@ -79,8 +80,7 @@ export default function SchoolAddScreen({ navigation }: Props): React.JSX.Elemen
       <Text style={styles.body}>{d.addLead}</Text>
       <Text style={styles.label}>{d.kind}</Text>
       <View style={styles.chips}>
-        {chip(f.kind === 'SCHOOL', d.SCHOOL, () => setF({ ...f, kind: 'SCHOOL' }), 's')}
-        {chip(f.kind === 'COACHING', d.COACHING, () => setF({ ...f, kind: 'COACHING' }), 'c')}
+        {LISTING_KINDS.map((k) => chip(f.kind === k, d[k], () => setF({ ...f, kind: k }), k))}
       </View>
       <Input label={d.name} value={f.name} maxLength={150} onChangeText={(v) => setF({ ...f, name: v })} required />
       <Text style={styles.label}>{d.villagePick}</Text>
@@ -104,6 +104,7 @@ export default function SchoolAddScreen({ navigation }: Props): React.JSX.Elemen
             {m.name} · {m.villageText} — {d.status[m.status ?? ''] ?? m.status}
           </Text>
           {m.reason ? <Text style={styles.err}>{m.reason}</Text> : null}
+          {m.status === 'PENDING' || m.status === 'APPROVED' ? <PhotoPick lang={L} subject="LISTING" id={m.id} name={m.name} /> : null}
         </View>
       ))}
     </ScrollView>

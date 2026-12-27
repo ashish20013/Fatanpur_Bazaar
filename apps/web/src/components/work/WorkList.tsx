@@ -8,6 +8,8 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { work as nsWork } from '@/lib/i18n/ns/work';
 import { OfferForm } from '../deals/DealRoom';
+import { CardPhoto } from '../service/CardPhoto';
+import { ServiceReviews } from '../service/ServiceReviews';
 import { buttonClass } from '../ui';
 
 const istDay = (d: Date | string): string => new Date(new Date(d).getTime() + 330 * 60_000).toISOString().slice(0, 10);
@@ -49,34 +51,51 @@ export function WorkList({ lang, slug, initial, total, addresses, loggedIn }: { 
       <ul className="space-y-2">
         {items.map((a) => (
           <li key={a.id} className="space-y-2 rounded border border-line bg-card p-3">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <b className="text-body">{a.title}</b>
-              {a.price ? (
-                <span className="text-base text-ink-2">
-                  <b className="text-xl tabular-nums text-ink">₹{Number(a.price)}</b> {w.unit[a.unit]}
-                </span>
-              ) : (
-                <b className="text-base text-em-700">{w.talkPrice}</b>
-              )}
-            </p>
-            {a.about ? <p className="text-base text-ink-2">{a.about}</p> : null}
-            <p className="text-base">
-              <b>{a.workerName}</b>
-              {a.village ? ` · ${a.village}` : ''} · {w.done(a.jobsDone)}
-              <span className="block text-sm text-ink-3">{updatedText(w, a.updatedAt, lang)}</span>
-            </p>
+            <div className="flex gap-3">
+              <CardPhoto photo={a.photo} alt={a.title} />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <b className="text-body">{a.title}</b>
+                  {a.price ? (
+                    <span className="text-base text-ink-2">
+                      <b className="text-xl tabular-nums text-ink">₹{Number(a.price)}</b> {w.unit[a.unit]}
+                    </span>
+                  ) : (
+                    <b className="text-base text-em-700">{w.talkPrice}</b>
+                  )}
+                </p>
+                {a.about ? <p className="text-base text-ink-2">{a.about}</p> : null}
+                <p className="text-base">
+                  <b>{a.workerName}</b>
+                  {a.village ? ` · ${a.village}` : ''} · {w.done(a.jobsDone)}
+                  <span className="block text-sm text-ink-3">{updatedText(w, a.updatedAt, lang)}</span>
+                </p>
+              </div>
+            </div>
+            <ServiceReviews lang={lang} subject="WORKER" id={a.workerId} rating={a.rating} />
             <button type="button" disabled={busy} aria-expanded={a.priceMode === 'FIXED' ? open === a.id : undefined} onClick={() => tap(a)} className={buttonClass(a.priceMode === 'FIXED' ? 'primary' : 'secondary', 'md', true)}>
               {open === a.id ? w.close : a.priceMode === 'FIXED' ? w.book : w.talk}
             </button>
-            {open === a.id && a.price ? (
-              <OfferForm lang={lang} v={NONE} job fixed={{ price: Number(a.price), qtyLabel: w.qty[a.unit], one: a.unit === 'JOB' }} addresses={addresses} busy={busy} onSend={(b) => void go(a.id, () => call<DealView>('/deals/book', { method: 'POST', body: { ...(b as object), adId: a.id } }))} />
+            {open === a.id && a.price ? <OfferForm lang={lang} v={NONE} job fixed={{ price: Number(a.price), qtyLabel: w.qty[a.unit], one: a.unit === 'JOB' }} addresses={addresses} busy={busy} onSend={(b) => void go(a.id, () => call<DealView>('/deals/book', { method: 'POST', body: { ...(b as object), adId: a.id } }))} /> : null}
+            {err?.id === a.id ? (
+              <p role="alert" className="text-base text-danger">
+                {err.text}
+              </p>
             ) : null}
-            {err?.id === a.id ? <p role="alert" className="text-base text-danger">{err.text}</p> : null}
           </li>
         ))}
       </ul>
       {items.length < total ? (
-        <button type="button" onClick={() => void call<{ items: WorkAdCard[] }>(`/work/types/${slug}?page=${Math.floor(items.length / 24) + 1}`).then((x) => setItems((p) => [...p, ...x.items.filter((n) => !p.some((o) => o.id === n.id))]), () => undefined)} className={buttonClass('ghost', 'md', true)}>
+        <button
+          type="button"
+          onClick={() =>
+            void call<{ items: WorkAdCard[] }>(`/work/types/${slug}?page=${Math.floor(items.length / 24) + 1}`).then(
+              (x) => setItems((p) => [...p, ...x.items.filter((n) => !p.some((o) => o.id === n.id))]),
+              () => undefined,
+            )
+          }
+          className={buttonClass('ghost', 'md', true)}
+        >
           {w.more}
         </button>
       ) : null}

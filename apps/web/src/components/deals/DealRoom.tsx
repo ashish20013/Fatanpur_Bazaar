@@ -10,6 +10,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { deals as nsDeals } from '@/lib/i18n/ns/deals';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { work as nsWork } from '@/lib/i18n/ns/work';
+import { RateService } from '../service/RateService';
 import { ChatThread } from '../chat/ChatThread';
 import { MapPicker } from '../MapPicker';
 import { buttonClass } from '../ui';
@@ -86,6 +87,7 @@ export function DealRoom({ lang, initial, addresses = [], chatOn, check = false 
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
       <p className="text-sm tabular-nums text-ink-3">{v.dealNumber}</p>
       <h2 className="text-xl font-bold">{v.work && v.status === 'STARTED' ? d.workStarted : d.status[v.status]}</h2>
+      {v.side === 'CUSTOMER' && v.status === 'DONE' ? <RateService lang={lang} refNo={v.dealNumber} /> : null}
       <section className="space-y-1 rounded border border-line bg-card p-4 text-base">
         {v.vehicle ? (
           <p>

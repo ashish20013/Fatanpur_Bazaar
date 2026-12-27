@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { PAPERS_WITH_NUMBER, RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, RIDE_MAX_SEATS, RIDE_VEHICLE_KINDS, paperNumberError, type RideDocKind, type RideVehicle, type RideVehicleKind } from '@fb/shared-types';
+import { PhotoPick } from '../../components/ServiceFeedback';
 import { Button } from '../../components/Button';
 import { api, errText } from '../../services/api';
 import { filePart } from '../../services/filePart';
@@ -148,6 +149,7 @@ function Vehicle({ v, lang, onChange }: { v: RideVehicle; lang: 'hi' | 'en'; onC
         {v.model}
         {v.colour ? ` · ${v.colour}` : ''}
       </Text>
+      <PhotoPick lang={lang} subject="VEHICLE" id={v.id} name={`${d.kind[v.kind]} ${v.model}`} />
       {v.reviewNote && v.status !== 'APPROVED' ? <Text style={styles.err}>{d.note(v.reviewNote)}</Text> : null}
       <Text style={[styles.verdict, v.ready ? styles.verdictOk : styles.verdictNo]}>{v.ready ? d.ready : v.missing.length ? d.notReady(v.missing.map((k) => d.doc[k]).join(', ')) : d.waitApproval}</Text>
       {v.expiringSoon.map((e) => (

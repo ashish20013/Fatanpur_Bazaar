@@ -1104,8 +1104,9 @@ export interface RateBoardSummary {
 }
 
 /** v2 P9b-2 (C154) — a school / coaching listing (approved ones are public). No phone number, ever. */
-export type ListingKind = 'SCHOOL' | 'COACHING';
-export interface ListingView {
+export const LISTING_KINDS = ['SCHOOL', 'COACHING', 'LIBRARY'] as const;
+export type ListingKind = (typeof LISTING_KINDS)[number];
+export interface ListingView extends Partial<CardExtras> {
   id: number;
   kind: ListingKind;
   slug: string;
@@ -1249,7 +1250,9 @@ export interface RiderRideView {
 // ── v2 P14d (C192): a vehicle for a later time, price agreed between the two ──
 export const DEAL_STATUSES = ['TALK', 'AGREED', 'PAID', 'STARTED', 'DONE', 'CANCELLED'] as const;
 export type DealStatus = (typeof DEAL_STATUSES)[number];
-export interface RideVehicleCard {
+export interface RideVehicleCard extends CardExtras {
+  /** whose reviews these are */
+  riderId: number;
   vehicleId: number;
   kind: RideVehicleKind;
   model: string;
@@ -1298,7 +1301,44 @@ export interface WorkType {
   /** people a customer can book now */
   people: number;
 }
-export interface WorkAdCard {
+// ── C234, C235: the photo and the reviews of a service ──
+export const PHOTO_SUBJECTS = ['WORK_AD', 'CARE_SERVICE', 'SELLER', 'DOCTOR', 'LISTING', 'VEHICLE'] as const;
+export type PhotoSubject = (typeof PHOTO_SUBJECTS)[number];
+export const REVIEW_SUBJECTS = ['WORKER', 'RIDER', 'DOCTOR', 'SELLER', 'LISTING'] as const;
+export type ReviewSubject = (typeof REVIEW_SUBJECTS)[number];
+/** on every service card */
+export interface CardExtras {
+  /** 600×600 and 300×300; null = no accepted photo */
+  photo: { url: string; sm: string } | null;
+  /** null = nobody has said anything yet */
+  rating: { avg: string; count: number } | null;
+}
+export interface ServicePhoto {
+  subject: PhotoSubject;
+  subjectId: number;
+  url: string;
+  sm: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reason: string | null;
+}
+export interface ServiceReview {
+  id: number;
+  rating: number;
+  comment: string | null;
+  what: string | null;
+  /** first name only */
+  name: string | null;
+  createdAt: string;
+}
+export interface ReviewSummaryView {
+  avg: string;
+  count: number;
+  stars: Record<'1' | '2' | '3' | '4' | '5', number>;
+}
+
+export interface WorkAdCard extends CardExtras {
+  /** whose reviews these are */
+  workerId: number;
   id: number;
   title: string;
   about: string | null;
@@ -1312,7 +1352,7 @@ export interface WorkAdCard {
   updatedAt: string;
 }
 /** the worker's own list */
-export interface WorkAdMine extends Omit<WorkAdCard, 'workerName' | 'village' | 'jobsDone'> {
+export interface WorkAdMine extends Omit<WorkAdCard, 'workerId' | 'workerName' | 'village' | 'jobsDone' | keyof CardExtras> {
   typeId: number;
   on: boolean;
   hiddenReason: string | null;

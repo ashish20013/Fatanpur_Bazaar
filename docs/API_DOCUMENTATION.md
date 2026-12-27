@@ -836,6 +836,13 @@ The same `/care` routes; a list without `kind` means test centres only.
 - Without a test in it (`needsReport: false`) the code ends the booking and pays the hospital; papers can still be added.
 - Admin: `POST /admin/care/bookings/:no/send` `{reason}` — he arranged the vehicle himself; the patient reads the text.
 
+## Photos and reviews of services (C234–C236, migration 078)
+- `GET /feedback/:subject/:id?page=` — public: `{avg, count, stars{1…5}, items[{id, rating, comment, what, name (first name), createdAt}]}`. Subjects `WORKER`, `RIDER`, `DOCTOR`, `SELLER`, `LISTING`.
+- `GET /feedback-state/:ref` · `POST /feedback` `{ref, rating 1–5, comment?}` — customer of a finished booking (`DL-`, `RD-`, `DC-`, `CB-`, `MD-` number) or `SL-<id>` for a school; once, 30 days. Somebody else's booking → 404. 20 per hour.
+- `GET /service-photos` (mine) · `POST /service-photos/:subject/:id` (multipart `photo`, ≥600×600, ≤8 MB) · `DELETE …`. Subjects `WORK_AD`, `CARE_SERVICE`, `SELLER`, `DOCTOR`, `LISTING`, `VEHICLE`; owner only, others 404. 40 per hour.
+- Admin (`content.manage`): `GET /admin/feedback?what=PHOTOS|REVIEWS&waiting=0|1&page=` · `POST /admin/feedback/photos/:id` `{ok, reason?}` · `POST /admin/feedback/reviews/:id` `{show}`.
+- Cards of work, doctors, listings, care, medical stores and ride vehicles carry `photo {url, sm} | null` and `rating {avg, count} | null`. `listings.kind` also takes `LIBRARY`.
+
 ## Chat, no answer → customer care (C229–C233, migration 077)
 - `GET /admin/support/threads?status=LATE` — waiting past `chat_escalate_minutes`; every row has `kind` and `escalated {who, role, about, at, open, waitingSince}`. `userId` null = visitor (`userRole: 'GUEST'`).
 - Escalated conversations between two people can be read (audit `support.read_escalated`) and answered through the same `/admin/support/threads/:id…`; before that 404.

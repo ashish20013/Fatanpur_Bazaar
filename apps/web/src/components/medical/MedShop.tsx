@@ -7,6 +7,8 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
+import { CardPhoto } from '../service/CardPhoto';
+import { ServiceReviews } from '../service/ServiceReviews';
 import { buttonClass } from '../ui';
 import { MedPic, mmYyyy, rs } from './bits';
 import { AddressPick, RxPhoto, defaultAddress } from './RxPhoto';
@@ -35,6 +37,7 @@ export function MedShop({ lang, stores, initial, addresses, loggedIn, children }
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const shown = stores.find((s) => s.id === store) ?? (stores.length === 1 ? stores[0] : undefined);
 
   // survives the login page; a browser that keeps nothing just starts empty
   useEffect(() => {
@@ -177,6 +180,16 @@ export function MedShop({ lang, stores, initial, addresses, loggedIn, children }
               {s.isOpen ? '' : ` · ${m.shut}`}
             </button>
           ))}
+        </div>
+      ) : null}
+      {shown ? (
+        <div className="flex gap-3 rounded border border-line bg-card p-3 text-base">
+          <CardPhoto photo={shown.photo} alt={shown.name} />
+          <div className="min-w-0 flex-1">
+            <b>{shown.name}</b>
+            {shown.address ? <p className="text-sm text-ink-2">{shown.address}</p> : null}
+            <ServiceReviews key={shown.id} lang={lang} subject="SELLER" id={shown.id} rating={shown.rating} />
+          </div>
         </div>
       ) : null}
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}

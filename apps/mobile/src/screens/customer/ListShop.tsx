@@ -41,7 +41,7 @@ function Photo({ o }: { o: ListOption }): React.JSX.Element {
   const tone = toneFor(o.family);
   return (
     <View style={[styles.photo, !uri && { backgroundColor: tone.bg }]}>
-      {uri ? <Image source={{ uri }} style={styles.photoImg} resizeMode="contain" /> : <ColourArt name={o.icon ?? 'basket'} fallback="basket" size={28} color={tone.fg} />}
+      {uri ? <Image source={{ uri }} style={styles.photoImg} resizeMode="contain" /> : <ColourArt name={`art-${o.icon ?? ''}`} fallback={o.icon ?? 'basket'} size={28} color={tone.fg} />}
     </View>
   );
 }

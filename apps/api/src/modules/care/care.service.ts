@@ -7,6 +7,7 @@ import { dateOnly, istDate } from '../../common/utils/time';
 import type { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
 import { rule, type Row } from '../medical/medical.service';
+import { FeedbackService } from '../feedback/feedback.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -34,6 +35,7 @@ export class CareService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   /** Test centres and hospitals have a switch each. */
@@ -84,13 +86,16 @@ export class CareService {
     for (const w of this.words(f.q)) q.where((b) => b.where('s.name', 'like', w).orWhere('s.address', 'like', w).orWhere('c.about', 'like', w).orWhereIn('c.seller_id', this.db('care_services').where({ is_on: 1, is_removed: 0 }).whereNull('stopped').where((x) => x.where('name', 'like', w).orWhere('doctor', 'like', w)).select('seller_id')));
     const rows = (await q.orderBy([{ column: 'c.is_open', order: 'desc' }, { column: 'c.emergency', order: 'desc' }, { column: 's.name' }]).limit(100).select('c.*', 's.name', 's.address')) as Row[];
     const depts = await this.deptsOf(rows.map((r) => Number(r.seller_id)));
-    return rows.map((r) => this.card(r, undefined, depts.get(Number(r.seller_id)) ?? []));
+    return this.dressed(rows.map((r) => this.card(r, undefined, depts.get(Number(r.seller_id)) ?? [])));
   }
   async centre(id: number): Promise<CareCentreCard> {
     const r = (await this.live().where('c.seller_id', id).first('c.*', 's.name', 's.address')) as Row | undefined;
     if (!r) throw notFound();
     await this.gate(r.kind as CareKind);
-    return this.card(r, undefined, (await this.deptsOf([id])).get(id) ?? []);
+    return (await this.dressed([this.card(r, undefined, (await this.deptsOf([id])).get(id) ?? [])]))[0]!;
+  }
+  private dressed(cards: CareCentreCard[]): Promise<CareCentreCard[]> {
+    return this.feedback.dress(cards, ['SELLER', (c) => c.id], ['SELLER', (c) => c.id]);
   }
   private words(q?: string): string[] {
     return (q ?? '').split(/\s+/).filter(Boolean).slice(0, 4).map((w) => `%${w.replace(/[\\%_]/g, '\\$&')}%`);
@@ -103,7 +108,9 @@ export class CareService {
     for (const w of this.words(f.q)) q.where((b) => b.where('x.name', 'like', w).orWhere('x.detail', 'like', w).orWhere('x.doctor', 'like', w).orWhere('s.name', 'like', w));
     const [{ n }] = (await q.clone().count({ n: '*' })) as [{ n: number }];
     const rows = (await q.orderByRaw(f.group === 'HOSPITAL' ? "FIELD(x.type, 'OPD', 'OPERATION', 'BED', 'ICU', 'VENTILATOR') = 0, FIELD(x.type, 'OPD', 'OPERATION', 'BED', 'ICU', 'VENTILATOR'), x.name, x.price" : 'c.is_open DESC, x.name, x.price').limit(PAGE).offset((f.page - 1) * PAGE).select('c.*', 's.name as centre_name', 's.address', 'x.id', 'x.type', 'x.name', 'x.detail', 'x.prep', 'x.price', 'x.report_hours', 'x.rx_required', 'x.at_home', 'x.doctor as x_doctor', 'x.free_now')) as Row[];
-    return { total: Number(n), items: rows.map((r) => ({ ...this.base({ ...r, doctor: r.x_doctor }), centre: this.card(r, String(r.centre_name)) })) };
+    const centres = new Map((await this.dressed([...new Map(rows.map((r) => [Number(r.seller_id), this.card(r, String(r.centre_name))])).values()])).map((c) => [c.id, c]));
+    const items = await this.feedback.dress(rows.map((r) => ({ ...this.base({ ...r, doctor: r.x_doctor }), centre: centres.get(Number(r.seller_id))! })), ['CARE_SERVICE', (c) => c.id], null);
+    return { total: Number(n), items };
   }
   private base(r: Row): Omit<CareServiceCard, 'centre'> {
     return {

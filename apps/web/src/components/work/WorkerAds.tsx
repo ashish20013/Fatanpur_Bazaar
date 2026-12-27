@@ -7,6 +7,7 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { work as nsWork } from '@/lib/i18n/ns/work';
 import { KycDocs } from '../KycDocs';
+import { PhotoPick } from '../service/PhotoPick';
 import { buttonClass } from '../ui';
 import { updatedText } from './WorkList';
 
@@ -60,6 +61,7 @@ export function WorkerAds({ lang, initial, available, onAvailable }: { lang: Lan
           </p>
           {a.about ? <p className="text-ink-2">{a.about}</p> : null}
           <p className={a.hiddenReason || !a.on ? 'font-semibold text-danger' : 'text-sm text-ink-3'}>{a.hiddenReason ? w.hidden(a.hiddenReason) : a.on ? updatedText(w, a.updatedAt, lang) : w.isOff}</p>
+          <PhotoPick lang={lang} subject="WORK_AD" id={a.id} name={a.title} />
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => change(a.id, a.on ? 'REFRESH' : 'ON')} className={buttonClass('secondary', 'md')}>
               {a.on ? w.fresh : w.on}

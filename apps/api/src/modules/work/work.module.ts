@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { WORK_GROUPS, WORK_UNITS } from '@fb/shared-types';
+import { FeedbackModule } from '../feedback/feedback.module';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
@@ -113,5 +114,5 @@ export class AdminWorkController {
   }
 }
 
-@Module({ imports: [PartnersModule], controllers: [WorkController, WorkerAdsController, AdminWorkController], providers: [WorkService], exports: [WorkService] })
+@Module({ imports: [PartnersModule, FeedbackModule], controllers: [WorkController, WorkerAdsController, AdminWorkController], providers: [WorkService], exports: [WorkService] })
 export class WorkModule {}

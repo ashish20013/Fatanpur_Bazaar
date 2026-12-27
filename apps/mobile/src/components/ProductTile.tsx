@@ -64,10 +64,7 @@ export function ProductTile({
         ) : (
           // The site's label tile: the category's own colour behind its own drawing.
           <View style={[styles.tile, { backgroundColor: tone.bg }]}>
-            <ColourArt name={p.icon ?? 'basket'} fallback="basket" size={40} color={tone.fg} />
-            <Text style={[styles.tileName, { color: tone.fg }]} numberOfLines={2}>
-              {title}
-            </Text>
+            <ColourArt name={`art-${p.icon ?? ''}`} fallback={p.icon ?? 'basket'} size={60} color={tone.fg} />
           </View>
         )}
         {!p.inStock ? (
@@ -158,7 +155,6 @@ const styles = StyleSheet.create({
   visual: { width: '100%', aspectRatio: 1, backgroundColor: colors.white },
   photo: { height: '100%', width: '100%' },
   tile: { height: '100%', width: '100%', alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2 },
-  tileName: { fontFamily: font.bodySemi, fontSize: 10, textAlign: 'center', lineHeight: 12 },
   outWrap: {
     position: 'absolute',
     left: 0,

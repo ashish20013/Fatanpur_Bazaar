@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { sayWhen, type CareBookingListItem, type CareBookingView } from '@fb/shared-types';
+import { RateService } from '../ServiceFeedback';
 import { CONFIG } from '../../config';
 import { careWords } from '../../i18n/care';
 import { api, errText } from '../../services/api';
@@ -112,6 +113,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
       {v.cancelReason ? <Text style={styles.help}>{v.cancelReason}</Text> : null}
       {Number(v.refunded) > 0 && !desk ? <Text style={styles.ok}>{m.refunded(rs(v.refunded))}</Text> : null}
 
+      {!desk && (v.status === 'REPORTED' || (v.status === 'DONE' && !v.needsReport)) ? <RateService lang={lang} refNo={v.bookingNo} /> : null}
       {v.reports.length || v.status === 'DONE' || (desk && v.status === 'REPORTED') ? (
         <View style={[styles.card, v.reports.length ? styles.hot : null]}>
           <Text style={styles.h2}>{m.reports}</Text>

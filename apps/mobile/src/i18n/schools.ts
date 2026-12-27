@@ -1,11 +1,12 @@
 /** v2 P9b-2 — school / coaching listings (same words as the website). */
 const hi = {
-  title: 'स्कूल और कोचिंग',
-  lead: 'फतनपुर बाज़ार के आस-पास के गाँवों के स्कूल और कोचिंग — कक्षाएँ, माध्यम, फ़ीस और समय। जानकारी स्कूल वालों ने दी है और हमारी टीम ने जाँची है।',
+  title: 'स्कूल, कोचिंग, लाइब्रेरी',
+  lead: 'फतनपुर बाज़ार के आस-पास के गाँवों के स्कूल, कोचिंग और लाइब्रेरी — कक्षाएँ, माध्यम, फ़ीस और समय। जानकारी स्कूल वालों ने दी है और हमारी टीम ने जाँची है।',
   all: 'सभी',
   SCHOOL: 'स्कूल',
   COACHING: 'कोचिंग',
-  empty: 'अभी यहाँ कोई स्कूल या कोचिंग नहीं जुड़ा है।',
+  LIBRARY: 'लाइब्रेरी',
+  empty: 'अभी यहाँ कोई स्कूल, कोचिंग या लाइब्रेरी नहीं जुड़ा है।',
   add: 'अपना स्कूल / कोचिंग जोड़ें',
   classes: 'कक्षाएँ',
   medium: 'माध्यम',
@@ -36,11 +37,12 @@ const hi = {
   status: { PENDING: 'जाँच हो रही है', APPROVED: 'दिख रहा है', REJECTED: 'नहीं जुड़ा', ARCHIVED: 'हटाया गया' } as Record<string, string>,
 };
 const en: typeof hi = {
-  title: 'Schools & coaching',
+  title: 'Schools, coaching, libraries',
   lead: 'Schools and coaching centres in the villages around Fatanpur Bazaar — classes, medium, fees and timings. Details come from the schools and are checked by our team.',
   all: 'All',
   SCHOOL: 'School',
   COACHING: 'Coaching',
+  LIBRARY: 'Library',
   empty: 'No school or coaching centre has been added here yet.',
   add: 'Add your school / coaching',
   classes: 'Classes',

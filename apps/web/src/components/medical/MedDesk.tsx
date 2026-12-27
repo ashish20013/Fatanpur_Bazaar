@@ -9,6 +9,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
 import { useLive } from '@/lib/use-live';
 import { KycDocs } from '../KycDocs';
+import { PhotoPick } from '../service/PhotoPick';
 import { buttonClass } from '../ui';
 import { MedPic, MonthPick, mmYyyy, monthOk, rs } from './bits';
 import { money } from './MedOrder';
@@ -75,6 +76,9 @@ export function MedDesk({ lang, initial, orders: first }: { lang: Lang; initial:
         <span><b>{m.isOpen}</b><span className="block text-sm text-ink-3">{m.isOpenHelp}</span></span>
         <input type="checkbox" className="h-6 w-6 shrink-0" checked={s.isOpen} disabled={busy} onChange={(e) => void saveStore(e.target.checked)} />
       </label>
+      <div className="fb-card p-3">
+        <PhotoPick lang={lang} subject="SELLER" id={s.id} name={s.name} />
+      </div>
       <div role="tablist" className="flex flex-wrap gap-2">
         {(['orders', 'items', 'setup'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={buttonClass(tab === k ? 'primary' : 'ghost', 'sm')}>

@@ -7,6 +7,7 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { care as nsCare, careWords } from '@/lib/i18n/ns/care';
+import { RateService } from '../service/RateService';
 import { upload } from '../admin/admin-client';
 import { ChatThread } from '../chat/ChatThread';
 import { bffFile } from '../KycDocs';
@@ -85,6 +86,7 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
       {v.cancelReason ? <p className="text-base text-ink-2">{v.cancelReason}</p> : null}
       {Number(v.refunded) > 0 && !desk ? <p className="text-base font-semibold text-em-700">{m.refunded(rs(v.refunded))}</p> : null}
 
+      {!desk && (v.status === 'REPORTED' || (v.status === 'DONE' && !v.needsReport)) ? <RateService lang={lang} refNo={v.bookingNo} /> : null}
       {v.reports.length || v.status === 'DONE' || (desk && v.status === 'REPORTED') ? (
         <section className={v.reports.length ? go : box} aria-labelledby="care-rep">
           <h2 id="care-rep" className="text-lg font-bold">{m.reports}</h2>

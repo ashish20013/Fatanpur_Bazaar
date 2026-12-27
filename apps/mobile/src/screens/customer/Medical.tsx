@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MedItemCard, MedOrderView, MedStoreCard } from '@fb/shared-types';
+import { CardPhoto, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -251,6 +252,8 @@ export default function MedicalScreen({ navigation }: NativeStackScreenProps<Cus
             <Text style={styles.small}>
               {m.licence} {s.licenceNo} · {m.pharmacist} {s.pharmacist}
             </Text>
+            <CardPhoto photo={s.photo} alt={s.name} />
+            <ServiceReviews lang={lang} subject="SELLER" id={s.id} rating={s.rating} />
           </View>
         ))}
         <Text style={[styles.card, styles.help]}>{m.emergency}</Text>

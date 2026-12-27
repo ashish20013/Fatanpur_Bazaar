@@ -128,7 +128,7 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
           <Pressable onPress={() => void older()} accessibilityRole="button" style={styles.older}><Text style={styles.olderText}>{w.older}</Text></Pressable>
         ) : null}
         {welcome ? <Text style={chatStyles.welcome}>{welcome}</Text> : null}
-        {v && !v.messages.length ? <Text style={styles.empty}>{w.empty}</Text> : null}
+        {v?.canSend && !v.messages.length ? <Text style={styles.empty}>{w.empty}</Text> : null}
         {v ? <ChatLog messages={v.messages} lang={lang === 'en' ? 'en' : 'hi'} right={(m) => m.mine === true} who={(m) => (m.side === 'STAFF' && v.kind !== 'SUPPORT' ? w.care : null)} ticks={w} /> : null}
       </ScrollView>
       {v?.canSend && !v.peerOnline ? <Text style={chatStyles.note}>{v.kind === 'SUPPORT' ? w.careLater : w.peerLater}</Text> : null}

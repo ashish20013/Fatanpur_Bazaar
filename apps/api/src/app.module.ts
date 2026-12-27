@@ -41,6 +41,7 @@ import { BulkModule } from './modules/bulk/bulk.module';
 import { ShoppingModule } from './modules/shopping/shopping.module';
 import { ShelfModule } from './modules/shelf/shelf.module';
 import { RidesModule } from './modules/rides/rides.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
 import { WorkModule } from './modules/work/work.module';
 import { MedicalModule } from './modules/medical/medical.module';
 import { CareModule } from './modules/care/care.module';
@@ -101,6 +102,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     WorkersModule,
     DoctorsModule,
     RidesModule,
+    FeedbackModule,
     WorkModule,
     MedicalModule,
     CareModule,

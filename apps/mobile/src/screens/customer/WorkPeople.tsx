@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { DealView, WorkAdCard, WorkType } from '@fb/shared-types';
+import { CardPhoto, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -73,7 +74,10 @@ export default function WorkPeopleScreen({ route, navigation }: NativeStackScree
       {data.items.length === 0 ? <Text style={[styles.card, styles.body]}>{w.noneYet}</Text> : null}
       {data.items.map((a) => (
         <View key={a.id} style={styles.card}>
-          <Text style={styles.name}>{a.title}</Text>
+          <View style={{ flexDirection: 'row', gap: space[3] }}>
+            <CardPhoto photo={a.photo} alt={a.title} />
+            <Text style={[styles.name, { flex: 1 }]}>{a.title}</Text>
+          </View>
           {a.price ? (
             <Text style={styles.help}>
               <Text style={styles.price}>₹{Number(a.price)}</Text> {w.unit[a.unit]}
@@ -87,6 +91,7 @@ export default function WorkPeopleScreen({ route, navigation }: NativeStackScree
             {a.village ? ` · ${a.village}` : ''} · {w.done(a.jobsDone)}
           </Text>
           <Text style={styles.small}>{updatedText(w, a.updatedAt, lang)}</Text>
+          <ServiceReviews lang={lang} subject="WORKER" id={a.workerId} rating={a.rating} />
           <Button label={open === a.id ? w.close : a.priceMode === 'FIXED' ? w.book : w.talk} variant={a.priceMode === 'FIXED' && open !== a.id ? 'primary' : 'secondary'} loading={busy} onPress={() => tap(a)} />
           {open === a.id && a.price ? <OfferForm lang={lang} v={NONE} job fixed={{ price: Number(a.price), qtyLabel: w.qty[a.unit], one: a.unit === 'JOB' }} busy={busy} onSend={(b) => void go(a.id, () => api.post<DealView>('/deals/book', { ...b, adId: a.id }))} /> : null}
           {err?.id === a.id ? <Text style={styles.err}>{err.text}</Text> : null}

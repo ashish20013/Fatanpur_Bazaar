@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { monthEnd, type MedForm, type MedItemCard, type MedItemMine, type MedStoreCard, type MedStoreMine } from '@fb/shared-types';
+import { FeedbackService } from '../feedback/feedback.service';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import { dateOnly, istDate } from '../../common/utils/time';
@@ -29,6 +30,7 @@ export class MedicalService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   async gate(): Promise<void> {
@@ -53,7 +55,7 @@ export class MedicalService {
     const rows = (await this.live().orderBy([{ column: 'm.is_open', order: 'desc' }, { column: 's.name' }]).limit(100).select('m.*', 's.name', 's.address')) as Row[];
     const [q] = await this.sellable();
     const counts = new Map(((await q!.groupBy('m.seller_id').select('m.seller_id as id').count({ n: '*' })) as { id: number; n: number }[]).map((x) => [Number(x.id), Number(x.n)]));
-    return rows.map((r) => this.card(r, counts.get(Number(r.seller_id)) ?? 0));
+    return this.feedback.dress(rows.map((r) => this.card(r, counts.get(Number(r.seller_id)) ?? 0)), ['SELLER', (c) => c.id], ['SELLER', (c) => c.id]);
   }
   private card(r: Row, items: number): MedStoreCard {
     return {

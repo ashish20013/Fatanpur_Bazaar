@@ -1,5 +1,7 @@
 import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { LISTING_KINDS } from '@fb/shared-types';
 import { z } from 'zod';
+import { FeedbackModule } from '../feedback/feedback.module';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { notFound } from '../../common/errors';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
@@ -11,7 +13,7 @@ const txt = (min: number, max: number) => z.string().trim().min(min).max(max);
 const opt = (max: number) => z.string().trim().max(max).nullable().optional();
 const ListingSchema = z
   .object({
-    kind: z.enum(['SCHOOL', 'COACHING']),
+    kind: z.enum(LISTING_KINDS),
     name: txt(3, 150),
     villageId: z.number().int().positive().nullable().optional(),
     villageText: txt(2, 120),
@@ -23,7 +25,7 @@ const ListingSchema = z
     about: opt(1000),
   })
   .strict();
-const KIND = (v?: string) => (v === 'SCHOOL' || v === 'COACHING' ? v : undefined);
+const KIND = (v?: string) => LISTING_KINDS.find((k) => k === v);
 const SLUG = /^[a-z0-9-]{2,160}$/;
 
 /** v2 P9b-2 (C154) — public school / coaching list (feature `schools`), and "अपना स्कूल जोड़ें" for signed-in users. */
@@ -93,5 +95,5 @@ export class AdminListingsController {
 }
 
 /** v2 P9b-2 (C154) — school / coaching listings. */
-@Module({ controllers: [ListingsController, AdminListingsController], providers: [ListingsService] })
+@Module({ imports: [FeedbackModule], controllers: [ListingsController, AdminListingsController], providers: [ListingsService] })
 export class ListingsModule {}

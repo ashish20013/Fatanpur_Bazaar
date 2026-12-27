@@ -4,6 +4,9 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { ListingView } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
+import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
+import { RateSchool } from '@/components/service/RateService';
+import { ServiceReviews } from '@/components/service/ServiceReviews';
 import { JsonLd } from '@/components/JsonLd';
 import { buttonClass } from '@/components/ui';
 import { ApiError, publicApi } from '@/lib/api';
@@ -30,7 +33,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const l = await load(slug);
   if (!l) return buildMetadata({ title: 'नहीं मिला', description: 'यह पेज नहीं मिला', path: `/school/${slug}`, noindex: true });
-  return buildMetadata({ title: `${l.name}, ${l.villageHi ?? l.villageText}`, description: `${l.kind === 'SCHOOL' ? 'स्कूल' : 'कोचिंग'} — कक्षाएँ ${l.classes}${l.feesText ? `, फ़ीस ${l.feesText}` : ''}। ${l.address}`.slice(0, 160), path: `/school/${l.slug}` });
+  return buildMetadata({ title: `${l.name}, ${l.villageHi ?? l.villageText}`, description: `${{ SCHOOL: 'स्कूल', COACHING: 'कोचिंग', LIBRARY: 'लाइब्रेरी' }[l.kind]} — कक्षाएँ ${l.classes}${l.feesText ? `, फ़ीस ${l.feesText}` : ''}। ${l.address}`.slice(0, 160), path: `/school/${l.slug}` });
 }
 
 /** v2 P9b-2 (C154) — one school / coaching listing. Contact = an enquiry through customer care (no phone number). */
@@ -57,11 +60,13 @@ export default async function Page({ params }: Params): Promise<ReactNode> {
       <JsonLd
         data={[
           breadcrumbLd(crumbs),
-          { '@context': 'https://schema.org', '@type': l.kind === 'SCHOOL' ? 'School' : 'EducationalOrganization', name: l.name, url: `${SITE_URL}/school/${l.slug}`, address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: village, addressRegion: 'Uttar Pradesh', addressCountry: 'IN' } },
+          { '@context': 'https://schema.org', '@type': { SCHOOL: 'School', COACHING: 'EducationalOrganization', LIBRARY: 'Library' }[l.kind], name: l.name, url: `${SITE_URL}/school/${l.slug}`, address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: village, addressRegion: 'Uttar Pradesh', addressCountry: 'IN' } },
         ]}
       />
       <Breadcrumbs items={crumbs} />
+      <CardPhoto photo={l.photo} alt={l.name} big />
       <h1 className="text-xl font-bold">{l.name}</h1>
+      <RatingLine rating={l.rating} lang={lang} />
       <p className="text-base text-ink-2">
         {t[l.kind]} · {village}
       </p>
@@ -80,6 +85,8 @@ export default async function Page({ params }: Params): Promise<ReactNode> {
         <p className="text-sm text-ink-3">{t.enquireHint}</p>
       </div>
       <p className="text-sm text-ink-3">{t.note}</p>
+      <ServiceReviews lang={lang} subject="LISTING" id={l.id} rating={l.rating} wide />
+      <RateSchool lang={lang} id={l.id} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RideView } from '@fb/shared-types';
+import { RateService } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { openRidePayment } from '../../services/gateway';
@@ -74,6 +75,7 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
         <>
           <Text style={styles.help}>{v.rideNumber}</Text>
           <Text style={styles.h1}>{r.status[v.status]}</Text>
+          {v.status === 'COMPLETED' ? <RateService lang={lang === 'en' ? 'en' : 'hi'} refNo={v.rideNumber} /> : null}
           <View style={styles.card}>
             <Text style={styles.body}>
               {r.kind[v.kind]} · {(v.distanceM / 1000).toFixed(1)} km · ₹{v.fare}

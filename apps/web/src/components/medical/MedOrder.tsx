@@ -7,6 +7,7 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
+import { RateService } from '../service/RateService';
 import { ChatThread } from '../chat/ChatThread';
 import { bffFile } from '../KycDocs';
 import { buttonClass } from '../ui';
@@ -87,6 +88,7 @@ export function MedOrder({ lang, initial, chatOn, check = false }: { lang: Lang;
       {v.cancelReason ? <p className="text-base text-ink-2">{v.cancelReason}</p> : null}
       {Number(v.refunded) > 0 && !store ? <p className="text-base font-semibold text-em-700">{m.refunded(rs(v.refunded))}</p> : null}
 
+      {!store && v.status === 'DELIVERED' ? <RateService lang={lang} refNo={v.medNumber} /> : null}
       {v.rxUrl || v.note ? (
         <section className={box}>
           {v.rxUrl ? (

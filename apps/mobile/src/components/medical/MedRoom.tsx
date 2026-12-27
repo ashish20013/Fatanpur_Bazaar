@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { MED_RETURN_REASONS, type MedItemMine, type MedOrderListItem, type MedOrderView, type MedReturnKind, type MedReturnReason, type MedStoreMine } from '@fb/shared-types';
+import { RateService } from '../ServiceFeedback';
 import { api, errText } from '../../services/api';
 import { openMedPayment } from '../../services/gateway';
 import { onSocketEvent } from '../../services/socket';
@@ -103,6 +104,7 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
       {!store && v.status === 'OPEN' ? <Text style={styles.help}>{m.openHelp}</Text> : null}
       {v.cancelReason ? <Text style={styles.help}>{v.cancelReason}</Text> : null}
       {Number(v.refunded) > 0 && !store ? <Text style={styles.ok}>{m.refunded(rs(v.refunded))}</Text> : null}
+      {!store && v.status === 'DELIVERED' ? <RateService lang={lang} refNo={v.medNumber} /> : null}
       {v.rxUrl || v.note ? (
         <View style={styles.card}>
           {v.rxUrl ? <RxView lang={lang} url={v.rxUrl} web={`/${store ? 'seller' : 'mera'}/dawa/${v.medNumber}`} /> : null}

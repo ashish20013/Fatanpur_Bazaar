@@ -261,7 +261,8 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
 }
 
 const styles = StyleSheet.create({
-  filters: { flexGrow: 0, marginBottom: space[2] },
+  // flexShrink 0: the long list below used to squeeze this row to half its height
+  filters: { flexGrow: 0, flexShrink: 0, marginBottom: space[2] },
   filtersIn: { gap: space[2], paddingHorizontal: space[3] },
   fchip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 999, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
   fchipOn: { borderColor: colors.em700, backgroundColor: colors.em50 },

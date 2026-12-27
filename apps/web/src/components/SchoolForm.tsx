@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ListingView, VillageOption } from '@fb/shared-types';
+import { LISTING_KINDS, type ListingView, type VillageOption } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { schools as nsSchools } from '@/lib/i18n/ns/schools';
+import { PhotoPick } from './service/PhotoPick';
 import { buttonClass } from './ui';
 
 const field = 'h-12 w-full rounded-xl border border-line bg-white px-3 text-base';
@@ -65,7 +66,7 @@ export function SchoolForm({ lang, villages, mine }: { lang: Lang; villages: Vil
       <form onSubmit={(e) => void submit(e)} className="fb-card space-y-3 p-4">
         <fieldset className="flex flex-wrap gap-2">
           <legend className="mb-1 text-base font-semibold">{t.kind}</legend>
-          {(['SCHOOL', 'COACHING'] as const).map((k) => (
+          {LISTING_KINDS.map((k) => (
             <label key={k} className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 ${f.kind === k ? 'border-em-700 bg-em-50' : 'border-line'}`}>
               <input type="radio" name="kind" value={k} checked={f.kind === k} onChange={() => set('kind', k)} />
               {t[k]}
@@ -108,6 +109,11 @@ export function SchoolForm({ lang, villages, mine }: { lang: Lang; villages: Vil
               <li key={m.id} className="fb-card p-3 text-base">
                 {m.name} · {m.villageText} — <span className="text-ink-2">{t.status[m.status ?? ''] ?? m.status}</span>
                 {m.reason ? <span className="block text-sm text-danger">{m.reason}</span> : null}
+                {m.status === 'PENDING' || m.status === 'APPROVED' ? (
+                  <div className="pt-2">
+                    <PhotoPick lang={lang} subject="LISTING" id={m.id} name={m.name} />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

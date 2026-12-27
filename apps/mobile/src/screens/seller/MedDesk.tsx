@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MED_FORMS, sayDay, type MedForm, type MedItemMine, type MedOrderListItem, type MedStoreMine } from '@fb/shared-types';
+import { PhotoPick } from '../../components/ServiceFeedback';
 import type { SellerStackParamList } from '../../navigation/SellerStack';
 import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
@@ -84,6 +85,7 @@ export default function MedDeskScreen({ navigation }: NativeStackScreenProps<Sel
       <View style={styles.card}>
         <Tick label={m.isOpen} on={s.isOpen} onChange={(v) => void saveStore(v)} />
         <Text style={styles.small}>{m.isOpenHelp}</Text>
+        <PhotoPick lang={lang} subject="SELLER" id={s.id} name={s.name} />
       </View>
       <View style={styles.row}>
         {(['orders', 'items', 'setup'] as const).map((k) => (

@@ -9,6 +9,8 @@ import { pickNs } from '@/lib/i18n/pick';
 import { care as nsCare, careWords } from '@/lib/i18n/ns/care';
 import { AddressPick, RxPhoto, defaultAddress } from '../medical/RxPhoto';
 import { rs } from '../medical/bits';
+import { CardPhoto } from '../service/CardPhoto';
+import { ServiceReviews } from '../service/ServiceReviews';
 import { buttonClass } from '../ui';
 import { CarePic, choice, input, istDay, pill } from './bits';
 
@@ -108,7 +110,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
           {found.items.map((s) => (
             <li key={s.id} className="space-y-2 rounded border border-line bg-card p-3 text-base">
               <div className="flex gap-3">
-                <CarePic type={s.type} />
+                <CardPhoto photo={s.photo} alt={s.name} fallback={<CarePic type={s.type} />} />
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-2 text-body"><b>{s.name}</b><b className="shrink-0 tabular-nums">₹{rs(s.price)}{CARE_DAY_TYPES.includes(s.type) ? ` ${m.perDay}` : ''}</b></p>
                   {s.doctor ? <p>{s.doctor}</p> : null}
@@ -127,6 +129,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
                   <span className="shrink-0 text-ink-3">{s.centre.isOpen ? '' : m.shut}</span>
                 )}
               </div>
+              {c.hospitalId ? null : <ServiceReviews lang={c.lang} subject="SELLER" id={s.centre.id} rating={s.centre.rating} />}
               {swap?.id === s.id ? (
                 <div role="alertdialog" aria-label={m.swap(bag[0]?.centre.name ?? '')} className="space-y-2 rounded border border-au-300 bg-au-50 p-3">
                   <p>{m.swap(bag[0]?.centre.name ?? '')}</p>

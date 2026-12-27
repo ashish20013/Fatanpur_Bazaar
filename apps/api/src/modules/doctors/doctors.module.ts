@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
+import { FeedbackModule } from '../feedback/feedback.module';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { CallDevice } from '../chat/call.controller';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -276,5 +277,5 @@ export class AdminDoctorsController {
   }
 }
 
-@Module({ imports: [PaymentsModule, ChatModule], controllers: [DoctorsPublicController, ConsultationsController, DoctorController, DoctorConsultsController, AdminDoctorsController, AdminConsultsController], providers: [DoctorsService, ConsultationsService], exports: [DoctorsService, ConsultationsService] })
+@Module({ imports: [PaymentsModule, ChatModule, FeedbackModule], controllers: [DoctorsPublicController, ConsultationsController, DoctorController, DoctorConsultsController, AdminDoctorsController, AdminConsultsController], providers: [DoctorsService, ConsultationsService], exports: [DoctorsService, ConsultationsService] })
 export class DoctorsModule {}

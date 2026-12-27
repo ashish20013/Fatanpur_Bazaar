@@ -9,6 +9,8 @@ export interface ReviewRow {
   comment: string | null;
   createdAt: string;
   name: string | null;
+  /** a service review: the work it was for */
+  what?: string | null;
 }
 export interface ReviewSummary {
   avg: string;
@@ -26,7 +28,7 @@ export function ReviewItem({ r, lang }: { r: ReviewRow; lang: Lang }): ReactNode
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-base text-au-700" aria-label={`${r.rating} / 5`}>{'★'.repeat(r.rating)}<span className="text-line-2">{'★'.repeat(5 - r.rating)}</span></span>
         <span className="text-base font-semibold">{r.name ?? t.reviews.customer}</span>
-        <span className="text-sm text-ink-3">{date(r.createdAt, lang)}</span>
+        <span className="text-sm text-ink-3">{r.what ? `${r.what} · ` : ''}{date(r.createdAt, lang)}</span>
       </div>
       {r.comment ? <p className="whitespace-pre-line text-body text-ink-2">{r.comment}</p> : null}
     </li>
