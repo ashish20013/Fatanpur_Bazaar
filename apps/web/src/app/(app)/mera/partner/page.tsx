@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { PartnerApply, type MyApplication } from '@/components/PartnerApply';
@@ -6,7 +7,8 @@ import { authed, getMeOrFail } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
 import { isFeatureOn } from '@fb/shared-types';
-import { getShell } from '@/lib/shell';
+import { getShell, staffHome } from '@/lib/shell';
+import { buttonClass } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +29,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const only = (['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR'] as const).find((r) => r === sp.role) ?? null;
   const back = `/mera/partner?${new URLSearchParams({ ...(slug ? { category: slug } : {}), ...(only ? { role: only } : {}) }).toString()}`;
   if (!me) redirect(slug || only ? `/login?next=${encodeURIComponent(back)}` : '/login');
-  if (me.role !== 'CUSTOMER') redirect('/mera');
+  if (me.role !== 'CUSTOMER') {
+    // said here, not a silent jump to the account page: people did not know why the form would not open
+    const w = dict(lang).partner;
+    const name = me.role === 'SELLER' ? w.roleSeller : me.role === 'WORKER' ? w.roleWorker : me.role === 'DELIVERY_BOY' ? w.roleRider : me.role === 'DOCTOR' ? w.roleDoctor : w.staffWord;
+    return (
+      <div className="mx-auto max-w-xl space-y-3">
+        <h1 className="text-xl font-bold">{w.alreadyTitle}</h1>
+        <p className="text-body">{w.already(name)}</p>
+        <Link href={staffHome(me.role) ?? '/mera'} prefetch={false} className={buttonClass('primary', 'md')}>{w.alreadyOpen}</Link>
+      </div>
+    );
+  }
   let apps: MyApplication[];
   try {
     apps = await authed<MyApplication[]>('/partners/applications/mine');
@@ -38,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const t = dict(lang).partner;
   const doctorOn = isFeatureOn((await getShell()).settings.raw, 'doctor');
   const cat = slug ? await safeApi<{ slug: string; name: string; nameHi: string | null; feature?: string | null } | null>(`/catalog/categories/${slug}`, null, 300) : null;
-  const category = cat ? { slug: cat.slug, name: lang === 'hi' ? (cat.nameHi ?? cat.name) : cat.name, medical: cat.feature === 'medstore', care: cat.feature === 'labs' ? ('LAB' as const) : cat.feature === 'hospital' ? ('HOSPITAL' as const) : undefined } : null;
+  const category = cat ? { slug: cat.slug, name: lang === 'hi' ? (cat.nameHi ?? cat.name) : cat.name, medical: cat.feature === 'medstore', rides: cat.feature === 'rides', care: cat.feature === 'labs' ? ('LAB' as const) : cat.feature === 'hospital' ? ('HOSPITAL' as const) : undefined } : null;
   return (
     <div className="mx-auto max-w-xl space-y-3">
       <h1 className="text-xl font-bold">{t.applyTitle}</h1>

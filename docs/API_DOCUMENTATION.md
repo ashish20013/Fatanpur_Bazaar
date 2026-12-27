@@ -836,6 +836,12 @@ The same `/care` routes; a list without `kind` means test centres only.
 - Without a test in it (`needsReport: false`) the code ends the booking and pays the hospital; papers can still be added.
 - Admin: `POST /admin/care/bookings/:no/send` `{reason}` — he arranged the vehicle himself; the patient reads the text.
 
+## Partner papers, shut shop, item reviews (C237–C239, migrations 079, 080)
+- `POST /admin/partners/:id/approve` → 422 with the missing papers for riders (`rider_docs_required`) and shops (`shop_docs_required`) too. The name on the form becomes the account's name when it had none.
+- `GET /delivery/earnings` has `rideOnly`; `GET /delivery/assignments` has `pickups[{name, address}]`; `GET /admin/staff` has `rideOnly`; `GET /seller/home` has `listed`.
+- `POST /orders/quote` → `startsInMin` (0 = open); the warning `CLOSED_NOW:HH:MM` now carries the time the goods come. `GET /orders/:no` → `clockStartAt` is in the future while the shop is shut.
+- `GET /orders/:no` → `toReview[{type PRODUCT|RIDER, id, name, nameHi, mine}]`; send with `POST /orders/:no/review` `{targetType, targetId, rating, comment?}`.
+
 ## Photos and reviews of services (C234–C236, migration 078)
 - `GET /feedback/:subject/:id?page=` — public: `{avg, count, stars{1…5}, items[{id, rating, comment, what, name (first name), createdAt}]}`. Subjects `WORKER`, `RIDER`, `DOCTOR`, `SELLER`, `LISTING`.
 - `GET /feedback-state/:ref` · `POST /feedback` `{ref, rating 1–5, comment?}` — customer of a finished booking (`DL-`, `RD-`, `DC-`, `CB-`, `MD-` number) or `SL-<id>` for a school; once, 30 days. Somebody else's booking → 404. 20 per hour.

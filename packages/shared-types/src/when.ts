@@ -13,4 +13,11 @@ export function sayTime(hhmm: string, lang: L): string {
   if (lang === 'en') return `${t} ${h < 12 ? 'am' : 'pm'}`;
   return `${h < 4 ? 'रात' : h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : h < 20 ? 'शाम' : 'रात'} ${t}`;
 }
+/** an instant (ISO) → "28 दिसंबर · रात 1:03", IST */
+export const sayStamp = (iso: string, lang: L): string => {
+  const x = new Date(Date.parse(iso) + 330 * 60_000).toISOString();
+  return `${sayDay(x.slice(0, 10), lang)} · ${sayTime(x.slice(11, 16), lang)}`;
+};
+/** IST clock some minutes from now: 377 → "सुबह 7:20" */
+export const sayIn = (min: number, lang: L): string => sayTime(new Date(Date.now() + (330 + min) * 60_000).toISOString().slice(11, 16), lang);
 export const sayWhen = (ymd: string, hhmm: string, lang: L): string => `${sayDay(ymd, lang)} · ${sayTime(hhmm, lang)}`;

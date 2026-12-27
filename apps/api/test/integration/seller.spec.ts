@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { SellerHome, SellerTask } from '@fb/shared-types';
 import { get, post, type TestApp, createTestApp, idemKey } from '../helpers/app';
 import { resetDb } from '../helpers/db';
-import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken } from '../helpers/fixtures';
+import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken, setSetting } from '../helpers/fixtures';
 import { DeliveryService } from '../../src/modules/delivery/delivery.service';
 import { SellerService } from '../../src/modules/seller/seller.service';
 import { EscalationsService } from '../../src/modules/escalations/escalations.service';
@@ -52,6 +52,36 @@ describe('shop packing (P7a)', () => {
       custTok,
     };
   }
+
+  test('C238: shop shut — the quote, the promise, the clock and the "shop is late" alarm all count from its opening', async () => {
+    const now = new Date(Date.now() + 330 * 60000); // IST
+    const hhmm = (add: number): string => new Date(now.getTime() + add * 60000).toISOString().slice(11, 16);
+    await setSetting(t.db, () => t.cache.delPrefix(''), 'store_open_time', hhmm(120));
+    await setSetting(t.db, () => t.cache.delPrefix(''), 'store_close_time', hhmm(180));
+    const customer = await createCustomer(t.db);
+    const token = (await issueToken(t.app, customer)).accessToken;
+    const village = await createVillage(t.db, { isActive: true, distanceKm: 2 });
+    const addressId = await createServiceableAddress(t.db, customer.id, { villageId: village.id });
+    const p = await createProduct(t.db, (await createCategory(t.db)).id, { price: '100.00', mrp: '100.00', stockQty: 10 });
+    const body = { addressId, items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'COD' };
+    const q = (await post<{ startsInMin: number; etaMinutes: number; warnings: string[] }>(t, '/orders/quote', { token, body })).body.data!;
+    assert.ok(q.startsInMin >= 119 && q.startsInMin <= 120, `opens in two hours: ${q.startsInMin}`);
+    const shut = q.warnings.find((w) => w.startsWith('CLOSED_NOW:'))!.slice(11);
+    assert.notEqual(shut, hhmm(120), 'the goods do not arrive at the minute the shop opens');
+    const no = (await post<{ orderNumber: string }>(t, '/orders', { token, idempotencyKey: idemKey(), body })).body.data!.orderNumber;
+    const o = (await get<{ clockStartAt: string; promisedBy: string | null }>(t, `/orders/${no}`, { token })).body.data!;
+    const startsIn = (Date.parse(o.clockStartAt) - Date.now()) / 60000;
+    assert.ok(startsIn > 117 && startsIn < 121, `the countdown waits for the opening: ${startsIn}`);
+    if (o.promisedBy) assert.equal(o.promisedBy.slice(11), shut, 'checkout and order page promise the same time');
+    // its shop has not looked at it for an hour of the night: nobody is woken
+    const [sellerId] = (await t.db('sellers').insert({ user_id: (await createStaff(t.db, 'SELLER' as never)).id, name: 'Raat', slug: 'raat-t', is_default: 0, commission_pct: 0, cod_enabled: 1, rating_avg: 0 })) as [number];
+    const { id } = await t.db('orders').where({ order_number: no }).first('id');
+    await t.db('order_seller_tasks').insert({ order_id: id, seller_id: sellerId, item_count: 1, gross: 100, created_at: t.db.raw('NOW() - INTERVAL 60 MINUTE') });
+    const seller = t.app.get(SellerService);
+    assert.equal(await seller.escalate(), 'escalated 0');
+    await t.db('orders').where({ id }).update({ starts_at: t.db.raw('NOW() - INTERVAL 30 MINUTE') });
+    assert.equal(await seller.escalate(), 'escalated 1', 'late once it is open');
+  });
 
   test('SEL-01 shop part holds the order out of the pool; start → ready → pool; only that shop; no customer number', async () => {
     const s = await setup();

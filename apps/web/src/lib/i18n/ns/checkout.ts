@@ -7,7 +7,7 @@ const hi = {
   deliverHereNeed: 'ऑर्डर से पहले नक्शे पर जगह देखकर "इसी जगह डिलीवरी करें" पर टिक करें',
   pinMapLabel: 'आपके पते की जगह नक्शे पर',
   closedNow: (t: string): string =>
-    `अभी दुकान बंद है — ऑर्डर ले लिया जाएगा और आपका सामान सुबह ${t} तक पहुँच जाएगा।`,
+    `अभी दुकान बंद है। ऑर्डर अभी ले लिया जाएगा और सामान ${t} तक पहुँच जाएगा।`,
   title: 'ऑर्डर पक्का करें',
   address: 'पता',
   addAddress: '+ नया पता जोड़ें',
@@ -49,7 +49,7 @@ const en: Widen<typeof hi> = {
   deliverHereNeed: 'Check the spot on the map and tick "Deliver to this spot" before ordering',
   pinMapLabel: 'Your address on the map',
   closedNow: (t: string): string =>
-    `The shop is closed right now — we will still take your order, and it will reach you by ${t} in the morning.`,
+    `The shop is closed now. We take your order now and it reaches you by ${t}.`,
   title: 'Confirm your order',
   address: 'Address',
   addAddress: '+ Add a new address',

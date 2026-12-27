@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
-import { useRiderDict } from '../../store/lang';
+import { useRiderDict, useStamp } from '../../store/lang';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'History'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -28,6 +28,7 @@ interface HistoryRow {
 
 export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element {
   const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const stamp = useStamp(true);
   const bottomPad = useScrollBottomPad();
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
             <Text style={styles.meta}>
               {en.assignment[item.status] ?? item.status} · {item.village ?? ''}
             </Text>
-            {item.deliveredAt ? <Text style={styles.date}>{new Date(item.deliveredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text> : null}
+            {item.deliveredAt ? <Text style={styles.date}>{stamp(item.deliveredAt)}</Text> : null}
           </View>
           {item.status === 'DELIVERED' ? <Money value={item.earning} size={t.md} color={colors.g700} /> : null}
         </View>

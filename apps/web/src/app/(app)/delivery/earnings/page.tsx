@@ -26,10 +26,10 @@ export default async function Page(): Promise<ReactNode> {
         <StatCard label={t.account.wallet} value={rupees(e.walletBalance)} />
         <StatCard label={t.staff.codInHand} value={rupees(e.codInHand)} tone={Number(e.codInHand) > 3000 ? 'danger' : 'default'} hint={t.staff.depositAtShop} />
         <StatCard label={t.staff.totalDeliveries} value={e.totalDeliveries} />
-        <StatCard label="Rating" value={e.rating} />
+        <StatCard label={t.staff.ratingLabel} value={Number(e.rating) ? e.rating : '—'} />
       </div>
       <p className="text-base text-ink-2">
-        Your "{t.staff.codInHand}" goes down only after you deposit the cash at the shop — the admin records the deposit slip.
+        {t.staff.cashNote}
       </p>
     </div>
   );

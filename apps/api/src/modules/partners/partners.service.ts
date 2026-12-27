@@ -238,12 +238,14 @@ export class PartnersService {
       // whoever reviews shops and riders.
       if (app.requested_role === 'DOCTOR' && !isGlobalAdmin(actor) && !actor.permissions.has('doctors.verify')) throw new AppError('FORBIDDEN');
       if (app.requested_role === 'DOCTOR') await this.assertPapers(trx, app.user_id, await this.settings.str('doctor_docs_required', 'REGISTRATION,DEGREE,PAN,AADHAAR'));
+      if (app.requested_role === 'DELIVERY_BOY') await this.assertPapers(trx, app.user_id, await this.settings.str('rider_docs_required', 'AADHAAR'));
       const medical = Boolean((await trx('partner_applications').where({ id }).first('med_licence_no'))?.med_licence_no);
       if (medical && !isGlobalAdmin(actor) && !actor.permissions.has('medstore.manage')) throw new AppError('FORBIDDEN');
       if (medical) await this.assertPapers(trx, app.user_id, await this.settings.str('med_docs_required', 'DRUG_LICENCE,PHARMACIST,SHOP_PHOTO,PAN,AADHAAR'));
       const { care_types: care, care_kind: careKind } = (await trx('partner_applications').where({ id }).first('care_types', 'care_kind')) as { care_types: string | null; care_kind: string | null };
       if (care && !isGlobalAdmin(actor) && !actor.permissions.has('care.manage')) throw new AppError('FORBIDDEN');
       if (care) await this.assertPapers(trx, app.user_id, [careKind === 'HOSPITAL' ? await this.settings.str('hospital_docs_required', 'CLINIC_REG,REGISTRATION,FIRE_NOC,BMW,SHOP_PHOTO,PAN,AADHAAR') : await this.settings.str('care_docs_required', 'CLINIC_REG,REGISTRATION,SHOP_PHOTO,PAN,AADHAAR'), ...careLawPapers(care.split(',') as CareType[])].join(','));
+      if (app.requested_role === 'SELLER' && !medical && !care) await this.assertPapers(trx, app.user_id, await this.settings.str('shop_docs_required', 'NONE'));
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
       // Decided on the account as it is NOW, not as it was when he applied: an admin may have
@@ -254,7 +256,9 @@ export class PartnersService {
       if (this.env.PLAY_REVIEW_PHONE && localPhone(u.phone) === this.env.PLAY_REVIEW_PHONE) {
         throw conflict('यह नंबर Google Play समीक्षा के लिए रखा गया है', undefined, 'This number is reserved for Google Play review access');
       }
-      await trx('users').where({ id: u.id }).update({ role: app.requested_role });
+      // An account made with phone + OTP has no name yet: the one on his form is used from now on (staff list, payouts, customers' screens).
+      const { full_name: fullName } = await trx('partner_applications').where({ id }).first('full_name');
+      await trx('users').where({ id: u.id }).update({ role: app.requested_role, name: trx.raw("COALESCE(NULLIF(TRIM(name), ''), ?)", [fullName]) });
       // Riders need a staff profile (duty on/off, COD in hand) for the delivery board to see them.
       if (app.requested_role === 'DELIVERY_BOY' && !(await trx('staff_profiles').where({ user_id: u.id }).first('user_id'))) {
         await trx('staff_profiles').insert({ user_id: u.id, employee_code: await this.staff.nextEmployeeCode(trx) });
@@ -282,7 +286,7 @@ export class PartnersService {
       .catch(() => undefined);
   }
 
-  /** C199, C203 (owner 26 Dec) — no doctor and no medical store is let in before every paper the panel asks for was looked at and accepted. */
+  /** C199, C203, C237 — no doctor, medical store or rider is let in before every paper the panel asks for was looked at and accepted. */
   private async assertPapers(trx: Knex.Transaction, userId: number, list: string): Promise<void> {
     const need = list.split(',').map((x) => x.trim().toUpperCase()).filter((x) => (KYC_KINDS as readonly string[]).includes(x));
     if (!need.length) return;

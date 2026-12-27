@@ -20,12 +20,12 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
   try {
     check(await vis('हमारी दुकानें'), 'home: the shops line stands above the tabs');
     check(!(await loc('और सेवाएँ').count()), 'home: no services tiles');
-    for (const n of ['लिस्ट ऑर्डर', 'वीडियो डॉक्टर', 'स्कूल-कोचिंग', 'खेती के भाव', 'मंडी भाव', 'सोना-चाँदी']) check((await page.getByLabel(n, { exact: true }).count()) >= 1, `rail: ${n}`);
+    for (const n of ['लिस्ट ऑर्डर', 'वीडियो डॉक्टर', 'स्कूल-कोचिंग', 'खेती-मंडी भाव', 'सोना-चाँदी']) check((await page.getByLabel(n, { exact: true }).count()) >= 1, `rail: ${n}`);
     for (const n of ['शादी-पूजा', 'रोज़ का प्लान']) check(!(await page.getByLabel(n, { exact: true }).count()), `not in the rail: ${n}`);
     const strip = await loc('हमारी दुकानें').first().boundingBox(); const tabs = await page.getByRole('tab').first().or(page.getByLabel(/^होम/).last()).first().boundingBox();
     check(strip && tabs && strip.y + strip.height <= tabs.y + 1 && strip.y > 600, `shops line right above the tabs (${Math.round(strip?.y ?? 0)} / ${Math.round(tabs?.y ?? 0)})`);
     await shot(page, dir, 'join-home');
-    await page.getByLabel('मंडी भाव', { exact: true }).filter({ visible: true }).last().click();
+    await page.getByLabel('खेती-मंडी भाव', { exact: true }).filter({ visible: true }).last().click();
     await page.waitForTimeout(1500);
     check(!(await loc('दुकान रजिस्टर करें').count()), 'mandi rates: no registration card');
     await page.goBack();

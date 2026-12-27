@@ -33,6 +33,7 @@ export default async function BillPage({ params }: { params: Promise<{ orderNumb
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">{t.order.bill} {o.orderNumber}</h1>
       <div className="fb-noprint flex flex-wrap gap-2">
         <Link href={`/mera/order/${encodeURIComponent(o.orderNumber)}`} className={buttonClass('secondary', 'sm')}>
           <Icon name="arrow-left" size={16} /> {t.order.backToOrder}

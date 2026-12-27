@@ -9,6 +9,8 @@ export interface StaffRow {
   id: number; name: string | null; phone: string; role: Role;
   status: 'ACTIVE' | 'DISABLED' | 'DELETED'; lastLoginAt: string | null;
   employeeCode: string | null; vehicleType: string | null; isAvailable: 0 | 1;
+  /** C191 — takes rides only, no deliveries */
+  rideOnly?: 0 | 1;
   codInHand: string; totalDeliveries: number; ratingAvg: string;
   /** The owner. Exactly one row carries this, and it is the one row nobody may act on. */
   isGlobalAdmin?: 0 | 1 | boolean;
@@ -108,6 +110,8 @@ export default function AdminStaffScreen(): React.JSX.Element {
               <>
                 <Row label="Deliveries" value={s.totalDeliveries} />
                 <Row label="Cash in hand" value={`₹${s.codInHand}`} strong />
+                <Row label="Work" value={s.rideOnly ? 'Rides only' : 'Deliveries and rides'} />
+                <Btn label={s.rideOnly ? 'Allow deliveries too' : 'Make rides only'} tone="secondary" busy={busy === `w${s.id}`} onPress={() => void run(`w${s.id}`, () => api.post(`/admin/ride-vehicles/riders/${s.id}/work`, { rideOnly: !s.rideOnly }), 'Saved', () => void load())} />
               </>
             ) : null}
             <Row label="Last login" value={s.lastLoginAt ? new Date(s.lastLoginAt).toLocaleString('en-IN') : 'never'} />

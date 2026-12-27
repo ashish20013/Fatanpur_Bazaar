@@ -6,7 +6,7 @@ import type { QuoteResponse } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, notFound } from '../../common/errors';
 import { fromPaise, mulQty, toPaise, type Paise } from '../../common/utils/money';
-import { isOpenAt, istMinutes } from '../../common/utils/time';
+import { hhmmToMinutes, isOpenAt, istMinutes, minutesToHhmm } from '../../common/utils/time';
 import { computeQuote, quoteBreakdown, QuoteError, type QuoteOutput } from '../../domain/pricing';
 import type { CheckResult } from '../../domain/serviceability';
 import { SettingsService } from '../settings/settings.service';
@@ -50,6 +50,9 @@ export interface QuoteContext {
   slot: SlotChoice | null;
   /** A53 items closed now and when they open */
   closedItems: { productId: number; opensAt: string }[];
+  /** C238 minutes until the shop opens (0 = open) and until the goods are promised */
+  startsInMin: number;
+  comesInMin: number;
 }
 
 /** A12 — server-only pricing. Nothing monetary is read from the client. */
@@ -125,8 +128,6 @@ export class QuoteService {
     let discount: Paise = 0;
     let couponId: number | null = null;
     const warnings: string[] = [];
-    // Said once here so the cart, the checkout and the confirmation screen all say the same thing.
-    if (!shopOpen) warnings.push(`CLOSED_NOW:${open}`);
     if (input.couponCode) {
       const r = await this.coupons.evaluate(input.couponCode, { userId, itemsTotal: itemsPreview, orderType }, trx);
       if (!r.ok) throw new AppError('COUPON_INVALID', { reason: r.reason });
@@ -202,9 +203,15 @@ export class QuoteService {
       const st = openState(now, r.hours);
       if (!st.open && st.opensAt) closedItems.push({ productId: id, opensAt: st.opensAt });
     }
+    // C238 — shut now: nothing can start before everything in the cart is open, so the promise counts from there.
+    const until = (hhmm: string): number => (hhmmToMinutes(hhmm) - istMinutes() + 1440) % 1440;
+    const startsInMin = orderType === 'SERVICE' ? 0 : Math.max(shopOpen ? 0 : until(open), ...closedItems.map((c) => until(c.opensAt)));
+    const comesInMin = startsInMin + Math.max(Number(slot?.chosen.max_minutes ?? 0), etaMinutes);
+    // Said once here so the cart, the checkout and the confirmation screen all say the same thing.
+    if (startsInMin > 0) warnings.push(`CLOSED_NOW:${minutesToHhmm((istMinutes() + comesInMin) % 1440)}`);
 
     const online = await this.payMethods.online();
-    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems, online, slot };
+    return { out, address, villageName, check, products, couponId, etaMinutes, orderType, warnings, cod, closedItems, online, slot, startsInMin, comesInMin };
   }
 
   toResponse(ctx: QuoteContext): QuoteResponse {
@@ -221,6 +228,7 @@ export class QuoteService {
       cod: ctx.cod,
       online: ctx.online,
       closedItems: ctx.closedItems,
+      startsInMin: ctx.startsInMin,
       slots: ctx.slot
         ? {
             selectedId: ctx.slot.chosen.id,

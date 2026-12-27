@@ -204,7 +204,6 @@ export function SorryScreen({
                   maxLength={10}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                  placeholder="9876543210"
                   aria-label={t.address.phone}
                   className="h-12 w-full rounded border border-line px-3 text-body outline-none focus:border-g-600"
                 />

@@ -11,16 +11,13 @@ import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useT } from '../../store/lang';
+import { useT, useStamp } from '../../store/lang';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Orders'>, NativeStackScreenProps<CustomerStackParamList>>;
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
 export default function OrdersScreen({ navigation }: Props): React.JSX.Element {
   const hi = useT();
+  const fmtDate = useStamp();
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);

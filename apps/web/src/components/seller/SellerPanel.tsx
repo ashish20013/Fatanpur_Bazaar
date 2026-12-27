@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SellerHome, SellerMoney, SellerTask } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
+import { formatDate } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shopPanel } from '@/lib/i18n/ns/shopPanel';
@@ -164,7 +165,7 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
                     <span className="min-w-0">
                       <span className="font-semibold">{r.kind === 'PAYOUT' ? t.payout : r.kind === 'ADJUST' ? t.adjust : t.sale(r.orderNumber ?? '')}</span>
                       <span className="block text-sm text-ink-3">
-                        {new Date(r.at).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}
+                        {formatDate(r.at, lang)}
                         {r.kind === 'SALE' ? ` · ${t.saleLine(r.gross, r.commission, r.net)}` : r.reference ? ` · UTR ${r.reference}` : ''}
                       </span>
                     </span>
@@ -178,6 +179,11 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
             )}
           </div>
         ) : null
+      ) : rows.length === 0 && tab === 'open' && home.listed === 0 && !home.medical && !home.care ? (
+        <div className="fb-card space-y-3 p-4">
+          <p className="text-base">{t.addFirst}</p>
+          <button type="button" onClick={() => setTab('items')} className={buttonClass('primary', 'md')}>{t.addBtn}</button>
+        </div>
       ) : rows.length === 0 ? (
         <p className="fb-card p-4 text-base text-ink-2">{tab === 'open' ? t.none : t.noneDone}</p>
       ) : (
@@ -189,7 +195,7 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
                 <span className="text-sm font-semibold text-ink-2">{label(r.status)}</span>
               </div>
               <p className="text-sm text-ink-3">
-                {new Date(r.createdAt).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}
+                {formatDate(r.createdAt, lang)}
                 {r.village ? ` · ${r.village}` : ''} · {t.items(r.items.length)} · <span className="tabular-nums">₹{r.gross}</span>
               </p>
               <ul className="list-disc pl-5 text-base">
@@ -200,7 +206,7 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
                 ))}
               </ul>
               {r.status === 'NEW' && r.acceptMinutesLeft !== null ? (
-                <p className={`text-sm font-semibold ${r.acceptMinutesLeft > 0 ? 'text-au-700' : 'text-danger'}`}>{t.minutesLeft(r.acceptMinutesLeft)}</p>
+                <p suppressHydrationWarning className={`text-sm font-semibold ${r.acceptMinutesLeft > 0 ? 'text-au-700' : 'text-danger'}`}>{t.minutesLeft(r.acceptMinutesLeft)}</p>
               ) : null}
               {tab === 'open' ? (
                 <div className="flex flex-wrap gap-2">

@@ -103,6 +103,26 @@ describe('partners', () => {
     assert.equal(list.body.data?.items[0]?.id, app.id);
   });
 
+  test('PART: C237 — a rider is approved only after the papers the panel asks for; his other work is refused while he has one', async () => {
+    await turnOn();
+    await setSetting(t.db, () => t.cache.delPrefix(''), 'rider_docs_required', 'AADHAAR');
+    const c = await createCustomer(t.db);
+    const ct = (await issueToken(t.app, c)).accessToken;
+    const id = (await post<{ id: number }>(t, '/partners/applications', { token: ct, body: { ...body, requestedRole: 'DELIVERY_BOY' } })).body.data!.id;
+    const ot = (await issueToken(t.app, await createStaff(t.db, 'ADMIN', { globalAdmin: true }))).accessToken;
+    const approve = () => post(t, `/admin/partners/${id}/approve`, { token: ot, body: {} });
+    assert.equal((await approve()).status, 422, 'no paper');
+    const [doc] = (await t.db('kyc_documents').insert({ user_id: c.id, kind: 'AADHAAR', doc_no: '4381', file_path: 'x', file_mime: 'image/jpeg', file_size: 1, status: 'PENDING' })) as [number];
+    assert.equal((await approve()).status, 422, 'sent but not looked at');
+    await t.db('kyc_documents').where({ id: doc }).update({ status: 'ACCEPTED' });
+    await t.db('users').where({ id: c.id }).update({ name: null });
+    assert.equal((await approve()).status, 201);
+    assert.equal((await t.db('users').where({ id: c.id }).first('name')).name, body.fullName, 'the name on his form becomes his name');
+    const now = (await issueToken(t.app, { ...c, role: 'DELIVERY_BOY' } as typeof c)).accessToken;
+    const again = await post(t, '/partners/applications', { token: now, body: { ...body, requestedRole: 'WORKER' } });
+    assert.ok(again.status >= 400 && again.status < 500, `a partner cannot apply again, got ${again.status}`);
+  });
+
   test('PART: approval changes the role, writes audit, revokes old sessions, and is final', async () => {
     await turnOn();
     const c = await createCustomer(t.db);

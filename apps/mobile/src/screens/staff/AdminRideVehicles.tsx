@@ -5,6 +5,7 @@ import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { useAuth } from '../../store/auth';
 import { AdminScreen, Btn, Card, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
+import { PaperPhoto } from '../../components/admin/KycReview';
 import { colors, space, type as t } from '../../theme/tokens';
 
 type Filter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ARCHIVED' | 'ALL';
@@ -25,6 +26,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
   const [legal, setLegal] = useState<RideLegalCheck[]>([]);
   const [filter, setFilter] = useState<Filter>('PENDING');
   const [note, setNote] = useState<Record<string, string>>({});
+  const [seen, setSeen] = useState<number[]>([]);
   const [lf, setLf] = useState({ checkedOn: '', validUntil: '', summary: '' });
   const { busy, err, ok, setErr, run } = useAdminAction();
 
@@ -71,6 +73,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
                 {d.docNo ? ` · ${d.docNo}` : ''}
                 {d.expiresOn ? ` · until ${d.expiresOn}` : ''} · {d.status}
               </Text>
+              {seen.includes(d.id) ? <PaperPhoto url={d.fileUrl} label={`${d.kind} photo`} /> : <Btn label={`See ${d.kind}`} tone="secondary" onPress={() => setSeen((x) => [...x, d.id])} />}
               {d.status !== 'ACCEPTED' ? <Btn label="Accept" tone="secondary" busy={busy === `d${d.id}a`} onPress={() => act(`d${d.id}a`, `/admin/ride-vehicles/docs/${d.id}/review`, { status: 'ACCEPTED' }, `${d.kind} accepted`)} /> : null}
               {d.status !== 'REJECTED' ? (
                 <>
@@ -80,7 +83,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
               ) : null}
             </View>
           ))}
-          {v.docs.length === 0 ? <Text style={styles.muted}>No papers uploaded yet. Open papers on the website.</Text> : <Text style={styles.muted}>Open the paper files on the website (Admin → Ride vehicles).</Text>}
+          {v.docs.length === 0 ? <Text style={styles.muted}>No papers uploaded yet.</Text> : null}
           {v.status !== 'APPROVED' ? <Btn label="Approve vehicle" busy={busy === `v${v.id}a`} onPress={() => act(`v${v.id}a`, `/admin/ride-vehicles/${v.id}/review`, { status: 'APPROVED' }, `${v.regNo} approved`)} /> : null}
           <TextField label="Reason (reject / remove)" value={note[`v${v.id}`] ?? ''} onChangeText={(x) => setNote({ ...note, [`v${v.id}`]: x })} />
           {v.status !== 'REJECTED' ? <Btn label="Reject vehicle" tone="danger" disabled={(note[`v${v.id}`] ?? '').trim().length < 3} busy={busy === `v${v.id}r`} onPress={() => act(`v${v.id}r`, `/admin/ride-vehicles/${v.id}/review`, { status: 'REJECTED', note: note[`v${v.id}`] }, `${v.regNo} rejected`)} /> : null}

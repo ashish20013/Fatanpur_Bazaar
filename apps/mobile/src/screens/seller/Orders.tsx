@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SellerHome, SellerMoney, SellerTask } from '@fb/shared-types';
+import { sayStamp } from '@fb/shared-types';
 import { api, ApiError, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
 import { Button } from '../../components/Button';
@@ -163,7 +164,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
                 <Text style={[styles.item, { fontWeight: '700' }]}>₹{r.net}</Text>
               </View>
               <Text style={styles.meta}>
-                {new Date(r.at).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+                {sayStamp(r.at, lang)}
                 {r.kind === 'SALE' ? ` · ${d.saleLine(r.gross, r.commission, r.net)}` : r.reference ? ` · UTR ${r.reference}` : ''}
                 {r.kind !== 'PAYOUT' ? ` · ${r.paid ? d.paid : d.pending}` : ''}
               </Text>
@@ -189,7 +190,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
         keyExtractor={(r) => r.orderNumber}
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
-        ListEmptyComponent={tab === 'money' || tab === 'items' ? undefined : rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
+        ListEmptyComponent={tab === 'money' || tab === 'items' ? undefined : rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : tab === 'open' && home?.listed === 0 && !home.medical && !home.care ? <EmptyState title={d.addFirst} actionLabel={d.addBtn} onAction={() => setTab('items')} /> : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
         ListFooterComponent={<Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />}
         contentContainerStyle={styles.list}
         renderItem={({ item: r }) => (
@@ -199,7 +200,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
               <Text style={styles.status}>{label(r.status)}</Text>
             </View>
             <Text style={styles.meta}>
-              {new Date(r.createdAt).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' })}
+              {sayStamp(r.createdAt, lang)}
               {r.village ? ` · ${r.village}` : ''} · {d.items(r.items.length)} · ₹{r.gross}
             </Text>
             {r.items.map((i, n) => (

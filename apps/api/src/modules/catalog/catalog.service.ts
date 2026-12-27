@@ -555,6 +555,8 @@ export class CatalogService {
       .increment('view_count', 1)
       .catch(() => undefined);
     const nameHi = p.name_hi as string | null;
+    // The supplier is where our own stock comes from: never beside another shop's price.
+    const showSupplier = Number(p.show_on_product) === 1 && !(best?.seller && !best.seller.isDefault);
     return {
       id: p.id,
       name: p.name,
@@ -585,9 +587,9 @@ export class CatalogService {
             alt: images[0].alt ?? nameHi ?? p.name,
           }
         : null,
-      supplierName: Number(p.show_on_product) === 1 ? p.supplier_name : null,
+      supplierName: showSupplier ? p.supplier_name : null,
       // Same gate as the name: a hidden supplier must not leak through its mediator note.
-      supplierNote: Number(p.show_on_product) === 1 ? (p.supplier_note ?? null) : null,
+      supplierNote: showSupplier ? (p.supplier_note ?? null) : null,
       rating: { avg: String(p.rating_avg), count: Number(p.rating_count) },
       description: p.description,
       descriptionHi: null,
@@ -613,7 +615,7 @@ export class CatalogService {
       icon: p.icon ?? p.cat_icon ?? p.parent_icon ?? null,
       family: p.root_slug ?? p.cat_slug,
       supplier:
-        Number(p.show_on_product) === 1 && p.supplier_name
+        showSupplier && p.supplier_name
           ? { name: p.supplier_name, village: p.supplier_village_hi ?? p.supplier_village ?? null }
           : null,
       visitingCharge: p.visiting_charge ?? '0.00',

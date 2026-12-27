@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
-import { useLang, useSite } from '../../store/lang';
+import { useLang, useSite, useStamp } from '../../store/lang';
 import { colors, space, type as t } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Reviews'>;
@@ -24,6 +24,7 @@ interface Summary {
 export default function ReviewsScreen({ route }: Props): React.JSX.Element {
   const site = useSite();
   const { lang } = useLang();
+  const stamp = useStamp();
   const { productId, name } = route.params;
   const [summary, setSummary] = useState<Summary | null>(null);
   const [items, setItems] = useState<Review[]>([]);
@@ -81,7 +82,7 @@ export default function ReviewsScreen({ route }: Props): React.JSX.Element {
       renderItem={({ item: r }) => (
         <View style={styles.row}>
           <Text style={styles.stars}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
-          <Text style={styles.who}>{r.name ?? site.product.customer} · {new Date(r.createdAt).toLocaleDateString(lang === 'en' ? 'en-IN' : 'hi-IN', { timeZone: 'Asia/Kolkata' })}</Text>
+          <Text style={styles.who}>{r.name ?? site.product.customer} · {stamp(r.createdAt, true)}</Text>
           {r.comment ? <Text style={styles.body}>{r.comment}</Text> : null}
         </View>
       )}

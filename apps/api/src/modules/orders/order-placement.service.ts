@@ -205,7 +205,8 @@ export class OrderPlacementService {
         // P5a — the slot as promised at checkout (a later slot edit never changes this order)
         slot_id: q.slot?.chosen.id ?? null,
         slot_label: q.slot?.chosen.label_hi ?? null,
-        promised_by: q.slot ? trx.raw('NOW() + INTERVAL ? MINUTE', [Math.max(Number(q.slot.chosen.max_minutes), q.etaMinutes)]) : null,
+        promised_by: q.slot ? trx.raw('NOW() + INTERVAL ? MINUTE', [q.comesInMin]) : null,
+        starts_at: q.startsInMin > 0 ? trx.raw('NOW() + INTERVAL ? MINUTE', [q.startsInMin]) : null,
         slot_needs_admin: q.slot && Number(q.slot.chosen.requires_admin) === 1 ? 1 : 0,
         confirmed_at: status === 'CONFIRMED' ? trx.fn.now() : null,
       });
@@ -245,7 +246,7 @@ export class OrderPlacementService {
           item_type: l.p.item_type,
           product_name: l.p.name,
           product_name_hi: l.p.name_hi,
-          supplier_name: l.p.supplier_name,
+          supplier_name: l.p.offer_id ? null : l.p.supplier_name, // another shop's goods: seller_name says whose
           image_url: l.p.image_url,
           unit: l.p.unit,
           unit_value: l.p.unit_value,

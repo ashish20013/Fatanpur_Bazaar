@@ -24,6 +24,8 @@ export interface StaffRow {
   employeeCode: string | null;
   vehicleType: string | null;
   isAvailable: 0 | 1;
+  /** C191 — takes rides only, no deliveries */
+  rideOnly?: 0 | 1;
   codInHand: string;
   totalDeliveries: number;
   ratingAvg: string;
@@ -157,6 +159,11 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
                   <button type="button" onClick={() => setPermFor(permFor?.id === s.id ? null : s)} className={buttonClass('ghost', 'sm')}>
                     {t.staff.permissions}
                   </button>
+                  {s.role === 'DELIVERY_BOY' ? (
+                    <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={() => void run(s.id, async () => call(`/admin/ride-vehicles/riders/${s.id}/work`, { method: 'POST', body: { rideOnly: !s.rideOnly } }))}>
+                      {s.rideOnly ? 'Rides only → allow deliveries' : 'Deliveries → make rides only'}
+                    </button>
+                  ) : null}
                   {s.status === 'ACTIVE' ? (
                     <button
                       type="button"

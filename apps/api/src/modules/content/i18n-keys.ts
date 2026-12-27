@@ -3281,6 +3281,22 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "स्कूल / कोचिंग जोड़ें",
     "en": "Add a school / coaching"
   },
+  "join.rideAsk": {
+    "hi": "कौन सा काम करेंगे?",
+    "en": "Which work will you do?"
+  },
+  "join.rideBoth": {
+    "hi": "सामान की डिलीवरी और सवारी, दोनों",
+    "en": "Deliveries and rides, both"
+  },
+  "join.rideOnly": {
+    "hi": "सिर्फ़ सवारी (बाइक, ऑटो, कार)",
+    "en": "Rides only (bike, auto, car)"
+  },
+  "join.rideNeed": {
+    "hi": "पहले बताएँ कि कौन सा काम करेंगे",
+    "en": "First choose which work you will do"
+  },
   "join.otherWork": {
     "hi": "कुछ और बनना है? सभी रजिस्ट्रेशन देखें",
     "en": "Something else? See every registration"
@@ -4602,7 +4618,7 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Order received!"
   },
   "order.placedSub": {
-    "hi": "दुकान ने आपका ऑर्डर देख लिया है — सामान तैयार होते ही निकल पड़ेगा।",
+    "hi": "आपका ऑर्डर दुकान तक पहुँच गया है — सामान तैयार होते ही निकल पड़ेगा।",
     "en": "The shop has your order — it leaves as soon as it is packed."
   },
   "order.printBill": {
@@ -4665,9 +4681,21 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "इस श्रेणी में दुकान जोड़ें",
     "en": "Add your shop in this category"
   },
+  "partner.alreadyTitle": {
+    "hi": "आप पहले से जुड़े हैं",
+    "en": "You have already joined"
+  },
+  "partner.alreadyOpen": {
+    "hi": "अपना पैनल खोलें",
+    "en": "Open my panel"
+  },
+  "partner.staffWord": {
+    "hi": "स्टाफ़",
+    "en": "staff"
+  },
   "partner.applyLead": {
-    "hi": "आवेदन भेजें — हमारी टीम जाँच करके आपको सूचना देगी। ज़रूरी दस्तावेज़ बाद में माँगे जाएँगे।",
-    "en": "Send an application — our team will check it and notify you. Documents will be asked for later."
+    "hi": "आवेदन भेजें — हमारी टीम जाँच करके आपको सूचना देगी। काग़ज़ की फ़ोटो फ़ॉर्म भेजने के बाद इसी पन्ने पर डालें।",
+    "en": "Send an application — our team will check it and notify you. Add the photos of your papers on this page after you send the form."
   },
   "partner.chooseRole": {
     "hi": "आप क्या बनना चाहते हैं?",
@@ -6641,6 +6669,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "अभी कुछ नहीं।",
     "en": "Nothing yet."
   },
+  "shopPanel.addFirst": {
+    "hi": "पहले अपना सामान, दाम और स्टॉक डालें। एडमिन की मंज़ूरी के बाद ग्राहक को दिखेगा और ऑर्डर आने लगेंगे।",
+    "en": "First add your goods with price and stock. Once the admin approves them, customers see them and orders start coming."
+  },
+  "shopPanel.addBtn": {
+    "hi": "सामान जोड़ें",
+    "en": "Add goods"
+  },
   "shopPanel.start": {
     "hi": "पैक करना शुरू करें",
     "en": "Start packing"
@@ -7921,6 +7957,50 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "अभी कोई नया ऑर्डर नहीं — नया आते ही यहाँ दिखेगा",
     "en": "No new orders right now — a new one will show up here"
   },
+  "staff.ratingLabel": {
+    "hi": "रेटिंग",
+    "en": "Rating"
+  },
+  "staff.cashNote": {
+    "hi": "हाथ का नकद तभी घटेगा जब आप उसे दुकान पर जमा करेंगे और एडमिन उसे दर्ज कर देगा।",
+    "en": "Your cash in hand goes down only after you deposit it at the shop and the admin records it."
+  },
+  "staff.asgPickup": {
+    "hi": "यहाँ से उठाएँ",
+    "en": "Collect from"
+  },
+  "staff.asgGuardian": {
+    "hi": "पिता / अभिभावक",
+    "en": "Father / guardian"
+  },
+  "staff.asgRoute": {
+    "hi": "आने का रास्ता",
+    "en": "Route"
+  },
+  "staff.asgNote": {
+    "hi": "ग्राहक की बात",
+    "en": "Note"
+  },
+  "staff.asgOrderedFrom": {
+    "hi": "ऑर्डर कहाँ से हुआ",
+    "en": "Ordered from"
+  },
+  "staff.asgElsewhere": {
+    "hi": "दूसरी जगह से। फ़ोन की लोकेशन नहीं, लिखा हुआ पता देखकर जाएँ",
+    "en": "Elsewhere — go by the address, not the phone pin"
+  },
+  "staff.asgOtherPhone": {
+    "hi": "दूसरा नंबर",
+    "en": "Other phone"
+  },
+  "staff.rideOnlyNote": {
+    "hi": "आपका काम सिर्फ़ सवारी है, इसलिए डिलीवरी के ऑर्डर यहाँ नहीं दिखते। डिलीवरी भी करनी हो तो कस्टमर केयर से कहें।",
+    "en": "Your work is rides only, so delivery orders are not shown here. To do deliveries too, ask customer care."
+  },
+  "staff.rideOnlyGo": {
+    "hi": "सवारी देखें",
+    "en": "See rides"
+  },
   "staff.dutyOffPoolHint": {
     "hi": "नए ऑर्डर पाने के लिए पहले ड्यूटी चालू करें",
     "en": "Turn duty on to receive new orders"
@@ -8152,6 +8232,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "timer.phase1": {
     "hi": "पहले 30 मिनट",
     "en": "First 30 minutes"
+  },
+  "timer.shut": {
+    "hi": "अभी दुकान बंद है",
+    "en": "The shop is closed now"
   },
   "timer.phase2": {
     "hi": "बस थोड़ी देर और",

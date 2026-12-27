@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ORDER_STATUS_LABEL_EN, spokenMoney, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
+import { ORDER_STATUS_LABEL_EN, sayWhen, spokenMoney, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { onAlert, onSocketEvent } from '../../services/socket';
@@ -18,6 +18,7 @@ import { colors, radius, space, type as t } from '../../theme/tokens';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { useLang, useName, useT } from '../../store/lang';
+import { RateOrder } from '../../components/ServiceFeedback';
 import { ComplaintBox } from '../../components/ComplaintBox';
 
 const STALE_MS = 90_000;
@@ -44,9 +45,6 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
     return off;
   }, [supportChatOn, orderNumber]);
   const [reordering, setReordering] = useState(false);
-  const [rating, setRating] = useState(0);
-  const [reviewComment, setReviewComment] = useState('');
-  const [reviewSent, setReviewSent] = useState(false);
   const mounted = useRef(true);
 
   const reload = useCallback(async () => {
@@ -167,16 +165,6 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
     }
   };
 
-  const submitReview = async (): Promise<void> => {
-    if (rating < 1) return;
-    try {
-      await api.post(`/orders/${orderNumber}/review`, { targetType: 'ORDER', rating, comment: reviewComment.trim() || undefined });
-      setReviewSent(true);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
-    }
-  };
-
   // v2 P11c — the delivery code itself is never spoken: people standing around would hear it
   const l = lang === 'en' ? 'en' : 'hi';
   const v = voiceGuideDict[l];
@@ -231,7 +219,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
         // P5a — the slot chosen at checkout and the time it was promised by
         <Text style={styles.slotLine}>
           🕒 {order.slotLabel}
-          {order.promisedBy ? ` · ${order.promisedBy.slice(8, 10)}/${order.promisedBy.slice(5, 7)} ${order.promisedBy.slice(11)} ${hi.checkout.slotBy}` : ''}
+          {order.promisedBy ? lang === 'en' ? ` · by ${sayWhen(order.promisedBy.slice(0, 10), order.promisedBy.slice(11), 'en')}` : ` · ${sayWhen(order.promisedBy.slice(0, 10), order.promisedBy.slice(11), 'hi')} तक` : ''}
         </Text>
       ) : null}
       {order.paymentStatus === 'AWAITING_VERIFICATION' ? <Text style={styles.awaiting}>⏳ भुगतान की जाँच हो रही है</Text> : null}
@@ -315,26 +303,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
       <View style={{ height: space[2] }} />
       <Button label={hi.orders.reorder} onPress={() => void reorder()} variant="secondary" loading={reordering} />
 
-      {order.canReview ? (
-        <View style={styles.reviewCard}>
-          <Text style={styles.billTitle}>{hi.orders.review}</Text>
-          {reviewSent ? (
-            <Text style={styles.thanks}>धन्यवाद!</Text>
-          ) : (
-            <View>
-              <View style={styles.starsRow}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Pressable key={n} onPress={() => setRating(n)} hitSlop={6}>
-                    <Text style={styles.star}>{n <= rating ? '★' : '☆'}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <TextInput style={styles.commentInput} value={reviewComment} onChangeText={setReviewComment} placeholder="कुछ लिखें (वैकल्पिक)" placeholderTextColor={colors.ink3} multiline maxLength={1000} />
-              <Button label={hi.common.save} onPress={() => void submitReview()} disabled={rating < 1} size="sm" fullWidth={false} />
-            </View>
-          )}
-        </View>
-      ) : null}
+      {order.toReview?.length ? <View style={{ marginTop: space[4] }}><RateOrder lang={lang === 'en' ? 'en' : 'hi'} orderNumber={order.orderNumber} targets={order.toReview} /></View> : null}
     </ScrollView>
   );
 }
@@ -370,9 +339,4 @@ const styles = StyleSheet.create({
   adjustNote: { fontSize: t.xs, color: colors.warn, marginTop: space[1] },
   divider: { height: 1, backgroundColor: colors.line, marginVertical: space[1] },
   grandLabel: { fontSize: t.base, fontWeight: '700', color: colors.ink },
-  reviewCard: { backgroundColor: colors.card, borderRadius: radius.md, padding: space[4], marginTop: space[4] },
-  starsRow: { flexDirection: 'row', gap: space[2], marginBottom: space[3] },
-  star: { fontSize: 32, color: colors.a600 },
-  commentInput: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: space[3], minHeight: 72, textAlignVertical: 'top', marginBottom: space[3], color: colors.ink },
-  thanks: { color: colors.g700, fontWeight: '600' },
 });

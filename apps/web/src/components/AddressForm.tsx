@@ -233,7 +233,7 @@ export function AddressForm({
             <Label id="fb-phone" req>
               {t.address.phone}
             </Label>
-            <input id="fb-phone" type="tel" inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => set('phone', e.target.value.replace(/\D/g, ''))} placeholder="9876543210" className={cls('phone')} autoComplete="tel-national" />
+            <input id="fb-phone" type="tel" inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => set('phone', e.target.value.replace(/\D/g, ''))} className={cls('phone')} autoComplete="tel-national" />
             <Err k="phone" />
           </div>
           <div>

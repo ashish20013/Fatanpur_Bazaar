@@ -1,3 +1,4 @@
+import { sayIn } from '@fb/shared-types';
 /** v2 P7a — the shop's own panel (same words as the website's /seller). */
 const hi = {
   title: 'मेरी दुकान — ऑर्डर',
@@ -6,6 +7,8 @@ const hi = {
   done: 'पूरे / रद्द',
   none: 'अभी कोई ऑर्डर नहीं। नया ऑर्डर आते ही फ़ोन बजेगा।',
   noneDone: 'अभी कुछ नहीं।',
+  addFirst: 'पहले अपना सामान, दाम और स्टॉक डालें। एडमिन की मंज़ूरी के बाद ग्राहक को दिखेगा और ऑर्डर आने लगेंगे।',
+  addBtn: 'सामान जोड़ें',
   newCount: (n: number) => `नए: ${n}`,
   packingCount: (n: number) => `पैक हो रहे: ${n}`,
   readyToday: (n: number) => `आज तैयार: ${n}`,
@@ -16,7 +19,7 @@ const hi = {
   statusAccepted: 'पैक हो रहा है',
   statusReady: 'तैयार — राइडर आएगा',
   statusCancelled: 'रद्द',
-  minutesLeft: (m: number) => (m > 0 ? `${m} मिनट में पैकिंग शुरू करें` : `${-m} मिनट देर — कस्टमर केयर को बताया गया`),
+  minutesLeft: (m: number) => (m > 90 ? `${sayIn(m, 'hi')} तक पैकिंग शुरू करें` : m > 0 ? `${m} मिनट में पैकिंग शुरू करें` : `${-m} मिनट देर — कस्टमर केयर को बताया गया`),
   items: (n: number) => `${n} सामान`,
   newOrder: 'नया ऑर्डर आया!',
   noShop: 'आपकी दुकान अभी जुड़ी नहीं है — कस्टमर केयर से बात करें।',
@@ -43,6 +46,8 @@ const en: typeof hi = {
   done: 'Done / cancelled',
   none: 'No orders right now. The phone will ring for a new one.',
   noneDone: 'Nothing yet.',
+  addFirst: 'First add your goods with price and stock. Once the admin approves them, customers see them and orders start coming.',
+  addBtn: 'Add goods',
   newCount: (n) => `New: ${n}`,
   packingCount: (n) => `Packing: ${n}`,
   readyToday: (n) => `Ready today: ${n}`,
@@ -53,7 +58,7 @@ const en: typeof hi = {
   statusAccepted: 'Packing',
   statusReady: 'Ready — rider will come',
   statusCancelled: 'Cancelled',
-  minutesLeft: (m) => (m > 0 ? `Start packing within ${m} min` : `${-m} min late — customer care has been told`),
+  minutesLeft: (m) => (m > 90 ? `Start packing by ${sayIn(m, 'en')}` : m > 0 ? `Start packing within ${m} min` : `${-m} min late — customer care has been told`),
   items: (n) => `${n} items`,
   newOrder: 'New order!',
   noShop: 'Your shop is not linked yet — talk to customer care.',

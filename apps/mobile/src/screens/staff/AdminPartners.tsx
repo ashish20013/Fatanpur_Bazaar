@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
+import { KycReview } from '../../components/admin/KycReview';
 import { colors, font, space, type as t } from '../../theme/tokens';
 import { istDateTime } from '../../utils/format';
 
@@ -129,7 +130,7 @@ export default function AdminPartnersScreen(): React.JSX.Element {
               <Row label="Valid until" value={r.care.regTill} />
               <Row label="Doctor in charge" value={`${r.care.doctor} · ${r.care.doctorReg}`} />
               <Row label="Will do" value={r.care.types.join(', ')} />
-              <Text style={styles.about}>Test centre. Accept every paper (website: Partner applications → Documents) before approving. Approving needs “Test centres”.</Text>
+              <Text style={styles.about}>Test centre. Accept every paper below before approving. Approving needs “Test centres”.</Text>
             </>
           ) : null}
           {r.med ? (
@@ -137,7 +138,7 @@ export default function AdminPartnersScreen(): React.JSX.Element {
               <Row label="Drug licence" value={r.med.licenceNo} strong />
               <Row label="Valid until" value={r.med.licenceTill} />
               <Row label="Pharmacist" value={`${r.med.pharmacist} · ${r.med.pharmacistReg}`} />
-              <Text style={styles.about}>Medical store. Accept every paper (website: Partner applications → Documents) before approving. Approving needs “Medical stores”.</Text>
+              <Text style={styles.about}>Medical store. Accept every paper below before approving. Approving needs “Medical stores”.</Text>
             </>
           ) : null}
           {r.doctor ? (
@@ -153,6 +154,7 @@ export default function AdminPartnersScreen(): React.JSX.Element {
           ) : null}
           {r.about ? <Text style={styles.about}>{r.about}</Text> : null}
           {r.reviewNote ? <Row label="Note" value={r.reviewNote} /> : null}
+          {r.status === 'PENDING' || r.status === 'APPROVED' ? <KycReview path={`/admin/partners/${r.id}/documents`} /> : null}
           {r.status === 'PENDING' ? (
             <View style={{ gap: space[2] }}>
               <Field label="Note (required to reject — the applicant sees it)">

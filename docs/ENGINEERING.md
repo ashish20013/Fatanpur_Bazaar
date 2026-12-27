@@ -682,3 +682,8 @@ Why the visitor's socket is not used: `emitChat(null)` is the customer care room
 Why the products' own `ratings` table is not used: it hangs on order items, and a visit, a ride or a consultation has none.
 
 App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…); product drawings are named `art-<icon>`, as on the website.
+
+## A few shared pieces (C237–C239)
+- `packages/shared-types/src/when.ts`: `sayDay`, `sayTime`, `sayWhen`, `sayStamp`, `sayIn`. Use these for every date a customer or partner reads; old phones have no Hindi in Intl. App hook: `useStamp()`.
+- `RateBox` (web `service/RateService.tsx`, app `ServiceFeedback.tsx`): one star box for a booking, a school, a product and a rider.
+- App `components/admin/KycReview.tsx`: papers of a partner on the phone; also used by Services, Medical stores and Test centres. A photo opens with the reviewer's own token.

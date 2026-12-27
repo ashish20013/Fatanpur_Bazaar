@@ -16,6 +16,7 @@ interface Earnings {
   totalDeliveries: number;
   rating: string;
   onDuty: boolean;
+  rideOnly: boolean;
   today: { deliveries: number; earning: string };
 }
 
@@ -36,7 +37,7 @@ export default async function Page(): Promise<ReactNode> {
         <StatCard label={t.staff.codInHand} value={rupees(earnings.codInHand)} tone={Number(earnings.codInHand) > 3000 ? 'danger' : 'default'} />
         <StatCard label={t.account.wallet} value={rupees(earnings.walletBalance)} href="/delivery/earnings" />
       </div>
-      <RiderPanel map={(await getSettings()).map} chatOn={isFeatureOn((await getSettings()).raw, 'support_chat')} lang={lang} assignments={assignments} pool={pool} onDuty={earnings.onDuty} />
+      <RiderPanel map={(await getSettings()).map} chatOn={isFeatureOn((await getSettings()).raw, 'support_chat')} lang={lang} assignments={assignments} pool={pool} onDuty={earnings.onDuty} rideOnly={earnings.rideOnly} />
     </div>
   );
 }

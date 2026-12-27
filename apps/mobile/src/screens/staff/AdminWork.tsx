@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { WORK_GROUPS, type KycDocument, type WorkAdCard, type WorkGroup, type WorkType } from '@fb/shared-types';
-import { CONFIG } from '../../config';
-import { accessTokenValue, api, errText } from '../../services/api';
+import { StyleSheet, Text, View } from 'react-native';
+import { WORK_GROUPS, type WorkAdCard, type WorkGroup, type WorkType } from '@fb/shared-types';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Check, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
-import { colors, radius, space, type as t } from '../../theme/tokens';
+import { KycReview } from '../../components/admin/KycReview';
+import { colors, space, type as t } from '../../theme/tokens';
 
 type Ad = Omit<WorkAdCard, 'workerName' | 'village' | 'jobsDone'> & { type: string; on: boolean; hiddenReason: string | null };
 type Worker = { id: number; name: string | null; active: boolean; available: boolean; village: string | null; jobsDone: number; papersWaiting: number; missing: string[]; ads: Ad[] };
@@ -19,7 +19,6 @@ export default function AdminWorkScreen(): React.JSX.Element {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('workers');
   const [workers, setWorkers] = useState<Worker[] | null>(null);
   const [types, setTypes] = useState<Kind[]>([]);
-  const [docs, setDocs] = useState<Record<number, KycDocument[]>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [f, setF] = useState<Kind | null>(null);
   const { busy, err, ok, setErr, run } = useAdminAction();
@@ -33,12 +32,6 @@ export default function AdminWorkScreen(): React.JSX.Element {
     }
   }, [setErr]);
   useEffect(() => void load(), [load]);
-  const papers = (id: number): void => void run(`p${id}`, () => api.get<KycDocument[]>(`/admin/work/workers/${id}/documents`), undefined, (x) => setDocs((d) => ({ ...d, [id]: x })));
-  const review = (w: Worker, d: KycDocument, status: 'ACCEPTED' | 'REJECTED'): void =>
-    void run(`d${d.id}`, () => api.post(`/admin/kyc-documents/${d.id}/review`, { status, note: why[`d${d.id}`]?.trim() || undefined }), `${d.kind} ${status.toLowerCase()}`, () => {
-      papers(w.id);
-      void load();
-    });
   const saveType = (x: Kind, msg: string): void => {
     const body = { group: x.group, name: x.nameEn.trim(), nameHi: x.nameHi.trim(), hint: x.hintEn?.trim() || undefined, hintHi: x.hintHi?.trim() || undefined, active: x.active, sortOrder: x.sortOrder };
     void run(`t${x.id}`, () => (x.id ? api.put(`/admin/work/types/${x.id}`, body) : api.post('/admin/work/types', body)), msg, () => {
@@ -56,22 +49,7 @@ export default function AdminWorkScreen(): React.JSX.Element {
             <Card key={w.id}>
               <Row label={`${w.name ?? '—'}${w.village ? ` · ${w.village}` : ''}`} value={<Pill text={!w.active ? 'Account off' : w.missing.length ? `Needs ${w.missing.join(', ')}` : w.available ? 'Taking work' : 'Not taking work'} tone={w.missing.length ? 'warn' : w.available && w.active ? 'ok' : 'muted'} />} strong />
               <Text style={styles.muted}>{w.jobsDone} jobs done{w.papersWaiting ? ` · ${w.papersWaiting} paper(s) to check` : ''}</Text>
-              <Btn label="Papers" tone="secondary" busy={busy === `p${w.id}`} onPress={() => papers(w.id)} />
-              {(docs[w.id] ?? []).map((d) => (
-                <View key={d.id} style={styles.part}>
-                  <Text style={styles.text}>
-                    {d.kind} · {d.kind === 'AADHAAR' ? `ends ${d.docNo ?? '—'}` : (d.docNo ?? '—')} · {d.status}
-                  </Text>
-                  {d.mime.startsWith('image/') ? <Image source={{ uri: `${CONFIG.apiUrl.replace(/\/v1\/?$/, '')}${d.fileUrl}`, headers: { Authorization: `Bearer ${accessTokenValue() ?? ''}` } }} style={styles.photo} resizeMode="contain" accessibilityLabel={`${d.kind} photo`} /> : <Text style={styles.muted}>PDF — open it on the website.</Text>}
-                  {d.status === 'PENDING' ? (
-                    <>
-                      <Btn label={`Accept ${d.kind}`} busy={busy === `d${d.id}`} onPress={() => review(w, d, 'ACCEPTED')} />
-                      <TextField label={`Reason to reject ${d.kind}`} placeholder="Reason to reject" value={why[`d${d.id}`] ?? ''} onChangeText={(x) => setWhy({ ...why, [`d${d.id}`]: x })} />
-                      <Btn label={`Reject ${d.kind}`} tone="danger" disabled={(why[`d${d.id}`] ?? '').trim().length < 3} busy={busy === `d${d.id}`} onPress={() => review(w, d, 'REJECTED')} />
-                    </>
-                  ) : null}
-                </View>
-              ))}
+              <KycReview path={`/admin/work/workers/${w.id}/documents`} onReviewed={() => void load()} />
               {w.ads.map((a) => (
                 <View key={a.id} style={styles.part}>
                   <Text style={styles.text}>
@@ -128,5 +106,4 @@ const styles = StyleSheet.create({
   text: { fontSize: t.body, color: colors.ink },
   bad: { fontSize: t.sm, color: colors.danger },
   part: { gap: space[2], borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[2] },
-  photo: { width: '100%', height: 220, borderRadius: radius.md, backgroundColor: colors.paper2 },
 });

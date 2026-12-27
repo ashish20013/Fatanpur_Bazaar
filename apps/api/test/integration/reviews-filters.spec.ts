@@ -1,9 +1,9 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ProductCard } from '@fb/shared-types';
-import { get, type TestApp, createTestApp } from '../helpers/app';
+import { get, idemKey, post, type TestApp, createTestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
-import { createCategory, createCustomer, createProduct } from '../helpers/fixtures';
+import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken } from '../helpers/fixtures';
 
 /** v2 P3b-2 — "सभी रिव्यू देखें" (paged, first names, star summary) and listing filters. */
 describe('reviews page + filters (P3b-2)', () => {
@@ -47,6 +47,35 @@ describe('reviews page + filters (P3b-2)', () => {
     assert.equal(s.count, 4);
     assert.equal(s.avg, '4.3');
     assert.deepEqual(s.stars, { '1': 0, '2': 0, '3': 1, '4': 1, '5': 2 });
+  });
+
+  test('REV-02 C239: a delivered order offers each item and its rider; the item review shows on the product; nobody rates what he did not get', async () => {
+    const cat = await createCategory(t.db, { vertical: 'GROCERY' });
+    const p = await createProduct(t.db, cat.id, { price: '40.00', mrp: '40.00', stockQty: 5 });
+    const other = await createProduct(t.db, cat.id, { price: '50.00', mrp: '50.00', stockQty: 5 });
+    const u = await createCustomer(t.db, { name: 'Kusum Devi' });
+    const token = (await issueToken(t.app, u)).accessToken;
+    const village = await createVillage(t.db, { isActive: true, distanceKm: 2 });
+    const addressId = await createServiceableAddress(t.db, u.id, { villageId: village.id });
+    const no = (await post<{ orderNumber: string }>(t, '/orders', { token, idempotencyKey: idemKey(), body: { addressId, items: [{ productId: p.id, quantity: 1 }], paymentMethod: 'COD' } })).body.data!.orderNumber;
+    type D = { toReview: { type: string; id: number; mine: { rating: number; waiting: boolean } | null }[] };
+    const order = async (): Promise<D> => (await get<D>(t, `/orders/${no}`, { token })).body.data!;
+    assert.deepEqual((await order()).toReview, [], 'nothing to rate before it has come');
+    const { id } = await t.db('orders').where({ order_number: no }).first('id');
+    const rider = await createStaff(t.db, 'DELIVERY_BOY', { name: 'Ajay' });
+    await t.db('delivery_assignments').insert({ order_id: id, rider_id: rider.id, job_type: 'DELIVERY', status: 'DELIVERED', earning: 20, delivered_at: t.db.fn.now() });
+    await t.db('orders').where({ id }).update({ status: 'DELIVERED', delivered_at: t.db.fn.now() });
+    assert.deepEqual((await order()).toReview.map((x) => [x.type, x.id, x.mine]), [['PRODUCT', p.id, null], ['RIDER', rider.id, null]]);
+    const rate = (body: object, tk = token) => post(t, `/orders/${no}/review`, { token: tk, body });
+    assert.equal((await rate({ targetType: 'PRODUCT', targetId: p.id, rating: 5, comment: 'Accha chawal' })).status, 201);
+    assert.equal((await rate({ targetType: 'PRODUCT', targetId: p.id, rating: 1 })).status, 409, 'once');
+    assert.equal((await rate({ targetType: 'PRODUCT', targetId: other.id, rating: 1 })).status, 404, 'not in this order');
+    const stranger = (await issueToken(t.app, await createCustomer(t.db))).accessToken;
+    assert.equal((await rate({ targetType: 'PRODUCT', targetId: p.id, rating: 1 }, stranger)).status, 404);
+    assert.equal((await rate({ targetType: 'RIDER', targetId: rider.id, rating: 4 })).status, 201);
+    assert.deepEqual((await order()).toReview.map((x) => x.mine?.rating), [5, 4]);
+    const shown = (await get<{ rating: number; comment: string; name: string }[]>(t, `/catalog/products/${p.id}/reviews`)).body.data!;
+    assert.deepEqual([shown.length, shown[0]!.rating, shown[0]!.comment, shown[0]!.name], [1, 5, 'Accha chawal', 'Kusum']);
   });
 
   test('FIL-01 price up to ₹n and rating 4+ narrow the list; bad values refused', async () => {

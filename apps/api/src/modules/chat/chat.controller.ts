@@ -32,7 +32,7 @@ export class ChatController {
   /** The website says "I am here" every 45 s while a logged-in page is open (the app keeps a socket instead). */
   @Post('presence/ping')
   @HttpCode(200)
-  @RateLimit({ bucket: 'presence_ping', by: 'user', limit: 40, windowSec: 600 })
+  @RateLimit({ bucket: 'presence_ping', by: 'user', limit: 240, windowSec: 600 })
   ping(@CurrentUser() u: AuthUser): { online: true } {
     this.presence.ping(u.id, isSupportStaff(u));
     return { online: true };

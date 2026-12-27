@@ -453,6 +453,7 @@ export const hi = {
     locationPermissionHelp: 'ग्राहक को लाइव लोकेशन दिखाने के लिए यह ज़रूरी है',
     batteryLow: 'बैटरी कम है — लोकेशन अपडेट धीमा कर दिया गया',
     // C28 — rider panel in Hindi (keys the English side already had)
+    collectFrom: 'यहाँ से उठाएँ',
     itemsCount: (n: number) => `${n} सामान`,
     kmAway: (n: number) => `${n} किमी`,
     attemptsLeft: (n: number) => `${n} कोशिश बाकी`,

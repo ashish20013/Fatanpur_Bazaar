@@ -64,6 +64,25 @@ describe('sellers + offers (P3a)', () => {
     assert.equal(d.offers?.[0].isBest, true);
   });
 
+  test("SELL-01b our supplier's name never stands beside another shop's price: card, page and order", async () => {
+    const s = await setup('50.00', 10);
+    const [sup] = (await t.db('suppliers').insert({ name: 'Verma Store', name_hi: 'वर्मा स्टोर', mediator_note: 'वर्मा स्टोर से' })) as [number];
+    await t.db('products').where({ id: s.p.id }).update({ supplier_id: sup });
+    await t.db('suppliers').where({ id: sup }).update({ show_on_product: 1 });
+    t.cache.delPrefix('');
+    assert.equal((await detail(s.p.slug)).supplierName, 'वर्मा स्टोर', 'our own stock: the supplier may be named');
+    const offerId = await approvedOffer(s, { price: '45.00', stockQty: 10 });
+    const d = await detail(s.p.slug);
+    assert.deepEqual([d.seller?.nameHi, d.supplierName, d.supplierNote, d.supplier], ['शर्मा किराना', null, null, null]);
+    assert.equal((await card(s.p.slug))?.supplierName, null);
+    const c = await customer();
+    const o = await post(t, '/orders', { token: c.token, idempotencyKey: idemKey(), body: { addressId: c.addressId, items: [{ productId: s.p.id, offerId, quantity: 1 }], paymentMethod: 'COD' } });
+    assert.equal(o.status, 201, JSON.stringify(o.body));
+    const it = await t.db('order_items').first('supplier_name', 'seller_name');
+    assert.equal(it.supplier_name, null);
+    assert.ok(it.seller_name);
+  });
+
   test('SELL-02 a pending offer is invisible; approved + cheaper → it is the best seller on card and page', async () => {
     const s = await setup('50.00', 10);
     const o = await post<{ id: number }>(t, `/admin/products/${s.p.id}/offers`, { token: s.tok, body: { sellerId: s.sellerId, price: '45.00', stockQty: 10 } });

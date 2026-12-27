@@ -1,8 +1,9 @@
+import { sayWhen } from '@fb/shared-types';
 import type { Widen } from '../widen';
 
 const hi = {
   // P5a — "by" time of the chosen slot (IST)
-  by: (stamp: string): string => `${stamp.slice(8, 10)}/${stamp.slice(5, 7)} ${stamp.slice(11)} तक`,
+  by: (stamp: string): string => `${sayWhen(stamp.slice(0, 10), stamp.slice(11), 'hi')} तक`,
   title: 'ऑर्डर',
   myOrders: 'मेरे ऑर्डर',
   none: 'अभी कोई ऑर्डर नहीं',
@@ -27,7 +28,7 @@ const hi = {
   items: 'सामान',
   progress: 'ऑर्डर कहाँ तक पहुँचा',
   placedTitle: 'ऑर्डर मिल गया!',
-  placedSub: 'दुकान ने आपका ऑर्डर देख लिया है — सामान तैयार होते ही निकल पड़ेगा।',
+  placedSub: 'आपका ऑर्डर दुकान तक पहुँच गया है — सामान तैयार होते ही निकल पड़ेगा।',
   printBill: 'बिल छापें',
   backToOrder: 'ऑर्डर पर वापस',
   payMode: 'भुगतान का तरीका',
@@ -38,7 +39,7 @@ const hi = {
 };
 
 const en: Widen<typeof hi> = {
-  by: (stamp: string): string => `by ${stamp.slice(8, 10)}/${stamp.slice(5, 7)} ${stamp.slice(11)}`,
+  by: (stamp: string): string => `by ${sayWhen(stamp.slice(0, 10), stamp.slice(11), 'en')}`,
   title: 'Order',
   myOrders: 'My orders',
   none: 'No orders yet',

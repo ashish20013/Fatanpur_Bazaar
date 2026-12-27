@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const item = p ? (lang === 'hi' ? (p.nameHi ?? p.name) : p.name) : lang === 'hi' ? 'एक सामान' : 'an item';
   const next = `/puchtach${slug ? `?p=${slug}` : ''}`;
   return (
-    <main className="mx-auto max-w-lg space-y-4 px-4 py-6">
+    <div className="mx-auto max-w-lg space-y-4 px-4 py-6">
       <h1 className="fb-display text-2xl">{t.sellers.askTitle}</h1>
       {p ? <p className="text-lg font-semibold">{item}</p> : null}
       <p className="text-base text-ink-2">{t.sellers.askHelp}</p>
@@ -31,6 +31,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       ) : (
         <Link href={`/login?next=${encodeURIComponent(next)}`} className={buttonClass('primary', 'md', true)}>{t.sellers.askLogin}</Link>
       )}
-    </main>
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Chips, Empty, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import { RxView } from '../../components/medical/bits';
+import { KycReview } from '../../components/admin/KycReview';
 import { colors, space, type as t } from '../../theme/tokens';
 
 type Centre = CareCentreMine & { commissionPct: string; blockedReason: string | null };
@@ -137,7 +138,8 @@ export default function AdminJaanchScreen(): React.JSX.Element {
                   <Btn label="Stop this centre" tone="danger" disabled={reason(`c${c.id}`).length < 3} busy={busy === `c${c.id}`} onPress={() => save(c, reason(`c${c.id}`), 'Stopped. Its tests are hidden')} />
                 </>
               )}
-              <Text style={styles.muted}>Papers, registration date and kinds of test: website, Admin → Test centres and hospitals.</Text>
+              <KycReview path={`/admin/sellers/${c.id}/documents`} />
+              <Text style={styles.muted}>Registration date and kinds of test: website, Admin → Test centres and hospitals.</Text>
             </Card>
           ))}
         </>

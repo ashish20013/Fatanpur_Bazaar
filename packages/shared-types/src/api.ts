@@ -406,6 +406,8 @@ export interface QuoteResponse {
   online?: { upi: boolean; gateway: boolean; gatewayOptions: string[] };
   /** A53 — items whose shop/category is closed now: they come after it opens. */
   closedItems?: { productId: number; opensAt: string }[];
+  /** C238 — minutes until the shop opens; 0 = open, the order starts at once */
+  startsInMin?: number;
   /** P5a — delivery slots this cart can use (null = none set up / service order). fee null = normal delivery fee. */
   slots?: { selectedId: number; options: { id: number; labelHi: string; labelEn: string; maxMinutes: number; fee: string | null; isDefault: boolean }[] } | null;
 }
@@ -489,6 +491,8 @@ export interface OrderDetail extends OrderSummary {
   deliveryOtp: string | null;
   canCancel: boolean;
   canReview: boolean;
+  /** each thing in a delivered order the customer may rate, and what he already said (30 days) */
+  toReview?: OrderReviewTarget[];
   upi: UpiDetails | null;
   service: { date: string; slotStart: string; slotEnd: string; completionOtp: string | null } | null;
   /** When the delivery clock starts (confirmed_at, else placed_at) — drives the 30+30 min timer. */
@@ -564,6 +568,8 @@ export interface AssignmentView {
   customer: { name: string; phone: string; line1: string; landmark: string | null; village: string | null; lat: number | null; lng: number | null; mapsUrl: string | null } & AddressExtras;
   /** itemId (v2 P8a): to hand an item back at the door */
   items: { itemId?: number; name: string; quantity: string; unit: string }[];
+  /** the shop(s) to collect from */
+  pickups?: { name: string; address: string | null }[];
   offeredAt: string;
 }
 
@@ -777,6 +783,8 @@ export interface SellerTask {
 }
 export interface SellerHome {
   shop: { id: number; name: string; status: string };
+  /** goods this shop has put up; 0 = it has just joined and is told to add some */
+  listed: number;
   counts: { new: number; packing: number; readyToday: number };
   grossToday: string;
   acceptMinutes: number;
@@ -1320,6 +1328,13 @@ export interface ServicePhoto {
   sm: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   reason: string | null;
+}
+export interface OrderReviewTarget {
+  type: 'PRODUCT' | 'RIDER';
+  id: number;
+  name: string;
+  nameHi: string | null;
+  mine: { rating: number; comment: string | null; waiting: boolean } | null;
 }
 export interface ServiceReview {
   id: number;

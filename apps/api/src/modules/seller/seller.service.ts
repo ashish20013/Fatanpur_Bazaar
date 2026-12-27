@@ -14,6 +14,7 @@ import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { LocationService } from '../location/location.service';
 import { AuditService } from '../audit/audit.service';
+import { unitLabel } from '../catalog/product-mapper';
 
 /** Tasks that still hold the order out of the rider pool. */
 const PENDING: SellerTaskStatus[] = ['NEW', 'ACCEPTED'];
@@ -152,6 +153,7 @@ export class SellerService implements OnModuleInit {
     return {
       shop,
       counts: { new: Number(counts.n_new ?? 0), packing: Number(counts.n_packing ?? 0), readyToday: Number(counts.n_ready ?? 0) },
+      listed: Number(((await this.db('seller_offers').where({ seller_id: shop.id }).whereNotIn('status', ['REMOVED', 'REJECTED']).count({ n: '*' }).first()) as { n: number } | undefined)?.n ?? 0),
       grossToday: Number(counts.gross_today ?? 0).toFixed(2),
       acceptMinutes,
       pin: await this.db('sellers').where({ id: shop.id }).first('lat', 'lng', 'pin_source as source', 'pin_confirmed_at as confirmedAt').then((p: { lat: string | null; lng: string | null; source: string | null; confirmedAt: Date | null } | undefined) => (p && p.lat !== null ? { lat: String(p.lat), lng: String(p.lng), source: p.source, confirmedAt: p.confirmedAt ? new Date(p.confirmedAt).toISOString() : null } : null)),
@@ -175,7 +177,7 @@ export class SellerService implements OnModuleInit {
     const q = this.db('order_seller_tasks as t')
       .join('orders as o', 'o.id', 't.order_id')
       .where('t.seller_id', shop.id)
-      .select('t.order_id', 't.status', 't.created_at', 't.accepted_at', 't.ready_at', 't.gross', 'o.order_number', 'o.status as order_status', 'o.ship_village')
+      .select('t.order_id', 't.status', 't.created_at', 't.accepted_at', 't.ready_at', 't.gross', 'o.order_number', 'o.status as order_status', 'o.ship_village', 'o.starts_at')
       .limit(50);
     if (scope === 'open') q.whereIn('t.status', PENDING).whereIn('o.status', OPEN_ORDER).orderBy('t.created_at', 'asc');
     else q.where((w) => w.whereIn('t.status', ['READY', 'CANCELLED']).orWhereNotIn('o.status', OPEN_ORDER)).orderBy('t.created_at', 'desc');
@@ -187,7 +189,7 @@ export class SellerService implements OnModuleInit {
     const now = Date.now();
     return rows.map((r) => {
       const created = iso(r.created_at)!;
-      const left = r.status === 'NEW' ? Math.ceil(acceptMinutes - (now - Date.parse(created)) / 60000) : null;
+      const left = r.status === 'NEW' ? Math.ceil(acceptMinutes - (now - Math.max(Date.parse(created), r.starts_at ? new Date(r.starts_at as string).getTime() : 0)) / 60000) : null;
       return {
         orderNumber: String(r.order_number),
         status: (['CANCELLED', 'REJECTED', 'PAYMENT_FAILED'].includes(String(r.order_status)) ? 'CANCELLED' : r.status) as SellerTaskStatus,
@@ -200,7 +202,7 @@ export class SellerService implements OnModuleInit {
         gross: Number(r.gross ?? 0).toFixed(2),
         items: items
           .filter((i) => Number(i.order_id) === Number(r.order_id))
-          .map((i) => ({ name: String(i.product_name_hi ?? i.product_name), quantity: String(Number(i.final_quantity ?? i.quantity)), unit: `${Number(i.unit_value)} ${String(i.unit)}` })),
+          .map((i) => ({ name: String(i.product_name_hi ?? i.product_name), quantity: String(Number(i.final_quantity ?? i.quantity)), unit: unitLabel(String(i.unit), i.unit_value as string) })),
       };
     });
   }
@@ -239,7 +241,7 @@ export class SellerService implements OnModuleInit {
       .where('t.status', 'NEW')
       .whereNull('t.escalated_at')
       .whereIn('o.status', OPEN_ORDER)
-      .whereRaw('t.created_at < NOW() - INTERVAL ? MINUTE', [mins])
+      .whereRaw('GREATEST(t.created_at, COALESCE(o.starts_at, t.created_at)) < NOW() - INTERVAL ? MINUTE', [mins]) // C238: the shop's minutes run from its opening
       .limit(50)
       .select('t.id', 't.created_at', 'o.order_number', 's.name')) as { id: number; created_at: Date; order_number: string; name: string }[];
     for (const r of late) {

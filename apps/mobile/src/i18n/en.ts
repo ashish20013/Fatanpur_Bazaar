@@ -182,6 +182,7 @@ export const en = {
     totalDeliveries: 'Total deliveries',
     codInHand: 'Cash in hand (COD)',
     rating: 'Rating',
+    collectFrom: 'Collect from',
     itemsCount: (n: number): string => `${n} ${n === 1 ? 'item' : 'items'}`,
     kmAway: (n: string | number): string => `${n} km`,
     attemptsLeft: (n: number): string => `${n} ${n === 1 ? 'attempt' : 'attempts'} left`,

@@ -45,7 +45,7 @@ const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: '
  * ⚠️ The form only ASKS. It sends `requestedRole`, never `role`, and the API stores it as a request;
  * the account's role changes only when an admin approves it. So nothing here is a security gate.
  */
-export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string; medical?: boolean; care?: 'LAB' | 'HOSPITAL' } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null }): React.ReactNode {
+export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string; rides?: boolean; medical?: boolean; care?: 'LAB' | 'HOSPITAL' } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null }): React.ReactNode {
   const t = pickNs(lang, { partner: nsPartner }).partner;
   const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
   const j = pickNs(lang, { join: nsJoin }).join;
@@ -67,6 +67,9 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
   const [careDepts, setCareDepts] = useState<number[]>([]);
   const [care, setCare] = useState({ kind: (hospital ? 'HOSPITAL' : 'PATHOLOGY') as CareKind, regNo: '', regTill: '', doctor: '', doctorReg: '', types: (hospital ? ['OPD', 'BED'] : ['LAB']) as CareType[] });
   const [depts, setDepts] = useState<number[]>([]);
+  // C191 — from the rides page: asked, never assumed (a ride-only rider gets no deliveries)
+  const askRides = role === 'DELIVERY_BOY' && Boolean(category?.rides);
+  const [rideWork, setRideWork] = useState<'BOTH' | 'RIDE' | null>(null);
   const [fullName, setFullName] = useState(defaultName);
   const [business, setBusiness] = useState('');
   const [village, setVillage] = useState('');
@@ -105,6 +108,10 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
       setErr(k.pinNeed);
       return;
     }
+    if (askRides && !rideWork) {
+      setErr(j.rideNeed);
+      return;
+    }
     if (role === 'DOCTOR' && !depts.length) {
       setErr(t.docDepts);
       return;
@@ -120,7 +127,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
             bank: { holder: kyc.holder.trim(), account: kyc.account.replace(/\s/g, ''), ifsc: kyc.ifsc.trim().toUpperCase() },
           }
         : undefined;
-    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: category?.slug, doctor, med: medical && role === 'SELLER' ? { licenceNo: med.licenceNo.trim(), licenceTill: med.licenceTill, pharmacist: med.pharmacist.trim(), pharmacistReg: med.pharmacistReg.trim() } : undefined, care: lab && role === 'SELLER' ? { ...care, regNo: care.regNo.trim(), doctor: care.doctor.trim(), doctorReg: care.doctorReg.trim(), deptIds: hospital ? careDepts : undefined } : undefined };
+    const body = { requestedRole: role, fullName: fullName.trim(), businessName: business.trim() || undefined, villageText: village.trim(), about: about.trim() || undefined, shop, categorySlug: askRides && rideWork === 'BOTH' ? undefined : category?.slug, doctor, med: medical && role === 'SELLER' ? { licenceNo: med.licenceNo.trim(), licenceTill: med.licenceTill, pharmacist: med.pharmacist.trim(), pharmacistReg: med.pharmacistReg.trim() } : undefined, care: lab && role === 'SELLER' ? { ...care, regNo: care.regNo.trim(), doctor: care.doctor.trim(), doctorReg: care.doctorReg.trim(), deptIds: hospital ? careDepts : undefined } : undefined };
     void act(() => call('/partners/applications', { method: 'POST', body }), t.sent);
   }
 
@@ -134,7 +141,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
   return (
     <div className="space-y-4">
       {msg ? <p aria-live="polite" className="text-base text-ok">{msg}</p> : null}
-      {err ? <p aria-live="polite" className="text-base text-danger">{err}</p> : null}
+      {err && pending ? <p role="alert" className="text-base text-danger">{err}</p> : null}
 
       {pending ? (
         <div className="fb-card space-y-3 p-4">
@@ -145,7 +152,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
           <button type="button" disabled={busy} onClick={() => void act(() => call(`/partners/applications/${pending.id}/withdraw`, { method: 'PATCH' }), t.withdrawn)} className={buttonClass('secondary', 'md', true)}>
             {t.withdraw}
           </button>
-          {pending.care ? <KycDocs lang={lang} kinds={['CLINIC_REG', 'REGISTRATION', ...careLawPapers(pending.care), ...(pending.careKind === 'HOSPITAL' ? (['FIRE_NOC', 'BMW'] as const) : []), 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.medical ? <KycDocs lang={lang} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
+          {pending.care ? <KycDocs lang={lang} kinds={['CLINIC_REG', 'REGISTRATION', ...careLawPapers(pending.care), ...(pending.careKind === 'HOSPITAL' ? (['FIRE_NOC', 'BMW'] as const) : []), 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.medical ? <KycDocs lang={lang} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang} /> : pending.requestedRole === 'WORKER' || pending.requestedRole === 'DELIVERY_BOY' ? <KycDocs lang={lang} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
         </div>
       ) : (
         <form onSubmit={submit} className="fb-card space-y-4 p-4">
@@ -173,6 +180,17 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
             </div>
           </fieldset>
           )}
+          {askRides ? (
+            <fieldset className="space-y-2">
+              <legend className="mb-1 text-base font-semibold">{j.rideAsk} *</legend>
+              {(['BOTH', 'RIDE'] as const).map((x) => (
+                <label key={x} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded border px-3 text-body ${rideWork === x ? 'border-g-600 bg-g-50' : 'border-line'}`}>
+                  <input type="radio" name="ridework" className="h-5 w-5 shrink-0" checked={rideWork === x} onChange={() => setRideWork(x)} />
+                  {x === 'BOTH' ? j.rideBoth : j.rideOnly}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
           <div>
             <label htmlFor="pa-name" className="mb-1 block text-base font-semibold">{t.fullName} *</label>
             <input id="pa-name" required minLength={2} maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} className={field} autoComplete="name" />
@@ -292,6 +310,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
             <label htmlFor="pa-about" className="mb-1 block text-base font-semibold">{t.about}</label>
             <textarea id="pa-about" maxLength={1000} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} className="w-full rounded border border-line px-3 py-2 text-body outline-none focus:border-g-600" />
           </div>
+          {err ? <p role="alert" className="rounded border border-danger px-3 py-2 text-base text-danger">{err}</p> : null}
           <button type="submit" disabled={busy} className={buttonClass('primary', 'md', true)}>
             {t.submit}
           </button>

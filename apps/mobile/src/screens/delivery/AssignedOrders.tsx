@@ -59,6 +59,7 @@ export default function AssignedOrdersScreen({ navigation }: Props): React.JSX.E
             <Text style={styles.orderNo}>{en.orders.orderNo(item.orderNumber)}</Text>
             <Text style={[styles.statusTag, item.status === 'OFFERED' && styles.statusNew]}>{en.assignment[item.status] ?? item.status}</Text>
           </View>
+          {item.pickups?.length && item.status !== 'PICKED_UP' ? <Text style={styles.itemsCount}>{en.delivery.collectFrom}: {item.pickups.map((s) => [s.name, s.address].filter(Boolean).join(', ')).join(' + ')}</Text> : null}
           <Text style={styles.village}>{item.customer.village || item.customer.line1}</Text>
           <View style={styles.row}>
             <Text style={styles.itemsCount}>{en.delivery.itemsCount(item.items.length)}</Text>

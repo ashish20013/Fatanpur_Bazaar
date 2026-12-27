@@ -17,7 +17,7 @@ export function ShopStrip({ lang, shops }: { lang: Lang; shops: ShopCard[] }): R
   const wide = shops.reduce((a, s) => a + (s.nameHi ?? s.name).length * 7 + 16, 0);
   const moving = wide > 240; // what a phone leaves beside the heading
   const item = (s: ShopCard, copy: boolean): ReactNode => (
-    <li key={`${copy ? 'd' : 's'}-${s.slug}`} className="shrink-0" aria-hidden={copy || undefined}>
+    <li key={`${copy ? 'd' : 's'}-${s.slug}`} className="flex shrink-0" aria-hidden={copy || undefined}>
       <Link href={`/dukan/${s.slug}`} prefetch={false} tabIndex={copy ? -1 : undefined} className="inline-flex h-6 items-center px-2 text-[13px] font-semibold text-ink no-underline hover:text-em-700">
         {lang === 'hi' ? (s.nameHi ?? s.name) : s.name}
       </Link>

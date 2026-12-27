@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { sayStamp } from '@fb/shared-types';
 import type { ComplaintReason, ComplaintWindow, OrderItemView } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
@@ -74,7 +75,7 @@ export function ComplaintBox({ lang, orderNumber, items, policy }: { lang: Lang;
     }
   }
 
-  const closes = new Date(w.closesAt!).toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  const closes = sayStamp(w.closesAt!, lang).split(' · ')[1]!;
   return (
     <section className="fb-card space-y-3 p-4" aria-labelledby="cmp-t">
       <h2 id="cmp-t" className="text-lg font-bold">{t.title}</h2>

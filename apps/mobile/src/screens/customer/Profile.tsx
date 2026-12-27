@@ -22,7 +22,7 @@ import { openCategory } from '../../services/rail';
 import { JoinLinks } from '../../components/JoinLinks';
 import { joinDict } from '../../i18n/join';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
-import { useLang, useSite, useT } from '../../store/lang';
+import { useLang, useSite, useT, useStamp } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { CONFIG } from '../../config';
 import { bulkDict } from '../../i18n/bulk';
@@ -72,6 +72,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   const hi = useT();
   const settings = useSettings();
   const { lang, setLang } = useLang();
+  const stamp = useStamp();
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
   const isGuest = !user;
@@ -455,7 +456,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.orderNo}>{o.orderNumber}</Text>
                 <Text style={styles.orderDate}>
-                  {new Date(o.placedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                  {stamp(o.placedAt, true)}
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>

@@ -5,6 +5,7 @@ import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Chips, Empty, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import { RxView } from '../../components/medical/bits';
+import { KycReview } from '../../components/admin/KycReview';
 import { colors, space, type as t } from '../../theme/tokens';
 
 type Store = MedStoreCard & { licenceTill: string; pharmacistReg: string; commissionPct: string; blockedReason: string | null; stopped: string | null };
@@ -133,7 +134,8 @@ export default function AdminMedicalScreen(): React.JSX.Element {
                   <Btn label="Stop this store" tone="danger" disabled={reason(`s${s.id}`).length < 3} busy={busy === `s${s.id}`} onPress={() => saveStore(s, reason(`s${s.id}`), 'Stopped. Its medicines are hidden')} />
                 </>
               )}
-              <Text style={styles.muted}>Change the licence date and see the papers on the website: Admin → Medical stores.</Text>
+              <KycReview path={`/admin/sellers/${s.id}/documents`} />
+              <Text style={styles.muted}>The licence date is changed on the website: Admin → Medical stores.</Text>
             </Card>
           ))}
         </>

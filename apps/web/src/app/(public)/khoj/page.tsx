@@ -133,7 +133,6 @@ export default async function SearchPage({ searchParams }: Params): Promise<Reac
                   required
                   inputMode="numeric"
                   maxLength={10}
-                  placeholder="9876543210"
                   aria-label={t.address.phone}
                   className="h-12 w-full rounded border border-line px-3 text-body outline-none focus:border-g-600"
                 />

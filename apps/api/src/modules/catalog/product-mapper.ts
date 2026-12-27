@@ -71,7 +71,9 @@ export function toCard(r: CardRow): ProductCard {
   const image: ProductImage | null = url ? { url, urlSm: urlSm ?? url, width: 600, height: 600, alt: nameHi ?? String(r.name) } : null;
   const isProduct = r.item_type === 'PRODUCT';
   // One flag decides both: a supplier the owner hides must not leak through its mediator note.
-  const showSupplier = Number(r.show_on_product) === 1;
+  // The supplier is where Fatanpur Bazaar's own stock comes from; when another shop's offer is shown, its name stands alone.
+  const other = r.seller_ref ? !(r.seller_ref as NonNullable<ProductCard['seller']>).isDefault : false;
+  const showSupplier = Number(r.show_on_product) === 1 && !other;
   return {
     id: Number(r.id),
     name: String(r.name),

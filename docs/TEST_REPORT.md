@@ -784,3 +784,20 @@ Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud ra
 
 **Mili kamzori, theek:** do tap par deadlock · app ka thaila bar button dhakta tha · Cashfree band hone par 500.
 **Nahi jaancha:** asli Cashfree, staging, asli phone.
+
+## Tukda 4 — har role ka poora rasta + 360 degree audit, 2026-12-28 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 95/95 · 224/224 · 363/363 (naye: rider kaagaz, band dukaan, item review, supplier ka naam) |
+| Website E2E | 26/26 · home JS 159.9 KB (seema 160) · HTML 28.8 KB |
+| Bilkul naye log, website ke form se | dukaan + rider: register → kaagaz → manzoori → login → saman → order → pack → pickup → galat code ruka → sahi code → paisa (₹280 me ₹252 dukaan, ₹20 rider) → review. Rider ki auto: 6 kaagaz → sawari ke liye taiyaar |
+| Poori kahaniyan dobara | hospital 38 · kendra 43 · medical 42 · doctor 24 · mistri 34 · sawari ka daam 19 · bada order 52 · payout 12 · wapsi 9 · refer 10 |
+| App (harness) | join 18 · header 14 · seller 14 · seller-items 9 · seller-apply 9 · worker 11 · rider-lang 6 · rider-maps 7 · returns 6 · reviews 6 · help 15 · admin-support 9 · sellers 8 · payouts 7 · settings 7 · doctor 12 · shops 8 · med 31 · care 32 · hospital 33 · admin kaagaz 4 |
+| Har panna, 320 px | 155 panne: sideways scroll 0 · bina alt photo 0 · bina naam khaana 0 · public panne par phone number 0 |
+| Menu ke link | 7 role, 168 link, band 0 |
+| Hamla (script) | doosre ka order/photo/kaagaz 404/403 · 3 role × 6 admin raaste 403 · role badalna, apna daam, minus ginti, SQL, script, nakli photo, 2 MB, OTP andaza: sab ruke · visitor chat 30 ke baad ruki · script wala sandesh care panel me sirf akshar |
+| `npm audit` | 0 kamzori |
+
+**Mili kamzori, theek:** DEV_LOG ki entry me.
+**Nahi jaancha:** asli Cashfree, staging, asli phone (app me private kaagaz ki photo aur UPI QR bhi wahin dekhna hai), TURN asli mobile network par. Load test ek hi machine se tha, isliye uske number live ka andaza nahi.

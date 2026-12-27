@@ -462,6 +462,7 @@ export const appEn: AppDict = {
     batteryLow: 'Battery is low — location updates have been slowed down',
     // Same English as the rider/staff dictionary for the lines added with the Hindi rider panel (C28).
     itemsCount: staffEn.delivery.itemsCount,
+    collectFrom: staffEn.delivery.collectFrom,
     kmAway: staffEn.delivery.kmAway,
     attemptsLeft: staffEn.delivery.attemptsLeft,
     historyEmpty: staffEn.delivery.historyEmpty,

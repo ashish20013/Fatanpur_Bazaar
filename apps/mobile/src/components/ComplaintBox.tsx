@@ -1,3 +1,4 @@
+import { sayStamp } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -66,7 +67,7 @@ export function ComplaintBox({ lang, orderNumber, items, policy }: { lang: 'hi' 
       setBusy(false);
     }
   };
-  const closes = new Date(w.closesAt!).toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' });
+  const closes = sayStamp(w.closesAt!, lang).split(' · ')[1]!;
   return (
     <View style={styles.card}>
       <Text style={styles.h}>{k.title}</Text>

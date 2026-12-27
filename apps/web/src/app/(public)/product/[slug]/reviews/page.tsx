@@ -47,7 +47,7 @@ export default async function Page({ params, searchParams }: Params): Promise<Re
   const t = dict(lang);
   const item = lang === 'hi' ? (p.nameHi ?? p.name) : p.name;
   return (
-    <main className="fb-container max-w-3xl space-y-4 pt-4">
+    <div className="fb-container max-w-3xl space-y-4 pt-4">
       <Breadcrumbs items={[{ name: t.nav.home, path: '/' }, { name: item, path: `/product/${p.slug}` }, { name: t.reviews.title, path: `/product/${p.slug}/reviews` }]} />
       <h1 className="fb-display text-2xl">{t.reviews.pageTitle(item)}</h1>
       {summary && summary.count ? <ReviewBars s={summary} lang={lang} /> : <p className="text-base text-ink-3">{t.reviews.none} {t.reviews.howTo}</p>}
@@ -55,6 +55,6 @@ export default async function Page({ params, searchParams }: Params): Promise<Re
       <MoreRows id="rows" href={`/product/${p.slug}/reviews`} page={list.meta.page} pages={Math.ceil(list.meta.total / list.meta.perPage)} className="rounded-2xl border border-line bg-card px-4 empty:hidden" />
       <noscript><Pagination lang={lang} basePath={`/product/${p.slug}/reviews`} meta={list.meta} /></noscript>
       <Link href={`/product/${p.slug}`} className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">← {t.reviews.backToItem}</Link>
-    </main>
+    </div>
   );
 }

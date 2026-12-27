@@ -105,6 +105,19 @@ export function DeliveryTimer({
     );
   }
 
+  // C238 — ordered while the shop was shut: no countdown before it opens (unless somebody is already on it)
+  if (now < new Date(clockStartAt).getTime() && ['PENDING_PAYMENT', 'CONFIRMED', 'PREPARING'].includes(status)) {
+    return (
+      <section className="flex items-center gap-3 rounded-[22px] border border-au-300 bg-au-50 p-5" aria-live="polite">
+        <Icon name="clock" size={28} className="shrink-0 text-au-700" />
+        <span>
+          <span className="block text-lg font-semibold text-au-800">{t.timer.shut}</span>
+          <span className="block text-base text-ink-2">{t.timer.shutSub(formatDate(clockStartAt, lang))}</span>
+        </span>
+      </section>
+    );
+  }
+
   const phaseMs = minutes * 60_000;
   const elapsed = Math.max(0, now - new Date(clockStartAt).getTime());
   const phase = elapsed < phaseMs ? 1 : elapsed < 2 * phaseMs ? 2 : 3;

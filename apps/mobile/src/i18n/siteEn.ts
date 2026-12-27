@@ -18,11 +18,15 @@ export const siteEn: SiteDict = {
     applyCta: 'Become a seller / worker / rider',
     applyCtaBody: 'Earn with us — with your shop, your skill or your bike',
     applyTitle: 'Join Fatanpur Bazaar',
-    applyLead: 'Send an application — our team will check it and notify you. Documents will be asked for later.',
+    applyLead: 'Send an application — our team will check it and notify you. Add the photos of your papers on this page after you send the form.',
     chooseRole: 'What would you like to be?',
     roleSeller: 'Seller (shopkeeper)',
     shopApply: 'Add your shop in this category',
     shopApplyLead: (c: string) => `Do you run a ${c} shop? Sell your goods on Fatanpur Bazaar.`,
+    already: (r: string) => `With this number you are already our ${r}. One mobile number has one kind of work. To add another, sign in with a different number and register.`,
+    alreadyTitle: 'You have already joined',
+    alreadyOpen: 'Open my panel',
+    staffWord: 'staff',
     forCategory: (c: string) => `Category: ${c}`,
     roleSellerHint: 'Sell your shop’s goods here',
     roleWorker: 'Worker (labour / craftsman)',
@@ -206,7 +210,7 @@ export const siteEn: SiteDict = {
 
   checkout: {
     closedNow: (t: string): string =>
-      `The shop is closed right now — we will still take your order, and it will reach you by ${t} in the morning.`,
+      `The shop is closed now. We take your order now and it reaches you by ${t}.`,
     title: 'Confirm your order',
     address: 'Address',
     addAddress: '+ Add a new address',

@@ -49,6 +49,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
   if (!lines.length) {
     return (
       <div className="fb-container">
+        <h1 className="sr-only">{t.checkout.title}</h1>
         <EmptyState
           icon="shopping-bag"
           title={t.bag.empty}

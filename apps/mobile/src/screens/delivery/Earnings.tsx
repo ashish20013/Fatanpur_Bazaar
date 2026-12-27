@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
-import { useRiderDict } from '../../store/lang';
+import { useRiderDict, useStamp } from '../../store/lang';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'Earnings'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -31,6 +31,7 @@ interface WalletTxn {
 
 export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element {
   const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const stamp = useStamp(true);
   const bottomPad = useScrollBottomPad();
   const [summary, setSummary] = useState<EarningsSummary | null>(null);
   const [items, setItems] = useState<WalletTxn[] | null>(null);
@@ -82,7 +83,7 @@ export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.source}>{en.wallet.sourceLabel[item.source] ?? item.source}</Text>
-                <Text style={styles.date}>{new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>
+                <Text style={styles.date}>{stamp(item.createdAt, true)}</Text>
               </View>
               <Money value={item.amount} size={t.md} color={item.type === 'CREDIT' ? colors.g700 : colors.danger} />
             </View>

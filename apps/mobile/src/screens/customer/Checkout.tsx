@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { checkoutStep, paySentence, spokenMoney, type PlaceOrderRequest, type PaymentMethod, type PlaceOrderResponse, type QuoteResponse } from '@fb/shared-types';
+import { checkoutStep, paySentence, sayTime, spokenMoney, type PlaceOrderRequest, type PaymentMethod, type PlaceOrderResponse, type QuoteResponse } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError, newIdempotencyKey } from '../../services/api';
 import { openGatewayPayment } from '../../services/gateway';
@@ -19,7 +19,7 @@ import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { VoiceOrder } from '../../components/VoiceOrder';
 import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
-import { useT } from '../../store/lang';
+import { useSite, useT } from '../../store/lang';
 
 interface AddressRow {
   id: number;
@@ -53,6 +53,7 @@ interface WalletInfo {
 export default function CheckoutScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'Checkout'>): React.JSX.Element {
   const hi = useT();
   const { lang } = useLang();
+  const site = useSite();
   const { cart, clear } = useCart();
   const { voiceOrderOn } = useSettings();
   const [mode, setMode] = useState<'form' | 'add-address'>('form');
@@ -448,7 +449,12 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
             <Text style={styles.grandLabel}>{hi.checkout.grandTotal}</Text>
             <Money value={quote.grandTotal} size={t.xl} />
           </View>
-          <Text style={styles.eta}>{hi.checkout.eta(quote.etaMinutes)}</Text>
+          {/* C238 — shut now: the time it will really come, not "in 38 minutes" */}
+          {quote.warnings.some((w) => w.startsWith('CLOSED_NOW:')) ? (
+            <Text style={styles.codBlock}>{site.checkout.closedNow(sayTime(quote.warnings.find((w) => w.startsWith('CLOSED_NOW:'))!.slice(11), lang === 'en' ? 'en' : 'hi'))}</Text>
+          ) : (
+            <Text style={styles.eta}>{hi.checkout.eta(quote.etaMinutes)}</Text>
+          )}
         </View>
       ) : null}
 

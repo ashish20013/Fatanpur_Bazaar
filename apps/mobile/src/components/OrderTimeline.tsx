@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ORDER_STATUS_LABEL_EN, ORDER_STATUS_LABEL_HI, TIMELINE, type OrderStatus, type OrderType } from '@fb/shared-types';
+import { ORDER_STATUS_LABEL_EN, ORDER_STATUS_LABEL_HI, TIMELINE, sayStamp, type OrderStatus, type OrderType } from '@fb/shared-types';
 import { colors, space, type as t } from '../theme/tokens';
 
 interface Step {
@@ -39,7 +39,7 @@ export function OrderTimeline({
           </View>
           <View style={styles.textCol}>
             <Text style={[styles.label, step.done && styles.labelDone]}>{LABEL[step.status]}</Text>
-            {step.at ? <Text style={styles.time}>{new Date(step.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text> : null}
+            {step.at ? <Text style={styles.time}>{sayStamp(step.at, english ? 'en' : 'hi')}</Text> : null}
           </View>
         </View>
       ))}

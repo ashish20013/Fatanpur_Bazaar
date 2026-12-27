@@ -17,6 +17,25 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-28 02:10 IST — Owner ki 27 Dec wali list, tukda 4: har role ka asli rasta, polish, 360 degree audit
+Kya maanga gaya: khud har role se register karke poora workflow, website aur app polish, sab tarah ka audit aur security audit.
+Kya kiya: C237 rider/dukaan ke kaagaz, C238 band dukaan ka samay, C239 har saman ka review. Baaki sab test me mila aur theek hua:
+1. Product ka review koi de hi nahi sakta tha (star sirf order par lagte the). Ab har saman aur rider alag.
+2. Raat ka order: checkout "subah 7 tak", order page "30 minute baaki". Ab dono ek sach samay. App me band dukaan ki khabar thi hi nahi.
+3. Rider sawari wale tile se aaye to chup-chaap "sirf sawari" ban jaata tha aur 48 order dikhte the jo le nahi sakta. Ab poocha jaata hai; admin badal sakta hai.
+4. Rider bina kisi kaagaz ke manzoor ho jaata tha; admin ko uske kaagaz dikhte bhi nahi the. App me admin kisi ke kaagaz nahi dekh sakta tha.
+5. Manzoor hue saathi ka naam khaali ("—") rehta tha.
+6. Doosri dukaan ke daam ke saath "Sharma Kirana se" likha aata tha.
+7. Rider ko nahi dikhta tha ki saman kahan se uthana hai; uska apna order 48 intezaar wale order ke neeche tha.
+8. Jo pehle se saathi hai use registration par bina wajah khaate me bhej diya jaata tha (app poora form bharwa leta tha).
+9. Admin 10 minute me 40 se zyada panne khole to offline dikhne lagta tha.
+10. Chhoti: "5.000 kg", "12:45 subah", "377 minute me", Hindi panne par English tareekh/shabd, form ki galti button se door, payout "24–48 h", namoona phone number, do `<main>`, 4 panne bina heading.
+DB: migration 079 (2 setting) aur 080 (`orders.starts_at`). Additive, do baar chalane par bhi theek. Deploy se pehle backup.
+Test: TEST_REPORT "Tukda 4". shared 95 · unit 224 · int 363 · E2E 26.
+Nahi jaancha: asli Cashfree, staging, asli phone, TURN asli network par.
+Khula: khoj ka panna 24 nateeje tak hi deta hai (upar "sab dekhen" wali list poori aati hai). Home JS 159.9/160: agla naya kaam home par lazy hi jodna hoga.
+Kahan hai: v2-p2. Staging/live: owner.
+
 ## 2026-12-28 00:28 IST — Owner ki 27 Dec wali list, tukda 3: har seva par photo aur review, library
 Kya maanga gaya: seva ki har list me ek fix naap ki photo ka option, aur har seva ke andar uske review (jaise product me).
 Kya kiya: C234 photo, C235 review, C236 library. Website, app aur admin ka "Photos and reviews" panna teeno. Saath me app me mili 4 purani galtiyan theek (neeche).

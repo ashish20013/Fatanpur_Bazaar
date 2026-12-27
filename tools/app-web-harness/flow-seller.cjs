@@ -58,7 +58,7 @@ const j = async (path, tok, body, extra = {}) => {
     await shot(page, dir, 'seller-1-orders');
     check(body.includes('मेरी दुकान — ऑर्डर'), 'shop panel opens (Hindi)');
     check(body.includes(no), 'the order shows');
-    check(/मिनट में पैकिंग शुरू करें/.test(body), 'time left to start');
+    check(/(मिनट में|तक) पैकिंग शुरू करें/.test(body), 'time left to start');
     check(!/\b[6-9]\d{9}\b/.test(body), 'no phone number on screen');
     await page.getByText('पैक करना शुरू करें', { exact: true }).first().click();
     await page.waitForTimeout(2500);

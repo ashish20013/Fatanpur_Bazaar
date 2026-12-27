@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { checkoutStep, paySentence, spokenMoney, type AddressView, type PlaceOrderRequest, type PaymentMethod, type PlaceOrderResponse, type QuoteResponse, type ServiceabilityResult } from '@fb/shared-types';
+import { checkoutStep, paySentence, sayTime, spokenMoney, type AddressView, type PlaceOrderRequest, type PaymentMethod, type PlaceOrderResponse, type QuoteResponse, type ServiceabilityResult } from '@fb/shared-types';
 import { publishCart } from '@/lib/cart-bus';
 import { call, ClientError, errText, newIdempotencyKey, savePrefs } from '@/lib/client';
 import { rupees } from '@/lib/format';
@@ -251,9 +251,11 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               <span className="text-body font-semibold">{t.cart.grandTotal}</span>
               <span className="fb-price text-2xl">{rupees(quote.grandTotal)}</span>
             </div>
-            <p className="flex items-center gap-1.5 text-sm text-em-700">
-              <Icon name="scooter" size={16} /> {t.checkout.eta(quote.etaMinutes)}
-            </p>
+            {quote.startsInMin ? null : (
+              <p className="flex items-center gap-1.5 text-sm text-em-700">
+                <Icon name="scooter" size={16} /> {t.checkout.eta(quote.etaMinutes)}
+              </p>
+            )}
             {quote.warnings.map((w) => {
               // The server sends codes, not sentences, so both languages read the same rule.
               // "Shop is shut" is the one a customer must not miss, so it gets a real notice.
@@ -261,7 +263,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               return closed ? (
                 <p key={w} className="flex items-start gap-2 rounded-lg border border-au-200 bg-au-50 px-3 py-2 text-base text-au-800">
                   <Icon name="clock" size={18} className="mt-0.5 shrink-0" />
-                  <span>{t.checkout.closedNow(w.slice('CLOSED_NOW:'.length))}</span>
+                  <span>{t.checkout.closedNow(sayTime(w.slice('CLOSED_NOW:'.length), lang))}</span>
                 </p>
               ) : (
                 <p key={w} className="text-sm text-au-800">

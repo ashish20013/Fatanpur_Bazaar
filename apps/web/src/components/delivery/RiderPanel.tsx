@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
@@ -28,7 +29,7 @@ import { OpenOrderChat } from '../chat/OpenOrderChat';
  *  • हर फ़ैसला API पे होता है (A15 GATE-OTP/GATE-PAY-PICKUP) — UI सिर्फ़ button दिखाता है।
  */
 
-export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true, map, chatOn = false }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean; map?: { tileUrl: string; attribution: string }; chatOn?: boolean }): React.ReactNode {
+export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = false, showPool = true, map, chatOn = false }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; rideOnly?: boolean; showPool?: boolean; map?: { tileUrl: string; attribution: string }; chatOn?: boolean }): React.ReactNode {
   const t = pickNs(lang, { staff: nsStaff });
   const ASSIGNMENT_LABEL: Record<string, string> = {
     OFFERED: t.staff.asgOffered,
@@ -177,7 +178,8 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
   }
 
   return (
-    <div className="space-y-4">
+    // a job he has already taken stands above the ones still waiting
+    <div className="flex flex-col gap-4">
       <div className="fb-card flex items-center justify-between p-3">
         <span className="flex items-center gap-2 text-body font-semibold">
           <span className={`h-2.5 w-2.5 rounded-full ${duty ? 'bg-ok' : 'bg-ink-3'}`} />
@@ -192,14 +194,20 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
 
       {/* ───────── उपलब्ध ऑर्डर (pool) ───────── */}
       {showPool ? (
-      <section className="space-y-2">
+      <section className={`space-y-2 ${assignments.length ? 'order-last' : ''}`}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">
-            {t.staff.pool} {pool.length ? <span className="ml-1 rounded-full bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
+            {t.staff.pool} {pool.length && !rideOnly ? <span className="ml-1 rounded-full bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
           </h2>
         </div>
 
-        {!duty ? (
+        {rideOnly ? (
+          // C191 — his work is rides; the deliveries he cannot take are not shown to him
+          <div className="fb-card space-y-3 p-4 text-base">
+            <p>{t.staff.rideOnlyNote}</p>
+            <Link href="/delivery/rides" prefetch={false} className={buttonClass('primary', 'md')}>{t.staff.rideOnlyGo}</Link>
+          </div>
+        ) : !duty ? (
           <div className="fb-card p-4 text-base text-ink-2">{t.staff.dutyOffPoolHint}</div>
         ) : pool.length === 0 ? (
           <EmptyState icon="scooter" title={t.staff.poolEmpty} />
@@ -271,13 +279,16 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
               </p>
               <p className="text-base text-ink-2">{[c.line1, c.landmark, c.village, c.district, c.pincode].filter(Boolean).join(', ')}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-base">
-                {c.guardianName ? (<><dt className="text-ink-3">Father / guardian</dt><dd>{c.guardianName}</dd></>) : null}
-                {c.directions ? (<><dt className="text-ink-3">Route</dt><dd>{c.directions}</dd></>) : null}
-                {c.deliveryNote ? (<><dt className="text-ink-3">Note</dt><dd className="font-semibold text-au-800">{c.deliveryNote}</dd></>) : null}
-                {c.orderedFromHere === false ? (<><dt className="text-ink-3">Ordered from</dt><dd className="font-semibold text-au-800">Elsewhere — go by the address, not the phone pin</dd></>) : null}
-                {c.altPhone ? (<><dt className="text-ink-3">Other phone</dt><dd><a href={`tel:+91${c.altPhone}`} className="font-semibold text-em-700">{c.altPhone}</a></dd></>) : null}
+                {c.guardianName ? (<><dt className="text-ink-3">{t.staff.asgGuardian}</dt><dd>{c.guardianName}</dd></>) : null}
+                {c.directions ? (<><dt className="text-ink-3">{t.staff.asgRoute}</dt><dd>{c.directions}</dd></>) : null}
+                {c.deliveryNote ? (<><dt className="text-ink-3">{t.staff.asgNote}</dt><dd className="font-semibold text-au-800">{c.deliveryNote}</dd></>) : null}
+                {c.orderedFromHere === false ? (<><dt className="text-ink-3">{t.staff.asgOrderedFrom}</dt><dd className="font-semibold text-au-800">{t.staff.asgElsewhere}</dd></>) : null}
+                {c.altPhone ? (<><dt className="text-ink-3">{t.staff.asgOtherPhone}</dt><dd><a href={`tel:+91${c.altPhone}`} className="font-semibold text-em-700">{c.altPhone}</a></dd></>) : null}
               </dl>
 
+              {a.pickups?.length && a.status !== 'PICKED_UP' ? (
+                <p className="text-base"><span className="text-ink-3">{t.staff.asgPickup}: </span><b>{a.pickups.map((s) => [s.name, s.address].filter(Boolean).join(', ')).join(' + ')}</b></p>
+              ) : null}
               <ul className="text-base text-ink-2">
                 {a.items.map((i, idx) => (
                   <li key={`${a.id}-${idx}`}>

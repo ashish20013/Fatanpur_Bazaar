@@ -8,7 +8,7 @@ import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useT } from '../../store/lang';
+import { useT, useStamp } from '../../store/lang';
 
 interface WalletTxn {
   id: number;
@@ -23,6 +23,7 @@ interface WalletTxn {
 
 export default function WalletScreen(_props: NativeStackScreenProps<CustomerStackParamList, 'Wallet'>): React.JSX.Element {
   const hi = useT();
+  const stamp = useStamp();
   const [balance, setBalance] = useState<string | null>(null);
   const [items, setItems] = useState<WalletTxn[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export default function WalletScreen(_props: NativeStackScreenProps<CustomerStac
           <View style={{ flex: 1 }}>
             <Text style={styles.source}>{hi.wallet.sourceLabel[item.source] ?? item.source}</Text>
             {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
-            <Text style={styles.date}>{new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
+            <Text style={styles.date}>{stamp(item.createdAt)}</Text>
           </View>
           <Money value={item.amount} size={t.md} color={item.type === 'CREDIT' ? colors.g700 : colors.danger} />
         </View>

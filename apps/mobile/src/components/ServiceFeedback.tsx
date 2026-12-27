@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { checkImage, imageRuleHint, type CardExtras, type PhotoSubject, type ReviewSubject, type ReviewSummaryView, type ServicePhoto, type ServiceReview } from '@fb/shared-types';
+import type { OrderReviewTarget } from '@fb/shared-types';
 import { chatDay } from '@fb/shared-types/dist/chat-time';
 import { assetUrl } from '../config';
 import { feedbackDict } from '../i18n/feedback';
@@ -93,44 +94,42 @@ export function ServiceReviews({ lang, subject, id, rating, wide = false }: { la
 
 type State = { can: boolean; mine: { rating: number; comment: string | null; waiting: boolean } | null };
 
-/** C235 — the review of one finished booking (`refNo`), or of a school (`SL-<id>`). Shows nothing when he may not. */
-export function RateService({ lang, refNo }: { lang: L; refNo: string }): React.JSX.Element | null {
+type Mine = NonNullable<State['mine']>;
+
+/** Five stars, a few words, sent; afterwards what he said. The same box for a booking, a school, a product and a rider. */
+export function RateBox({ lang, title, start = null, named = false, send }: { lang: L; title: string; start?: Mine | null; /** several boxes together: say which one this answer was for */ named?: boolean; send: (rating: number, comment: string | undefined) => Promise<{ waiting: boolean }> }): React.JSX.Element {
   const f = feedbackDict[lang];
-  const [s, setS] = useState<State | null>(null);
+  const [mine, setMine] = useState<Mine | null>(start);
   const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
-  useEffect(() => void api.get<State>(`/feedback-state/${refNo}`).then(setS, () => undefined), [refNo]);
-  const send = async (): Promise<void> => {
+  const go = async (): Promise<void> => {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api.post<{ waiting: boolean }>('/feedback', { ref: refNo, rating: stars, comment: text.trim() || undefined });
-      setS({ can: false, mine: { rating: stars, comment: text.trim() || null, waiting: r.waiting } });
-      setSent(true);
+      const { waiting } = await send(stars, text.trim() || undefined);
+      setMine({ rating: stars, comment: text.trim() || null, waiting });
     } catch (e) {
       setErr(errText(e));
     } finally {
       setBusy(false);
     }
   };
-  if (s?.mine)
+  if (mine)
     return (
       <View style={styles.card}>
-        {sent ? <Text style={styles.ok}>{f.thanks}</Text> : null}
+        {stars ? <Text style={styles.ok}>{f.thanks}</Text> : null}
         <Text style={styles.body}>
-          {f.yours}: <Text accessibilityLabel={f.star(s.mine.rating)} style={{ color: colors.au700 }}>{'★'.repeat(s.mine.rating)}</Text>
+          {named ? title : f.yours}: <Text accessibilityLabel={f.star(mine.rating)} style={{ color: colors.au700 }}>{'★'.repeat(mine.rating)}</Text>
         </Text>
-        {s.mine.comment ? <Text style={styles.body}>{s.mine.comment}</Text> : null}
-        {s.mine.waiting ? <Text style={styles.small}>{f.waiting}</Text> : null}
+        {mine.comment ? <Text style={styles.body}>{mine.comment}</Text> : null}
+        {mine.waiting ? <Text style={styles.small}>{f.waiting}</Text> : null}
       </View>
     );
-  if (!s?.can) return null;
   return (
     <View style={[styles.card, { borderColor: colors.em700 }]}>
-      <Text style={styles.h2}>{refNo.startsWith('SL-') ? f.rateSchool : f.rate}</Text>
+      <Text style={styles.h2}>{title}</Text>
       <View style={{ flexDirection: 'row' }} accessibilityRole="radiogroup">
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: stars === n }} accessibilityLabel={f.star(n)} onPress={() => setStars(n)} style={styles.star}>
@@ -141,10 +140,33 @@ export function RateService({ lang, refNo }: { lang: L; refNo: string }): React.
       {stars ? (
         <>
           <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 1000))} multiline maxLength={1000} accessibilityLabel={f.words} placeholder={f.words} placeholderTextColor={colors.ink3} style={styles.input} />
-          <Button label={f.send} loading={busy} onPress={() => void send()} />
+          <Button label={f.send} loading={busy} onPress={() => void go()} />
         </>
       ) : null}
       {err ? <Text style={styles.err}>{err}</Text> : null}
+    </View>
+  );
+}
+
+/** C235 — the review of one finished booking (`refNo`), or of a school (`SL-<id>`). Shows nothing when he may not. */
+export function RateService({ lang, refNo }: { lang: L; refNo: string }): React.JSX.Element | null {
+  const f = feedbackDict[lang];
+  const [s, setS] = useState<State | null>(null);
+  useEffect(() => void api.get<State>(`/feedback-state/${refNo}`).then(setS, () => undefined), [refNo]);
+  if (!s || (!s.can && !s.mine)) return null;
+  return <RateBox lang={lang} title={refNo.startsWith('SL-') ? f.rateSchool : f.rate} start={s.mine} send={(rating, comment) => api.post<{ waiting: boolean }>('/feedback', { ref: refNo, rating, comment })} />;
+}
+
+/** C239 — every item of a delivered order is rated by itself (it shows on the product), and the rider who brought it. */
+export function RateOrder({ lang, orderNumber, targets }: { lang: L; orderNumber: string; targets: OrderReviewTarget[] }): React.JSX.Element {
+  const f = feedbackDict[lang];
+  return (
+    <View style={{ gap: space[3] }}>
+      <Text style={styles.h2}>{f.rate}</Text>
+      {targets.map((x) => {
+        const name = lang === 'hi' ? (x.nameHi ?? x.name) : x.name;
+        return <RateBox key={`${x.type}${x.id}`} lang={lang} title={x.type === 'RIDER' ? f.rider(name) : name} named start={x.mine} send={async (rating, comment) => ({ waiting: (await api.post<{ flagged: boolean }>(`/orders/${orderNumber}/review`, { targetType: x.type, targetId: x.id, rating, comment })).flagged })} />;
+      })}
     </View>
   );
 }

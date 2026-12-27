@@ -201,7 +201,13 @@ interface LowStockRow {
 export async function InventoryScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
   const t = dict(lang);
   const rows = await authed<LowStockRow[]>('/admin/inventory/low-stock').catch(() => [] as LowStockRow[]);
-  if (!rows.length) return <EmptyState icon="package" title={t.staff.lowStock} body={t.staff.noRows} />;
+  if (!rows.length)
+    return (
+      <>
+        <h1 className="sr-only">{t.staff.lowStock}</h1>
+        <EmptyState icon="package" title={t.staff.lowStock} body={t.staff.noRows} />
+      </>
+    );
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.staff.lowStock}</h1>

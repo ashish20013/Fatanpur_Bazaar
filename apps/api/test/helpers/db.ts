@@ -173,6 +173,8 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     feature_work_booking_enabled: '0',
     work_max_price: '50000',
     work_reply_minutes: '30',
+    rider_docs_required: 'NONE',
+    shop_docs_required: 'NONE',
     work_docs_required: 'AADHAAR',
     ride_later_enabled: '1',
     deal_max_price: '20000',

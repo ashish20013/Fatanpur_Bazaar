@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { sayStamp } from '@fb/shared-types';
 import { applyNamespaceOverrides, type TextOverride } from '@fb/shared-types';
 import { api } from '../services/api';
 import { getLang, getStaffLang, getTextOverridesCache, setLangPref, setStaffLangPref, setTextOverridesCache } from '../services/storage';
@@ -180,6 +181,13 @@ export function staffDict(): AppDict {
 export function useName(): (name: string, nameHi?: string | null) => string {
   const { lang } = useLang();
   return useCallback((name: string, nameHi?: string | null): string => (lang === 'hi' ? (nameHi ?? name) : name), [lang]);
+}
+
+/** An instant in the reader's language, IST: "28 दिसंबर · रात 1:03" (old phones have no Hindi in Intl). `day` = the date alone. */
+export function useStamp(rider = false): (iso: string, day?: boolean) => string {
+  const { lang, staffLang } = useContext(Ctx);
+  const l = (rider ? (staffLang ?? 'hi') : lang) === 'en' ? 'en' : 'hi';
+  return useCallback((iso: string, day = false): string => (day ? sayStamp(iso, l).split(' · ')[0]! : sayStamp(iso, l)), [l]);
 }
 
 /**

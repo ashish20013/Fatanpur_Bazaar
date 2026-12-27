@@ -24,6 +24,7 @@ import { TrackingService } from '../tracking/tracking.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { AdjustmentService } from '../orders/adjustment.service';
 import { AlertsService } from '../alerts/alerts.service';
+import { unitLabel } from '../catalog/product-mapper';
 
 const ACTIVE = ['OFFERED', 'ACCEPTED', 'PICKED_UP'];
 const MAX_OTP_ATTEMPTS = 3;
@@ -356,7 +357,7 @@ export class DeliveryService implements OnModuleInit {
     const rows = (await this.db('orders as o')
       .where('o.order_type', 'DELIVERY')
       .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
-      .whereRaw('COALESCE(o.confirmed_at, o.placed_at) < NOW() - INTERVAL ? MINUTE', [mins])
+      .whereRaw('GREATEST(COALESCE(o.confirmed_at, o.placed_at), COALESCE(o.starts_at, o.placed_at)) < NOW() - INTERVAL ? MINUTE', [mins])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
       .whereNotExists(this.sellers.pendingSubquery()) // P7a — a shop still packing
       .limit(50)
@@ -465,7 +466,12 @@ export class DeliveryService implements OnModuleInit {
       .select(EXTRA_COLUMNS.map((c) => `x.${c}`))
       .select('da.id', 'da.status', 'da.job_type', 'da.earning', 'da.offered_at', 'o.id as order_id', 'o.order_number', 'o.status as order_status', 'o.payment_method', 'o.payment_status', 'o.grand_total', 'o.final_grand_total', 'o.ship_name', 'o.ship_phone', 'o.ship_line1', 'o.ship_landmark', 'o.ship_village', 'o.ship_lat', 'o.ship_lng')) as Record<string, unknown>[];
     const ids = rows.map((r) => Number(r.order_id));
-    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('id', 'order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'seller_name')) as Record<string, unknown>[]) : [];
+    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('id', 'order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'seller_name', 'seller_id')) as Record<string, unknown>[]) : [];
+    const shopIds = [...new Set(items.map((i) => Number(i.seller_id)).filter(Boolean))];
+    const shops = new Map(((await this.db('sellers').where((w) => w.whereIn('id', shopIds).orWhere('is_default', 1)).select('id', 'name', 'name_hi', 'address', 'is_default')) as { id: number; name: string; name_hi: string | null; address: string | null; is_default: number }[]).map((s) => [Number(s.id), s]));
+    const own = [...shops.values()].find((s) => Number(s.is_default) === 1);
+    const pickupsOf = (orderId: number): { name: string; address: string | null }[] =>
+      [...new Set(items.filter((i) => Number(i.order_id) === orderId).map((i) => shops.get(Number(i.seller_id)) ?? own))].filter((s) => s !== undefined).map((s) => ({ name: s.name_hi ?? s.name, address: s.address }));
     return rows.map((r) => ({
       id: r.id, orderNumber: r.order_number, status: r.status, jobType: r.job_type, orderStatus: r.order_status, earning: r.earning,
       // ⚠️ rider collects final_grand_total ?? grand_total — never the stale pre-adjustment total (A16)
@@ -478,7 +484,8 @@ export class DeliveryService implements OnModuleInit {
         // The rider gets navigation, not a pin — see navUrl.
         navUrl: navUrl(r.ship_lat as string | null, r.ship_lng as string | null), ...extrasView(r),
       },
-      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ itemId: Number(i.id), name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: `${Number(i.unit_value)} ${i.unit}`, shop: (i.seller_name as string | null) ?? null })),
+      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ itemId: Number(i.id), name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: unitLabel(String(i.unit), i.unit_value as string), shop: (i.seller_name as string | null) ?? null })),
+      pickups: r.job_type === 'DELIVERY' ? pickupsOf(Number(r.order_id)) : [],
       offeredAt: new Date(r.offered_at as string).toISOString(),
     }));
   }
@@ -489,10 +496,10 @@ export class DeliveryService implements OnModuleInit {
   }
 
   async earnings(riderId: number): Promise<unknown> {
-    const s = await this.db('staff_profiles').where({ user_id: riderId }).first('cod_in_hand', 'total_deliveries', 'rating_avg', 'is_available');
+    const s = await this.db('staff_profiles').where({ user_id: riderId }).first('cod_in_hand', 'total_deliveries', 'rating_avg', 'is_available', 'ride_only');
     const today = await this.db('delivery_assignments').where({ rider_id: riderId, status: 'DELIVERED' }).whereRaw('DATE(delivered_at) = CURDATE()').sum({ e: 'earning' }).count({ n: '*' }).first();
     const w = await this.wallet.balance(riderId);
-    return { walletBalance: fromPaise(w), codInHand: s?.cod_in_hand ?? '0.00', totalDeliveries: s?.total_deliveries ?? 0, rating: s?.rating_avg ?? '0.00', onDuty: Number(s?.is_available) === 1, today: { deliveries: Number(today?.n ?? 0), earning: String(today?.e ?? '0.00') } };
+    return { walletBalance: fromPaise(w), codInHand: s?.cod_in_hand ?? '0.00', totalDeliveries: s?.total_deliveries ?? 0, rating: s?.rating_avg ?? '0.00', onDuty: Number(s?.is_available) === 1, rideOnly: Number(s?.ride_only) === 1, today: { deliveries: Number(today?.n ?? 0), earning: String(today?.e ?? '0.00') } };
   }
 
   // ───────────── COD settlement (A17) ─────────────

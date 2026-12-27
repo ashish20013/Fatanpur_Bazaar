@@ -29,6 +29,7 @@ interface Earnings {
   totalDeliveries: number;
   rating: string;
   onDuty: boolean;
+  rideOnly?: boolean;
   today: { deliveries: number; earning: string };
 }
 
@@ -177,7 +178,10 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {/* The broadcast pool. Shown only while on duty; the first rider to claim it gets the job. */}
-      {earnings?.onDuty ? (
+      {earnings?.rideOnly ? (
+        // C191 — his work is rides; the deliveries he cannot take are not shown to him
+        <Text style={styles.poolEmpty}>{staffLang === 'en' ? 'Your work is rides only, so delivery orders are not shown here. To do deliveries too, ask customer care.' : 'आपका काम सिर्फ़ सवारी है, इसलिए डिलीवरी के ऑर्डर यहाँ नहीं दिखते। डिलीवरी भी करनी हो तो कस्टमर केयर से कहें।'}</Text>
+      ) : earnings?.onDuty ? (
         <View style={styles.poolWrap}>
           <Text style={styles.sectionTitle}>
             {en.delivery.poolTitle}

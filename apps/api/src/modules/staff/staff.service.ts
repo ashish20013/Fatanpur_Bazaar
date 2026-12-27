@@ -170,7 +170,7 @@ export class StaffService {
       .whereIn('u.role', ['ADMIN', 'SUPERVISOR', 'DELIVERY_BOY'])
       .orderBy('u.role')
       .orderBy('u.id')
-      .select('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 'u.is_global_admin as isGlobalAdmin', 'u.last_login_at as lastLoginAt', 's.employee_code as employeeCode', 's.vehicle_type as vehicleType', 's.is_available as isAvailable', 's.cod_in_hand as codInHand', 's.total_deliveries as totalDeliveries', 's.rating_avg as ratingAvg');
+      .select('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 'u.is_global_admin as isGlobalAdmin', 'u.last_login_at as lastLoginAt', 's.employee_code as employeeCode', 's.vehicle_type as vehicleType', 's.is_available as isAvailable', 's.ride_only as rideOnly', 's.cod_in_hand as codInHand', 's.total_deliveries as totalDeliveries', 's.rating_avg as ratingAvg');
     return rows.map((r: { phone: string }) => ({ ...r, phone: localPhone(r.phone) }));
   }
 

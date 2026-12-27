@@ -234,7 +234,6 @@ export function AddressForm({
         required
         value={phone}
         onChangeText={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
-        placeholder="9876543210"
         keyboardType="number-pad"
         maxLength={10}
       />

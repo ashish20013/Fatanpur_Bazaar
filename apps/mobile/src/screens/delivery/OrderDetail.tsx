@@ -134,6 +134,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>{en.delivery.items}</Text>
+        {a.pickups?.length && a.status !== 'PICKED_UP' ? <Text style={styles.customerLine}>{en.delivery.collectFrom}: {a.pickups.map((s) => [s.name, s.address].filter(Boolean).join(', ')).join(' + ')}</Text> : null}
         {a.items.map((it, i) => (
           <Text key={`${it.name}-${i}`} style={styles.itemLine}>
             {/* The website's rider panel reads "name — unit × quantity"; the name has to come

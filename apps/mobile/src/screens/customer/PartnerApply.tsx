@@ -10,7 +10,7 @@ import { joinDict } from '../../i18n/join';
 import { shopKycDict } from '../../i18n/shopKyc';
 import { medDict } from '../../i18n/medical';
 import { careWords } from '../../i18n/care';
-import { HOSPITAL_TYPES, LAB_KINDS, LAB_TYPES, careLawPapers, type CareKind, type CareType } from '@fb/shared-types';
+import { sayStamp, HOSPITAL_TYPES, LAB_KINDS, LAB_TYPES, careLawPapers, type CareKind, type CareType } from '@fb/shared-types';
 import { Choice, Tick } from '../../components/medical/bits';
 import { useRail } from '../../services/rail';
 import { DeptPicker } from '../../components/DeptPicker';
@@ -79,6 +79,9 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
   const [apps, setApps] = useState<MyApplication[] | null>(null);
   const [closed, setClosed] = useState(false);
   const [role, setRole] = useState<RoleKey>(only ?? 'SELLER');
+  // C191 — from the rides screen: asked, never assumed (a ride-only rider gets no deliveries)
+  const askRides = role === 'DELIVERY_BOY' && rail.some((c) => c.feature === 'rides' && c.slug === category?.slug);
+  const [rideWork, setRideWork] = useState<'BOTH' | 'RIDE' | null>(null);
   const [fullName, setFullName] = useState(user?.name ?? '');
   const [business, setBusiness] = useState('');
   const [village, setVillage] = useState('');
@@ -139,6 +142,10 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
       setErr(hospital ? cd.hNeed : cd.kNeed);
       return;
     }
+    if (askRides && !rideWork) {
+      setErr(j.rideNeed);
+      return;
+    }
     if (medical && (med.licenceNo.trim().length < 5 || !/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(till) || med.pharmacist.trim().length < 3 || med.pharmacistReg.trim().length < 3)) {
       setErr(md.kNeed);
       return;
@@ -169,7 +176,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
       businessName: business.trim() || undefined,
       villageText: village.trim(),
       about: about.trim() || undefined,
-      categorySlug: category?.slug,
+      categorySlug: askRides && rideWork === 'BOTH' ? undefined : category?.slug,
       doctor,
       care: lab ? { kind: hospital ? ('HOSPITAL' as const) : care.kind, deptIds: hospital ? careDepts : undefined, regNo: care.regNo.trim(), regTill: careTill, doctor: care.doctor.trim(), doctorReg: care.doctorReg.trim(), types: care.types } : undefined,
       med: medical ? { licenceNo: med.licenceNo.trim(), licenceTill: till, pharmacist: med.pharmacist.trim(), pharmacistReg: med.pharmacistReg.trim() } : undefined,
@@ -186,6 +193,16 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
     ...(doctorDoor ? [{ key: 'DOCTOR' as const, label: p.roleDoctor, hint: p.roleDoctorHint }] : []),
   ];
 
+  if (user && user.role !== 'CUSTOMER') {
+    const had: Partial<Record<string, string>> = { SELLER: p.roleSeller, WORKER: p.roleWorker, DELIVERY_BOY: p.roleRider, DOCTOR: p.roleDoctor };
+    return (
+      <View style={styles.pad}>
+        <Text style={styles.h1}>{p.alreadyTitle}</Text>
+        <Text style={styles.lead}>{p.already(had[user.role] ?? p.staffWord)}</Text>
+        <Button label={p.goShop} onPress={() => navigation.goBack()} />
+      </View>
+    );
+  }
   if (apps === null) return <ActivityIndicator color={colors.em700} style={{ marginTop: space[8] }} />;
   if (closed) {
     return (
@@ -204,7 +221,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
       <Text style={styles.h1}>{p.applyTitle}</Text>
       <Text style={styles.lead}>{p.applyLead}</Text>
       {msg ? <Text style={styles.ok}>{msg}</Text> : null}
-      {err ? <Text style={styles.err}>{err}</Text> : null}
+      {err && pending ? <Text style={styles.err}>{err}</Text> : null}
 
       {pending ? (
         <View style={styles.card}>
@@ -220,7 +237,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
               void act(() => api.patch(`/partners/applications/${pending.id}/withdraw`), p.withdrawn)
             }
           />
-          {pending.care ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['CLINIC_REG', 'REGISTRATION', ...careLawPapers(pending.care), ...(pending.careKind === 'HOSPITAL' ? (['FIRE_NOC', 'BMW'] as const) : []), 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.medical ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
+          {pending.care ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['CLINIC_REG', 'REGISTRATION', ...careLawPapers(pending.care), ...(pending.careKind === 'HOSPITAL' ? (['FIRE_NOC', 'BMW'] as const) : []), 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.medical ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['DRUG_LICENCE', 'PHARMACIST', 'SHOP_PHOTO', 'PAN', 'AADHAAR']} all /> : pending.requestedRole === 'SELLER' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} /> : pending.requestedRole === 'WORKER' || pending.requestedRole === 'DELIVERY_BOY' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['AADHAAR', 'PAN']} /> : pending.requestedRole === 'DOCTOR' ? <KycDocs lang={lang === 'en' ? 'en' : 'hi'} kinds={['REGISTRATION', 'DEGREE', 'PAN', 'AADHAAR']} all /> : null}
         </View>
       ) : (
         <View style={styles.card}>
@@ -249,6 +266,13 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
             </Pressable>
           ))}
           {!only && role === 'SELLER' && category ? <Text style={styles.forCat}>{p.forCategory(category.name)}</Text> : null}
+          {askRides ? <Text style={styles.label}>{j.rideAsk} *</Text> : null}
+          {(askRides ? (['BOTH', 'RIDE'] as const) : []).map((x) => (
+            <Pressable key={x} onPress={() => setRideWork(x)} style={[styles.choice, rideWork === x && styles.choiceOn]} accessibilityRole="radio" accessibilityState={{ selected: rideWork === x }}>
+              <View style={[styles.dot, rideWork === x && styles.dotOn]} />
+              <Text style={[styles.choiceLabel, { flex: 1 }]}>{x === 'BOTH' ? j.rideBoth : j.rideOnly}</Text>
+            </Pressable>
+          ))}
           <Input label={p.fullName} required value={fullName} onChangeText={setFullName} maxLength={100} />
           {role !== 'DOCTOR' ? <Input label={businessLabel} value={business} onChangeText={setBusiness} maxLength={120} /> : null}
           <Input label={p.village} required value={village} onChangeText={setVillage} maxLength={120} />
@@ -334,6 +358,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
             </View>
           ) : null}
           <Input label={p.about} value={about} onChangeText={setAbout} maxLength={1000} multiline />
+          {err ? <Text style={styles.err} accessibilityRole="alert">{err}</Text> : null}
           <Button label={p.submit} loading={busy} onPress={submit} />
         </View>
       )}
@@ -350,11 +375,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
                 </Text>
               </View>
               <Text style={styles.muted}>
-                {new Date(a.createdAt).toLocaleString('en-IN', {
-                  timeZone: 'Asia/Kolkata',
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
+                {sayStamp(a.createdAt, lang === 'en' ? 'en' : 'hi')}
               </Text>
               {a.status === 'APPROVED' ? <Text style={styles.ok}>{p.approvedRelogin}</Text> : null}
               {a.reviewNote ? (

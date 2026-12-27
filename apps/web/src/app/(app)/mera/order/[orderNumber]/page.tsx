@@ -5,6 +5,7 @@ import { isFeatureOn, ORDER_STATUS_LABEL_EN, spokenMoney, type ChatListItem, typ
 import { DeliveryTimer } from '@/components/DeliveryTimer';
 import { Icon } from '@/components/icons';
 import { OrderActions } from '@/components/OrderActions';
+import { RateOrder } from '@/components/service/RateService';
 import { ComplaintBox } from '@/components/ComplaintBox';
 import { OpenOrderChat } from '@/components/chat/OpenOrderChat';
 import { OrderTracking } from '@/components/OrderTracking';
@@ -254,6 +255,8 @@ export default async function OrderDetailPage({
           </section>
         </div>
       </div>
+
+      {order.toReview?.length ? <RateOrder lang={lang} orderNumber={order.orderNumber} targets={order.toReview} /> : null}
 
       {/* v2 P8a — complaint after delivery (A42): the box asks the server whether the window is open */}
       {done && order.orderType !== 'SERVICE' ? (

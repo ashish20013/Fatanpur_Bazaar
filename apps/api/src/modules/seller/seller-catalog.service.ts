@@ -6,6 +6,7 @@ import type { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
 import { SellersAdminService } from '../catalog/sellers-admin.service';
 import { NotificationService } from '../notifications/notification.service';
+import { unitLabel } from '../catalog/product-mapper';
 
 export type SellerOfferBody = { productId: number; variantId?: number | null; price: string; stockQty: number; codEnabled?: boolean; buyEnabled?: boolean };
 export type SellerOfferPatch = { price?: string; stockQty?: number; codEnabled?: boolean; buyEnabled?: boolean };
@@ -63,11 +64,11 @@ export class SellerCatalogService {
       name: r.name,
       nameHi: r.name_hi,
       slug: r.slug,
-      pack: [r.unit_value, r.unit].filter(Boolean).join(' ') || null,
+      pack: r.unit ? unitLabel(String(r.unit), r.unit_value as string) : null,
       categoryHi: r.category_hi,
       packs: (packs as { id: number; product_id: number; label_hi: string | null; label_en: string | null; unit: string | null; unit_value: string | null }[])
         .filter((v) => v.product_id === r.id)
-        .map((v) => ({ id: Number(v.id), label: v.label_hi ?? v.label_en ?? [v.unit_value, v.unit].filter(Boolean).join(' ') })),
+        .map((v) => ({ id: Number(v.id), label: v.label_hi ?? v.label_en ?? (v.unit ? unitLabel(v.unit, v.unit_value ?? 1) : '') })),
       mine: (mine as { id: number; product_id: number; variant_id: number | null; status: string }[])
         .filter((o) => o.product_id === r.id)
         .map((o) => ({ offerId: Number(o.id), variantId: o.variant_id === null ? null : Number(o.variant_id), status: o.status })),
