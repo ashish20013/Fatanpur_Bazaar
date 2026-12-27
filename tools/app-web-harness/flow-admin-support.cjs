@@ -30,14 +30,11 @@ const otpFor = () => process.env.FB_TEST_OTP;
     await page.waitForTimeout(2500);
     let body = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     console.log('→ hub: ' + body.slice(0, 300));
-    check(/Customer care/.test(body) && /Test Customer|App Test|User #/.test(body), 'conversation listed');
+    check(/Customer care/.test(body) && /Customer ·|Not logged in/.test(body), 'conversation listed');
     check(!/\b\d{10}\b/.test(body), 'no phone number on the hub');
-    await page.getByText('Test Customer', { exact: true }).first().click();
+    await page.getByText(/^Customer · /).first().click();
     await page.waitForTimeout(2000);
-    // owner rule: the answer goes only while the customer is online → first the offline gate, then the customer
-    // opens the app (an API ping as the customer) and the reply goes through
-    body = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-    check(/The customer is offline/.test(body), 'offline gate shown');
+    // C229: an answer can be written while the customer is away; opening the app then shows him online
     const api = process.env.FB_API_LOCAL + '/v1';
     const cph = process.env.FB_CUSTOMER_PHONE;
     await fetch(api + '/auth/otp/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: cph }) });
@@ -45,7 +42,7 @@ const otpFor = () => process.env.FB_TEST_OTP;
     await fetch(api + '/presence/ping', { method: 'POST', headers: { authorization: 'Bearer ' + (cv.data?.accessToken || cv.data?.tokens?.accessToken) } });
     await page.getByText('← All', { exact: true }).first().click();
     await page.waitForTimeout(1500);
-    await page.getByText(/Test Customer/).first().click();
+    await page.getByText(/^Customer · /).first().click();
     await page.waitForTimeout(2000);
     const reply = 'Admin app reply ' + Date.now();
     await page.getByLabel('Reply').fill(reply);
@@ -56,7 +53,8 @@ const otpFor = () => process.env.FB_TEST_OTP;
     // C173: customer care on the left, the customer on the right, date and time over the words
     const at = await page.evaluate((r) => { const e = [...document.querySelectorAll('div')].filter((x) => x.innerText?.includes(r) && x.innerText.length < r.length + 80 && getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)').pop(); const b = e.getBoundingClientRect(); return { left: b.left, right: innerWidth - b.right, text: e.innerText }; }, reply);
     check(at.left < at.right, `my reply stands on the left (${Math.round(at.left)} / ${Math.round(at.right)})`);
-    check(/^.*\d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2} (AM|PM)[^]*Admin app reply/.test(at.text), 'date and time stand above the words: ' + at.text.split('\n')[0]);
+    check(/Admin app reply[^]*\d{1,2}:\d{2} (AM|PM)/.test(at.text), 'the time stands under the words');
+    check(/Today/.test(body), 'the day stands above');
     check(/Take it|Close/.test(body), 'assign / close actions');
     await shot(page, dir, 'admin_support');
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

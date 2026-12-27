@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatView, SupportMessage } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
-import { chatTime } from '@fb/shared-types/dist/chat-time';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
@@ -11,20 +10,7 @@ import { useLive } from '@/lib/use-live';
 import { startCall } from '@/lib/call-bus';
 import { call as nsCall } from '@/lib/i18n/ns/call';
 import { buttonClass } from '../ui';
-
-/** ✓ sent · ✓✓ delivered · blue ✓✓ read (like WhatsApp — owner 19 Dec). */
-export function Ticks({ m, label, light = false }: { m: SupportMessage; label: { sent: string; delivered: string; read: string }; light?: boolean }): React.ReactNode {
-  if (!m.mine) return null;
-  const state = m.read ? 'read' : m.delivered ? 'delivered' : 'sent';
-  return (
-    <span role="img" aria-label={label[state]} title={label[state]} className={`ml-1 inline-flex align-middle ${state === 'read' ? (light ? 'text-sky-700' : 'text-sky-300') : light ? 'text-ink-3' : 'text-white/75'}`}>
-      <svg width={state === 'sent' ? 12 : 18} height="12" viewBox={state === 'sent' ? '0 0 12 12' : '0 0 18 12'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M1.5 6.5 4.5 9.5 10.5 2.5" />
-        {state === 'sent' ? null : <path d="M7.5 9.5 16.5 2.5" />}
-      </svg>
-    </span>
-  );
-}
+import { ChatLog } from './ChatLog';
 
 /**
  * v2 P6a-2 — one conversation (customer care, shop ↔ customer, rider ↔ customer). `source` = the API path that
@@ -61,7 +47,7 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
     return () => clearInterval(i);
   }, [load]);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
+    end.current?.scrollIntoView({ block: 'nearest' });
   }, [v?.messages.length]);
   useLive(
     {
@@ -105,10 +91,8 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
     }
   };
 
-  const mineBubble = 'ml-auto rounded-tr-sm bg-em-700 text-white';
-  const theirBubble = 'mr-auto rounded-tl-sm bg-card text-ink ring-1 ring-line';
   return (
-    <section className="fb-card flex flex-col gap-3 p-4">
+    <section data-chat className="fb-card flex flex-col gap-3 p-4">
       <header className="flex items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">{v?.peerName ?? t.title}</h1>
@@ -136,19 +120,12 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
         {v?.hasMore ? (
           <button type="button" onClick={() => void older()} className={buttonClass('ghost', 'sm')}>{t.older}</button>
         ) : null}
-        {welcome ? <p className={`max-w-[85%] rounded-xl px-3 py-2 text-base ${theirBubble}`}>{welcome}</p> : null}
+        {welcome ? <p className="mr-auto w-fit max-w-[85%] rounded-xl rounded-tl-sm bg-card px-3 py-2 text-base ring-1 ring-line">{welcome}</p> : null}
         {v && !v.messages.length ? <p className="text-center text-sm text-ink-3">{t.empty}</p> : null}
-        {v?.messages.map((m) => (
-          <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 ${m.mine ? mineBubble : theirBubble}`}>
-            <p className={`mb-0.5 text-xs ${m.mine ? 'text-white/85' : 'text-ink-3'}`}>
-              {m.mine ? t.you : v.peerName} · <time dateTime={m.createdAt}>{chatTime(m.createdAt, lang)}</time>
-              <Ticks m={m} label={t} />
-            </p>
-            <p className="whitespace-pre-wrap break-words text-base">{m.body}</p>
-          </div>
-        ))}
+        {v ? <ChatLog messages={v.messages} lang={lang} right={(m) => m.mine === true} who={(m) => (m.side === 'STAFF' && v.kind !== 'SUPPORT' ? t.care : null)} ticks={t} /> : null}
         <div ref={end} />
       </div>
+      {v?.canSend && !v.peerOnline ? <p role="status" className="text-sm text-ink-3">{v.kind === 'SUPPORT' ? t.careLater : t.peerLater}</p> : null}
       {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
       {v && !v.canSend ? <p role="status" className="rounded bg-a-100 px-3 py-2 text-base">{v.blocked === 'ORDER_OVER' ? t.blockedOver : t.blockedOffline}</p> : null}
       <form

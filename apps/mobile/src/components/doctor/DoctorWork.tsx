@@ -6,6 +6,9 @@ import { api, errText } from '../../services/api';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { colors, radius, space, type as t } from '../../theme/tokens';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import type { DoctorStackParamList } from '../../navigation/DoctorStack';
+import { useRiderDict } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { doctorDict } from '../../i18n/doctor';
 
@@ -20,7 +23,9 @@ const ymd = (days: number): string => new Date(Date.now() + 5.5 * 3_600_000 + da
 /** v2 P9d-2 (C158) — the doctor's consultations (finish / cancel with reason) and slots (make / remove free ones). */
 export function DoctorWork({ lang, reloadKey, onSlots }: { lang: 'hi' | 'en'; reloadKey: number; onSlots: () => void }): React.JSX.Element {
   const d = doctorDict[lang];
-  const minutes = useSettings().doctorSlotMinutes;
+  const { doctorSlotMinutes: minutes, supportChatOn } = useSettings();
+  const talk = useRiderDict().support;
+  const navigation = useNavigation<NavigationProp<DoctorStackParamList>>();
   const [slots, setSlots] = useState<MySlot[]>([]);
   const [consults, setConsults] = useState<DocConsult[]>([]);
   const [day, setDay] = useState(ymd(0));
@@ -98,6 +103,7 @@ export function DoctorWork({ lang, reloadKey, onSlots }: { lang: 'hi' | 'en'; re
               {c.number} · {d.share(c.share)}
             </Text>
             {c.status === 'CONFIRMED' ? <Button label={d.video} onPress={() => startCall({ consultNumber: c.number })} /> : null}
+            {c.status === 'CONFIRMED' && supportChatOn ? <Button variant="secondary" label={talk.talkPatient} onPress={() => void api.post<{ id: number }>(`/chats/consult/${c.number}`, {}).then((v) => navigation.navigate('DoctorChat', { id: v.id }), (e: unknown) => setErr(errText(e)))} /> : null}
             {(c.canFinish || c.status === 'COMPLETED') && rxFor !== c.number ? <Button variant="secondary" label={c.hasRx ? d.rxEdit : d.rxWrite} disabled={busy} onPress={() => void openRx(c.number)} /> : null}
             {rxFor === c.number ? (
               <View style={styles.rx}>

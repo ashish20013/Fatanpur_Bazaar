@@ -9,6 +9,9 @@ import { pickNs } from '@/lib/i18n/pick';
 import { consult as nsConsult } from '@/lib/i18n/ns/consult';
 import Link from 'next/link';
 import { startCall } from '@/lib/call-bus';
+import { OpenOrderChat } from './chat/OpenOrderChat';
+import { useContact } from './ContactContext';
+import { support as nsSupport } from '@/lib/i18n/ns/support';
 import { Badge, buttonClass } from './ui';
 
 export type ConsultView = {
@@ -37,6 +40,7 @@ const TONE: Record<string, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING_PAYME
 export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: ConsultView; check: boolean }): React.ReactNode {
   const t = pickNs(lang, { consult: nsConsult }).consult;
   const router = useRouter();
+  const contact = useContact();
   const [c, setC] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -93,6 +97,7 @@ export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: C
           <button type="button" disabled={!room?.open} className={buttonClass('primary', 'md', true)} onClick={() => startCall({ consultNumber: c.number })}>
             {t.video}
           </button>
+          {contact.chat ? <OpenOrderChat lang={lang} orderNumber={c.number} endpoint={`/chats/consult/${c.number}`} base="/mera/chats" label={pickNs(lang, { s: nsSupport }).s.talkDoctor} /> : null}
         </div>
       ) : null}
       {c.hasRx ? (

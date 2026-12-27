@@ -1,14 +1,17 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
-import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
+import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { notFound } from '../../common/errors';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
+import { validGuestKey } from '../cart/cart.service';
 import { ChatService, isSupportStaff } from './chat.service';
 import { PresenceService } from './presence.service';
 
 const Msg = z.object({ body: z.string().min(1).max(2000) });
+const Guest = z.object({ name: z.string().max(80).default(''), body: z.string().min(1).max(2000) });
 const Ack = z.object({ upTo: z.number().int().positive(), read: z.boolean() });
 const Upd = z.object({ status: z.enum(['OPEN', 'CLOSED']).optional(), assignedTo: z.number().int().positive().nullable().optional() });
 const OrderNo = z.string().regex(/^FB-\d{8}-\d{4,}$/);
@@ -47,10 +50,41 @@ export class ChatController {
 
   /** My conversation with customer care (made on first use). */
   @Get('chats/support')
-  async support(@CurrentUser() u: AuthUser, @Query('before') b?: string): Promise<unknown> {
+  async support(@CurrentUser() u: AuthUser, @Headers('x-guest-key') g: string | undefined, @Query('before') b?: string): Promise<unknown> {
     await this.chat.gate();
+    const key = validGuestKey(g);
+    if (key) await this.chat.adoptGuest(u.id, key);
     const c = await this.chat.supportFor(u.id);
     return this.chat.view(c.id, u, before(b));
+  }
+
+  /** C232 — customer care without an account: the browser's own key is the only way back to it. */
+  @Get('chats/guest')
+  @Public()
+  @RateLimit({ bucket: 'chat_guest_read', by: 'ip', limit: 3000, windowSec: 600 })
+  async guest(@Headers('x-guest-key') g: string | undefined): Promise<unknown> {
+    const key = validGuestKey(g);
+    return { chat: key ? await this.chat.guestView(key) : null };
+  }
+
+  @Post('chats/guest')
+  @HttpCode(200)
+  @Public()
+  @RateLimit({ bucket: 'chat_guest', by: 'ip', limit: 30, windowSec: 600 })
+  async guestSend(@Headers('x-guest-key') g: string | undefined, @Body(new ZodPipe(Guest)) b: z.infer<typeof Guest>): Promise<unknown> {
+    // the website's visitor already has his cart key (a cookie its scripts cannot read); the app has none and keeps this one
+    const own = validGuestKey(g);
+    const key = own ?? randomUUID();
+    return { chat: await this.chat.guestSend(key, b.name, b.body), ...(own ? {} : { key }) };
+  }
+
+  /** C229 — patient ↔ doctor of a confirmed consultation. */
+  @Post('chats/consult/:number')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
+  openConsult(@Param('number') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    if (!/^DC-\d{8}-\d{4,6}$/.test(n)) throw notFound();
+    return this.chat.openConsultChat(u, n);
   }
 
   /** Rider ↔ customer of an active delivery — either side opens it (C135). No seller ↔ customer chat. */
@@ -129,7 +163,7 @@ export class ChatController {
   @RequirePermission('support.manage')
   async hub(@Query() q: Record<string, string>, @CurrentUser() u: AuthUser): Promise<PagedResult<unknown>> {
     const { page, perPage } = pageArgs(q, 50, 100);
-    const status = q.status === 'OPEN' || q.status === 'CLOSED' ? q.status : undefined;
+    const status = q.status === 'OPEN' || q.status === 'CLOSED' || q.status === 'LATE' ? q.status : undefined;
     const r = await this.chat.staffList({ status, mine: q.mine === '1', search: q.q?.trim().slice(0, 40) || undefined, page, perPage }, u);
     return new PagedResult(r.items, page, perPage, r.total);
   }

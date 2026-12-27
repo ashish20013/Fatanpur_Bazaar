@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-27 23:15 IST — Owner ki 27 Dec raat wali list, tukda 1 aur 2: bhav ek, pack pehle, apne aap list, seedhi chat, customer care
+Kya maanga gaya: owner 27 Dec 22:14 ki 6 baatein. Chaar tukdon me: (1) bhav, pack, payment, list, dukan patti · (2) chat, call, customer care · (3) seva ki photo aur review · (4) har role ka dummy test, polish, audit.
+Kya kiya: tukda 1 C224–C228 (commit 16b0a9f), tukda 2 C229–C233. Website, app aur admin teeno.
+DB: migration 076 (ek category band) aur 077 (conversations me khaane, `user_id` khaali ho sakta hai, escalation ka ek naya prakar, 2 settings, offline chat chalu). Additive. Deploy se pehle backup.
+Test: shared 95/95 · unit 224/224 · int 356/356 · website E2E 26/26 · website par poori kahani do-teen browser me (bina login → care ka jawab → login par wahi baat → rider se chat → 4 taraf ki call → 10 minute chup → care panel) PASS · app: help 15, care panel 9, call 13, worker 11, consult 7, header 14; app se app rider–grahak chat aur call PASS · API raaste 982/0 galat · home JS 159.8 KB (seema 160), HTML 28.8.
+Test ne jo pakda, theek kiya: bina login wale ko jawab 20 second der se dikhta tha · care ke jawab ke baad bhi "jawab nahi aaya" likha rehta tha · order khatam ho chuka ho to panel "customer offline" kehta tha · karigar aur doctor ke menu me apne panel ka raasta nahi tha.
+Nahi jaancha: call asli mobile network par (TURN relay), staging, asli phone, asli Cashfree.
+Kahan hai: v2-p2. Staging/live: owner.
+Baaki / agla kadam: tukda 3, phir tukda 4.
+
 ## 2026-12-27 22:07 IST — C223: phone ka header ek line me
 Kya maanga gaya: owner 27 Dec raat: header mobile me ek line, "खोजें" hamesha dikhe, dabane par box bada ho; desktop waisa hi.
 Kya kiya: website ka mobile header lagbhag 110 se 56 px. App ka header bhi ek line. Naya `wordmark-line.svg` (asli font se bana, ek line ka logo).

@@ -19,6 +19,24 @@ const otpFor = (p) => {
   const check = (ok, m) => { console.log(ok ? '  ✓' : '  ✗', m); if (!ok) fail++; };
   try {
     await page.waitForTimeout(2500);
+    // C232 — before any login: the round button, a name, a message; the answer comes to the same screen
+    const care = () => page.getByRole('button', { name: 'कस्टमर केयर से बात करें' }).last();
+    check(await care().isVisible(), 'care button on the home screen, signed out');
+    await shot(page, dir, 'help_fab');
+    await care().click();
+    await page.waitForTimeout(1500);
+    const asked = 'क्या सुवंसा में सब्ज़ी आ जाएगी? ' + Date.now();
+    await page.getByLabel('अपनी बात लिखें…').fill(asked);
+    await page.getByText('भेजें', { exact: true }).last().click();
+    await page.waitForTimeout(600);
+    check(/पहले अपना नाम लिखें/.test(await texts()), 'a name is asked first');
+    await page.getByLabel('आपका नाम').fill('रामकली');
+    await page.getByText('भेजें', { exact: true }).last().click();
+    await page.waitForTimeout(2000);
+    check((await texts()).includes(asked), 'visitor: message sent');
+    await shot(page, dir, 'help_guest');
+    await page.goBack();
+    await page.waitForTimeout(1200);
     await page.getByRole('tab', { name: /प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल/ })).first().click();
     await page.waitForTimeout(1200);
     await page.getByText('लॉगिन करें', { exact: true }).first().click();
@@ -45,9 +63,13 @@ const otpFor = (p) => {
     await page.waitForTimeout(2000);
     await page.getByText('मेरी बातचीत', { exact: true }).first().click();
     await page.waitForTimeout(1500);
-    await page.getByText('कस्टमर केयर से बात करें →', { exact: true }).first().click();
+    check(!/कस्टमर केयर से बात करें →/.test(await texts()), 'my chats: no second door to customer care');
+    await page.goBack();
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: 'कस्टमर केयर से बात करें' }).first().click();
     await page.waitForTimeout(2500);
     let body = await texts();
+    check(body.includes(asked), 'what he wrote before the login is in his account now');
     check(/किसी का फ़ोन नंबर नहीं दिखता/.test(body), 'chat screen (no numbers line)');
     check(/ऑनलाइन/.test(body), 'customer care shows online');
     const line = 'harness: aloo kharab nikla ' + Date.now();
@@ -66,7 +88,8 @@ const otpFor = (p) => {
     await page.waitForTimeout(17000); // socket or the 15 s poll
     body = await texts();
     check(body.includes(answer), 'customer care answer arrives on the screen');
-    check(/कस्टमर केयर ·/.test(body), 'answer labelled कस्टमर केयर (no staff details)');
+    check(!/Test Admin/.test(body), 'no staff details');
+    check(/आज/.test(body), 'day above the messages');
     check(await page.getByLabel('पढ़ लिया').count() > 0, 'blue ticks: customer care read it');
     await shot(page, dir, 'help_chat');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

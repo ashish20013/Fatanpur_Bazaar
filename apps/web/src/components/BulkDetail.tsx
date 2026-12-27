@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { BulkView } from '@fb/shared-types';
@@ -156,9 +155,6 @@ export function BulkDetail({ lang, initial, balance, check }: { lang: Lang; init
           <p className="text-base text-ink-2">{t.payOther}</p>
         </div>
       ) : null}
-      <Link href={`/mera/help?msg=${encodeURIComponent(t.careMsg(c.number))}`} prefetch={false} className={buttonClass('secondary', 'md', true)}>
-        {t.care}
-      </Link>
       {c.canCancel ? (
         sure ? (
           <div className="flex gap-2">

@@ -66,8 +66,6 @@ const hi = {
         : x.status === 'SENT'
           ? `₹${x.amount} आपको सीधे भेज दिए${x.reference ? ` · नंबर ${x.reference}` : ''}`
           : `₹${x.amount} आपको सीधे बैंक/UPI से भेजे जाएँगे — कस्टमर केयर आपसे बात करेगा`,
-  care: 'कस्टमर केयर से बात करें',
-  careMsg: (no: string) => `बड़ा ऑर्डर ${no}: `,
   cancel: 'यह ऑर्डर रद्द करें',
   cancelSure: 'पक्का रद्द करें?',
   cancelNo: 'नहीं, रहने दें',
@@ -140,8 +138,6 @@ const en: typeof hi = {
         : x.status === 'SENT'
           ? `₹${x.amount} sent to you directly${x.reference ? ` · number ${x.reference}` : ''}`
           : `₹${x.amount} will be sent to you directly by bank/UPI — customer care will talk to you`,
-  care: 'Talk to customer care',
-  careMsg: (no) => `Big order ${no}: `,
   cancel: 'Cancel this order',
   cancelSure: 'Really cancel?',
   cancelNo: 'No, keep it',

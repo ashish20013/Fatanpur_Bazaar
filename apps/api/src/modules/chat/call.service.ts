@@ -73,7 +73,8 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
 
   private async gate(): Promise<void> {
     await this.chat.gate();
-    if (!(await this.settings.feature('voice_call'))) throw notFound();
+    // he is signed in and pressed a call button: "not found" would tell him nothing
+    if (!(await this.settings.feature('voice_call'))) throw conflict('कॉल की सुविधा अभी बंद है', { reason: 'OFF' }, 'Voice calls are switched off');
   }
 
   /** STUN from settings + TURN with a short-lived credential (coturn `use-auth-secret`): never the secret itself. */
@@ -100,11 +101,19 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     return userId === l.callerId ? l.calleeId : l.callerId;
   }
 
+  /** The same account on both phones: the commonest way to "test" a call, and it can never connect. */
+  private static self(): Error {
+    return conflict('दोनों तरफ़ एक ही खाता है — कॉल के लिए दूसरे नंबर से लॉगिन करें', { reason: 'SELF' }, 'Both sides are the same account — sign in with another number to call');
+  }
+
   private find(uuid: string, u: AuthUser): Live {
     const l = this.live.get(uuid);
-    if (!l) throw notFound();
+    if (!l) throw conflict('यह कॉल ख़त्म हो चुकी है', { reason: 'GONE' }, 'This call is over');
     const isCallee = l.calleeId === u.id || (l.calleeId === null && isSupportStaff(u));
-    if (l.callerId !== u.id && !isCallee) throw notFound();
+    if (l.callerId !== u.id && !isCallee) {
+      if (l.conv.kind === 'SUPPORT' && isSupportStaff(u)) throw conflict('यह कॉल किसी और ने उठा ली', { reason: 'TAKEN' }, 'Somebody else picked this call up');
+      throw notFound();
+    }
     return l;
   }
 
@@ -115,7 +124,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     const st = await this.chat.state(c, seat);
     if (!st.active) throw rule('यह ऑर्डर पूरा हो गया — अब बात कस्टमर केयर से करें', { reason: 'ORDER_OVER' }, 'This order is over — talk to customer care');
     if (!st.canCall) throw conflict('सामने वाला अभी ऑनलाइन नहीं है', { reason: 'OFFLINE' }, 'The other side is not online');
-    const calleeId = c.kind === 'SUPPORT' ? (seat === 'USER' ? null : c.user_id) : seat === 'USER' ? Number(c.partner_id) : c.user_id;
+    const calleeId = c.kind === 'SUPPORT' ? (seat === 'USER' ? null : Number(c.user_id)) : seat === 'USER' ? Number(c.partner_id) : Number(c.user_id);
     const callerName = seat === 'STAFF' ? 'कस्टमर केयर' : await this.chat.peerName(c, seat === 'USER' ? 'PARTNER' : 'USER');
     const { maxSec } = await this.limits();
     return this.begin(c, u, calleeId, callerName, await this.chat.peerName(c, seat), maxSec, false, device);
@@ -126,13 +135,13 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
    * ConsultationsService: his own consultation, confirmed, inside its time window, the other side online.
    */
   async startConsult(c: ConvRow, u: AuthUser, callerName: string, peerName: string, device: string | null = null): Promise<CallSession> {
-    const calleeId = u.id === c.user_id ? Number(c.partner_id) : c.user_id;
+    const calleeId = u.id === Number(c.user_id) ? Number(c.partner_id) : Number(c.user_id);
     const maxSec = Math.min(Math.max(await this.settings.int('doctor_call_max_seconds', 600), 60), 1800);
     return this.begin(c, u, calleeId, callerName, peerName, maxSec, true, device);
   }
 
   private async begin(c: ConvRow, u: AuthUser, calleeId: number | null, callerName: string, peerName: string, maxSec: number, video: boolean, device: string | null): Promise<CallSession> {
-    if (calleeId === u.id) throw notFound();
+    if (calleeId === u.id) throw CallService.self();
     if (this.busy.has(u.id) || (calleeId !== null && this.busy.has(calleeId))) throw conflict('अभी दूसरी कॉल चल रही है', { reason: 'BUSY' }, 'A call is already going on');
     const { ringSec } = await this.limits();
     const uuid = randomUUID();
@@ -142,7 +151,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
       uuid,
       conv: c,
       callerId: u.id,
-      callerSeat: (u.id === c.user_id ? 'USER' : c.kind === 'SUPPORT' ? 'STAFF' : 'PARTNER') as Seat,
+      callerSeat: (u.id === Number(c.user_id) ? 'USER' : c.kind === 'SUPPORT' ? 'STAFF' : 'PARTNER') as Seat,
       calleeId,
       callerName,
       status: 'RINGING',
@@ -166,7 +175,8 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
   /** Customer care calls anyone — even someone who never wrote (their customer-care conversation is made on the spot). */
   async staffCall(actor: AuthUser, userId: number, device: string | null = null): Promise<CallSession> {
     await this.gate();
-    if (userId === actor.id || !(await this.db('users').where({ id: userId }).first('id'))) throw notFound();
+    if (userId === actor.id) throw CallService.self();
+    if (!(await this.db('users').where({ id: userId }).first('id'))) throw notFound();
     const c = await this.chat.supportFor(userId);
     return this.start(c.id, actor, device);
   }
@@ -174,7 +184,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
   async answer(uuid: string, u: AuthUser, device: string | null = null): Promise<CallSession> {
     const l = this.find(uuid, u);
     if (!l.video) await this.gate(); // a consultation call is governed by the doctor switch (checked when it rang)
-    if (l.callerId === u.id) throw notFound();
+    if (l.callerId === u.id) throw CallService.self();
     // his own answer got through but the reply was lost: the same page asks again
     if (l.status === 'ACTIVE' && l.calleeId === u.id && device !== null && l.devices.get(u.id) === device) return this.answeredSession(l, u.id);
     if (l.status !== 'RINGING') throw conflict('यह कॉल अब नहीं है', { reason: 'GONE' }, 'This call is no longer ringing');

@@ -10,6 +10,7 @@ import { useSite, useT } from '../store/lang';
 import { useCart } from '../store/cart';
 import { useAuth } from '../store/auth';
 import { BagBar } from '../components/BagBar';
+import { CareFab, setBottomBar } from '../components/CareFab';
 
 import { ShopStrip } from '../components/ShopStrip';
 import HomeScreen from '../screens/customer/Home';
@@ -168,7 +169,7 @@ function Tabs(): React.JSX.Element {
     <Tab.Navigator
       // the bag has its own pay bar there
       tabBar={(p) => (
-        <View>
+        <View onLayout={(e) => setBottomBar(e.nativeEvent.layout.height)}>
           <BagBar place="tabs" />
           {p.state.routes[p.state.index]?.name === 'Cart' ? null : <ShopStrip onShop={(s) => (p.navigation.navigate as (n: string, q: object) => void)('Shop', { slug: s.slug })} />}
           <BottomTabBar {...p} />
@@ -295,6 +296,7 @@ export function CustomerNavigator(): React.JSX.Element {
       {/* Mounted ONCE under the whole stack, like the website's shell does it — one bar that knows
           which screen is on top, not a copy pasted into every screen. */}
       <BagBar place="page" />
+      <CareFab />
     </View>
   );
 }

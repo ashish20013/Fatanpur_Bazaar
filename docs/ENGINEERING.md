@@ -659,3 +659,15 @@ Named `care`, not `labs`: hospitals (P14i) use the same tables, slots, clocks an
 | App | `components/care/CareShop` (tests and hospitals), `screens/customer/{Hospitals,Hospital}` |
 | Clock | `cron.service`: a task with `{ fast: true }` runs in the API every 30 s (`startFast()` in `main.ts`); the 5-minute worker takes it only if it has not run for 2 minutes. Anything a person waits for (a ring, an escalation) belongs here |
 | Test | `hospital.spec.ts` HS-01…05 · `cron.spec.ts` CRON-01 · harness `flow-hospital.cjs` |
+
+## Direct chat, escalation, visitors (C229–C233)
+| Where | What |
+|---|---|
+| API `chat/chat.service.ts` | `write` (the one place a message is stored and the waiting clock is set or stopped), `lookAtWaiting` (cron `chat:waiting`), `silentSide` (who did not answer), `guestSend` / `guestView` / `adoptGuest`, `linkFor` (where each side opens it) |
+| shared-types `chat-time.ts` | `chatDay`, `chatClock`: Indian days and time for all three screens |
+| Web | `chat/ChatLog.tsx` (messages, everywhere) · `chat/GuestChat.tsx` · `/chat` · `CareFab.tsx` + `.fb-care` (a plain link, no script on the home page; hidden by `data-chat`, lifted by `data-bottom-bar`) |
+| App | `ChatLog.tsx`, `GuestChatView.tsx`, `CareFab.tsx` (drawn once over each navigator; `setBottomBar` tells it how tall the tabs are) |
+Why the visitor's socket is not used: `emitChat(null)` is the customer care room, so a visitor's page asks every 5–20 seconds instead.
+
+## One rates category, packs, endless lists (C224–C228)
+`components/MoreProducts.tsx` + `MoreRows.tsx` load the next page when the end is 800 px away; the page links stay for no-script and crawlers. `PackPicker`/`BuySheet` (web) and `PackSheet` (app) ask for the pack first.

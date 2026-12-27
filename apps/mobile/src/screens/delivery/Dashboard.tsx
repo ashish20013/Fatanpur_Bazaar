@@ -159,12 +159,6 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       <View style={styles.langRow}>
         <LangToggle tone="light" scope="rider" />
       </View>
-      {/* v2 P6a — customer care chat (no phone numbers) */}
-      {settings.supportChatOn ? (
-        <View style={{ marginBottom: space[3] }}>
-          <Button label={en.support.title} variant="secondary" onPress={() => navigation.navigate('Help')} />
-        </View>
-      ) : null}
       {/* v2 P10a — ride vehicle + papers (flag `rides`) */}
       {settings.ridesOn ? (
         <View style={{ marginBottom: space[3], gap: space[2] }}>

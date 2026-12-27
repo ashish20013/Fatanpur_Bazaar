@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BagBar } from '@/components/BagBar';
 // import { CallStrip } from '@/components/CallStrip';
+import { CareFab } from '@/components/CareFab';
 import { Footer } from '@/components/Footer';
 import { ShopStrip } from '@/components/ShopStrip';
 import { SiteBand } from '@/components/SiteBand';
@@ -63,6 +64,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <SiteBand lang={s.lang} testimonials={testimonials} social={social} otherBazaar={otherBazaarLink(raw)} />
       {raw.shop_strip_enabled !== '0' && shops.length ? <ShopStrip lang={s.lang} shops={shops} /> : null}
       <Footer lang={s.lang} credit={s.settings.credit} joins={joins} />
+      {isFeatureOn(raw, 'support_chat') ? <CareFab lang={s.lang} /> : null}
       <BagBar lang={s.lang} initial={s.cart} />
       {/* <CallStrip lang={s.lang} supportPhone={s.settings.supportPhone} playStoreUrl={s.settings.playStoreUrl} /> */}
       <JsonLd

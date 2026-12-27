@@ -48,7 +48,7 @@ describe('voice call (P6b)', () => {
     await setS('feature_support_chat_enabled', '1');
     const conv = (await get<ChatView>(t, '/chats/support', { token: p.custTok })).body.data!;
     presence.ping(p.adminId, true);
-    assert.equal((await post(t, `/chats/${conv.id}/call`, { token: p.custTok })).status, 404, 'voice call flag off');
+    assert.equal((await post(t, `/chats/${conv.id}/call`, { token: p.custTok })).status, 409, 'voice call flag off');
     await setS('feature_voice_call_enabled', '1');
     presence.reset();
     const off = await post(t, `/chats/${conv.id}/call`, { token: p.custTok });
@@ -77,9 +77,9 @@ describe('voice call (P6b)', () => {
     assert.equal(a.status, 200, JSON.stringify(a.body));
     const ends = Date.parse(a.body.data!.endsAt!);
     assert.ok(Math.abs(ends - Date.now() - 120_000) < 5000, 'server ends it at 2 min');
-    assert.equal((await post(t, `/calls/${sess.callId}/answer`, { token: p.adminTok })).status, 404, 'already taken by another customer-care member');
+    assert.equal((await post(t, `/calls/${sess.callId}/answer`, { token: p.adminTok })).status, 409, 'already taken by another customer-care member');
     assert.equal((await post(t, `/calls/${sess.callId}/signal`, { token: p.custTok, body: { type: 'offer', data: { sdp: 'v=0', type: 'offer' } } })).status, 200);
-    assert.equal((await post(t, `/calls/${sess.callId}/signal`, { token: p.adminTok, body: { type: 'ice', data: { candidate: 'x' } } })).status, 404, 'not in this call');
+    assert.equal((await post(t, `/calls/${sess.callId}/signal`, { token: p.adminTok, body: { type: 'ice', data: { candidate: 'x' } } })).status, 409, 'not in this call');
     assert.equal((await post(t, `/calls/${sess.callId}/signal`, { token: p.custTok, body: { type: 'ice', data: { candidate: 'x'.repeat(20_000) } } })).status, 400, 'oversized');
     await wait(1100);
     assert.equal((await post(t, `/calls/${sess.callId}/end`, { token: p.custTok, body: {} })).status, 200);
@@ -149,7 +149,7 @@ describe('voice call (P6b)', () => {
     const r1 = await t.db('calls').where({ call_uuid: ring.callId }).first();
     assert.equal(r1.status, 'MISSED');
     assert.equal(r1.end_reason, 'NO_ANSWER');
-    assert.equal((await post(t, `/calls/${ring.callId}/answer`, { token: p.adminTok })).status, 404, 'gone');
+    assert.equal((await post(t, `/calls/${ring.callId}/answer`, { token: p.adminTok })).status, 409, 'gone');
     const c = (await post<CallSession>(t, `/chats/${conv.id}/call`, { token: p.custTok })).body.data!;
     await post(t, `/calls/${c.callId}/answer`, { token: p.adminTok });
     await wait(30_700);
@@ -157,7 +157,7 @@ describe('voice call (P6b)', () => {
     assert.equal(r2.status, 'ENDED');
     assert.equal(r2.end_reason, 'MAX');
     assert.ok(Number(r2.duration_sec) >= 30 && Number(r2.duration_sec) <= 31, `cut at 30 s (${String(r2.duration_sec)})`);
-    assert.equal((await post(t, `/calls/${c.callId}/signal`, { token: p.custTok, body: { type: 'ice', data: { candidate: 'x' } } })).status, 404, 'nothing after the cut');
+    assert.equal((await post(t, `/calls/${c.callId}/signal`, { token: p.custTok, body: { type: 'ice', data: { candidate: 'x' } } })).status, 409, 'nothing after the cut');
   });
 
   test('CALL-04 C173: what the socket lost is found by asking; one page holds a side; the same page may ask twice, another may not touch it; a page that vanished ends the call', async () => {

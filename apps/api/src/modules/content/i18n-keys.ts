@@ -581,10 +581,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "भुगतान हो गया? जाँचें",
     "en": "Paid already? Check"
   },
-  "bulk.care": {
-    "hi": "कस्टमर केयर से बात करें",
-    "en": "Talk to customer care"
-  },
   "bulk.cancel": {
     "hi": "यह ऑर्डर रद्द करें",
     "en": "Cancel this order"
@@ -4358,8 +4354,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Profile"
   },
   "menu.support": {
-    "hi": "संपर्क / मदद",
-    "en": "Contact / Help"
+    "hi": "कस्टमर केयर से बात करें",
+    "en": "Talk to customer care"
   },
   "menu.callUs": {
     "hi": "फ़ोन करें",
@@ -8002,8 +7998,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "The other side is not online — you can write once they are"
   },
   "support.blockedOver": {
-    "hi": "यह ऑर्डर पूरा हो गया — अब बात कस्टमर केयर से करें",
-    "en": "This order is over — talk to customer care now"
+    "hi": "यह काम पूरा हो गया — अब बात कस्टमर केयर से करें",
+    "en": "This is over — talk to customer care now"
   },
   "support.sent": {
     "hi": "भेजा",
@@ -8040,6 +8036,38 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "support.over": {
     "hi": "बंद",
     "en": "Closed"
+  },
+  "support.yourName": {
+    "hi": "आपका नाम",
+    "en": "Your name"
+  },
+  "support.nameFirst": {
+    "hi": "पहले अपना नाम लिखें",
+    "en": "Write your name first"
+  },
+  "support.guestHint": {
+    "hi": "लॉगिन करने पर यह बातचीत आपके खाते में आ जाएगी और कॉल भी कर पाएँगे।",
+    "en": "Log in and this conversation moves to your account; you can call too."
+  },
+  "support.login": {
+    "hi": "लॉगिन करें",
+    "en": "Log in"
+  },
+  "support.careLater": {
+    "hi": "कस्टमर केयर अभी ऑनलाइन नहीं है। संदेश पहुँच जाएगा, जवाब यहीं मिलेगा।",
+    "en": "Customer care is not online right now. Your message is delivered; the answer comes here."
+  },
+  "support.peerLater": {
+    "hi": "सामने वाला अभी ऑनलाइन नहीं है। उसे सूचना भेज दी जाती है।",
+    "en": "They are not online right now. We send them a notification."
+  },
+  "support.talkPatient": {
+    "hi": "मरीज़ से चैट करें",
+    "en": "Chat with the patient"
+  },
+  "support.talkDoctor": {
+    "hi": "डॉक्टर से चैट करें",
+    "en": "Chat with the doctor"
   },
   "timer.title": {
     "hi": "आपका सामान आ रहा है",

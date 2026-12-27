@@ -9,7 +9,8 @@ import { api, errText } from '../../services/api';
 import { openConsultPayment } from '../../services/gateway';
 import { Button } from '../../components/Button';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useLang } from '../../store/lang';
+import { useLang, useT } from '../../store/lang';
+import { useSettings } from '../../store/settings';
 import { consultDict } from '../../i18n/consult';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Consultation'>;
@@ -17,9 +18,11 @@ export type ConsultView = { number: string; status: string; date: string; start:
 type Rx = { diagnosis: string; medicines: { name: string; dose: string; when: string; days: number; note?: string }[]; investigations: string | null; advice: string | null; followUpDays: number | null; doctor: { name: string; qualification: string; regNo: string; council: string } };
 
 /** v2 P9d-2 — one consultation: status, pay / check (back from the browser), cancel in time. */
-export default function ConsultationScreen({ route }: Props): React.JSX.Element {
+export default function ConsultationScreen({ route, navigation }: Props): React.JSX.Element {
   const { lang } = useLang();
   const d = consultDict[lang === 'en' ? 'en' : 'hi'];
+  const talk = useT().support;
+  const { supportChatOn } = useSettings();
   const no = route.params.number;
   const [c, setC] = useState<ConsultView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,6 +94,7 @@ export default function ConsultationScreen({ route }: Props): React.JSX.Element 
         <View style={[styles.card, { gap: space[2] }]}>
           <Text style={styles.meta}>{room?.open ? d.videoNow : d.videoWait(sayTime(room ? new Date(Date.parse(room.opensAt) + 5.5 * 3_600_000).toISOString().slice(11, 16) : c.start, lang === 'en' ? 'en' : 'hi'))}</Text>
           <Button label={d.video} disabled={!room?.open} onPress={() => startCall({ consultNumber: c.number })} />
+          {supportChatOn ? <Button variant="secondary" label={talk.talkDoctor} onPress={() => void api.post<{ id: number }>(`/chats/consult/${c.number}`, {}).then((v) => navigation.navigate('Chat', { id: v.id }), (e: unknown) => setErr(errText(e)))} /> : null}
         </View>
       ) : null}
       {rx ? (

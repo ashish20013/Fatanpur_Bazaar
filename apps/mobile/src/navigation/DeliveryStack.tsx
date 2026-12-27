@@ -1,7 +1,8 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { CareFab } from '../components/CareFab';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
 import { useLang, useRiderDict } from '../store/lang';
@@ -77,6 +78,7 @@ export function DeliveryNavigator(): React.JSX.Element {
   const en = useRiderDict(); // C28 — rider panel Hindi by default
   const { staffLang } = useLang();
   return (
+    <View style={{ flex: 1 }}>
     <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.ink, headerTitleStyle: { fontSize: 16 } }}>
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: en.orders.viewDetail }} />
@@ -91,5 +93,7 @@ export function DeliveryNavigator(): React.JSX.Element {
       <Stack.Screen name="RideVehicles" component={RideVehiclesScreen} options={{ title: rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title }} />
       <Stack.Screen name="CompleteDelivery" component={CompleteDeliveryScreen} options={{ title: en.delivery.complete }} />
     </Stack.Navigator>
+    <CareFab />
+    </View>
   );
 }

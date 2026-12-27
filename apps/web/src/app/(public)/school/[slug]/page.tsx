@@ -74,7 +74,7 @@ export default async function Page({ params }: Params): Promise<ReactNode> {
         {row(t.about, l.about)}
       </dl>
       <div className="space-y-1">
-        <Link href={`/mera/help?msg=${encodeURIComponent(t.enquireMsg(l.name, village))}`} prefetch={false} className={buttonClass('primary', 'lg')}>
+        <Link href={`/chat?msg=${encodeURIComponent(t.enquireMsg(l.name, village))}`} prefetch={false} className={buttonClass('primary', 'lg')}>
           {t.enquire}
         </Link>
         <p className="text-sm text-ink-3">{t.enquireHint}</p>

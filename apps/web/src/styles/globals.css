@@ -196,6 +196,25 @@
   }
   body:has([data-bottom-bar]) .fb-shops { position: static; }
 
+  /* C232 — the customer care button: above the shops' line, the bag bar and a page's own pay bar; not on a chat screen */
+  .fb-care {
+    position: fixed;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + var(--fb-strip-h, 0px) + var(--fb-bag-h, 0px) + 40px);
+    z-index: 34;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--em-700);
+    color: #fff;
+    box-shadow: 0 0 0 2px #fff, 0 3px 10px rgb(0 0 0 / 0.25);
+  }
+  .fb-care:hover { color: #fff; }
+  body:has([data-bottom-bar]) .fb-care { bottom: calc(env(safe-area-inset-bottom) + 92px); }
+  body:has([data-chat]) .fb-care { display: none; }
+
   /* v2 P3d — dukan patti: CSS-only right→left loop (the list is rendered twice), stops under a
      finger, mouse or keyboard focus; stands still and scrolls in its own box for reduced motion. */
   .fb-patti {

@@ -27,9 +27,6 @@ export default async function SellerHomePage({ searchParams }: { searchParams: P
       <div className="fb-card space-y-3 p-5">
         <h1 className="text-xl font-bold">{t.partner.sellerTitle}</h1>
         <p className="text-body text-ink-2">{pickNs(lang, { shopPanel }).shopPanel.noShop}</p>
-        <Link href="/mera/help" className="inline-flex h-12 items-center rounded-full bg-em-700 px-5 font-semibold text-white no-underline">
-          {lang === 'hi' ? 'कस्टमर केयर से चैट करें' : 'Chat with customer care'}
-        </Link>
       </div>
     );
   }

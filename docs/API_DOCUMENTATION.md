@@ -541,7 +541,10 @@ Socket event `support.message` `{threadId, userId, message}` → `user:<id>` and
 | POST | `/presence/ping` | "I am here" (web every 45 s, app too); `{online:true}` |
 | GET | `/chats` · `/chats/unread` | My conversations (as customer, seller or rider) with peer online + unread |
 | GET | `/chats/support?before=` | My customer-care conversation (made on first use) |
-| POST | `/chats/order/:orderNumber/rider` | Rider (assigned, ACCEPTED/PICKED_UP) or the order's customer opens the rider ↔ customer chat; else 404. No seller ↔ customer chat (C135) |
+| GET | `/chats/guest` | Public, header `x-guest-key` (C232): `{chat: ChatView \| null}`; asking also says "I am here" |
+| POST | `/chats/guest` | Public, `{name, body}`; 30 per 10 min per address. Without a key the reply carries a new `key` (the app keeps it). `GET /chats/support` with the same header moves the conversation into the account |
+| POST | `/chats/consult/:number` | Patient ↔ doctor while the consultation is CONFIRMED (C229) |
+| POST | `/chats/order/:orderNumber/rider` | Whoever took the order (rider or worker, ACCEPTED/PICKED_UP) or its customer opens the chat; customer before anyone took it → 409 `NOBODY_YET`, others 404. No seller ↔ customer chat (C135) |
 | GET | `/chats/order/:orderNumber` | Customer: the rider chat of this order, if any |
 | GET | `/chats/:id?before=` | `ChatView` {peerName, peerOnline, canSend, canCall, blocked: OFFLINE \| ORDER_OVER, messages[mine, delivered, read]} — marks read |
 | POST | `/chats/:id/messages` | 409 other side offline (unless setting), 422 order over |
@@ -832,3 +835,9 @@ The same `/care` routes; a list without `kind` means test centres only.
 - `PUT /seller/care/centre` also takes `ambulanceOn, ambulanceFee, emergency, about, deptIds[]`; the ambulance needs its accepted RC (422). A `now` booking may go `BOOKED → …/go` without `accept`.
 - Without a test in it (`needsReport: false`) the code ends the booking and pays the hospital; papers can still be added.
 - Admin: `POST /admin/care/bookings/:no/send` `{reason}` — he arranged the vehicle himself; the patient reads the text.
+
+## Chat, no answer → customer care (C229–C233, migration 077)
+- `GET /admin/support/threads?status=LATE` — waiting past `chat_escalate_minutes`; every row has `kind` and `escalated {who, role, about, at, open, waitingSince}`. `userId` null = visitor (`userRole: 'GUEST'`).
+- Escalated conversations between two people can be read (audit `support.read_escalated`) and answered through the same `/admin/support/threads/:id…`; before that 404.
+- Settings `chat_nudge_minutes` (5), `chat_escalate_minutes` (10). Fast cron `chat:waiting`. Escalation kind `CHAT_REPLY`.
+- Call errors are 409 with `reason`: `SELF`, `GONE`, `TAKEN`, `OFF`, `BUSY`, `OFFLINE`.

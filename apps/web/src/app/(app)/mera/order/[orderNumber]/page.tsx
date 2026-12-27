@@ -17,6 +17,7 @@ import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { Badge, buttonClass } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { authed, getSettings } from '@/lib/data';
+import { support as nsSupport } from '@/lib/i18n/ns/support';
 import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
@@ -120,9 +121,11 @@ export default async function OrderDetailPage({
             </Link>
           ))}
         </nav>
-      ) : chatOn && order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(order.status) ? (
+      ) : null}
+      {/* C229 — whoever took this order, rider or worker; also when an older chat belongs to somebody who gave it back */}
+      {chatOn && order.rider && live && !chats.some((c) => c.kind === 'ORDER_RIDER' && c.active) ? (
         <div>
-          <OpenOrderChat lang={lang} orderNumber={order.orderNumber} label={lang === 'en' ? 'Talk to the rider' : 'राइडर से बात करें'} base="/mera/chats" />
+          <OpenOrderChat lang={lang} orderNumber={order.orderNumber} label={order.rider.name ? pickNs(lang, { s: nsSupport }).s.talkTo(order.rider.name) : pickNs(lang, { s: nsSupport }).s.talkRider} base="/mera/chats" />
         </div>
       ) : null}
 

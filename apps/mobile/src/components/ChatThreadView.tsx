@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChatView, SupportMessage } from '@fb/shared-types';
-import { chatTime } from '@fb/shared-types/dist/chat-time';
 import { api, errText } from '../services/api';
 import { onAlert } from '../services/socket';
 import { Button } from './Button';
+import { ChatLog, chatStyles } from './ChatLog';
 import { useLang } from '../store/lang';
 import { startCall } from '../services/callBus';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
@@ -13,7 +13,6 @@ export type ChatWords = {
   call: string;
   title: string;
   care: string;
-  you: string;
   hours: (h: string) => string;
   placeholder: string;
   send: string;
@@ -28,19 +27,10 @@ export type ChatWords = {
   sent: string;
   delivered: string;
   read: string;
+  careLater: string;
+  peerLater: string;
   order: (n: string) => string;
 };
-
-/** ✓ sent · ✓✓ delivered · blue ✓✓ read (owner 19 Dec). */
-function Ticks({ m, w }: { m: SupportMessage; w: ChatWords }): React.JSX.Element | null {
-  if (!m.mine) return null;
-  const state = m.read ? 'read' : m.delivered ? 'delivered' : 'sent';
-  return (
-    <Text accessibilityLabel={w[state]} style={[styles.ticks, state === 'read' && styles.ticksRead]}>
-      {state === 'sent' ? ' ✓' : ' ✓✓'}
-    </Text>
-  );
-}
 
 /**
  * v2 P6a-2 — one conversation (customer care, shop ↔ customer, rider ↔ customer). `source` = the API path of the
@@ -137,22 +127,15 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
         {v?.hasMore ? (
           <Pressable onPress={() => void older()} accessibilityRole="button" style={styles.older}><Text style={styles.olderText}>{w.older}</Text></Pressable>
         ) : null}
-        {welcome ? <View style={[styles.bubble, styles.them]}><Text style={styles.body}>{welcome}</Text></View> : null}
+        {welcome ? <Text style={chatStyles.welcome}>{welcome}</Text> : null}
         {v && !v.messages.length ? <Text style={styles.empty}>{w.empty}</Text> : null}
-        {v?.messages.map((m) => (
-          <View key={m.id} style={[styles.bubble, m.mine ? styles.me : styles.them]}>
-            <Text style={[styles.meta, m.mine && styles.meMeta]}>
-              {m.mine ? w.you : v.peerName} · {chatTime(m.createdAt, lang)}
-              <Ticks m={m} w={w} />
-            </Text>
-            <Text style={[styles.body, m.mine && styles.meText]}>{m.body}</Text>
-          </View>
-        ))}
+        {v ? <ChatLog messages={v.messages} lang={lang === 'en' ? 'en' : 'hi'} right={(m) => m.mine === true} who={(m) => (m.side === 'STAFF' && v.kind !== 'SUPPORT' ? w.care : null)} ticks={w} /> : null}
       </ScrollView>
-      {err ? <Text style={styles.err} accessibilityRole="alert">{err}</Text> : null}
+      {v?.canSend && !v.peerOnline ? <Text style={chatStyles.note}>{v.kind === 'SUPPORT' ? w.careLater : w.peerLater}</Text> : null}
+      {err ? <Text style={chatStyles.err} accessibilityRole="alert">{err}</Text> : null}
       {v && !v.canSend ? <Text style={styles.blocked} accessibilityRole="text">{v.blocked === 'ORDER_OVER' ? w.blockedOver : w.blockedOffline}</Text> : null}
-      <View style={styles.compose}>
-        <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 1000))} placeholder={w.placeholder} accessibilityLabel={w.placeholder} multiline maxLength={1000} editable={Boolean(v?.canSend)} style={[styles.input, !v?.canSend && { opacity: 0.6 }]} placeholderTextColor={colors.ink3} />
+      <View style={chatStyles.compose}>
+        <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 1000))} placeholder={w.placeholder} accessibilityLabel={w.placeholder} multiline maxLength={1000} editable={Boolean(v?.canSend)} style={[chatStyles.input, !v?.canSend && { opacity: 0.6 }]} placeholderTextColor={colors.ink3} />
         <Button label={w.send} onPress={() => void send()} loading={busy} disabled={!text.trim() || !v?.canSend} fullWidth={false} />
       </View>
     </KeyboardAvoidingView>
@@ -172,20 +155,8 @@ const styles = StyleSheet.create({
   dotOff: { backgroundColor: colors.line },
   presenceText: { fontSize: t.sm, fontWeight: '600', color: colors.ink3 },
   list: { flex: 1 },
-  bubble: { maxWidth: '85%', borderRadius: radius.lg, paddingHorizontal: space[3], paddingVertical: space[2] },
-  them: { alignSelf: 'flex-start', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  me: { alignSelf: 'flex-end', backgroundColor: colors.g700 },
-  body: { fontSize: t.md, color: colors.ink },
-  meText: { color: colors.white },
-  meta: { marginBottom: 2, fontSize: 12, color: colors.ink3 },
-  meMeta: { color: 'rgba(255,255,255,0.8)' },
-  ticks: { fontSize: 12, color: 'rgba(255,255,255,0.8)', fontWeight: '700' },
-  ticksRead: { color: '#7dd3fc' },
   empty: { textAlign: 'center', fontSize: t.sm, color: colors.ink3 },
   older: { alignSelf: 'center', padding: space[2] },
   olderText: { color: colors.g700, fontWeight: '600' },
-  err: { color: colors.danger, fontWeight: '600', paddingHorizontal: space[4] },
   blocked: { marginHorizontal: space[3], padding: space[2], borderRadius: radius.md, backgroundColor: colors.au100, color: colors.au800, fontSize: t.base },
-  compose: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2], padding: space[3], borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.card },
-  input: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2], fontSize: t.md, color: colors.ink, backgroundColor: colors.card },
 });

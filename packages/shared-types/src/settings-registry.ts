@@ -234,6 +234,8 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   chat_offline_send_enabled: S('communication', 'bool', 'चैट: सामने वाला ऑफ़लाइन हो तब भी भेजें', 'Chat: allow sending while the other side is offline', { helpHi: 'बंद = सिर्फ़ ऑनलाइन होने पर चैट/कॉल (मालिक 19 Dec)', helpEn: 'Off = chat/call only while online (owner, 19 Dec)' }),
   list_photo_minutes: S('communication', 'int', 'पर्ची की फ़ोटो का जवाब इतने मिनट में (फिर अलर्ट)', 'Answer a list photo within (minutes) — then an alert', { min: 5, max: 1440 }),
   list_photo_days: S('communication', 'int', 'पर्ची की फ़ोटो इतने दिन बाद हटें', 'Delete list photos after (days)', { min: 1, max: 365 }),
+  chat_nudge_minutes: S('communication', 'int', 'चैट: जवाब न आए तो सामने वाले को दोबारा याद दिलाएँ (मिनट)', 'Chat: no answer, remind the other side after (minutes)', { min: 1, max: 60 }),
+  chat_escalate_minutes: S('communication', 'int', 'चैट: जवाब न आए तो कस्टमर केयर को भेजें (मिनट)', 'Chat: no answer, bring it to customer care after (minutes)', { min: 2, max: 240, helpEn: 'Customer care then sees the whole conversation and can answer in it.' }),
   presence_timeout_sec: S('communication', 'int', 'ऑनलाइन: आख़िरी संकेत के बाद कितने सेकंड', 'Online: seconds since the last sign of life', { min: 30, max: 600 }),
   call_max_seconds: S('communication', 'int', 'कॉल: अधिकतम लंबाई (सेकंड)', 'Voice call: maximum length (seconds)', { min: 30, max: 1800 }),
   doctor_call_max_seconds: S('communication', 'int', 'डॉक्टर वीडियो कॉल: अधिकतम लंबाई (सेकंड)', 'Doctor video call: maximum length (seconds)', { min: 60, max: 1800 }),

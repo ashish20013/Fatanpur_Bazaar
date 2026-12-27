@@ -128,7 +128,6 @@ export default function BulkDetailScreen({ route, navigation }: NativeStackScree
           <Text style={styles.text}>{d.payOther}</Text>
         </>
       ) : null}
-      <Button label={d.care} variant="secondary" onPress={() => navigation.navigate('Help', { prefill: d.careMsg(c.number) })} />
       {c.canCancel ? (
         sure ? (
           <View style={{ gap: space[2] }}>

@@ -8,7 +8,6 @@ export function Logo({ label, height = 38 }: { label: string; height?: number })
     <Link href="/" aria-label={label} className="flex shrink-0 items-center rounded-sm py-0.5">
       <picture className="contents">
         <source media="(min-width: 1024px)" srcSet="/brand/wordmark.svg" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/brand/wordmark-line.svg"
           alt={label}

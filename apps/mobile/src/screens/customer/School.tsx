@@ -58,7 +58,7 @@ export default function SchoolScreen({ route, navigation }: Props): React.JSX.El
         {row(d.address, l.address)}
         {row(d.about, l.about)}
       </View>
-      <Button label={d.enquire} onPress={() => (user ? navigation.navigate('Help', { prefill: d.enquireMsg(l.name, village) }) : navigation.navigate('Phone'))} />
+      <Button label={d.enquire} onPress={() => navigation.navigate('Help', { prefill: d.enquireMsg(l.name, village) })} />
       <Text style={styles.meta}>{d.enquireHint}</Text>
       <Text style={styles.meta}>{d.note}</Text>
     </ScrollView>

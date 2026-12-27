@@ -1,5 +1,6 @@
 'use client';
 
+import { useContact } from '../ContactContext';
 import { ContactLinks } from '../ContactLinks';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -53,6 +54,8 @@ export default function ProfileSheet({
   const t = pickNs(lang, { auth: nsAuth, footer: nsFooter, header: nsHeader, menu: nsMenu, nav: nsNav, join: nsJoin });
   const router = useRouter();
   const services: Item[] = doors.map((d) => (d === 'plans' ? { href: '/plans', icon: 'calendar', label: t.menu.plans } : { href: '/bada-order', icon: 'gift', label: t.menu.bulk }));
+  const contact = useContact();
+  const care: Item = { href: contact.chat ? '/chat' : '/contact', icon: 'headset', label: t.menu.support };
   const items: Item[] = isLoggedIn
     ? [
         { href: '/cart', icon: 'shopping-bag', label: t.menu.bag },
@@ -61,11 +64,11 @@ export default function ProfileSheet({
         { href: '/mera/wallet', icon: 'wallet', label: t.menu.wallet },
         { href: '/mera/notifications', icon: 'bell', label: t.menu.notifications },
         { href: '/mera/profile', icon: 'user-circle', label: t.menu.profile },
-        { href: '/contact', icon: 'headset', label: t.menu.support },
+        care,
       ]
     : [
         { href: '/cart', icon: 'shopping-bag', label: t.menu.bag },
-        { href: '/contact', icon: 'headset', label: t.menu.support },
+        care,
       ];
 
   // Legal and policy pages. Separated from the personal items above by a divider: they belong to

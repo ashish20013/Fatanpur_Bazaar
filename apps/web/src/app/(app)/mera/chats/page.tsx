@@ -20,7 +20,6 @@ export default async function ChatsPage(): Promise<ReactNode> {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.chats}</h1>
-      <Link href="/mera/help" className="fb-card block p-3 font-semibold no-underline">{t.withCare} →</Link>
       {list.filter((c) => c.kind !== 'SUPPORT').length ? (
         <ul className="divide-y divide-line rounded-lg border border-line bg-card">
           {list

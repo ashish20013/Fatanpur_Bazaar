@@ -54,9 +54,7 @@ const WEB = process.env.FB_WEB || 'http://127.0.0.1:3001';
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
     await page.getByText('प्रोफ़ाइल', { exact: true }).last().click();
     await page.waitForTimeout(2000);
-    await page.getByText('मेरी बातचीत', { exact: true }).first().click();
-    await page.waitForTimeout(1500);
-    await page.getByText('कस्टमर केयर से बात करें →', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'कस्टमर केयर से बात करें' }).first().click();
     await page.waitForTimeout(3000);
     const callBtn = page.getByText('कॉल करें', { exact: true });
     check(await callBtn.count() > 0, 'app chat shows "कॉल करें" (customer care online)');

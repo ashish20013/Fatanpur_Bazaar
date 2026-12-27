@@ -11,7 +11,8 @@ import { DealList } from '../../components/deals';
 import { WorkerAds } from '../../components/WorkerAds';
 import { workDict } from '../../i18n/work';
 import { colors, radius, space, type as t } from '../../theme/tokens';
-import { useLang } from '../../store/lang';
+import { useLang, useRiderDict } from '../../store/lang';
+import { useSettings } from '../../store/settings';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { workerDict } from '../../i18n/worker';
 
@@ -25,6 +26,8 @@ export default function WorkerJobsScreen({ navigation }: NativeStackScreenProps<
   const { staffLang, setStaffLang } = useLang();
   const lang = staffLang ?? 'hi';
   const d = workerDict[lang];
+  const talk = useRiderDict().support;
+  const { supportChatOn } = useSettings();
   const { switchTo } = useAppMode();
   const [home, setHome] = useState<Home | null>(null);
   const [skills, setSkills] = useState<number[] | null>(null);
@@ -161,6 +164,7 @@ export default function WorkerJobsScreen({ navigation }: NativeStackScreenProps<
               <Text style={styles.ok}>{d.done}</Text>
             ) : (
               <View style={{ gap: space[2] }}>
+                {supportChatOn ? <Button variant="secondary" label={talk.talkCustomer} onPress={() => void api.post<{ id: number }>(`/chats/order/${j.orderNumber}/rider`, {}).then((v) => navigation.navigate('WorkerChat', { id: v.id }), (e: unknown) => setErr(errText(e)))} /> : null}
                 {j.status === 'ASSIGNED' ? <Button variant="secondary" label={d.start} disabled={busy !== null} onPress={() => void run(`s${j.orderNumber}`, () => api.post(`/worker/jobs/${j.orderNumber}/start`), d.saved)} /> : null}
                 <Input label={d.otp} value={otp[j.orderNumber] ?? ''} keyboardType="number-pad" maxLength={4} onChangeText={(v) => setOtp({ ...otp, [j.orderNumber]: v.replace(/\D/g, '') })} />
                 <Button label={d.finish} disabled={busy !== null || (otp[j.orderNumber] ?? '').length !== 4} onPress={() => void run(`c${j.orderNumber}`, () => api.post(`/worker/jobs/${j.orderNumber}/complete`, { otp: otp[j.orderNumber] }), d.done)} />

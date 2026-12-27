@@ -61,6 +61,7 @@ const KEYS = {
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
   textOverrides: 'fb.textOverrides',
   autoSay: 'fb.autoSay', // v2 P11c — '1' = speak on every screen by itself
+  careKey: 'fb.careKey', // the visitor's conversation with customer care (C232), until he signs in
   staffLang: 'fb.staffLang', // rider panel language (C28) — separate from the shop's
  // owner's text overrides (A32), last copy for offline starts
 } as const;
@@ -270,4 +271,12 @@ export async function getAutoSay(): Promise<boolean> {
 export async function setAutoSay(on: boolean): Promise<void> {
   autoSayCache = on;
   await AsyncStorage.setItem(KEYS.autoSay, on ? '1' : '0').catch(() => undefined);
+}
+
+/** C232 — opens the conversation a signed-out visitor began with customer care; given up once it is in his account. */
+export async function getCareKey(): Promise<string | null> {
+  return AsyncStorage.getItem(KEYS.careKey).catch(() => null);
+}
+export async function setCareKey(key: string | null): Promise<void> {
+  await (key ? AsyncStorage.setItem(KEYS.careKey, key) : AsyncStorage.removeItem(KEYS.careKey)).catch(() => undefined);
 }

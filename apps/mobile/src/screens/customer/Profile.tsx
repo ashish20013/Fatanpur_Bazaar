@@ -337,6 +337,13 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   const support = (
     <>
       <Text style={styles.section}>{site.menu.support}</Text>
+      {settings.supportChatOn ? (
+        <Pressable accessibilityRole="button" style={styles.linkRow} onPress={() => navigation.navigate('Help')}>
+          <Icon name="headset" size={20} color={colors.em700} />
+          <Text style={styles.linkRowText}>{hi.support.withCare}</Text>
+          <Icon name="chevron-right" size={16} color={colors.ink3} />
+        </Pressable>
+      ) : null}
       <ContactButtons />
       {policyLinks.map((l) => (
         <Pressable key={l.key} style={styles.linkRow} onPress={() => void openPolicy(l.path)}>

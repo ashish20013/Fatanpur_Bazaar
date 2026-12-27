@@ -953,7 +953,8 @@ export interface ChatListItem {
 export type SupportThreadView = ChatView;
 export interface SupportThreadRow {
   id: number;
-  userId: number;
+  /** null = a visitor without an account (C232) */
+  userId: number | null;
   userName: string | null;
   userRole: string;
   village: string | null;
@@ -965,6 +966,9 @@ export interface SupportThreadRow {
   lastSide: 'USER' | 'PARTNER' | 'STAFF' | 'SYSTEM' | null;
   unreadStaff: number;
   online?: boolean;
+  kind: ChatKind;
+  /** C230 — a conversation between a customer and someone else that nobody answered in time: who was silent, about what */
+  escalated: { who: string; role: string; about: string; at: string; open: boolean; waitingSince: string | null } | null;
 }
 
 // ───────────── v2 P7c-2 — KYC documents (C148) ─────────────

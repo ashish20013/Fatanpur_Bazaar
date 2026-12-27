@@ -7,6 +7,9 @@ import { navigationRef } from './ref';
 type Target = { name: string; params?: object };
 
 const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
+  [/^\/(?:chat|mera\/help|delivery\/help)(?:$|[?#])/, () => ({ name: 'Help' })],
+  [/^\/(mera\/chats|delivery\/chat|worker\/chat|doctor-panel\/chat)\/(\d+)/, (m) => ({ name: { m: 'Chat', d: m[1]!.startsWith('de') ? 'RiderChat' : 'DoctorChat', w: 'WorkerChat' }[m[1]![0] as 'm' | 'd' | 'w'], params: { id: Number(m[2]) } })],
+  [/^\/(?:admin|supervisor)\/support\?t=(\d+)/, (m) => ({ name: 'AdminSupport', params: { t: Number(m[1]) } })],
   [/^\/mera\/orders?\/([A-Z0-9-]+)/, (m) => ({ name: 'OrderTracking', params: { orderNumber: m[1] } })],
   [/^\/mera\/rides\/(RD-[\d-]+)/, (m) => ({ name: 'RideDetail', params: { number: m[1] } })],
   [/^\/mera\/deals\/(DL-[\d-]+)/, (m) => ({ name: 'Deal', params: { number: m[1] } })],

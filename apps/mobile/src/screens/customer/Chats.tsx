@@ -33,9 +33,6 @@ export default function ChatsScreen({ navigation }: NativeStackScreenProps<Custo
   const others = list.filter((c) => c.kind !== 'SUPPORT');
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ gap: space[3], paddingBottom: space[8] }}>
-      <Pressable accessibilityRole="button" style={styles.card} onPress={() => navigation.navigate('Help')}>
-        <Text style={styles.name}>{w.withCare} →</Text>
-      </Pressable>
       {others.length ? (
         others.map((c) => (
           <Pressable key={c.id} accessibilityRole="button" style={styles.card} onPress={() => navigation.navigate('Chat', { id: c.id })}>

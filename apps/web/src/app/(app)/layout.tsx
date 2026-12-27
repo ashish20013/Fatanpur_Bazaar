@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, isFeatureOn, type MeResponse, type Permission } from '@fb/shared-types';
 import { StaffNav, type StaffLink } from '@/components/admin/StaffNav';
 import { BagBar } from '@/components/BagBar';
+import { CareFab } from '@/components/CareFab';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
@@ -15,7 +16,7 @@ import { getMeOrFail, getSettings } from '@/lib/data';
 import { PresencePing } from '@/components/PresencePing';
 import { CallSlot } from '@/components/call/CallSlot';
 import { dict, type Lang } from '@/lib/i18n';
-import { getShell } from '@/lib/shell';
+import { getShell, staffHome } from '@/lib/shell';
 import { staffLang } from '@/lib/session';
 import { StaffLangToggle } from '@/components/admin/StaffLangToggle';
 
@@ -177,6 +178,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         <main id="main" className="min-w-0 flex-1 px-3 py-5 pb-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1180px]">{children}</div>
         </main>
+        {me.role === 'DELIVERY_BOY' && isFeatureOn(staffRaw, 'support_chat') ? <CareFab lang={slang} href="/delivery/help" /> : null}
       </div>
     );
   }
@@ -194,6 +196,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         addressId={s.addressId}
         isLoggedIn
         userName={me.name}
+        staffHome={staffHome(me.role)}
         supportPhone={s.settings.supportPhone}
         whatsapp={s.settings.whatsapp}
         deliveryWindow={s.settings.deliveryWindow}
@@ -219,6 +222,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
       </div>
       <Footer lang={s.lang} credit={s.settings.credit} joins={joins} />
       <ErrorReporter />
+      {isFeatureOn(s.settings.raw, 'support_chat') ? <CareFab lang={s.lang} /> : null}
       <BagBar lang={s.lang} initial={s.cart} />
     </>
   );

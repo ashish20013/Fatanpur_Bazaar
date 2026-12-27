@@ -209,7 +209,9 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
             </Pressable>
           ))}
         </View>
-      ) : supportChatOn && order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(order.status) ? (
+      ) : null}
+      {/* C229 — whoever took this order, rider or worker; also when an older chat belongs to somebody who gave it back */}
+      {supportChatOn && order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_PROGRESS'].includes(order.status) && !chats.some((c) => c.kind === 'ORDER_RIDER' && c.active) ? (
         <View style={styles.chatRow}>
           <Pressable
             accessibilityRole="button"
@@ -221,7 +223,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
                 .catch((e: unknown) => Alert.alert(hi.common.somethingWrong, e instanceof Error ? e.message : String(e)))
             }
           >
-            <Text style={styles.chatText}>राइडर से बात करें</Text>
+            <Text style={styles.chatText}>{order.rider.name ? hi.support.talkTo(order.rider.name) : hi.support.talkRider}</Text>
           </Pressable>
         </View>
       ) : null}

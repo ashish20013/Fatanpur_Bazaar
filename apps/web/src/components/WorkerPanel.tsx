@@ -7,6 +7,8 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { workerPanel } from '@/lib/i18n/ns/workerPanel';
 import type { WorkMine } from '@fb/shared-types';
+import { support as nsSupport } from '@/lib/i18n/ns/support';
+import { OpenOrderChat } from './chat/OpenOrderChat';
 import { WorkerAds } from './work/WorkerAds';
 import { buttonClass } from './ui';
 
@@ -15,7 +17,7 @@ type Offer = { orderNumber: string; job: string; jobEn: string; pack: string | n
 type Job = { orderNumber: string; status: string; done: boolean; customerName: string | null; address: string; date: string; slotStart: string; slotEnd: string; note: string | null; earning: string; items: { name: string; pack: string | null; quantity: number }[] };
 
 /** v2 P9c-2 (C156, A49) — the worker's panel: available toggle, skills, new jobs (bell), my jobs (start / code / give back). */
-export function WorkerPanel({ lang, initial, mine = null, bookings = null }: { lang: Lang; initial: Home; mine?: WorkMine | null; bookings?: React.ReactNode }): React.ReactNode {
+export function WorkerPanel({ lang, initial, chatOn = false, mine = null, bookings = null }: { lang: Lang; initial: Home; chatOn?: boolean; mine?: WorkMine | null; bookings?: React.ReactNode }): React.ReactNode {
   const t = pickNs(lang, { workerPanel }).workerPanel;
   const [home, setHome] = useState(initial);
   const [skills, setSkills] = useState<number[]>(initial.skills.map((s) => s.id));
@@ -160,6 +162,7 @@ export function WorkerPanel({ lang, initial, mine = null, bookings = null }: { l
               <p className="text-base font-semibold text-em-700">{t.done}</p>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
+                {chatOn ? <OpenOrderChat lang={lang} orderNumber={j.orderNumber} base="/worker/chat" label={pickNs(lang, { s: nsSupport }).s.talkCustomer} /> : null}
                 {j.status === 'ASSIGNED' ? (
                   <button type="button" className={buttonClass('secondary', 'md')} disabled={busy !== null} onClick={() => void run(`s${j.orderNumber}`, () => call(`/worker/jobs/${j.orderNumber}/start`, { method: 'POST' }), t.saved)}>
                     {t.start}

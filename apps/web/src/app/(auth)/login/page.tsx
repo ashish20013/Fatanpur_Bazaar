@@ -1,3 +1,4 @@
+import { CareFab } from '@/components/CareFab';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -96,6 +97,7 @@ export default async function LoginPage({
           </p>
         </div>
       </section>
+      {isFeatureOn(settings.raw, 'support_chat') ? <CareFab lang={lang} /> : null}
     </main>
   );
 }

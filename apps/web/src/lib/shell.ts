@@ -52,6 +52,10 @@ export function staffHome(role: string | null | undefined): string | null {
       return '/delivery';
     case 'SELLER':
       return '/seller';
+    case 'WORKER':
+      return '/worker';
+    case 'DOCTOR':
+      return '/doctor-panel';
     default:
       return null;
   }

@@ -9,6 +9,9 @@ import { pickNs } from '@/lib/i18n/pick';
 import { doctorPanel } from '@/lib/i18n/ns/doctorPanel';
 import Link from 'next/link';
 import { startCall } from '@/lib/call-bus';
+import { support as nsSupport } from '@/lib/i18n/ns/support';
+import { OpenOrderChat } from './chat/OpenOrderChat';
+import { useContact } from './ContactContext';
 import { buttonClass } from './ui';
 
 type MySlot = { id: number; date: string; start: string; end: string; status: string; consultNumber: string | null };
@@ -21,6 +24,7 @@ const emptyMed = (): Med => ({ name: '', dose: '', when: '', days: '' });
 export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinutes: number; today: string }): React.ReactNode {
   const t = pickNs(lang, { doctorPanel }).doctorPanel;
   const router = useRouter();
+  const contact = useContact();
   const [slots, setSlots] = useState<MySlot[]>([]);
   const [consults, setConsults] = useState<DocConsult[]>([]);
   const [date, setDate] = useState(today);
@@ -124,6 +128,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
                     {t.video}
                   </button>
                 ) : null}
+                {c.status === 'CONFIRMED' && contact.chat ? <OpenOrderChat lang={lang} orderNumber={c.number} endpoint={`/chats/consult/${c.number}`} base="/doctor-panel/chat" label={pickNs(lang, { s: nsSupport }).s.talkPatient} /> : null}
                 {(c.canFinish || c.status === 'COMPLETED') && rxFor !== c.number ? (
                   <button type="button" className={buttonClass('secondary', 'md')} onClick={() => void openRx(c.number)}>
                     {c.hasRx || hasRx[c.number] ? t.rxEdit : t.rxWrite}
