@@ -41,7 +41,8 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
       </Link>
       <div className="fb-pcard-body">
         {/*
-         * Name and price share one row, price hard right.
+         * From sm up the name and price share one row, price hard right. On a phone (C252) the name has the whole width and the
+         * price sits hard right beside the unit: fewer names need a second line, so the card stays short.
          *
          * They used to be three stacked rows — name, unit, price — and the owner counted the
          * pixels correctly: the text below the picture was taking more of the card than the goods
@@ -53,24 +54,26 @@ export function ProductTile({ p, lang, priority = false, inCart }: { p: Card; la
          * on the same baseline, which is what makes the row read as one line instead of two things
          * that happen to be side by side.
          */}
-        <div className="fb-pcard-row">
-          <Link prefetch={false} href={href} className="fb-pcard-name">
-            {title}
-          </Link>
-          {quote ? (
-            <span className="fb-pcard-quote">{t.buy.rateOnCall}</span>
-          ) : (
-            <span className="fb-price fb-pcard-price">{rupees(p.price)}{p.variantCount ? '+' : ''}</span>
-          )}
+        <div className="fb-pcard-info">
+          <div className="fb-pcard-row">
+            <Link prefetch={false} href={href} className="fb-pcard-name">
+              {title}
+            </Link>
+            {quote ? (
+              <span className="fb-pcard-quote">{t.buy.rateOnCall}</span>
+            ) : (
+              <span className="fb-price fb-pcard-price">{rupees(p.price)}{p.variantCount ? '+' : ''}</span>
+            )}
+          </div>
+          {/* Unit and supplier share the next line for the same reason — two facts, one row. */}
+          <p className="fb-pcard-meta">
+            <span>{isService ? sub || t.home.services : p.unit}</span>
+            {/* P3a — another shop is the best seller: say whose price this is (A34). */}
+            {p.variantCount ? (
+              <Link prefetch={false} href={href} className="fb-pcard-more">{t.product.morePacks(p.variantCount)}</Link>
+            ) : p.seller ? <span className="fb-pcard-shop">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
+          </p>
         </div>
-        {/* Unit and supplier share the next line for the same reason — two facts, one row. */}
-        <p className="fb-pcard-meta">
-          <span>{isService ? sub || t.home.services : p.unit}</span>
-          {/* P3a — another shop is the best seller: say whose price this is (A34). */}
-          {p.variantCount ? (
-            <Link prefetch={false} href={href} className="fb-pcard-more">{t.product.morePacks(p.variantCount)}</Link>
-          ) : p.seller ? <span className="fb-pcard-shop">{t.product.from(lang === 'hi' ? (p.seller.nameHi ?? p.seller.name) : p.seller.name)}</span> : p.supplierName ? <span className="fb-pcard-shop">{p.supplierName}</span> : null}
-        </p>
         {p.prescriptionRequired ? <span className="fb-rx mt-1 w-fit">{t.product.rxRequired}</span> : null}
         {/* A53 — shop shut now: still addable (the order goes in the next open slot), but said plainly. */}
         {p.hours ? <ShopClosedNote hours={p.hours} lang={lang} /> : null}
@@ -186,11 +189,11 @@ export function ProductGridSkeleton({ n = 3 }: { n?: number }): React.ReactNode 
     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 lg:gap-2.5 xl:grid-cols-6">
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-[14px] border border-line bg-card">
-          <Skeleton className="aspect-square w-full rounded-none" />
-          <div className="space-y-2 p-3">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-3 w-1/3" />
-            <Skeleton className="h-10 w-full" />
+          <Skeleton className="fb-pcard-box rounded-none" />
+          <div className="space-y-1.5 p-1.5">
+            <Skeleton className="h-3.5 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-7 w-full" />
           </div>
         </div>
       ))}

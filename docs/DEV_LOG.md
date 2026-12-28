@@ -17,6 +17,13 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-29 04:53 IST — Product card 30% chhota, website aur app
+Kya maanga gaya: poore project me product card ki unchai 30% kam.
+Kya kiya: C252. Website 360 px par 200 → 139, computer par 283 → 193, category 324 → 217. App 320 px par 204 → 145, category 250 → 176. Photo ke neeche 9 px ki faltu jagah bhi hati. Category panne ke upar ke button ("आटा-दाल") do line me kat rahe the, theek.
+Files: `product.tsx`, `globals.css`, `CategoryView.tsx`, app `ProductTile.tsx`, `Skeleton.tsx`. Hataya: app `ProductCard.tsx` (kahin use nahi tha). DB: kuch nahi.
+Test: website 6 chaudai (320 se 1600), kuch kata nahi, khisakta nahi; E2E 26/26; home JS 159.9 KB. App: 3 chaudai, shops 8, shelf 7, header 14 pass. Teen tarah ki photo, lamba naam, English aur cart me saamaan ke saath dekha.
+Nahi jaancha: asli phone, staging. Kahan hai: v2-p2. Staging/live: owner.
+
 ## 2026-12-29 04:14 IST — Owner ki 29 Dec wali list, tukda 4: Android me Google naksha, har role ka test login, admin menu
 Kya maanga gaya: Android par free wala Google naksha; har role ka pakka number aur OTP; mere side se kya baaki hai.
 Kya kiya: C249 (Google Maps SDK, sirf naksha; chaabi na ho to OSM), C250 (staging par 14 khate, ek OTP, `test-accounts` command), C251 (admin jo maalik nahi hai use sirf apni anumati wala menu). Settings ek baar na aaye to app dobara maangta hai: pehle kamzor network par poori baar purane default par chalta tha. Play review ka OTP aur ek phone number docs/example se hataya (repo public hai).

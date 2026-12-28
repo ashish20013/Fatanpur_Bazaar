@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { inWindow, istNow, type ProductCard as Card } from '@fb/shared-types';
 import { assetUrl } from '../config';
 import { rupees } from '../utils/format';
-import { colors, font, radius, shadow1, space, type as t } from '../theme/tokens';
+import { colors, font, radius, shadow1, type as t } from '../theme/tokens';
 import { toneFor } from '../theme/tones';
 import { useName, useSite, useT, useUnitLabel } from '../store/lang';
 import { ColourArt } from './Icon';
@@ -16,11 +16,11 @@ import { QtyStepper } from './QtyStepper';
 /**
  * The site's product card (apps/web/src/components/product.tsx `ProductTile`), to the letter:
  *
- *   ┌──────────────┐  square picture, or a coloured label tile when there is no photograph
+ *   ┌──────────────┐  picture (the whole photo in a flat box), or a coloured label tile when there is no photograph
  *   │   picture    │
  *   ├──────────────┤
- *   │ नाम      ₹60 │  name wraps in its own column, price pinned hard right on the same baseline
- *   │ 250 ग्राम  …से │  unit left, supplier right
+ *   │ नाम           │  the whole width, so most names need one line
+ *   │ 250 ग्राम  ₹60 │  unit left, price hard right (C252: a card 30 % shorter)
  *   │ [  खरीदें  ] │
  *   └──────────────┘
  *
@@ -57,14 +57,14 @@ export function ProductTile({
   const tone = toneFor(p.family ?? null);
 
   return (
-    <Pressable style={styles.card} onPress={onPress}>
+    <Pressable testID="pcard" style={styles.card} onPress={onPress}>
       <View style={styles.visual}>
         {photo ? (
           <Image source={{ uri: photo }} style={styles.photo} resizeMode="contain" accessibilityLabel={title} />
         ) : (
           // The site's label tile: the category's own colour behind its own drawing.
           <View style={[styles.tile, { backgroundColor: tone.bg }]}>
-            <ColourArt name={`art-${p.icon ?? ''}`} fallback={p.icon ?? 'basket'} size={60} color={tone.fg} />
+            <ColourArt name={`art-${p.icon ?? ''}`} fallback={p.icon ?? 'basket'} size={44} color={tone.fg} />
           </View>
         )}
         {!p.inStock ? (
@@ -75,9 +75,14 @@ export function ProductTile({
       </View>
 
       <View style={styles.body}>
-        <View style={styles.titleRow}>
-          <Text style={styles.name} numberOfLines={2}>
-            {title}
+        <Text style={styles.name} numberOfLines={2}>
+          {title}
+        </Text>
+        {/* A service without a unit says what it is instead. The unit gives way; the price never does.
+            Whose price it is stands on the product page, as on the website's phone card. */}
+        <View style={styles.metaRow}>
+          <Text style={styles.meta} numberOfLines={1}>
+            {unitOf(p.unitValue, p.unit) || (isService ? sub || site.home.services : '')}
           </Text>
           {quote ? (
             <Text style={styles.quote}>{site.buy.rateOnCall}</Text>
@@ -88,30 +93,6 @@ export function ProductTile({
             </Text>
           )}
         </View>
-
-        {/*
-          * Pack size on the left, who it comes from on the right.
-          *
-          * ⚠️ A SERVICE used to print its own English name here — the title again, one line
-          * lower — which told the customer nothing and left no room for the thing that does
-          * matter ("1 विज़िट"). It falls back to the English name only when a service carries no
-          * unit at all. Both halves shrink; neither may push the other off the card, which is
-          * what happened with a long supplier name next to a long pack size.
-          */}
-        <View style={styles.metaRow}>
-          <Text style={styles.meta} numberOfLines={1}>
-            {unitOf(p.unitValue, p.unit) || (isService ? sub || site.home.services : '')}
-          </Text>
-          {/* P3a — another shop is the best seller: say whose price this is (A34). */}
-          {p.variantCount ? (
-            <Text style={[styles.supplier, { color: colors.em700 }]} numberOfLines={1}>{site.product.morePacks(p.variantCount)}</Text>
-          ) : p.seller || p.supplierName ? (
-            <Text style={styles.supplier} numberOfLines={1}>
-              {p.seller ? site.product.from(pick(p.seller.name, p.seller.nameHi)) : p.supplierName}
-            </Text>
-          ) : null}
-        </View>
-
         {p.prescriptionRequired ? <Text style={styles.rx}>{site.product.rxRequired}</Text> : null}
         {/* A53 — shop shut right now: still addable, said plainly (server re-checks at checkout). */}
         {p.hours && p.hours.start !== p.hours.end && !inWindow(istNow(), p.hours) ? <Text style={styles.closed}>{dict.product.closedOpensAt(p.hours.start)}</Text> : null}
@@ -151,8 +132,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadow1,
   },
-  // Square like the photos (owner 26 Dec): a flatter box left empty strips on both sides of every picture.
-  visual: { width: '100%', aspectRatio: 1, backgroundColor: colors.white },
+  // C252: flatter than the photo, which stays whole in the middle
+  visual: { width: '100%', aspectRatio: 1.5, backgroundColor: colors.white },
   photo: { height: '100%', width: '100%' },
   tile: { height: '100%', width: '100%', alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2 },
   outWrap: {
@@ -165,30 +146,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   outText: { color: colors.white, fontFamily: font.bodySemi, fontSize: 10 },
-  body: { padding: 8, gap: 2, flex: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  /*
-   * ⚠️ `lineHeight: 17` on 13px Devanagari clipped the matras above and below the line — the
-   * shirorekha of a second line landed on the descender of the first. 1.45× leaves them room.
-   * `minHeight` holds two lines' worth whether the name takes one line or two, so the price,
-   * the pack size and the button sit on the same lines across a row of cards.
-   */
-  name: { flex: 1, minWidth: 0, fontFamily: font.bodySemi, fontSize: t.sm, color: colors.ink, lineHeight: 19, minHeight: 38 },
+  body: { paddingHorizontal: 6, paddingTop: 3, paddingBottom: 5, flex: 1 },
+  // ⚠️ A 17 px line clipped the matras above and below; 19 leaves them room. The button stands at the bottom (`marginTop: 'auto'`),
+  // so one-line and two-line names in a row still have their buttons level.
+  name: { fontFamily: font.bodySemi, fontSize: t.sm, color: colors.ink, lineHeight: 19 },
   // Never shrinks: the price is the one number that must always be readable in full.
-  price: { flexShrink: 0, fontFamily: font.bodySemi, fontSize: 14, color: colors.ink },
+  price: { flexShrink: 0, fontFamily: font.bodySemi, fontSize: 14, lineHeight: 19, color: colors.ink },
   quote: { flexShrink: 0, fontFamily: font.bodySemi, fontSize: 11, color: colors.au800 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  /*
-   * The pack size never shrinks and the supplier takes whatever is left, ellipsised.
-   *
-   * ⚠️ It was the other way round — the supplier had `flex: 1` and the pack size was allowed to
-   * shrink — so "मुलायम एक्स-रे (गौरा हॉस्पिटल के पास)" won the row and "1 विज़िट" was pushed onto
-   * a line of its own. Capping the supplier by percentage was not enough either: the row still
-   * broke whenever the name was long enough to hit the cap. Letting the short, fixed thing be
-   * fixed and the variable thing flex is the only arrangement that cannot stack.
-   */
-  meta: { flexShrink: 0, fontSize: 11, color: colors.ink3 },
-  supplier: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: 11, color: colors.ink3 },
+  metaRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
+  meta: { flex: 1, minWidth: 0, fontSize: 11, color: colors.ink3 },
   rx: {
     alignSelf: 'flex-start',
     marginTop: 2,
@@ -202,7 +168,7 @@ const styles = StyleSheet.create({
   },
   // `minHeight` is the stepper's own height: the row reserves it before anything is laid out,
   // so adding an item can never make the card's contents taller than the card.
-  action: { marginTop: 'auto', paddingTop: 6, minHeight: 36, justifyContent: 'flex-end' },
+  action: { marginTop: 'auto', paddingTop: 3, minHeight: 37, justifyContent: 'flex-end' },
   buy: {
     height: 34,
     borderRadius: radius.sm,

@@ -826,3 +826,13 @@ Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud ra
 | Release APK | bana, arm64 39 MB, targetSdk 36, 16 KB theek |
 
 **Nahi jaancha:** Google ka asli naksha phone par. Harness sirf ye jaanchta hai ki app kya bhejta aur leta hai.
+
+## Product card 30% chhota — 2026-12-29 (sandbox)
+
+| Kahan | Pehle | Ab |
+|---|---|---|
+| Website, phone 360 px | 200 | 139 |
+| Website, computer 1280 px (home / category) | 283 / 324 | 193 / 217 |
+| App, 320 px (home / category) | 204 / 250 | 145 / 176 |
+
+E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.

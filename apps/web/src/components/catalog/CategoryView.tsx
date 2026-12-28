@@ -83,7 +83,7 @@ export function CategoryView({
     ...(c.parent ? [{ name: nm(c.parent), path: `/${c.parent.slug}` }] : []),
     { name: nm(c), path: `/${c.slug}` },
   ];
-  const chipBase = 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-base no-underline transition-colors duration-150';
+  const chipBase = 'inline-flex h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-4 text-base no-underline transition-colors duration-150';
   const on = `${chipBase} border-em-700 bg-em-700 font-semibold text-white`;
   const off = `${chipBase} border-line-2 bg-card text-ink-2 hover:border-em-300`;
   const siblings = c.parent ? null : c.children;
