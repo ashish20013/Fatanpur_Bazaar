@@ -23,7 +23,7 @@ export default function StartDeliveryScreen({ route, navigation }: NativeStackSc
       const all = await api.get<AssignmentView[]>('/delivery/assignments');
       const a = all.find((x) => x.id === assignmentId);
       await api.post(`/delivery/assignments/${assignmentId}/start`, {});
-      await LocationTracker.start(assignmentId);
+      await LocationTracker.sync();
       navigation.replace('LiveLocation', { assignmentId, orderNumber: a?.orderNumber ?? '' });
     } catch (e) {
       setError(errText(e, true));

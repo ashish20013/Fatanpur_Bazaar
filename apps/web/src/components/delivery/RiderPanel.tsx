@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
-import { PUBLIC_API_URL, SOCKET_PATH } from '@/lib/env';
 import { rupees } from '@/lib/format';
+import { jobChanged } from '@/lib/my-place';
+import { useLive } from '@/lib/use-live';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
@@ -93,47 +94,21 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
     }
   }, []);
 
-  // Live pool: refresh on any pool/order event; ring on a NEW pool order. Falls back to 20 s polling.
-  useEffect(() => {
-    let stopped = false;
-    let poll: ReturnType<typeof setInterval> | null = null;
-    let socket: { disconnect: () => void } | null = null;
-
-    const refresh = (): void => router.refresh();
-
-    async function connect(): Promise<void> {
-      try {
-        const { token } = await fetch('/api/socket-token', { credentials: 'same-origin' })
-          .then((r) => r.json())
-          .then((j: { data?: { token: string } }) => j.data ?? { token: '' });
-        if (!token || stopped) return startPolling();
-        const { io } = await import('socket.io-client');
-        if (stopped) return;
-        const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], auth: { token }, reconnectionAttempts: 5 });
-        socket = s;
-        s.on('pool.order.new', () => {
-          ring();
-          refresh();
-        });
-        s.on('pool.order.gone', refresh);
-        s.on('order.status.updated', refresh);
-        s.on('delivery.assigned', refresh);
-        s.on('connect_error', () => startPolling());
-      } catch {
-        startPolling();
-      }
-    }
-    function startPolling(): void {
-      if (poll || stopped) return;
-      poll = setInterval(refresh, 20_000);
-    }
-    void connect();
-    return () => {
-      stopped = true;
-      if (poll) clearInterval(poll);
-      socket?.disconnect();
-    };
-  }, [router, ring]);
+  // Live pool: refresh on any pool/order event; ring on a NEW pool order. While not connected it asks every 20 s.
+  const refresh = (): void => router.refresh();
+  useLive(
+    {
+      'pool.order.new': () => {
+        ring();
+        refresh();
+      },
+      'pool.order.gone': refresh,
+      'order.status.updated': refresh,
+      'delivery.assigned': refresh,
+    },
+    refresh,
+    20_000,
+  );
 
   async function claim(orderNumber: string): Promise<void> {
     unlockSound();
@@ -141,6 +116,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
     setErr(null);
     try {
       await call(`/delivery/claim/${orderNumber}`, { method: 'POST' });
+      jobChanged();
       router.refresh();
     } catch (e) {
       setErr(errText(e, lang));
@@ -155,6 +131,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
     setErr(null);
     try {
       await call(`/delivery/assignments/${id}/${path}`, { method: 'POST', body });
+      jobChanged();
       router.refresh();
     } catch (e) {
       setErr(errText(e, lang));
@@ -197,12 +174,12 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
       <section className={`space-y-2 ${assignments.length ? 'order-last' : ''}`}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">
-            {t.staff.pool} {pool.length && !rideOnly ? <span className="ml-1 rounded-full bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
+            {t.staff.pool} {pool.length ? <span className="ml-1 rounded-full bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
           </h2>
         </div>
 
-        {rideOnly ? (
-          // C191 — his work is rides; the deliveries he cannot take are not shown to him
+        {rideOnly && !pool.length ? (
+          // C191, C244 — his work is rides; a delivery comes to him only when none of ours took it
           <div className="fb-card space-y-3 p-4 text-base">
             <p>{t.staff.rideOnlyNote}</p>
             <Link href="/delivery/rides" prefetch={false} className={buttonClass('primary', 'md')}>{t.staff.rideOnlyGo}</Link>

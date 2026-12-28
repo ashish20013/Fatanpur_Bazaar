@@ -17,6 +17,15 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-29 02:55 IST — Owner ki 29 Dec wali list, tukda 2 aur 3: bahar wala rider, dawai hamara rider laaye, naksha bina click aur live
+Kya maanga gaya: order hamara rider na uthaye to bahar wale ko; dawai hamara delivery boy laaye; pata apne aap, jagah badalne ka ek option; bada naksha, ungli se; rider har grahak ko live dikhe; sab role se naksha jaancho.
+Kya kiya: C244, C245, C246, C247, C248. Jaanch me mila aur theek hua: website wala rider apni jagah bhejta hi nahi tha; do order me doosre grahak ko rider nahi dikhta tha; sawari me Google Maps kholte hi jagah rukti thi; battery bachana kabhi chala hi nahi (0.15 aur 15 ka farak); app aur website par order ka koi naksha tha hi nahi, sirf ank; sthir laptop/phone par GPS 15 second leta tha (ab 4); dukaandar/doctor ko apne kharide order ki live khabar nahi milti thi; rider panne par poori ho chuki booking chalti sawari ke upar thi.
+Files: naye `modules/rider-position`, `medical/med-trips.service.ts`, `shared-types/map-view.ts`, `components/map/*` (web, app), `flow-live.cjs`. Hataye: `PinPreview`, `RouteMap`, `map-tiles`, `mapTiles`.
+DB: migration 082 (`orders.pool_since/outside_at`, `med_orders.by_rider/ready_at` + READY, naya table `med_trips`, 3 setting). Additive.
+Test: shared 100/100 · unit 224/224 · integration 368/368 (baad me ek aur, location 12/12) · website E2E 26/26 · API raaste 1020, galat 0 · home JS 159.9 KB. Browser me asli chalta GPS: pata, checkout, order, sawari, dawai — grahak aur rider ke naksha par ank bilkul ek. App: live, location, ride-book, ride-rider, med, deal, voice, call, amount, escalations, rider-lang pass; work me ek jaanch sandbox ke purane data se ruki.
+Nahi jaancha: asli phone, asli gaon me sadak par, staging.
+Kahan hai: v2-p2. Staging/live: owner.
+
 ## 2026-12-29 01:10 IST — Owner ki 29 Dec wali list, tukda 1: call ka naya niyam, sehat wali category ke alag switch
 Kya maanga gaya: care ko koi call na laga sake, sirf maang sake; medical/lab/hospital/video doctor ko website aur app se alag-alag poori tarah hataane ka control.
 Kya kiya: C240, C241, C242, C243. Jaanch me mila: app band ho to call lagti hi nahi thi; purani dawai aur "डॉक्टर"/"बॉडी चेकअप" category app me chhupti nahi thi.

@@ -172,7 +172,6 @@ export async function markNotificationAsked(): Promise<void> {
 }
 
 export interface QueuedPing {
-  assignmentId: number;
   lat: number;
   lng: number;
   accuracy?: number;

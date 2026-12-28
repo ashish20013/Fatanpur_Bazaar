@@ -91,12 +91,12 @@ export function RideLater({ lang, onOpen, onLogin, loggedIn }: { lang: L; onOpen
 }
 
 /** My bookings of one kind; `side` picks the customer's or the provider's. Nothing when there are none (unless `empty` says so). */
-export function DealList({ lang, side, kind = 'RIDE', title, empty, onOpen }: { lang: L; side: DealListItem['side']; kind?: 'RIDE' | 'WORK'; title?: string; empty?: string; onOpen: (no: string) => void }): React.JSX.Element | null {
+export function DealList({ lang, side, kind = 'RIDE', title, empty, done, onOpen }: { lang: L; side: DealListItem['side']; kind?: 'RIDE' | 'WORK'; /** true: only finished ones; false: only those still going on */ done?: boolean; title?: string; empty?: string; onOpen: (no: string) => void }): React.JSX.Element | null {
   const d = dealsDict[lang];
   const r = ridesDict[lang];
   const [items, setItems] = useState<DealListItem[]>([]);
   useEffect(() => {
-    const load = (): void => void api.get<DealListItem[]>('/deals/mine').then((x) => setItems(x.filter((v) => v.side === side && (kind === 'WORK') === (v.work !== null) && (side === 'CUSTOMER' || v.status !== 'CANCELLED'))), () => undefined);
+    const load = (): void => void api.get<DealListItem[]>('/deals/mine').then((x) => setItems(x.filter((v) => v.side === side && (kind === 'WORK') === (v.work !== null) && (side === 'CUSTOMER' || v.status !== 'CANCELLED') && (done === undefined || done === (v.status === 'DONE')))), () => undefined);
     load();
     const off = onSocketEvent('deal.update', load);
     const i = setInterval(() => AppState.currentState === 'active' && load(), 20_000);
@@ -104,11 +104,11 @@ export function DealList({ lang, side, kind = 'RIDE', title, empty, onOpen }: { 
       off();
       clearInterval(i);
     };
-  }, [side, kind]);
+  }, [side, kind, done]);
   if (!items.length && !empty) return null;
   return (
     <View style={{ gap: space[2] }}>
-      <Text style={styles.h2}>{title ?? d.mine}</Text>
+      <Text style={styles.h2}>{title ?? (done ? d.past : d.mine)}</Text>
       {items.length ? null : <Text style={[styles.card, styles.body]}>{empty}</Text>}
       {items.map((v) => (
         <Pressable key={v.dealNumber} accessibilityRole="button" onPress={() => onOpen(v.dealNumber)} style={styles.card}>

@@ -3,10 +3,12 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, Vibrat
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
+import type { AvailableOrder } from '@fb/shared-types';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
 import { api, ApiError, errText } from '../../services/api';
 import { LocationTracker } from '../../services/location';
+import { RiderBeacon } from '../../components/RiderBeacon';
+import { RiderMedTrips } from '../../components/RiderMedTrips';
 import { onSocketEvent } from '../../services/socket';
 import { Money } from '../../components/Money';
 import { Skeleton } from '../../components/Skeleton';
@@ -52,7 +54,6 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [toggling, setToggling] = useState(false);
-  const syncing = useRef(false);
 
   const loadPool = useCallback(async () => {
     try {
@@ -68,6 +69,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       setError(null);
       try {
         await api.post(`/delivery/claim/${orderNumber}`, {});
+        void LocationTracker.sync();
         await loadPool();
         navigation.navigate('Assigned');
       } catch (e) {
@@ -79,21 +81,6 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
     },
     [loadPool, navigation],
   );
-
-  const syncTracking = useCallback(async () => {
-    if (syncing.current) return;
-    syncing.current = true;
-    try {
-      const assignments = await api.get<AssignmentView[]>('/delivery/assignments');
-      const active = assignments.find((a) => a.status === 'ACCEPTED' || a.status === 'PICKED_UP');
-      if (active) await LocationTracker.start(active.id);
-      else await LocationTracker.stop();
-    } catch {
-      // best-effort resync — a failed poll just tries again next time
-    } finally {
-      syncing.current = false;
-    }
-  }, []);
 
   const load = useCallback(async () => {
     setError(null);
@@ -107,28 +94,28 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
   useEffect(() => {
     void load();
     void loadPool();
-    void syncTracking();
+    void LocationTracker.sync();
     const iv = setInterval(() => {
-      void syncTracking();
+      void LocationTracker.sync();
       void loadPool();
     }, 30_000);
     const unsub = navigation.addListener('focus', () => {
       void load();
       void loadPool();
-      void syncTracking();
+      void LocationTracker.sync();
     });
     return () => {
       clearInterval(iv);
       unsub();
     };
-  }, [navigation, load, loadPool, syncTracking]);
+  }, [navigation, load, loadPool]);
 
   useEffect(() => {
     const unsubs = [
-      onSocketEvent('delivery.assigned', () => void syncTracking()),
-      onSocketEvent('delivery.started', () => void syncTracking()),
-      onSocketEvent('delivery.completed', () => void syncTracking()),
-      onSocketEvent('order.cancelled', () => void syncTracking()),
+      onSocketEvent('delivery.assigned', () => void LocationTracker.sync()),
+      onSocketEvent('delivery.started', () => void LocationTracker.sync()),
+      onSocketEvent('delivery.completed', () => void LocationTracker.sync()),
+      onSocketEvent('order.cancelled', () => void LocationTracker.sync()),
       // Broadcast model: a new pool order buzzes the phone and refreshes the list the instant it lands.
       onSocketEvent('pool.order.new', () => {
         Vibration.vibrate([0, 300, 150, 300]);
@@ -137,7 +124,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       onSocketEvent('pool.order.gone', () => void loadPool()),
     ];
     return () => unsubs.forEach((u) => u());
-  }, [syncTracking, loadPool]);
+  }, [loadPool]);
 
   const toggleDuty = async (value: boolean): Promise<void> => {
     setToggling(true);
@@ -160,6 +147,8 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       <View style={styles.langRow}>
         <LangToggle tone="light" scope="rider" />
       </View>
+      <RiderBeacon lang={staffLang === 'en' ? 'en' : 'hi'} />
+      <RiderMedTrips lang={staffLang === 'en' ? 'en' : 'hi'} onChat={(id) => navigation.navigate('RiderChat', { id })} />
       {/* v2 P10a — ride vehicle + papers (flag `rides`) */}
       {settings.ridesOn ? (
         <View style={{ marginBottom: space[3], gap: space[2] }}>
@@ -178,9 +167,9 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {/* The broadcast pool. Shown only while on duty; the first rider to claim it gets the job. */}
-      {earnings?.rideOnly ? (
-        // C191 — his work is rides; the deliveries he cannot take are not shown to him
-        <Text style={styles.poolEmpty}>{staffLang === 'en' ? 'Your work is rides only, so delivery orders are not shown here. To do deliveries too, ask customer care.' : 'आपका काम सिर्फ़ सवारी है, इसलिए डिलीवरी के ऑर्डर यहाँ नहीं दिखते। डिलीवरी भी करनी हो तो कस्टमर केयर से कहें।'}</Text>
+      {earnings?.rideOnly && !pool.length ? (
+        // C191, C244 — his work is rides; a delivery comes to him only when none of ours took it
+        <Text style={styles.poolEmpty}>{staffLang === 'en' ? 'Your main work is rides. Goods our delivery riders do not pick up in time come here, and the phone rings.' : 'आपका मुख्य काम सवारी है। जो सामान हमारे डिलीवरी बॉय समय पर नहीं उठाते, वह यहाँ आएगा और फ़ोन बजेगा।'}</Text>
       ) : earnings?.onDuty ? (
         <View style={styles.poolWrap}>
           <Text style={styles.sectionTitle}>
@@ -242,7 +231,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
             <Text style={styles.accountBtnText}>{en.delivery.shopAsCustomer}</Text>
           </Pressable>
         ) : null}
-        <Pressable style={styles.accountBtn} onPress={() => void logout()}>
+        <Pressable style={styles.accountBtn} onPress={() => void LocationTracker.stop().then(logout)}>
           <Icon name="logout" size={16} color={colors.danger} />
           <Text style={[styles.accountBtnText, { color: colors.danger }]}>{en.delivery.logout}</Text>
         </Pressable>

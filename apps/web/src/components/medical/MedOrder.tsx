@@ -11,18 +11,22 @@ import { RateService } from '../service/RateService';
 import { ChatThread } from '../chat/ChatThread';
 import { bffFile } from '../KycDocs';
 import { buttonClass } from '../ui';
+import { medTripWords } from '@fb/shared-types/dist/med-trip-words';
+import { useLive } from '@/lib/use-live';
+import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { LiveMap, type Tiles } from '../map/LiveMap';
 import { MonthPick, istWhen, mmYyyy, monthOk, rs } from './bits';
 
 type M = (typeof nsMed)['hi'];
 const input = 'mt-1 h-12 w-full rounded border border-line-2 bg-card px-3 text-body';
 const box = 'space-y-2 rounded border border-line bg-card p-4 text-base';
-const LIVE = ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED', 'OUT'];
+const LIVE = ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED', 'READY', 'OUT'];
 
 /**
  * v2 P14g (C205–C208) — one medicine order. The customer and the store see the same page from their own side (the server says
  * which): prescription → bill → pay → batch and expiry → code, and returns after it has arrived.
  */
-export function MedOrder({ lang, initial, chatOn, check = false }: { lang: Lang; initial: MedOrderView; chatOn: boolean; check?: boolean }): React.ReactNode {
+export function MedOrder({ lang, initial, chatOn, check = false, map }: { lang: Lang; initial: MedOrderView; chatOn: boolean; check?: boolean; map?: Tiles }): React.ReactNode {
   const m = pickNs(lang, { m: nsMed }).m as M;
   const router = useRouter();
   const [v, setV] = useState(initial);
@@ -46,6 +50,16 @@ export function MedOrder({ lang, initial, chatOn, check = false }: { lang: Lang;
     const i = setInterval(() => document.visibilityState === 'visible' && void load(), 8_000);
     return () => clearInterval(i);
   }, [live, load]);
+  useLive(
+    {
+      'med.update': () => void load(),
+      'med.location': (p) => {
+        const x = p as { medNumber: string; lat: number; lng: number };
+        if (x.medNumber === v.medNumber) setV((o) => (o.trip ? { ...o, trip: { ...o.trip, riderAt: { lat: String(x.lat), lng: String(x.lng), at: new Date().toISOString(), accuracyM: null, stale: false } } } : o));
+      },
+    },
+    () => undefined,
+  );
   useEffect(() => {
     if (chatOn && v.chat) void call<ChatView>(`/chats/med/${v.medNumber}`, { method: 'POST', body: {} }).then((c) => setChat(c.id), () => undefined);
   }, [chatOn, v.chat, v.medNumber]);
@@ -76,7 +90,8 @@ export function MedOrder({ lang, initial, chatOn, check = false }: { lang: Lang;
     }
   }
   const desk = (what: string, body: unknown = {}): Promise<boolean> => act(`${deskPath}/${what}`, body);
-  const canCancel = store ? ['PLACED', 'ACCEPTED'].includes(v.status) : ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED'].includes(v.status);
+  const canCancel = store ? ['PLACED', 'ACCEPTED', 'READY'].includes(v.status) : ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED', 'READY'].includes(v.status);
+  const w = medTripWords[lang === 'en' ? 'en' : 'hi'];
 
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
@@ -119,12 +134,14 @@ export function MedOrder({ lang, initial, chatOn, check = false }: { lang: Lang;
       ) : null}
       {v.otp ? (
         <section className="rounded border border-em-600 bg-em-50 p-4 text-center">
-          <p className="text-base">{m.code}</p>
+          <p className="text-base">{v.byRider ? w.codeRider : m.code}</p>
           <p className="mt-1 text-4xl font-bold tabular-nums tracking-[0.3em]">{v.otp}</p>
         </section>
       ) : null}
 
-      {store && v.ship ? (
+      {v.trip ? <TripCard lang={lang} v={v} map={map} chatOn={chatOn} /> : null}
+
+      {store && v.ship && !v.byRider ? (
         <section className={box}>
           <p><b>{v.ship.name}</b></p>
           <p>{[v.ship.line1, v.ship.landmark, v.ship.village].filter(Boolean).join(', ')}</p>
@@ -132,8 +149,8 @@ export function MedOrder({ lang, initial, chatOn, check = false }: { lang: Lang;
         </section>
       ) : null}
       {store && v.status === 'PLACED' ? <Accept m={m} rx={Boolean(v.rxUrl)} busy={busy} onYes={(rxSeen) => void desk('accept', { rxSeen })} /> : null}
-      {store && v.status === 'ACCEPTED' ? <PackForm m={m} lines={v.lines} busy={busy} label={m.sendOut} oath onSend={(lines) => void desk('out', { lines, consent: true })} /> : null}
-      {store && v.status === 'OUT' ? <Deliver m={m} busy={busy} onSend={(otp) => void desk('deliver', { otp })} /> : null}
+      {store && v.status === 'ACCEPTED' ? <PackForm m={m} lines={v.lines} busy={busy} label={v.byRider ? w.ready : m.sendOut} oath onSend={(lines) => void desk('out', { lines, consent: true })} /> : null}
+      {store && v.status === 'OUT' && !v.byRider ? <Deliver m={m} busy={busy} onSend={(otp) => void desk('deliver', { otp })} /> : null}
 
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
       <Returns lang={lang} v={v} busy={busy} act={act} path={path} />
@@ -160,6 +177,30 @@ export function MedOrder({ lang, initial, chatOn, check = false }: { lang: Lang;
         )
       ) : null}
     </div>
+  );
+}
+
+/** C245 — who fetches or brings it, and where he is right now. */
+function TripCard({ lang, v, map, chatOn }: { lang: Lang; v: MedOrderView; map?: Tiles; chatOn: boolean }): React.ReactNode {
+  const w = medTripWords[lang === 'en' ? 'en' : 'hi'];
+  const t = v.trip!;
+  const name = t.riderName ?? w.rider;
+  const back = t.kind !== 'DELIVER';
+  if (t.status === 'SEARCHING') return <p role="status" className={box}>{t.escalated ? w.slow : w.looking}</p>;
+  const gone = t.status === 'PICKED';
+  const text = v.side === 'STORE' ? (gone ? w.shopGone(name) : back && t.kind === 'RETURN' ? w.fetching(name) : w.shopWait(name)) : back ? (gone && t.kind === 'RETURN' ? w.carrying(name) : w.fetching(name)) : gone ? w.onWay(name) : w.coming(name);
+  const at = t.riderAt;
+  return (
+    <section className={box} aria-live="polite">
+      <p className="font-semibold">{text}</p>
+      {at ? (
+        <>
+          <p className={at.stale ? 'font-semibold text-ink-3' : 'text-em-700'}>{at.stale ? w.old : `● ${w.live}`}</p>
+          <LiveMap lang={lang} map={map} label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} />
+        </>
+      ) : null}
+      {v.side === 'CUSTOMER' && chatOn ? <OpenOrderChat lang={lang} orderNumber={v.medNumber} endpoint={`/chats/med-rider/${v.medNumber}`} base="/mera/chats" label={w.talkRider} /> : null}
+    </section>
   );
 }
 

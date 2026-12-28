@@ -7,7 +7,9 @@ import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
-import { RouteMap, type MapMarker } from '../../components/RouteMap';
+import { LiveMap } from '../../components/map/LiveMap';
+import type { MapMarker } from '../../components/map/marks';
+import { useTracker } from '../../services/location';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useRiderDict } from '../../store/lang';
 
@@ -21,6 +23,7 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
   const { assignmentId } = route.params;
   const [data, setData] = useState<RiderMaps | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { here } = useTracker();
 
   const load = useCallback(async () => {
     setError(null);
@@ -40,6 +43,7 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
   const d = en.delivery;
   const r = data.route;
   const target = data.approach?.status === 'VERIFIED' ? data.approach : data.drop;
+  const me: MapMarker[] = here ? [{ ...here, kind: 'rider', label: d.mapMe }] : [];
   const drop: MapMarker[] = [];
   if (data.drop) drop.push({ lat: data.drop.lat, lng: data.drop.lng, kind: 'pin', label: d.mapPin });
   if (data.approach) drop.push({ lat: data.approach.lat, lng: data.approach.lng, kind: 'approach', label: d.mapApproach });
@@ -47,7 +51,7 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: space[8] }}>
       <Text style={styles.h}>{d.mapPickup}</Text>
-      {data.pickups.length ? <RouteMap markers={data.pickups.map((p) => ({ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: p.name }))} label={d.mapPickup} height={180} /> : null}
+      {data.pickups.length ? <LiveMap markers={[...data.pickups.map((p) => ({ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: p.name })), ...me]} label={d.mapPickup} height={220} /> : null}
       {data.pickups.map((p) => (
         <View key={`${p.lat},${p.lng}`} style={styles.row}>
           <Text style={styles.shop}>{p.name}{p.address ? ` · ${p.address}` : ''}</Text>
@@ -56,7 +60,7 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
       ))}
 
       <Text style={[styles.h, { marginTop: space[6] }]}>{d.mapDrop}</Text>
-      {data.drop ? <RouteMap markers={drop} line={r?.line} straight={r?.kind !== 'ROAD'} label={d.mapDrop} /> : <Text style={styles.warn}>{d.mapNoPin}</Text>}
+      {data.drop ? <LiveMap markers={[...drop, ...me]} height={260} line={r?.line} straight={r?.kind !== 'ROAD'} label={d.mapDrop} /> : <Text style={styles.warn}>{d.mapNoPin}</Text>}
       {r ? (
         r.kind === 'ROAD' && r.roadM !== null && r.durationS !== null ? (
           <Text style={styles.road}>{d.mapRoad(km(r.roadM), Math.max(1, Math.round(r.durationS / 60)))}</Text>

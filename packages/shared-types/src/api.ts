@@ -763,7 +763,7 @@ export interface WithdrawalHome {
 
 /** v2 P6a/P6a-2 — chat (owner 19 Dec, C127–C133): customer care, seller ↔ customer and rider ↔ customer while the order
  *  is on, read ticks, online-only. */
-export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT' | 'DEAL' | 'MED' | 'CARE';
+export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT' | 'DEAL' | 'MED' | 'CARE' | 'MED_RIDER';
 
 /** v2 P7a — a shop's part of one order (A41/A55). The shop sees items + order number + time — no customer number or address. */
 export type SellerTaskStatus = 'NEW' | 'ACCEPTED' | 'READY' | 'CANCELLED';

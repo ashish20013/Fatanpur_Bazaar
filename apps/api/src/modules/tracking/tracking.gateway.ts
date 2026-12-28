@@ -178,12 +178,11 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   /** Server-side room assignment — the client can never ask for a room. */
   private async joinAuthorizedRooms(socket: Socket, u: SocketUser): Promise<void> {
     await socket.join(`user:${u.id}`);
-    if (u.role === 'CUSTOMER') {
-      for (const no of await this.orders.activeOrderNumbersFor(u.id)) {
-        await socket.join(`order:${no}`);
-        const snap = await this.tracking.snapshot(no); // reconnect → full current state
-        if (snap) socket.emit('tracking.snapshot', snap);
-      }
+    // his own orders, whatever else he is: a shopkeeper or a doctor buys here too
+    for (const no of await this.orders.activeOrderNumbersFor(u.id)) {
+      await socket.join(`order:${no}`);
+      const snap = await this.tracking.snapshot(no); // reconnect → full current state
+      if (snap) socket.emit('tracking.snapshot', snap);
     }
     if (u.role === 'DELIVERY_BOY') {
       for (const a of await this.tracking.ridersActiveAssignments(u.id)) {
@@ -311,7 +310,7 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   }
 
   /** v2 P6a — a chat event to one person (userId) or to everyone in customer care (null → `ops:support`). */
-  emitChat(userId: number | null, event: 'chat.message' | 'chat.receipt' | 'call.ring' | 'call.answer' | 'call.signal' | 'call.end' | 'seller.order' | 'worker.offer' | 'ride.offer' | 'ride.update' | 'deal.update' | 'med.update' | 'care.update' | 'ride.location', payload: Record<string, unknown>, exceptUserId?: number): void {
+  emitChat(userId: number | null, event: 'chat.message' | 'chat.receipt' | 'call.ring' | 'call.answer' | 'call.signal' | 'call.end' | 'seller.order' | 'worker.offer' | 'ride.offer' | 'ride.update' | 'deal.update' | 'med.update' | 'med.location' | 'care.update' | 'ride.location', payload: Record<string, unknown>, exceptUserId?: number): void {
     const to = this.server?.to(userId === null ? 'ops:support' : `user:${userId}`);
     (exceptUserId ? to?.except(`user:${exceptUserId}`) : to)?.emit(event, payload);
   }

@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RideView } from '@fb/shared-types';
+import { metresApart, type RideView } from '@fb/shared-types';
 import { RateService } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { openRidePayment } from '../../services/gateway';
 import { Button } from '../../components/Button';
-import { PinPreview } from '../../components/MapPin';
+import { LiveMap } from '../../components/map/LiveMap';
+import { onAlert } from '../../services/socket';
 import { RideSos } from '../../components/RideSos';
 import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
@@ -17,14 +18,7 @@ import { colors, font, layout, radius, space, type as t } from '../../theme/toke
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RideDetail'>;
 const LIVE = ['PENDING_PAYMENT', 'SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED'];
 const ON = ['ACCEPTED', 'ARRIVED', 'STARTED'];
-/** straight distance for a hint only (never stored, never used for money) */
-const km = (a: { lat: string; lng: string }, b: { lat: string; lng: string }): string => {
-  const rad = (x: number): number => (x * Math.PI) / 180;
-  const la1 = rad(Number(a.lat));
-  const la2 = rad(Number(b.lat));
-  const h = Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(rad(Number(b.lng) - Number(a.lng)) / 2) ** 2;
-  return (2 * 6371 * Math.asin(Math.sqrt(h))).toFixed(1);
-};
+const pt = (p: { lat: string; lng: string }): { lat: number; lng: number } => ({ lat: Number(p.lat), lng: Number(p.lng) });
 
 /** v2 P10b (C163) — one ride: status, the 4-digit code, the rider, cancel with the fee shown first (same as the website). */
 export default function RideDetailScreen({ route, navigation }: Props): React.JSX.Element {
@@ -57,6 +51,17 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
     const i = setInterval(() => void load(), 10_000);
     return () => clearInterval(i);
   }, [v, load]);
+  // he moves on the map as he drives; the question every 10 s is only for a weak connection
+  useEffect(() => {
+    const off1 = onAlert('ride.location', (p) => {
+      if (p.rideNumber === no) setV((o) => (o ? { ...o, riderAt: { lat: String(p.lat), lng: String(p.lng), at: new Date().toISOString(), accuracyM: null, stale: false } } : o));
+    });
+    const off2 = onAlert('ride.update', () => void load());
+    return () => {
+      off1();
+      off2();
+    };
+  }, [no, load]);
   const run = async (fn: () => Promise<void>): Promise<void> => {
     setBusy(true);
     setErr(null);
@@ -114,14 +119,21 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
               {v.riderAt ? (
                 <>
                   <Text style={v.riderAt.stale ? styles.help : styles.ok}>{v.riderAt.stale ? r.whereStale : r.whereAgo(Math.floor((Date.now() - Date.parse(v.riderAt.at)) / 60_000))}</Text>
-                  {v.status !== 'STARTED' ? <Text style={styles.body}>{r.whereFromPickup(km(v.riderAt, v.pickup))}</Text> : null}
-                  <View style={v.riderAt.stale ? { opacity: 0.5 } : undefined}>
-                    <PinPreview lat={Number(v.riderAt.lat)} lng={Number(v.riderAt.lng)} label={r.where} />
-                  </View>
+                  {v.status !== 'STARTED' ? <Text style={styles.body}>{r.whereFromPickup((metresApart(pt(v.riderAt), pt(v.pickup)) / 1000).toFixed(1))}</Text> : null}
                 </>
               ) : (
                 <Text style={styles.help}>{r.whereNone}</Text>
               )}
+              {/* before the start he is coming to the pickup; afterwards only the way to the drop matters */}
+              <LiveMap
+                label={r.where}
+                height={260}
+                markers={[
+                  ...(v.status === 'STARTED' ? [] : [{ ...v.pickup, kind: 'pickup' as const, label: r.pickup }]),
+                  { ...v.drop, kind: 'pin', label: r.drop },
+                  ...(v.riderAt ? [{ lat: v.riderAt.lat, lng: v.riderAt.lng, kind: 'rider' as const, label: r.rider, stale: v.riderAt.stale }] : []),
+                ]}
+              />
               {settings.supportChatOn ? (
                 <Button
                   label={r.talkRider}

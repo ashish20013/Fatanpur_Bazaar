@@ -3,7 +3,8 @@ import { Linking, Text, View } from 'react-native';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Row } from '../../components/admin/AdminKit';
-import { MapPin, PinPreview } from '../../components/MapPin';
+import { LiveMap } from '../../components/map/LiveMap';
+import { MapPin } from '../../components/MapPin';
 import { colors, space } from '../../theme/tokens';
 
 /**
@@ -57,7 +58,7 @@ export default function AdminLocationsScreen(): React.JSX.Element {
         <Text style={{ fontWeight: '700', fontSize: 16, color: colors.ink, marginBottom: space[2] }}>Shop (pickup) location</Text>
         {store ? (
           <View style={{ gap: space[2] }}>
-            <PinPreview lat={Number(store.lat)} lng={Number(store.lng)} label="Shop location" />
+            <LiveMap markers={[{ lat: store.lat, lng: store.lng, kind: 'pickup', label: 'Shop location' }]} label="Shop location" height={180} />
             <Row label="Coordinates" value={`${store.lat}, ${store.lng}`} />
             <Row label="Confirmed" value={store.confirmedAt ?? 'Not confirmed yet'} />
             <Btn label="Change on map" icon="map-2" tone="secondary" onPress={() => setMapOpen(true)} busy={busy === 'store'} />

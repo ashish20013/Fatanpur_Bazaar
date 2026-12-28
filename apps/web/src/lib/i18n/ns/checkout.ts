@@ -3,8 +3,7 @@ import type { Widen } from '../widen';
 const hi = {
   itemOpensAt: (t: string): string => `अभी दुकान बंद है — ${t} बजे खुलेगी, तब आएगा`,
   codOffBecause: 'कैश ऑन डिलीवरी अभी नहीं',
-  deliverHere: 'इसी जगह डिलीवरी करें',
-  deliverHereNeed: 'ऑर्डर से पहले नक्शे पर जगह देखकर "इसी जगह डिलीवरी करें" पर टिक करें',
+  deliverHere: 'सामान लाल पिन वाली जगह पर आएगा।',
   pinMapLabel: 'आपके पते की जगह नक्शे पर',
   closedNow: (t: string): string =>
     `अभी दुकान बंद है। ऑर्डर अभी ले लिया जाएगा और सामान ${t} तक पहुँच जाएगा।`,
@@ -45,8 +44,7 @@ const hi = {
 const en: Widen<typeof hi> = {
   itemOpensAt: (t: string): string => `Shop closed now — opens at ${t}, comes then`,
   codOffBecause: 'Cash on delivery not available now',
-  deliverHere: 'Deliver to this spot',
-  deliverHereNeed: 'Check the spot on the map and tick "Deliver to this spot" before ordering',
+  deliverHere: 'The goods come to the red pin.',
   pinMapLabel: 'Your address on the map',
   closedNow: (t: string): string =>
     `The shop is closed now. We take your order now and it reaches you by ${t}.`,

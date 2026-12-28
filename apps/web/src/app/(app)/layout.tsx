@@ -14,6 +14,7 @@ import { Header } from '@/components/Header';
 import { Icon } from '@/components/icons';
 import { getMeOrFail, getSettings } from '@/lib/data';
 import { PresencePing } from '@/components/PresencePing';
+import { RiderBeacon } from '@/components/delivery/RiderBeacon';
 import { CallSlot } from '@/components/call/CallSlot';
 import { dict, type Lang } from '@/lib/i18n';
 import { getShell, staffHome } from '@/lib/shell';
@@ -178,7 +179,10 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
           labels={labels}
         />
         <main id="main" className="min-w-0 flex-1 px-3 py-5 pb-16 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-[1180px]">{children}</div>
+          <div className="mx-auto max-w-[1180px]">
+            {me.role === 'DELIVERY_BOY' ? <RiderBeacon lang={slang} /> : null}
+            {children}
+          </div>
         </main>
         {me.role === 'DELIVERY_BOY' && isFeatureOn(staffRaw, 'support_chat') ? <CareFab lang={slang} href="/delivery/help" /> : null}
       </div>

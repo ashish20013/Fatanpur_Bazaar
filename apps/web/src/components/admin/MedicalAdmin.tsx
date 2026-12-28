@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MedItemMine, MedOrderListItem, MedOrderView, MedStatus, MedStoreCard } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import { formatDate } from '@/lib/format';
@@ -13,7 +13,7 @@ import { Notice, inputCls } from './form-kit';
 export type AdminMedStore = MedStoreCard & { licenceTill: string; pharmacistReg: string; userId: number | null; commissionPct: string; blockedReason: string | null; stopped: string | null };
 type Items = { items: MedItemMine[]; total: number };
 type Orders = { items: MedOrderListItem[]; total: number };
-const ST: Record<MedStatus, string> = { OPEN: 'Prescription, no store yet', TAKEN: 'Store making the bill', UNPAID: 'Waiting for payment', PLACED: 'Waiting for the store', ACCEPTED: 'Being packed', OUT: 'On its way', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
+const ST: Record<MedStatus, string> = { OPEN: 'Prescription, no store yet', TAKEN: 'Store making the bill', UNPAID: 'Waiting for payment', PLACED: 'Waiting for the store', ACCEPTED: 'Being packed', READY: 'Packed, waiting for a rider', OUT: 'On its way', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
 const TABS = ['orders', 'items', 'stores'] as const;
 
 /** v2 P14g — medical stores for the admin: orders that wait, returns, medicines to check, and each store's licence. */
@@ -90,6 +90,7 @@ function OrdersTab({ initial }: { initial: Orders }): React.ReactNode {
                 <p key={l.id}>{l.name} · {l.pack} · {l.quantity} × ₹{l.price}{l.batchNo ? ` · batch ${l.batchNo}, exp ${l.expiry}` : ''}{l.rxRequired ? ' · Rx' : ''}</p>
               ))}
               <p className="text-ink-2">Paid ₹{open.amountPaid} · returned ₹{open.refunded}{open.cancelReason ? ` · ${open.cancelReason}` : ''}</p>
+              {open.trip ? <Trip key={`${open.trip.id}${open.trip.status}`} o={open} busy={a.busy !== null} act={act} /> : null}
               {open.returns.map((r) => (
                 <div key={r.id} className="space-y-2 rounded border border-line p-2">
                   <p>
@@ -117,6 +118,39 @@ function OrdersTab({ initial }: { initial: Orders }): React.ReactNode {
           )}
         </section>
       ))}
+    </div>
+  );
+}
+
+type Rider = { id: number; name: string | null; onDuty: boolean; rideOnly: boolean };
+/** C245 — which rider brings (or fetches) it; nobody took it → give it to one, or ask the store. */
+function Trip({ o, busy, act }: { o: MedOrderView; busy: boolean; act: (path: string, body: unknown, msg: string) => void }): React.ReactNode {
+  const t = o.trip!;
+  const [riders, setRiders] = useState<Rider[]>([]);
+  const [pick, setPick] = useState(t.riderId ? String(t.riderId) : '');
+  const free = t.status === 'SEARCHING' || t.status === 'TAKEN';
+  useEffect(() => {
+    if (free) void call<Rider[]>('/admin/med/riders').then(setRiders, () => undefined);
+  }, [free]);
+  const what = { DELIVER: 'Delivery', RETURN: 'Fetching a return', REPLACE: 'Swap' }[t.kind];
+  return (
+    <div className="space-y-2 rounded border border-line p-2">
+      <p>
+        <b>{what}</b> · {t.status === 'SEARCHING' ? (t.escalated ? 'No rider took it' : 'Riders are being rung') : `${t.riderName ?? 'Rider'} ${t.status === 'PICKED' ? 'has the packet' : 'took it'}`}
+        {t.riderAt ? ` · last seen ${t.riderAt.stale ? 'a while ago' : 'just now'}` : ''}
+      </p>
+      {free ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Rider" className={`${inputCls} max-w-64`} value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="">Choose a rider</option>
+            {riders.map((r) => (
+              <option key={r.id} value={r.id}>{r.name ?? `#${r.id}`}{r.onDuty ? '' : ' (off duty)'}{r.rideOnly ? ' (rides)' : ''}</option>
+            ))}
+          </select>
+          <button type="button" disabled={busy || !pick || pick === String(t.riderId)} onClick={() => act(`/admin/med/trips/${t.id}/assign`, { riderId: Number(pick) }, 'Given to the rider; his phone rings.')} className={buttonClass('primary', 'sm')}>Give to this rider</button>
+          {o.status === 'READY' ? <button type="button" disabled={busy} onClick={() => act(`/admin/med/orders/${o.medNumber}/store-brings`, {}, 'The store brings it and gets the delivery charge.')} className={buttonClass('secondary', 'sm')}>Ask the store to bring it</button> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

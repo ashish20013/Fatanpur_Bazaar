@@ -55,12 +55,17 @@ export class MedicalService {
     const rows = (await this.live().orderBy([{ column: 'm.is_open', order: 'desc' }, { column: 's.name' }]).limit(100).select('m.*', 's.name', 's.address')) as Row[];
     const [q] = await this.sellable();
     const counts = new Map(((await q!.groupBy('m.seller_id').select('m.seller_id as id').count({ n: '*' })) as { id: number; n: number }[]).map((x) => [Number(x.id), Number(x.n)]));
-    return this.feedback.dress(rows.map((r) => this.card(r, counts.get(Number(r.seller_id)) ?? 0)), ['SELLER', (c) => c.id], ['SELLER', (c) => c.id]);
+    const fee = await this.carriage();
+    return this.feedback.dress(rows.map((r) => this.card(r, counts.get(Number(r.seller_id)) ?? 0, fee)), ['SELLER', (c) => c.id], ['SELLER', (c) => c.id]);
   }
-  private card(r: Row, items: number): MedStoreCard {
+  /** C245 — what the customer pays for the trip: one charge from the panel when our riders bring it, the store's own otherwise. */
+  async carriage(): Promise<string | null> {
+    return (await this.settings.str('med_delivery_by', 'RIDER')) === 'STORE' ? null : Number(await this.settings.str('med_delivery_fee', '20.00')).toFixed(2);
+  }
+  private card(r: Row, items: number, fee: string | null): MedStoreCard {
     return {
       id: Number(r.seller_id), name: String(r.name), address: (r.address as string | null) ?? null, licenceNo: String(r.licence_no), pharmacist: String(r.pharmacist), isOpen: Number(r.is_open) === 1,
-      deliveryFee: String(r.delivery_fee), deliveryMin: Number(r.delivery_min), items,
+      deliveryFee: fee ?? String(r.delivery_fee), deliveryMin: Number(r.delivery_min), items,
     };
   }
 
@@ -80,11 +85,12 @@ export class MedicalService {
       .limit(PAGE)
       .offset((f.page - 1) * PAGE)
       .select('i.*', 'm.is_open as open', 'm.delivery_fee', 'm.delivery_min', 's.name as store_name')) as Row[];
+    const fee = await this.carriage();
     return {
       total: Number(n),
       items: rows.map((r) => ({
         ...this.base(r), inStock: Number(r.stock_qty) > 0,
-        store: { id: Number(r.seller_id), name: String(r.store_name), isOpen: Number(r.open) === 1, deliveryFee: String(r.delivery_fee), deliveryMin: Number(r.delivery_min) },
+        store: { id: Number(r.seller_id), name: String(r.store_name), isOpen: Number(r.open) === 1, deliveryFee: fee ?? String(r.delivery_fee), deliveryMin: Number(r.delivery_min) },
       })),
     };
   }
@@ -120,7 +126,7 @@ export class MedicalService {
     const r = await this.storeOf(u);
     const items = (await this.db('med_items').where({ seller_id: r.seller_id }).whereNot('status', 'REMOVED').orderBy([{ column: 'updated_at', order: 'desc' }, { column: 'id', order: 'desc' }]).limit(MAX_ITEMS)) as Row[];
     return {
-      id: Number(r.seller_id), name: String(r.name), isOpen: Number(r.is_open) === 1, deliveryFee: String(r.delivery_fee), deliveryMin: Number(r.delivery_min), licenceNo: String(r.licence_no), licenceTill: dateOnly(r.licence_till),
+      id: Number(r.seller_id), name: String(r.name), isOpen: Number(r.is_open) === 1, deliveryFee: String(r.delivery_fee), byRider: (await this.carriage()) !== null, deliveryMin: Number(r.delivery_min), licenceNo: String(r.licence_no), licenceTill: dateOnly(r.licence_till),
       pharmacist: String(r.pharmacist), pharmacistReg: String(r.pharmacist_reg), stopped: MedicalService.stopped(r), items: items.map((i) => this.mineItem(i)),
     };
   }
@@ -175,7 +181,7 @@ export class MedicalService {
   // ── admin ──
   async adminStores(): Promise<unknown[]> {
     const rows = (await this.db('med_stores as m').join('sellers as s', 's.id', 'm.seller_id').orderBy('m.licence_till').limit(300).select('m.*', 's.name', 's.address', 's.status as shop_status', 's.user_id', 's.commission_pct')) as Row[];
-    return rows.map((r) => ({ ...this.card(r, 0), licenceTill: dateOnly(r.licence_till), pharmacistReg: String(r.pharmacist_reg), userId: r.user_id === null ? null : Number(r.user_id), commissionPct: String(r.commission_pct), blockedReason: r.blocked_reason ?? null, stopped: MedicalService.stopped(r) }));
+    return rows.map((r) => ({ ...this.card(r, 0, null), licenceTill: dateOnly(r.licence_till), pharmacistReg: String(r.pharmacist_reg), userId: r.user_id === null ? null : Number(r.user_id), commissionPct: String(r.commission_pct), blockedReason: r.blocked_reason ?? null, stopped: MedicalService.stopped(r) }));
   }
   async adminSaveStore(id: number, b: { licenceNo: string; licenceTill: string; pharmacist: string; pharmacistReg: string; blockedReason: string | null }, actor: AuthUser, ip: string): Promise<void> {
     const had = (await this.db('med_stores as m').join('sellers as s', 's.id', 'm.seller_id').where('m.seller_id', id).first('m.*', 's.user_id')) as Row | undefined;

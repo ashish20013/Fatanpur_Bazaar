@@ -31,8 +31,6 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.waitForTimeout(2500);
     await page.getByText(/आगे बढ़ें|ऑर्डर करें|चेकआउट/).filter({ visible: true }).last().click();
     await page.waitForTimeout(3500);
-    const sw = page.getByLabel('इसी जगह डिलीवरी करें').filter({ visible: true }).last();
-    if (await sw.count()) await sw.click();
     await page.waitForTimeout(1000);
     const n = orders();
     const go = page.getByRole('button', { name: /^ऑर्डर (पक्का )?करें/ }).filter({ visible: true }).last();

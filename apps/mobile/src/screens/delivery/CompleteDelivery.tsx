@@ -28,7 +28,7 @@ export default function CompleteDeliveryScreen({ route, navigation }: NativeStac
     setError(null);
     try {
       await api.post(`/delivery/assignments/${assignmentId}/complete`, { otp });
-      await LocationTracker.stop();
+      await LocationTracker.sync();
       navigation.popToTop();
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError('UNKNOWN', 0, en.common.somethingWrong);

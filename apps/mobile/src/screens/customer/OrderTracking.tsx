@@ -8,6 +8,7 @@ import { onAlert, onSocketEvent } from '../../services/socket';
 import { useSettings } from '../../store/settings';
 import { useCart } from '../../store/cart';
 import { OrderTimeline } from '../../components/OrderTimeline';
+import { LiveMap } from '../../components/map/LiveMap';
 import { UpiPayment } from '../../components/UpiPayment';
 import { checkGatewayPayment, openGatewayPayment } from '../../services/gateway';
 import { Money } from '../../components/Money';
@@ -253,6 +254,16 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
         </View>
       ) : null}
 
+      {hasRider && tracking && tracking.lat !== null && tracking.lng !== null ? (
+        <LiveMap
+          label={hi.tracking.rider}
+          height={260}
+          markers={[
+            ...(tracking.destination.lat !== null && tracking.destination.lng !== null ? [{ lat: tracking.destination.lat, lng: tracking.destination.lng, kind: 'pin' as const, label: hi.tracking.yourPlace }] : []),
+            { lat: tracking.lat, lng: tracking.lng, kind: 'rider', label: tracking.rider?.name ?? hi.tracking.rider, stale: isStale },
+          ]}
+        />
+      ) : null}
       {hasRider ? (
         <View style={styles.riderCard}>
           <View style={[styles.dot, isStale ? styles.dotStale : styles.dotLive]} />

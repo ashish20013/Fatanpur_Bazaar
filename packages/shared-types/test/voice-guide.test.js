@@ -45,11 +45,10 @@ test('askYesNo: no voice → never listens; mic refused; screen left while liste
   assert.equal(await askYesNo(io(['हाँ'], { gone: () => gone, onListen: () => (gone = true) }), say), 'GONE');
 });
 test('checkoutStep: the first thing that is missing', () => {
-  const all = { hasAddress: true, serviceable: true, hereOk: true, quoted: true, rxMissing: false, cod: true };
+  const all = { hasAddress: true, serviceable: true, quoted: true, rxMissing: false, cod: true };
   assert.equal(checkoutStep({ ...all, hasAddress: false, quoted: false }), 'ADDRESS');
   assert.equal(checkoutStep({ ...all, serviceable: false, quoted: false }), 'AREA');
   assert.equal(checkoutStep({ ...all, quoted: false }), 'WAIT');
-  assert.equal(checkoutStep({ ...all, hereOk: false }), 'HERE');
   assert.equal(checkoutStep({ ...all, rxMissing: true }), 'PRESCRIPTION');
   assert.equal(checkoutStep(all), 'READY');
   assert.equal(checkoutStep({ ...all, cod: false }), 'READY_ONLINE');

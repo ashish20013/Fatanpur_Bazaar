@@ -3,30 +3,23 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RideView } from '@fb/shared-types';
+import { metresApart } from '@fb/shared-types/dist/map-view';
 import { call, errText } from '@/lib/client';
+import { useLive } from '@/lib/use-live';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { RateService } from './service/RateService';
 import { buttonClass } from './ui';
 import { OpenOrderChat } from './chat/OpenOrderChat';
-import { PinPreview } from './PinPreview';
+import { LiveMap, type MapMarker, type Tiles } from './map/LiveMap';
 import { RideSos } from './RideSos';
 
 const LIVE = ['PENDING_PAYMENT', 'SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED'];
 const ON = ['ACCEPTED', 'ARRIVED', 'STARTED'];
-/** straight distance for a hint only (never stored, never used for money) */
-const km = (a: { lat: string; lng: string }, b: { lat: string; lng: string }): string => {
-  const R = 6371;
-  const [la1, la2] = [Number(a.lat), Number(b.lat)].map((x) => (x * Math.PI) / 180);
-  const dLa = la2! - la1!;
-  const dLo = ((Number(b.lng) - Number(a.lng)) * Math.PI) / 180;
-  const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1!) * Math.cos(la2!) * Math.sin(dLo / 2) ** 2;
-  return (2 * R * Math.asin(Math.sqrt(h))).toFixed(1);
-};
-
+const pt = (p: { lat: string; lng: string }): { lat: number; lng: number } => ({ lat: Number(p.lat), lng: Number(p.lng) });
 /** v2 P10b (C163) — one ride for the customer: status, the 4-digit code, the rider, cancel with the fee shown first. */
-export function RideDetail({ lang, initial, check, chatOn = false }: { lang: Lang; initial: RideView; check: boolean; chatOn?: boolean }): React.ReactNode {
+export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang: Lang; initial: RideView; check: boolean; chatOn?: boolean; map?: Tiles }): React.ReactNode {
   const r = pickNs(lang, { r: nsRides }).r;
   const router = useRouter();
   const [v, setV] = useState(initial);
@@ -42,6 +35,17 @@ export function RideDetail({ lang, initial, check, chatOn = false }: { lang: Lan
     const i = setInterval(() => void call<RideView>(`/rides/${v.rideNumber}`).then(setV, () => undefined), 10_000);
     return () => clearInterval(i);
   }, [v.rideNumber, v.status]);
+  // he moves on the map as he drives; the question every 10 s is only for a weak connection
+  useLive(
+    {
+      'ride.location': (p) => {
+        const x = p as { rideNumber: string; lat: number; lng: number };
+        if (x.rideNumber === v.rideNumber) setV((o) => ({ ...o, riderAt: { lat: String(x.lat), lng: String(x.lng), at: new Date().toISOString(), accuracyM: null, stale: false } }));
+      },
+      'ride.update': () => void call<RideView>(`/rides/${v.rideNumber}`).then(setV, () => undefined),
+    },
+    () => undefined,
+  );
 
   async function run(fn: () => Promise<void>): Promise<void> {
     setErr(null);
@@ -54,6 +58,13 @@ export function RideDetail({ lang, initial, check, chatOn = false }: { lang: Lan
       setBusy(false);
     }
   }
+
+  // before the start he is coming to the pickup; afterwards only the way to the drop matters
+  const marks: MapMarker[] = [
+    ...(v.status === 'STARTED' ? [] : [{ ...v.pickup, kind: 'pickup' as const, label: r.pickup }]),
+    { ...v.drop, kind: 'pin', label: r.drop },
+    ...(v.riderAt ? [{ lat: v.riderAt.lat, lng: v.riderAt.lng, kind: 'rider' as const, label: r.rider, stale: v.riderAt.stale }] : []),
+  ];
 
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
@@ -100,14 +111,12 @@ export function RideDetail({ lang, initial, check, chatOn = false }: { lang: Lan
           {v.riderAt ? (
             <>
               <p suppressHydrationWarning className={`text-base ${v.riderAt.stale ? 'font-semibold text-ink-3' : 'text-em-700'}`}>{v.riderAt.stale ? r.whereStale : r.whereAgo(Math.floor((Date.now() - Date.parse(v.riderAt.at)) / 60_000))}</p>
-              {v.status !== 'STARTED' ? <p className="text-base">{r.whereFromPickup(km(v.riderAt, v.pickup))}</p> : null}
-              <div className={v.riderAt.stale ? 'opacity-50 grayscale' : ''}>
-                <PinPreview lat={Number(v.riderAt.lat)} lng={Number(v.riderAt.lng)} label={r.where} />
-              </div>
+              {v.status !== 'STARTED' ? <p className="text-base">{r.whereFromPickup((metresApart(pt(v.riderAt), pt(v.pickup)) / 1000).toFixed(1))}</p> : null}
             </>
           ) : (
             <p className="text-base text-ink-2">{r.whereNone}</p>
           )}
+          <LiveMap lang={lang} map={map} label={r.where} height={260} markers={marks} />
           {chatOn ? <OpenOrderChat lang={lang} orderNumber={v.rideNumber} endpoint={`/chats/ride/${v.rideNumber}`} base="/mera/chats" label={r.talkRider} /> : null}
         </section>
       ) : null}

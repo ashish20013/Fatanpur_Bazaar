@@ -6,9 +6,10 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
+import { useMyPlace } from '@/lib/my-place';
 import { buttonClass } from '../ui';
 import { Icon } from '../icons';
-import { RouteMap, type MapMarker } from './RouteMap';
+import { LiveMap, type MapMarker } from '../map/LiveMap';
 
 const km = (m: number): string => (m / 1000).toFixed(1);
 const nav = (p: { lat: string; lng: string }): string => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
@@ -35,6 +36,8 @@ export function RiderMaps({ lang, assignmentId, map }: { lang: Lang; assignmentI
     }
   };
 
+  const here = useMyPlace(open);
+  const me: MapMarker[] = here ? [{ ...here, kind: 'rider', label: t.staff.mapMe }] : [];
   const target = data?.approach?.status === 'VERIFIED' ? data.approach : data?.drop ?? null;
   const dropMarkers: MapMarker[] = [];
   if (data?.drop) dropMarkers.push({ lat: data.drop.lat, lng: data.drop.lng, kind: 'pin', label: t.staff.mapPin });
@@ -55,7 +58,7 @@ export function RiderMaps({ lang, assignmentId, map }: { lang: Lang; assignmentI
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-ink">{t.staff.mapPickup}</h3>
                 {data.pickups.length ? (
-                  <RouteMap markers={data.pickups.map((p) => ({ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: p.name }))} tileUrl={map?.tileUrl} attribution={map?.attribution} label={t.staff.mapPickup} height={180} />
+                  <LiveMap lang={lang} markers={[...data.pickups.map((p) => ({ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: p.name })), ...me]} map={map} label={t.staff.mapPickup} height={220} />
                 ) : null}
                 <ul className="space-y-1 text-base">
                   {data.pickups.map((p) => (
@@ -70,7 +73,7 @@ export function RiderMaps({ lang, assignmentId, map }: { lang: Lang; assignmentI
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-ink">{t.staff.mapDrop}</h3>
                 {data.drop ? (
-                  <RouteMap markers={dropMarkers} line={r?.line} straight={r?.kind !== 'ROAD'} tileUrl={map?.tileUrl} attribution={map?.attribution} label={t.staff.mapDrop} />
+                  <LiveMap lang={lang} markers={[...dropMarkers, ...me]} line={r?.line} straight={r?.kind !== 'ROAD'} map={map} label={t.staff.mapDrop} height={260} />
                 ) : (
                   <p className="rounded bg-a-100 px-3 py-2 text-base text-a-700">{t.staff.mapNoPin}</p>
                 )}

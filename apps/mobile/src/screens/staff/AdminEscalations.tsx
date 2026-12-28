@@ -5,7 +5,7 @@ import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Card, Empty } from '../../components/admin/AdminKit';
 import { colors, font, space, type as t } from '../../theme/tokens';
 
-type Kind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE' | 'CARE_ACCEPT' | 'CARE_GO' | 'CARE_REPORT' | 'CHAT_REPLY';
+type Kind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE' | 'MED_RIDER' | 'CARE_ACCEPT' | 'CARE_GO' | 'CARE_REPORT' | 'CHAT_REPLY';
 type Stats = {
   series: { date: string; counts: Record<Kind, number> }[];
   kinds: { kind: Kind; count: number; open: number; avgWaitSec: number | null; avgResolveSec: number | null }[];
@@ -21,6 +21,7 @@ const KINDS: { kind: Kind; label: string; color: string }[] = [
   { kind: 'BULK_CONTACT', label: 'Big order not contacted', color: '#ee7fac' },
   { kind: 'WORK_REPLY', label: 'Worker did not answer', color: '#8a5a2b' },
   { kind: 'MED_STORE', label: 'Medical store did not answer', color: '#0f7c8a' },
+  { kind: 'MED_RIDER', label: 'No rider for a medicine', color: '#a8456b' },
   { kind: 'CARE_ACCEPT', label: 'Test centre / hospital did not answer', color: '#7b6fd0' },
   { kind: 'CARE_GO', label: 'Vehicle or sample taker did not leave', color: '#a3a200' },
   { kind: 'CARE_REPORT', label: 'Test report late', color: '#5c6b73' },

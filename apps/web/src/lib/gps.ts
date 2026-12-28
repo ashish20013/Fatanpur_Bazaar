@@ -21,12 +21,14 @@ export function acquireFix(p: FixPolicyClient): Promise<AcquireResult> {
   return new Promise((resolve) => {
     const got: { lat: number; lng: number; accuracyM: number; at: number }[] = [];
     let done = false;
+    let soon: ReturnType<typeof setTimeout> | undefined;
     let lastErr: 'DENIED' | 'UNAVAILABLE' | 'TIMEOUT' = 'TIMEOUT';
     const finish = (): void => {
       if (done) return;
       done = true;
       navigator.geolocation.clearWatch(id);
       clearTimeout(timer);
+      if (soon) clearTimeout(soon);
       const now = Date.now();
       const ok = got.filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng) && r.accuracyM >= 0 && r.at <= now + 60_000);
       if (!ok.length) return resolve({ ok: false, reason: lastErr, accuracyM: null });
@@ -41,6 +43,8 @@ export function acquireFix(p: FixPolicyClient): Promise<AcquireResult> {
         got.push({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: pos.coords.accuracy ?? 99_999, at: pos.timestamp || Date.now() });
         // enough readings, or one already very good → stop early (saves battery and the customer's time)
         if (got.length >= p.readings || (pos.coords.accuracy ?? 99_999) <= 10) finish();
+        // a phone or laptop that lies still sends nothing more: with a good reading in hand, wait only a little for a better one
+        else if ((pos.coords.accuracy ?? 99_999) <= 50) soon ??= setTimeout(finish, 4_000);
       },
       (e) => {
         lastErr = e.code === 1 ? 'DENIED' : e.code === 2 ? 'UNAVAILABLE' : 'TIMEOUT';

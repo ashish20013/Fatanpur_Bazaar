@@ -110,7 +110,7 @@ Do alag cheezen, jaanbujh kar:
 - `delivery/rider-maps.service.ts` + `GET /delivery/assignments/:id/maps` (OwnershipGuard; closed assignment → 409): pickups (default
   shop = snapshot pickup pin, other sellers = `sellers.lat/lng`), drop = checkout snapshot pin, approach point, route to the VERIFIED
   approach point else the pin. Test: `rider-maps.spec.ts` (exact strings, fake Valhalla, fallback, approach).
-- Web `components/delivery/RouteMap.tsx` + `RiderMaps.tsx` (inside RiderPanel, loaded on tap); app `components/RouteMap.tsx` +
+- Web `components/map/LiveMap.tsx` (was RouteMap) + `RiderMaps.tsx` (inside RiderPanel, loaded on tap); app `components/map/LiveMap.tsx` +
   `screens/delivery/RiderMaps.tsx` (button on every active state of OrderDetail). Harness: `flow-rider-maps.cjs`.
 - Infra (C143, replaces C121): shared `infra/shared/georoute/` (Valhalla, all-India tiles, `georoute.sh` install/attach/status/rollback),
   tiles built by `.github/workflows/geo-tiles.yml` (`tools/geo/build-tiles.sh india`, trigger: `tools/geo/REGIONS`) → GitHub release
@@ -241,7 +241,7 @@ settings `center_lat/lng` + `store_pin_*`. Order par `order_location_snapshots` 
 India outline sirf API me: `apps/api/src/common/utils/india.ts` + `src/data/india-boundary.geojson` (build par copy, C72).
 **API:** `modules/location/` (fixes, store pin, approach points, pin review) · `users.service.saveAddress` pin decide karta hai
 (`LocationService.decidePin`) · `orders/order-placement.service.ts` step 10a snapshot · `domain/zone-validate.ts` sakht GeoJSON.
-**Web:** `lib/map-tiles.ts` (tile maths), `lib/client.ts` `acquireFix/registerFix`, `MapPicker` (exact pin, moved flag), `PinPreview`,
+**Web:** `shared-types/map-view.ts` (tile maths), `lib/client.ts` `acquireFix/registerFix`, `MapPicker` (exact pin, moved flag), `LiveMap`,
 `AddressForm` (GPS → map → pushti), `Checkout` (map + "इसी जगह डिलीवरी करें"), `admin/LocationsAdmin`.
 **App:** `components/MapPin.tsx` (MapPin + PinPreview, bina native library), `services/pin.ts`, `utils/mapTiles.ts`, AddressForm, Checkout,
 `screens/staff/AdminLocations.tsx`. Tiles: Global Admin `map_tile_url` (C73) — host badle to web build env `MAP_TILE_ORIGIN` (CSP) bhi.
@@ -687,3 +687,9 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - `packages/shared-types/src/when.ts`: `sayDay`, `sayTime`, `sayWhen`, `sayStamp`, `sayIn`. Use these for every date a customer or partner reads; old phones have no Hindi in Intl. App hook: `useStamp()`.
 - `RateBox` (web `service/RateService.tsx`, app `ServiceFeedback.tsx`): one star box for a booking, a school, a product and a rider.
 - App `components/admin/KycReview.tsx`: papers of a partner on the phone; also used by Services, Medical stores and Test centres. A photo opens with the reviewer's own token.
+
+## Maps and the rider's position (C244–C248)
+- `packages/shared-types/src/map-view.ts`: all map maths (view, pan, pinch, fit, tiles). The view's centre is in world units, never a rounded coordinate. Web imports `dist/map-view` directly so the home page does not carry it.
+- `MapCanvas` (web and app `components/map/`): tiles and fingers. `LiveMap`: pins, road, moving rider, small on the page and full screen on a tap. `MapPicker` / `MapPin`: the pin stays in the middle; a map that was not moved returns exactly the point it opened at.
+- Position: web `RiderBeacon` (staff layout, asks the phone every 12 s) and `lib/my-place.ts` (one watch for the rider's own map); app `LocationTracker.sync()` (call it whenever a job starts or ends) and `useTracker()`. The server side is `modules/rider-position`.
+- `modules/medical/med-trips.service.ts` knows trips only; what a step does to the order (code, money, stock) is in `med-orders.service.ts`. Words for both clients: shared `med-trip-words.ts`.

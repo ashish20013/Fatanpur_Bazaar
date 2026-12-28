@@ -99,6 +99,20 @@ describe('location system (A52 / §11)', () => {
     assert.equal((await t.db('addresses').where({ id: a3.id }).first()).device_fix_id, null);
   });
 
+  test('LOC-02b C247 checkout moves only the spot: the rest of the address stays, nobody else’s address moves', async () => {
+    const [s, other] = [await customer(), await customer()];
+    const a = (await address(s.token, s.village.id, { pin: { lat: 25.7421234, lng: 81.9541234 }, directions: 'मंदिर के पीछे वाली गली', deliveryNote: 'घंटी बजाएँ' })).body.data as Addr;
+    const before = await t.db('addresses as a').join('address_extras as x', 'x.address_id', 'a.id').where('a.id', a.id).first('a.receiver_name', 'a.phone', 'a.line1', 'a.village_id', 'a.is_default', 'x.directions', 'x.delivery_note', 'x.guardian_name');
+    const move = (token: string, pin: unknown) => put<Addr>(t, `/users/me/addresses/${a.id}/pin`, { token, body: pin });
+    const r = await move(s.token, { lat: 25.7424321, lng: 81.9547654 });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const row = await t.db('addresses').where({ id: a.id }).first();
+    assert.deepEqual([String(row.latitude), String(row.longitude), row.pin_source], ['25.7424321', '81.9547654', 'MAP_PIN']);
+    assert.deepEqual(await t.db('addresses as a').join('address_extras as x', 'x.address_id', 'a.id').where('a.id', a.id).first('a.receiver_name', 'a.phone', 'a.line1', 'a.village_id', 'a.is_default', 'x.directions', 'x.delivery_note', 'x.guardian_name'), before);
+    assert.equal((await move(other.token, { lat: 25.7424321, lng: 81.9547654 })).status, 404);
+    assert.equal((await move(s.token, { lat: 81.95, lng: 25.74 })).status, 400, 'swapped');
+  });
+
   test('LOC-03 server validation: outside India / swapped / not finite rejected with the field', async () => {
     const s = await customer();
     for (const pin of [{ lat: 27.717, lng: 85.324 }, { lat: 81.954, lng: 25.742 }, { lat: 51.5, lng: -0.12 }]) {

@@ -230,8 +230,7 @@ export const hi = {
     utrClaimed: 'भुगतान की जानकारी मिल गई — जल्द जाँच होगी',
     codOff: 'कैश ऑन डिलीवरी अभी नहीं',
     itemOpensAt: (t: string) => `अभी दुकान बंद है — ${t} बजे खुलेगी, तब आएगा`,
-    deliverHere: 'इसी जगह डिलीवरी करें',
-    deliverHereNeed: 'ऑर्डर से पहले नक्शे पर जगह देखकर "इसी जगह डिलीवरी करें" पर टिक करें',
+    deliverHere: 'सामान लाल पिन वाली जगह पर आएगा।',
   },
   orders: {
     title: 'मेरे ऑर्डर',
@@ -255,6 +254,7 @@ export const hi = {
   tracking: {
     title: 'लाइव ट्रैकिंग',
     rider: 'डिलीवरी पार्टनर',
+    yourPlace: 'आपकी जगह',
     lastUpdated: (mins: number) => `आखिरी अपडेट ${mins} मिनट पहले`,
     live: 'लाइव',
     stale: 'अपडेट रुका हुआ है',
@@ -407,6 +407,7 @@ export const hi = {
     mapPickup: 'नक्शा 1 — सामान यहाँ से लें',
     mapDrop: 'नक्शा 2 — ग्राहक की सही जगह',
     mapPin: 'लाल पिन = ग्राहक की पक्की जगह',
+    mapMe: 'आप यहाँ हैं',
     mapApproach: 'नीला निशान = गाड़ी यहाँ तक',
     mapApproachUnverified: 'नीला निशान अभी जाँचा नहीं गया — पिन पर ही जाएँ',
     mapStraight: 'सीधी रेखा का अनुमान — सड़क का रास्ता नहीं मिला',

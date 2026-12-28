@@ -61,6 +61,7 @@ export const en = {
   tracking: {
     title: 'Live location',
     rider: 'Delivery partner',
+    yourPlace: 'Your place',
     lastUpdated: (mins: number): string => `Last update ${mins} minutes ago`,
     live: 'Live',
     stale: 'Updates paused',
@@ -140,6 +141,7 @@ export const en = {
     mapPickup: 'Map 1 — pick up here',
     mapDrop: "Map 2 — customer's exact spot",
     mapPin: "Red pin = customer's confirmed spot",
+    mapMe: 'You are here',
     mapApproach: 'Blue mark = vehicles reach here',
     mapApproachUnverified: 'Blue mark not checked yet — go to the pin',
     mapStraight: 'Straight-line estimate — road route unavailable',

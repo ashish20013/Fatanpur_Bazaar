@@ -170,7 +170,7 @@ export default async function OrderDetailPage({
         </section>
       ) : null}
 
-      {snapshot || live ? <OrderTracking lang={lang} orderNumber={order.orderNumber} initial={snapshot} /> : null}
+      {snapshot || live ? <OrderTracking lang={lang} orderNumber={order.orderNumber} initial={snapshot} map={settings.map} /> : null}
 
       {order.upi && order.paymentStatus === 'PENDING' && !dead ? <UpiPay lang={lang} orderNumber={order.orderNumber} upi={order.upi} /> : null}
       {order.paymentMethod === 'GATEWAY' && order.paymentStatus === 'PENDING' && !dead ? (

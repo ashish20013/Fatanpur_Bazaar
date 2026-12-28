@@ -242,8 +242,7 @@ export const appEn: AppDict = {
     utrClaimed: 'We have your payment details — it will be checked shortly',
     codOff: 'Cash on delivery not available now',
     itemOpensAt: (t: string) => `Shop closed now — opens at ${t}, comes then`,
-    deliverHere: 'Deliver to this spot',
-    deliverHereNeed: 'Check the spot on the map and tick "Deliver to this spot" before ordering',
+    deliverHere: 'The goods come to the red pin.',
   },
   orders: {
     title: 'My orders',
@@ -267,6 +266,7 @@ export const appEn: AppDict = {
   tracking: {
     title: 'Live tracking',
     rider: 'Delivery partner',
+    yourPlace: 'Your place',
     lastUpdated: (mins: number) => `Last update ${mins} minutes ago`,
     live: 'Live',
     stale: 'Updates have stopped',
@@ -415,6 +415,7 @@ export const appEn: AppDict = {
     mapPickup: 'Map 1 — pick up here',
     mapDrop: "Map 2 — customer's exact spot",
     mapPin: "Red pin = customer's confirmed spot",
+    mapMe: 'You are here',
     mapApproach: 'Blue mark = vehicles reach here',
     mapApproachUnverified: 'Blue mark not checked yet — go to the pin',
     mapStraight: 'Straight-line estimate — road route unavailable',

@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import type { ClientToServerEvents, LocationPing, ServerToClientEvents } from '@fb/shared-types';
+import type { ClientToServerEvents, ServerToClientEvents } from '@fb/shared-types';
 import { CONFIG } from '../config';
 import { accessTokenValue, refreshOnce } from './api';
 
@@ -57,10 +57,6 @@ export function getSocket(): AppSocket | null {
 }
 
 /** ⚠️ There is no client-side "join a room" call anywhere — the server assigns rooms (A20). */
-export function sendLocation(ping: LocationPing): void {
-  socket?.emit('delivery.location', ping);
-}
-
 export function onSocketEvent<K extends keyof ServerToClientEvents>(event: K, handler: ServerToClientEvents[K]): () => void {
   const s = connectSocket();
   s.on(event, handler as never);

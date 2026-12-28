@@ -130,6 +130,15 @@ export class ChatController {
     return this.chat.openMedChat(u, n);
   }
 
+  /** C245 — customer ↔ the rider bringing (or fetching) the medicine. */
+  @Post('chats/med-rider/:medNumber')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
+  openMedRider(@Param('medNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    if (!/^MD-\d{8}-\d{4,6}$/.test(n)) throw notFound();
+    return this.chat.openMedRiderChat(u, n);
+  }
+
   /** v2 P14h — customer ↔ test centre of a paid booking. */
   @Post('chats/care/:bookingNo')
   @HttpCode(200)

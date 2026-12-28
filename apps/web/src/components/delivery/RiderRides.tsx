@@ -11,14 +11,16 @@ import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { buttonClass } from '../ui';
 import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { jobChanged, useMyPlace } from '@/lib/my-place';
+import { LiveMap, type Tiles } from '../map/LiveMap';
 import { RideSos } from '../RideSos';
 
 export type RiderBoard = { offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
 /** the exact DB value goes into the link (§11.7: never rounded) */
-const osm = (p: { lat: string; lng: string }): string => `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`;
+const nav = (p: { lat: string; lng: string }): string => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
 /** v2 P10b (C163) — the rider's ride board: offers (first to take wins), the current ride step by step, history. */
-export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; initial: RiderBoard; chatOn?: boolean }): React.ReactNode {
+export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang; initial: RiderBoard; chatOn?: boolean; map?: Tiles }): React.ReactNode {
   const r = pickNs(lang, { r: nsRides }).r;
   const [b, setB] = useState(initial);
   const [otp, setOtp] = useState('');
@@ -39,24 +41,7 @@ export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; init
       },
       () => undefined,
     );
-  const [gpsOff, setGpsOff] = useState(false);
-  const activeNo = b.active?.rideNumber ?? null;
-  // v2 P10c — share the position only while a ride is on (§11.13); one point every ~12 s, filtered again on the server
-  useEffect(() => {
-    if (!activeNo || !('geolocation' in navigator)) return;
-    let last = 0;
-    const id = navigator.geolocation.watchPosition(
-      (p) => {
-        setGpsOff(false);
-        if (Date.now() - last < 12_000) return;
-        last = Date.now();
-        void call(`/rider/rides/${activeNo}/location`, { method: 'POST', body: { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, ts: Math.round(p.timestamp) } }).catch(() => undefined);
-      },
-      () => setGpsOff(true),
-      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 },
-    );
-    return () => navigator.geolocation.clearWatch(id);
-  }, [activeNo]);
+  const here = useMyPlace(Boolean(b.active));
   // live: a new ride shows (and rings) at once; the 15 s poll stays as the safety net
   useLive({ 'ride.offer': () => void reload(), 'ride.update': () => void reload() }, () => void reload());
   useEffect(() => {
@@ -69,6 +54,7 @@ export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; init
     setMsg(null);
     try {
       await call(path, { method: 'POST', body });
+      jobChanged();
       await reload();
       if (ok) setMsg({ ok: true, text: ok });
       setOtp('');
@@ -127,20 +113,26 @@ export function RiderRides({ lang, initial, chatOn = false }: { lang: Lang; init
               {r.customer}: <b>{a.customerName}</b>
             </p>
           ) : null}
+          <LiveMap
+            lang={lang}
+            map={map}
+            label={r.mapTitle}
+            height={240}
+            markers={[{ ...a.pickup, kind: 'pickup', label: r.pickup }, { ...a.drop, kind: 'pin', label: r.drop }, ...(here ? [{ lat: here.lat, lng: here.lng, kind: 'rider' as const, label: r.you }] : [])]}
+          />
           <p className="text-base">
             {r.pickup}: {a.pickup.label}{' '}
-            <a href={osm(a.pickup)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-em-700">
+            <a href={nav(a.pickup)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-em-700">
               {r.openMap}
             </a>
           </p>
           <p className="text-base">
             {r.drop}: {a.drop.label}{' '}
-            <a href={osm(a.drop)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-em-700">
+            <a href={nav(a.drop)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-em-700">
               {r.openMap}
             </a>
           </p>
           {a.note ? <p className="text-base text-ink-2">“{a.note}”</p> : null}
-          <p className={`text-sm ${gpsOff ? 'font-semibold text-danger' : 'text-ink-3'}`}>{gpsOff ? r.gpsOff : r.sharing}</p>
           {chatOn ? <OpenOrderChat lang={lang} orderNumber={a.rideNumber} endpoint={`/chats/ride/${a.rideNumber}`} base="/delivery/chat" label={r.talkCustomer} /> : null}
           {a.status === 'ACCEPTED' ? (
             <button type="button" disabled={busy} className={buttonClass('primary', 'lg', true)} onClick={() => void act(`/rider/rides/${a.rideNumber}/arrived`, {})}>

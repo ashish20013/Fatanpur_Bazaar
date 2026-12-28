@@ -7,7 +7,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { MapPicker } from '../MapPicker';
-import { PinPreview } from '../PinPreview';
+import { LiveMap } from '../map/LiveMap';
 import { Badge, buttonClass } from '../ui';
 import { Icon } from '../icons';
 
@@ -98,7 +98,7 @@ export function LocationsAdmin({ lang, map }: { lang: Lang; map: { tileUrl: stri
         <p className="text-base text-ink-2">{t.staff.storePinHelp}</p>
         {store ? (
           <>
-            <PinPreview lat={Number(store.lat)} lng={Number(store.lng)} tileUrl={map.tileUrl} attribution={map.attribution} label={t.staff.storePin} />
+            <LiveMap lang={lang} markers={[{ lat: store.lat, lng: store.lng, kind: 'pickup', label: t.staff.storePin }]} map={map} label={t.staff.storePin} height={180} />
             <p className="break-all font-mono text-sm text-ink-2">
               {store.lat}, {store.lng}
             </p>

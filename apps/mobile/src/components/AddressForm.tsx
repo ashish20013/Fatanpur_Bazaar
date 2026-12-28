@@ -4,7 +4,8 @@ import { inOtherVillage, type VillageOption } from '@fb/shared-types';
 import { api, ApiError } from '../services/api';
 import { requestLocationPermission } from '../services/location';
 import { acquireFix, registerFix } from '../services/pin';
-import { MapPin, PinPreview } from './MapPin';
+import { LiveMap } from './map/LiveMap';
+import { MapPin } from './MapPin';
 import { useSettings } from '../store/settings';
 import { Input } from './Input';
 import { Button } from './Button';
@@ -253,7 +254,7 @@ export function AddressForm({
       <Text style={styles.step}>{site.loc.title}</Text>
       {spot ? (
         <>
-          <PinPreview lat={spot.lat} lng={spot.lng} label={site.loc.title} />
+          <LiveMap markers={[{ lat: spot.lat, lng: spot.lng, kind: 'pin', label: site.loc.title }]} label={site.loc.title} height={180} />
           <Text style={styles.hint}>{spot.fromGps && spot.accuracyM !== null ? (spot.accuracyM > 60 ? site.loc.rough(Math.round(spot.accuracyM)) : site.loc.auto) : site.loc.mapChosen}</Text>
         </>
       ) : elsewhere ? (

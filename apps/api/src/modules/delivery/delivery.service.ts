@@ -63,6 +63,7 @@ export class DeliveryService implements OnModuleInit {
     // P7a — the last shop finished packing: now the riders are rung (announceToPool re-checks everything).
     this.events.onOrderPacked((no) => void this.announceToPool(no).catch((e) => Log.warn('pool.announce_failed', { orderNumber: no, err: String(e) })));
     // A pool order nobody takes within pool_unclaimed_alert_min → re-ring the riders and alert the admin.
+    this.cron.register({ name: 'delivery:outside', schedule: { fast: true }, run: async () => `${await this.callOutside()} opened` });
     this.cron.register({ name: 'delivery:pool-alert', schedule: { fast: true }, run: () => this.poolAlert() });
     /*
      * Safety net for the escalation clock. The alert module keeps a real timer per order so a
@@ -227,13 +228,18 @@ export class DeliveryService implements OnModuleInit {
    * Every DELIVERY order that is confirmed and not yet taken. Shown on every rider's dashboard;
    * the first to tap "मैं ले रहा हूँ" wins (claim() enforces one active assignment per order).
    */
-  async availablePool(): Promise<AvailableOrder[]> {
+  async availablePool(riderId: number): Promise<AvailableOrder[]> {
+    // C244 — a ride-only rider sees an order once none of ours has taken it
+    const outsider = Number(((await this.db('staff_profiles').where({ user_id: riderId }).first('ride_only')) as { ride_only: number } | undefined)?.ride_only) === 1;
     const earning = await this.settings.str('rider_per_delivery', '20.00');
     const rows = (await this.db('orders as o')
       .where('o.order_type', 'DELIVERY')
       .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
       .whereNotExists(this.sellers.pendingSubquery()) // P7a — a shop still packing
+      .modify((q) => {
+        if (outsider) q.whereNotNull('o.outside_at');
+      })
       .orderByRaw('COALESCE(o.confirmed_at, o.placed_at) ASC')
       .orderBy('o.id', 'asc')
       .limit(50)
@@ -281,7 +287,7 @@ export class DeliveryService implements OnModuleInit {
       if (existing) throw conflict('यह ऑर्डर किसी और ने ले लिया', undefined, 'Another rider already took this order');
       if (await this.sellers.isPacking(Number(order.id), trx)) throw conflict('दुकान अभी सामान पैक कर रही है', { reason: 'PACKING' }, 'The shop is still packing this order');
       const prof = await trx('staff_profiles').where({ user_id: rider.id }).first('is_available', 'ride_only');
-      if (Number(prof?.ride_only)) throw conflict('आप सिर्फ़ सवारी वाले राइडर हैं — डिलीवरी का काम चाहिए तो एडमिन से कहें', undefined, 'You are a ride-only rider — ask the admin for delivery work');
+      if (Number(prof?.ride_only) && !order.outside_at) throw conflict('यह ऑर्डर अभी हमारे डिलीवरी बॉय के लिए है। वे न लें तो आपको मिलेगा', undefined, 'This order is still for our own delivery riders. It comes to you if they do not take it');
       if (!prof || !Number(prof.is_available)) throw new AppError('BUSINESS_RULE', { reason: 'पहले ड्यूटी चालू करें, फिर ऑर्डर लें', reasonEn: 'Turn duty on before taking an order' });
       const otp = fourDigitCode();
       // Self-claimed → straight to ACCEPTED (no OFFERED step; he chose it). assigned_by NULL = self.
@@ -323,6 +329,7 @@ export class DeliveryService implements OnModuleInit {
     if (active) return;
     // P7a — a shop is still packing its part: ring the shop(s), not the riders. The last "ready" brings us back here.
     if (await this.sellers.holdForPacking(Number(order.id), orderNumber)) return;
+    await this.db('orders').where({ id: order.id }).whereNull('pool_since').update({ pool_since: this.db.fn.now() });
     const itemCount = Number(((await this.db('order_items').where({ order_id: order.id, is_removed: 0 }).count({ n: '*' }).first()) as { n: number | string } | undefined)?.n ?? 0);
     const cod = order.payment_method === 'COD';
     const collect = cod ? String(order.final_grand_total ?? order.grand_total) : '0.00';
@@ -351,6 +358,36 @@ export class DeliveryService implements OnModuleInit {
     }
   }
 
+  /**
+   * C244 (owner 29 Dec) — none of ours took it (or none is on duty): it opens to the riders who only do rides, and their
+   * phones ring. A shut shop's order waits for its opening first. Ours can still take it; the first one wins.
+   */
+  async callOutside(): Promise<number> {
+    const mins = await this.settings.int('pool_outside_minutes', 4);
+    if (mins <= 0) return 0;
+    const ours = await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.is_available': 1, 's.ride_only': 0 }).first('u.id');
+    const rows = (await this.db('orders as o')
+      .where('o.order_type', 'DELIVERY')
+      .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
+      .whereNull('o.outside_at')
+      .whereNotNull('o.pool_since')
+      .whereRaw('GREATEST(o.pool_since, COALESCE(o.starts_at, o.pool_since)) <= NOW() - INTERVAL ? MINUTE', [ours ? mins : 0])
+      .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
+      .whereNotExists(this.sellers.pendingSubquery())
+      .limit(50)
+      .select('o.id', 'o.order_number', 'o.ship_village')) as { id: number; order_number: string; ship_village: string | null }[];
+    let n = 0;
+    for (const o of rows) {
+      if (!(await this.db('orders').where({ id: o.id }).whereNull('outside_at').update({ outside_at: this.db.fn.now() }))) continue;
+      await this.ringOutside(o.order_number, o.ship_village, 'new');
+      n++;
+    }
+    return n;
+  }
+  private async ringOutside(orderNumber: string, village: string | null, key: string): Promise<void> {
+    await this.notify.sendToOnDutyRiders({ type: 'pool.new', title: '🛵 डिलीवरी का ऑर्डर', body: `${orderNumber}${village ? ` · ${village}` : ''} — पहले लेने वाले को मिलेगा`, linkUrl: '/delivery', channels: ['IN_APP', 'PUSH'], data: { ...POOL_PUSH_DATA, orderNumber }, dedupeKey: `poolout:${orderNumber}:${key}` }, undefined, true);
+  }
+
   /** Cron: a confirmed order nobody has claimed for pool_unclaimed_alert_min → re-ring + admin alert. */
   async poolAlert(): Promise<string> {
     const mins = await this.settings.int('pool_unclaimed_alert_min', 5);
@@ -361,12 +398,13 @@ export class DeliveryService implements OnModuleInit {
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE))
       .whereNotExists(this.sellers.pendingSubquery()) // P7a — a shop still packing
       .limit(50)
-      .select('o.order_number', 'o.ship_village')) as { order_number: string; ship_village: string | null }[];
+      .select('o.order_number', 'o.ship_village', 'o.outside_at')) as { order_number: string; ship_village: string | null; outside_at: Date | null }[];
     const bucket = Math.floor(Date.now() / (Math.max(1, mins) * 60000));
     for (const o of rows) {
       const where = o.ship_village ? ` · ${o.ship_village}` : '';
       await this.notify.sendToPermission('delivery.assign', { type: 'pool.stuck', title: '⚠️ ऑर्डर अटका है', body: `${o.order_number}${where} — ${mins}+ मिनट से किसी राइडर ने नहीं लिया`, linkUrl: '/admin/delivery', channels: ['IN_APP', 'PUSH'], dedupeKey: `poolstuck:${o.order_number}:${bucket}` });
       await this.notify.sendToOnDutyRiders({ type: 'pool.new', title: '🛵 ऑर्डर अब भी बाकी है', body: `${o.order_number}${where} — अभी तक किसी ने नहीं लिया, जल्दी लो!`, linkUrl: '/delivery', channels: ['IN_APP', 'PUSH'], data: { ...POOL_PUSH_DATA, orderNumber: o.order_number }, dedupeKey: `poolre:${o.order_number}:${bucket}` });
+      if (o.outside_at) await this.ringOutside(o.order_number, o.ship_village, String(bucket));
     }
     return `alerted ${rows.length}`;
   }
@@ -401,6 +439,7 @@ export class DeliveryService implements OnModuleInit {
     const ac: TransitionCtx['afterCommit'] = [];
     await this.db.transaction(async (trx) => {
       await trx('delivery_assignments').where({ id: a.id }).update({ status: 'REJECTED', reject_reason: reason.slice(0, 255) });
+      await trx('orders').where({ id: a.order_id }).update({ pool_since: trx.fn.now(), outside_at: null }); // ours are asked first again (C244)
       await this.tracking.endSession(trx, a.id, 'MANUAL');
       await this.state.changeStatusInTrx(trx, order.order_number, order.order_type === 'SERVICE' ? 'SCHEDULED' : 'READY_FOR_PICKUP', SYSTEM_ACTOR, { note: `राइडर ने मना किया: ${reason}` }, ac);
       await this.notify.sendToPermission('delivery.assign', { type: 'delivery.rejected', title: 'राइडर ने मना किया', body: `${order.order_number}: ${reason} — दोबारा सौंपें`, linkUrl: '/admin/delivery', channels: ['IN_APP', 'PUSH'], dedupeKey: `reject:${a.id}` }, trx);

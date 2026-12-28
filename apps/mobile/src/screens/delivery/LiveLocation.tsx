@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
-import { LocationTracker } from '../../services/location';
+import { useTracker } from '../../services/location';
 import { Button } from '../../components/Button';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useRiderDict } from '../../store/lang';
@@ -12,17 +12,7 @@ import { useRiderDict } from '../../store/lang';
 export default function LiveLocationScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'LiveLocation'>): React.JSX.Element {
   const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const { assignmentId, orderNumber } = route.params;
-  const [active, setActive] = useState(LocationTracker.isActive());
-  const [lowBattery, setLowBattery] = useState(LocationTracker.isLowBattery());
-
-  useEffect(() => {
-    const unsub = LocationTracker.onBatteryStatus(setLowBattery);
-    const iv = setInterval(() => setActive(LocationTracker.isActive()), 5000);
-    return () => {
-      unsub();
-      clearInterval(iv);
-    };
-  }, []);
+  const { on: active, lowBattery } = useTracker();
 
   return (
     <View style={styles.screen}>

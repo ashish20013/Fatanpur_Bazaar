@@ -8,19 +8,29 @@ function fix(): Pos | null {
 export type GeoPosition = Pos;
 export type GeolocationResponse = Pos;
 export type GeolocationOptions = Record<string, unknown>;
+let last = 0;
+const gone = new Set<number>();
 const Geolocation = {
   getCurrentPosition(ok: (p: Pos) => void, err?: (e: { code: number; message: string }) => void): void {
     const p = fix();
     setTimeout(() => (p ? ok(p) : err?.({ code: 2, message: 'no gps' })), 50);
   },
-  // like a phone: a few readings in a row (the pin flow takes the best of several, A52)
-  watchPosition(ok: (p: Pos) => void, err?: (e: { code: number; message: string }) => void): number {
-    const p = fix();
-    if (!p) setTimeout(() => err?.({ code: 2, message: 'no gps' }), 50);
-    else for (const ms of [50, 150, 250]) setTimeout(() => ok({ ...p, timestamp: Date.now() }), ms);
-    return 1;
+  // like a phone: a few readings in a row (the pin flow takes the best of several, A52), then again and again for a rider on the move
+  watchPosition(ok: (p: Pos) => void, err?: (e: { code: number; message: string }) => void, o: GeolocationOptions = {}): number {
+    const id = ++last;
+    const send = (): void => {
+      if (gone.has(id)) return;
+      const p = fix();
+      if (p) ok(p);
+      else err?.({ code: 2, message: 'no gps' });
+    };
+    for (const ms of [50, 150, 250]) setTimeout(send, ms);
+    if (o.interval) setInterval(send, 2_000);
+    return id;
   },
-  clearWatch(): void {},
+  clearWatch(id: number): void {
+    gone.add(id);
+  },
   stopObserving(): void {},
   requestAuthorization(ok?: () => void): void {
     ok?.();

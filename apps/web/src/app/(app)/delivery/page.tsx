@@ -1,6 +1,7 @@
 import { isFeatureOn } from '@fb/shared-types';
 import type { ReactNode } from 'react';
 import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
+import { RiderMedTrips, type MedBoard } from '@/components/delivery/RiderMedTrips';
 import { RiderPanel } from '@/components/delivery/RiderPanel';
 import { StatCard } from '@/components/admin/table';
 import { authed, getSettings } from '@/lib/data';
@@ -21,11 +22,13 @@ interface Earnings {
 }
 
 export default async function Page(): Promise<ReactNode> {
-  const [lang, assignments, pool, earnings] = await Promise.all([
+  const [lang, assignments, pool, earnings, med, s] = await Promise.all([
     staffLang(),
     authed<AssignmentView[]>('/delivery/assignments').catch(() => [] as AssignmentView[]),
     authed<AvailableOrder[]>('/delivery/pool').catch(() => [] as AvailableOrder[]),
     authed<Earnings>('/delivery/earnings'),
+    authed<MedBoard>('/rider/med/trips').catch(() => ({ offers: [], active: [] }) as MedBoard),
+    getSettings(),
   ]);
   const t = dict(lang);
   return (
@@ -37,7 +40,8 @@ export default async function Page(): Promise<ReactNode> {
         <StatCard label={t.staff.codInHand} value={rupees(earnings.codInHand)} tone={Number(earnings.codInHand) > 3000 ? 'danger' : 'default'} />
         <StatCard label={t.account.wallet} value={rupees(earnings.walletBalance)} href="/delivery/earnings" />
       </div>
-      <RiderPanel map={(await getSettings()).map} chatOn={isFeatureOn((await getSettings()).raw, 'support_chat')} lang={lang} assignments={assignments} pool={pool} onDuty={earnings.onDuty} rideOnly={earnings.rideOnly} />
+      <RiderMedTrips lang={lang} initial={med} map={s.map} chatOn={isFeatureOn(s.raw, 'support_chat')} />
+      <RiderPanel map={s.map} chatOn={isFeatureOn(s.raw, 'support_chat')} lang={lang} assignments={assignments} pool={pool} onDuty={earnings.onDuty} rideOnly={earnings.rideOnly} />
     </div>
   );
 }

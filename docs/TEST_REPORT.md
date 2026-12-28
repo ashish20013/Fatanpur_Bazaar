@@ -801,3 +801,15 @@ Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud ra
 
 **Mili kamzori, theek:** DEV_LOG ki entry me.
 **Nahi jaancha:** asli Cashfree, staging, asli phone (app me private kaagaz ki photo aur UPI QR bhi wahin dekhna hai), TURN asli mobile network par. Load test ek hi machine se tha, isliye uske number live ka andaza nahi.
+
+## Owner ki 29 Dec wali list, tukda 2 aur 3 — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 100/100 · 224/224 · 368/368, phir location 12/12 |
+| Website E2E | 26/26 · home JS 159.9 KB · HTML 28.8 KB |
+| Naksha, website (chalta GPS) | pata bina click, checkout, order, sawari: 26 jaanch pass; saved aur rider ka pin aakhri ank tak ek |
+| Dawai, website (4 log) | dukaan → rider → grahak → wapsi → koi rider nahi → dukaan khud: pass |
+| App (harness) | live 27 · location · ride-book 15 · ride-rider 11 · med 31 · deal 17 · voice 20 · call 12 · amount 5 · escalations 5 · rider-lang 6 |
+
+**Nahi jaancha:** asli phone, sadak par chal kar, staging. Naksha ki aakhri jaanch gaon me honi chahiye.

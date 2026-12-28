@@ -16,5 +16,5 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   });
-  return <MedOrder lang={lang} initial={v} chatOn={isFeatureOn(s.raw, 'support_chat')} check={sp.check === '1'} />;
+  return <MedOrder lang={lang} initial={v} chatOn={isFeatureOn(s.raw, 'support_chat')} map={s.map} check={sp.check === '1'} />;
 }

@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RideOptionsView, RideQuote, RideVehicleKind, RideView } from '@fb/shared-types';
+import type { RideOptionsView, RideQuote, RideVehicleKind, RideView, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { openRidePayment } from '../../services/gateway';
 import { requestLocationPermission } from '../../services/location';
 import { acquireFix, registerFix } from '../../services/pin';
 import { Button } from '../../components/Button';
+import { LiveMap } from '../../components/map/LiveMap';
 import { MapPin } from '../../components/MapPin';
 import { useAuth } from '../../store/auth';
-import { useLang, useSite } from '../../store/lang';
+import { useLang } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { ridesDict } from '../../i18n/rides';
 import { RideLater } from '../../components/deals';
@@ -19,13 +20,12 @@ import { colors, font, layout, radius, space, type as t } from '../../theme/toke
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RideBook'>;
 type Addr = { id: number; label: string; line1: string; villageId: number | null; villageName: string | null; villageNameHi: string | null; lat: number | null; lng: number | null; isServiceable: boolean; isDefault: boolean };
-type Pt = { lat: number; lng: number; fixId?: number | null; villageId?: number | null; label: string };
+type Pt = { lat: number; lng: number; fixId?: number | null; auto?: boolean; villageId?: number | null; label: string };
 const CENTER = { lat: 25.742, lng: 81.954 };
 
 /** v2 P10b (C163) — book a ride: same steps and rules as the website (/sawari). The fare is the server's. */
 export default function RideBookScreen({ navigation }: Props): React.JSX.Element {
   const { lang } = useLang();
-  const site = useSite();
   const settings = useSettings();
   const { user } = useAuth();
   const r = ridesDict[lang === 'en' ? 'en' : 'hi'];
@@ -41,8 +41,9 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
   const [note, setNote] = useState('');
   const [mapFor, setMapFor] = useState<'pickup' | 'drop' | null>(null);
   const [mapStart, setMapStart] = useState(CENTER);
-  const [mapNote, setMapNote] = useState<string | null>(null);
-  const [suggest, setSuggest] = useState<{ fixId: number | null } | null>(null);
+  const [finding, setFinding] = useState(false);
+  const located = useRef(false);
+  const touched = useRef(false); // he has chosen himself: the phone no longer decides
   const [quote, setQuote] = useState<RideQuote | null>(null);
   const [pay, setPay] = useState<'WALLET' | 'ONLINE'>('WALLET');
   const [wallet, setWallet] = useState('0.00');
@@ -60,7 +61,7 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
         const ok = a.filter((x) => x.lat !== null && x.lng !== null && x.isServiceable);
         setAddrs(ok);
         if (ok.length) {
-          setFrom('saved');
+          if (!touched.current) setFrom((f) => (located.current ? f : 'saved'));
           setAddrId((ok.find((x) => x.isDefault) ?? ok[0]!).id);
         }
       }, () => undefined);
@@ -68,6 +69,32 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
       void api.get<{ gateway: boolean }>('/payments/methods').then((m) => setOnline(Boolean(m.gateway)), () => undefined);
     }
   }, [user]);
+  // C247 — the pickup is where the phone is, taken by itself; one button changes it
+  const loggedIn = Boolean(user);
+  const { gpsReadings, gpsMaxAgeSec, gpsThresholdM } = settings.map;
+  useEffect(() => {
+    let gone = false;
+    const find = async (): Promise<void> => {
+      if (!(await requestLocationPermission().catch(() => false)) || gone) return;
+      setFinding(true);
+      const g = await acquireFix({ readings: gpsReadings, timeoutMs: 15_000, maxAgeMs: gpsMaxAgeSec * 1000, thresholdM: gpsThresholdM });
+      if (g.ok && !gone && !touched.current) {
+        const { lat, lng } = g.reading;
+        const [fixId, near] = await Promise.all([loggedIn ? registerFix(g.reading, 'OTHER') : null, api.get<{ villages?: VillageOption[] }>(`/service-area/villages?lat=${lat}&lng=${lng}`).catch(() => null)]);
+        const v = near?.villages?.[0];
+        if (!gone && !touched.current) {
+          setPickup({ lat, lng, fixId, auto: true, villageId: v?.id ?? null, label: (lang === 'en' ? v?.name : (v?.nameHi ?? v?.name)) ?? (lang === 'en' ? 'Where I am now' : 'मैं अभी जहाँ हूँ') });
+          located.current = true;
+          setFrom('other');
+        }
+      }
+      if (!gone) setFinding(false);
+    };
+    void find();
+    return () => {
+      gone = true;
+    };
+  }, [loggedIn, lang, gpsReadings, gpsMaxAgeSec, gpsThresholdM]);
   useEffect(() => setQuote(null), [kind, from, addrId, pickup, drop]);
   useEffect(() => {
     if (quote && Number(wallet) < Number(quote.fare) && online) setPay('ONLINE');
@@ -86,27 +113,10 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
     return { kind, pickup: { lat: p.lat, lng: p.lng, label: p.label, villageId: p.villageId ?? null }, drop: { lat: drop.lat, lng: drop.lng, label: dropName.trim() } };
   };
 
-  const openPickupMap = async (): Promise<void> => {
-    setBusy(true);
-    setMapNote(null);
-    setSuggest(null);
-    try {
-      if (await requestLocationPermission()) {
-        const m = settings.map;
-        const g = await acquireFix({ readings: m.gpsReadings, timeoutMs: 15_000, maxAgeMs: m.gpsMaxAgeSec * 1000, thresholdM: m.gpsThresholdM });
-        if (g.ok) {
-          const fixId = await registerFix(g.reading, 'OTHER');
-          setSuggest({ fixId });
-          setMapStart({ lat: g.reading.lat, lng: g.reading.lng });
-          setMapNote(site.loc.gpsSuggest(g.reading.accuracyM));
-        } else setMapNote(g.reason === 'TOO_INACCURATE' && g.accuracyM !== null ? site.loc.weak(g.accuracyM) : site.loc.denied);
-      } else setMapNote(site.loc.denied);
-    } catch {
-      setMapNote(site.loc.denied);
-    } finally {
-      setBusy(false);
-      setMapFor('pickup');
-    }
+  const openPickupMap = (): void => {
+    touched.current = true;
+    setMapStart(pickup ?? CENTER);
+    setMapFor('pickup');
   };
 
   const getQuote = async (): Promise<void> => {
@@ -163,10 +173,10 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
         <Text style={styles.h2}>{r.pickup}</Text>
         {addrs.length ? (
           <View style={styles.row}>
-            <Pressable accessibilityRole="radio" accessibilityState={{ selected: from === 'saved' }} onPress={() => setFrom('saved')} style={[styles.chip, from === 'saved' && styles.chipOn]}>
+            <Pressable accessibilityRole="radio" accessibilityState={{ selected: from === 'saved' }} onPress={() => { touched.current = true; setFrom('saved'); }} style={[styles.chip, from === 'saved' && styles.chipOn]}>
               <Text style={[styles.chipText, from === 'saved' && styles.chipTextOn]}>{r.pickupSaved}</Text>
             </Pressable>
-            <Pressable accessibilityRole="radio" accessibilityState={{ selected: from === 'other' }} onPress={() => setFrom('other')} style={[styles.chip, from === 'other' && styles.chipOn]}>
+            <Pressable accessibilityRole="radio" accessibilityState={{ selected: from === 'other' }} onPress={() => { touched.current = true; setFrom('other'); }} style={[styles.chip, from === 'other' && styles.chipOn]}>
               <Text style={[styles.chipText, from === 'other' && styles.chipTextOn]}>{r.pickupOther}</Text>
             </Pressable>
           </View>
@@ -182,8 +192,15 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
           ))
         ) : (
           <>
-            {pickup ? <Text style={styles.ok}>{r.pickupDone}</Text> : null}
-            <Button label={pickup ? r.pickupChange : r.pickupPick} variant={pickup ? 'secondary' : 'primary'} loading={busy && mapFor === null} onPress={() => void openPickupMap()} />
+            {pickup ? (
+              <>
+                <LiveMap label={r.pickup} height={180} markers={[{ lat: pickup.lat, lng: pickup.lng, kind: 'pickup', label: r.pickup }]} />
+                <Text style={styles.help}>{pickup.auto ? r.pickupHere : r.pickupDone}</Text>
+              </>
+            ) : finding ? (
+              <Text style={styles.help}>{r.finding}</Text>
+            ) : null}
+            <Button label={pickup ? r.pickupChange : r.pickupPick} variant={pickup ? 'secondary' : 'primary'} onPress={openPickupMap} />
             <Text style={styles.label}>{r.pickupName}</Text>
             <TextInput style={styles.input} value={pickupName} onChangeText={setPickupName} maxLength={200} accessibilityLabel={r.pickupName} />
           </>
@@ -192,14 +209,13 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
 
       <View style={styles.card}>
         <Text style={styles.h2}>{r.drop}</Text>
-        {drop ? <Text style={styles.ok}>{r.dropDone}</Text> : null}
+        {drop ? <LiveMap label={r.drop} height={200} markers={[...(p ? [{ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: r.pickup }] : []), { lat: drop.lat, lng: drop.lng, kind: 'pin', label: r.drop }]} /> : null}
         <Button
           label={drop ? r.dropChange : r.dropPick}
           variant={drop ? 'secondary' : 'primary'}
           disabled={!p}
           onPress={() => {
             setMapStart(drop ?? (p ? { lat: p.lat, lng: p.lng } : CENTER));
-            setMapNote(null);
             setMapFor('drop');
           }}
         />
@@ -241,10 +257,10 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
       <MapPin
         visible={mapFor !== null}
         start={mapStart}
-        note={mapNote}
         onClose={() => setMapFor(null)}
         onPick={(x) => {
-          if (mapFor === 'pickup') setPickup({ lat: x.lat, lng: x.lng, fixId: suggest?.fixId ?? null, label: lang === 'en' ? 'Pin on the map' : 'नक्शे पर लगाई जगह' });
+          // not moved → it stays what the phone said
+          if (mapFor === 'pickup') setPickup((o) => (x.moved || !o ? { lat: x.lat, lng: x.lng, fixId: null, label: lang === 'en' ? 'Pin on the map' : 'नक्शे पर लगाई जगह' } : o));
           else setDrop({ lat: x.lat, lng: x.lng });
           setMapFor(null);
         }}

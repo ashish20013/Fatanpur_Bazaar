@@ -3,10 +3,11 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { checkoutStep, paySentence, sayTime, spokenMoney, type PlaceOrderRequest, type PaymentMethod, type PlaceOrderResponse, type QuoteResponse } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
-import { api, ApiError, newIdempotencyKey } from '../../services/api';
+import { api, ApiError, errText, newIdempotencyKey } from '../../services/api';
 import { openGatewayPayment } from '../../services/gateway';
 import { useCart } from '../../store/cart';
-import { PinPreview } from '../../components/MapPin';
+import { LiveMap } from '../../components/map/LiveMap';
+import { MapPin } from '../../components/MapPin';
 import { AddressForm } from '../../components/AddressForm';
 import { UpiPayment } from '../../components/UpiPayment';
 import { Money } from '../../components/Money';
@@ -60,8 +61,8 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const [addresses, setAddresses] = useState<AddressRow[] | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [addressId, setAddressId] = useState<number | null>(null);
-  // A52 / §10 — "इसी जगह डिलीवरी": the saved pin on a small map, confirmed for THIS order (asked again on another address)
-  const [hereFor, setHereFor] = useState<number | null>(null);
+  // C247 — the saved spot stands on a map in front of him and goes with the order; one button moves it, nothing to tick
+  const [moving, setMoving] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>('UPI'); // C226 — online first; cash is picked by hand
   // P4 — which online ways are open (server rule: old UPI closes once Cashfree is live)
   const [online, setOnline] = useState<{ upi: boolean; gateway: boolean }>({ upi: true, gateway: false });
@@ -173,12 +174,22 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   }, [runQuote]);
 
   const selected = addresses?.find((a) => a.id === addressId) ?? null;
-  const needsHere = Boolean(selected && selected.lat !== null && selected.lng !== null);
-  const hereOk = !needsHere || hereFor === addressId;
+  const hasPin = Boolean(selected && selected.lat !== null && selected.lng !== null);
+  const movePin = async (id: number, p: { lat: number; lng: number; moved: boolean }): Promise<void> => {
+    setMoving(false);
+    if (!p.moved) return;
+    try {
+      const a = await api.put<AddressRow>(`/users/me/addresses/${id}/pin`, { lat: p.lat, lng: p.lng });
+      setAddresses((l) => (l ?? []).map((x) => (x.id === id ? a : x)));
+      await runQuote();
+    } catch (e) {
+      setAddressError(errText(e));
+    }
+  };
 
   /** `spoken` = the amounts he said "yes" to (v2 P11c). Gives back what went wrong, or null. */
   const place = async (spoken?: PlaceOrderRequest['expected']): Promise<string | null> => {
-    if (!addressId || !quote || !hereOk) return hi.checkout.deliverHereNeed;
+    if (!addressId || !quote) return hi.common.somethingWrong;
     if (quote.needsPrescription && !prescriptionId) return hi.checkout.prescriptionRequired;
     setPlacing(true);
     try {
@@ -196,7 +207,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           orderType,
           slot: serviceSlotItem?.slotDate && serviceSlotItem.slotStart ? { date: serviceSlotItem.slotDate, start: serviceSlotItem.slotStart } : undefined,
           slotId: orderType !== 'SERVICE' && quote?.slots ? quote.slots.selectedId : undefined,
-          locationConfirmed: needsHere ? hereFor === addressId : undefined,
+          locationConfirmed: hasPin ? true : undefined,
           // v2 P11f (C171) — the button too means the amounts on the screen: a changed price needs a new yes
           expected: spoken ?? { total: quote.grandTotal, wallet: quote.walletUsed },
         },
@@ -268,7 +279,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   const v = voiceGuideDict[l];
   const pay = paySentence(quote, l, v);
   const voiceOk = voiceOrderOn && orderType === 'DELIVERY' && method === 'COD' && !codBlock && !quote?.needsPrescription;
-  const step = checkoutStep({ hasAddress: addresses === null || Boolean(selected), serviceable: !isOutOfArea && (selected?.isServiceable ?? true), hereOk, quoted: Boolean(quote), rxMissing: Boolean(quote?.needsPrescription && !prescriptionId), cod: method === 'COD' });
+  const step = checkoutStep({ hasAddress: addresses === null || Boolean(selected), serviceable: !isOutOfArea && (selected?.isServiceable ?? true), quoted: Boolean(quote), rxMissing: Boolean(quote?.needsPrescription && !prescriptionId), cod: method === 'COD' });
   const guide = step === 'READY' ? (voiceOk ? v.readyVoice : v.ready)(pay) : step === 'READY_ONLINE' ? v.readyOnline(spokenMoney(quote?.grandTotal ?? '0', l)) : step === 'WAIT' && quoteError ? quoteError.messageHi : v.step[step];
 
   return (
@@ -303,11 +314,10 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           ))}
           {selected && selected.lat !== null && selected.lng !== null ? (
             <View style={{ gap: space[2] }}>
-              <PinPreview lat={selected.lat} lng={selected.lng} label={hi.checkout.deliverHere} />
-              <View style={[styles.hereRow, hereFor === selected.id && styles.hereRowOn]}>
-                <Text style={styles.hereText}>{hi.checkout.deliverHere}</Text>
-                <Switch value={hereFor === selected.id} onValueChange={(v) => setHereFor(v ? selected.id : null)} trackColor={{ true: colors.g500, false: colors.line }} accessibilityLabel={hi.checkout.deliverHere} />
-              </View>
+              <LiveMap markers={[{ lat: selected.lat, lng: selected.lng, kind: 'pin', label: hi.checkout.deliverHere }]} label={site.loc.title} height={180} />
+              <Text style={styles.hereText}>{hi.checkout.deliverHere}</Text>
+              <Button label={site.loc.change} variant="secondary" onPress={() => setMoving(true)} />
+              <MapPin visible={moving} start={{ lat: selected.lat, lng: selected.lng }} onClose={() => setMoving(false)} onPick={(p) => void movePin(selected.id, p)} />
             </View>
           ) : null}
           <Pressable onPress={() => setMode('add-address')}>
@@ -459,12 +469,11 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       ) : null}
 
       <View style={{ height: space[4] }} />
-      {!hereOk ? <Text style={styles.hereNeed}>{hi.checkout.deliverHereNeed}</Text> : null}
       {voiceOk ? (
         <View style={{ marginBottom: space[3] }}>
           <VoiceOrder
             ask={v.ask(items.length, pay, (l === 'hi' ? (selected?.villageNameHi ?? selected?.villageName) : selected?.villageName) ?? '')}
-            disabled={!quote || quoting || placing || !hereOk}
+            disabled={!quote || quoting || placing}
             onYes={() => place(quote ? { total: quote.grandTotal, wallet: quote.walletUsed, voice: true } : undefined)}
           />
         </View>
@@ -473,7 +482,7 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
         label={placing ? hi.checkout.placing : hi.checkout.placeOrder}
         onPress={() => void place()}
         loading={placing}
-        disabled={!quote || quoting || (quote.needsPrescription && !prescriptionId) || !hereOk}
+        disabled={!quote || quoting || (quote.needsPrescription && !prescriptionId)}
       />
       <View style={{ height: space[8] }} />
     </ScrollView>
@@ -490,10 +499,7 @@ function QuoteRow({ label, value }: { label: string; value: string }): React.JSX
 }
 
 const styles = StyleSheet.create({
-  hereRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.au300, backgroundColor: colors.au50 },
-  hereRowOn: { borderColor: colors.em600, backgroundColor: colors.em50 },
-  hereText: { flex: 1, fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
-  hereNeed: { color: colors.ink2, fontSize: t.body, marginBottom: space[2] },
+  hereText: { fontSize: t.body, color: colors.ink2 },
   methodChipOff: { backgroundColor: colors.paper2, borderColor: colors.line },
   codBlock: { color: colors.danger, fontSize: 14, marginTop: 6 },
   screen: { flex: 1, backgroundColor: colors.surface },

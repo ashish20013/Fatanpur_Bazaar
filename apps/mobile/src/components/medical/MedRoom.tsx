@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { MED_RETURN_REASONS, type MedItemMine, type MedOrderListItem, type MedOrderView, type MedReturnKind, type MedReturnReason, type MedStoreMine } from '@fb/shared-types';
+import { MED_RETURN_REASONS, medTripWords, type MedItemMine, type MedOrderListItem, type MedOrderView, type MedReturnKind, type MedReturnReason, type MedStoreMine } from '@fb/shared-types';
 import { RateService } from '../ServiceFeedback';
 import { api, errText } from '../../services/api';
 import { openMedPayment } from '../../services/gateway';
-import { onSocketEvent } from '../../services/socket';
+import { onAlert, onSocketEvent } from '../../services/socket';
+import { LiveMap } from '../map/LiveMap';
 import { medDict, type MedWords } from '../../i18n/medical';
 import { space } from '../../theme/tokens';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Choice, MonthInput, RxView, Tick, istWhen, mmYyyy, moneyText, monthOk, rs, styles, type L } from './bits';
 
-const HOT = { CUSTOMER: ['UNPAID', 'OUT'], STORE: ['OPEN', 'PLACED', 'TAKEN', 'ACCEPTED', 'OUT'], ADMIN: [] as string[] };
+const HOT = { CUSTOMER: ['UNPAID', 'OUT'], STORE: ['OPEN', 'PLACED', 'TAKEN', 'ACCEPTED', 'READY', 'OUT'], ADMIN: [] as string[] };
 
 /** The customer's orders and the store's: what waits for this person is marked. */
 export function MedOrderRows({ lang, items, onOpen }: { lang: L; items: MedOrderListItem[]; onOpen: (no: string) => void }): React.JSX.Element {
@@ -64,14 +65,18 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
   useEffect(() => {
     void load();
     const off = onSocketEvent('med.update', () => void load());
+    const off2 = onAlert('med.location', (p) => {
+      if (p.medNumber === number) setV((o) => (o?.trip ? { ...o, trip: { ...o.trip, riderAt: { lat: String(p.lat), lng: String(p.lng), at: new Date().toISOString(), accuracyM: null, stale: false } } } : o));
+    });
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void load());
     const i = setInterval(() => AppState.currentState === 'active' && void load(), 10_000);
     return () => {
       off();
+      off2();
       sub.remove();
       clearInterval(i);
     };
-  }, [load]);
+  }, [load, number]);
   const needMoney = v?.side === 'CUSTOMER' && v.status === 'UNPAID';
   useEffect(() => {
     if (needMoney) void Promise.all([api.get<{ balance: string }>('/users/me/wallet?perPage=1'), api.get<{ gateway: boolean }>('/payments/methods')]).then(([w, x]) => setMoney({ wallet: w.balance, online: Boolean(x.gateway) }), () => undefined);
@@ -93,7 +98,8 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
   };
   if (!v) return <Text style={[styles.text, { padding: space[4] }]}>{err ?? '…'}</Text>;
   const store = v.side === 'STORE';
-  const canCancel = store ? ['PLACED', 'ACCEPTED'].includes(v.status) : ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED'].includes(v.status);
+  const canCancel = store ? ['PLACED', 'ACCEPTED', 'READY'].includes(v.status) : ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED', 'READY'].includes(v.status);
+  const w = medTripWords[lang];
   const leave = (): void => void act(() => api.post(`${desk}/pass`, {}).then(onLeave));
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
@@ -132,11 +138,12 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
       ) : null}
       {v.otp ? (
         <View style={[styles.card, styles.hot]}>
-          <Text style={styles.text}>{m.code}</Text>
+          <Text style={styles.text}>{v.byRider ? w.codeRider : m.code}</Text>
           <Text style={styles.code}>{v.otp}</Text>
         </View>
       ) : null}
-      {store && v.ship ? (
+      {v.trip ? <TripCard lang={lang} v={v} busy={busy} onChat={chatOn && !store ? () => void act(async () => onChat((await api.post<{ id: number }>(`/chats/med-rider/${number}`, {})).id)) : undefined} /> : null}
+      {store && v.ship && !v.byRider ? (
         <View style={styles.card}>
           <Text style={styles.strong}>{v.ship.name}</Text>
           <Text style={styles.text}>{[v.ship.line1, v.ship.landmark, v.ship.village].filter(Boolean).join(', ')}</Text>
@@ -149,8 +156,8 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
           <Button label={m.accept} size="lg" loading={busy} disabled={Boolean(v.rxUrl) && !seen} onPress={() => void act(() => api.post(`${desk}/accept`, { rxSeen: seen }))} />
         </View>
       ) : null}
-      {store && v.status === 'ACCEPTED' ? <PackForm m={m} lines={v.lines} busy={busy} label={m.sendOut} oath onSend={(lines) => void act(() => api.post(`${desk}/out`, { lines, consent: true }))} /> : null}
-      {store && v.status === 'OUT' ? (
+      {store && v.status === 'ACCEPTED' ? <PackForm m={m} lines={v.lines} busy={busy} label={v.byRider ? w.ready : m.sendOut} oath onSend={(lines) => void act(() => api.post(`${desk}/out`, { lines, consent: true }))} /> : null}
+      {store && v.status === 'OUT' && !v.byRider ? (
         <View style={styles.card}>
           <Input label={m.deliverTitle} keyboardType="number-pad" maxLength={4} value={otp} onChangeText={(x) => setOtp(x.replace(/\D/g, ''))} />
           <Button label={m.deliver} size="lg" loading={busy} disabled={otp.length !== 4} onPress={() => void act(() => api.post(`${desk}/deliver`, { otp }))} />
@@ -174,6 +181,35 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
         )
       ) : null}
     </ScrollView>
+  );
+}
+
+/** C245 — who fetches or brings it, and where he is right now (same as the website). */
+function TripCard({ lang, v, busy, onChat }: { lang: L; v: MedOrderView; busy: boolean; onChat?: () => void }): React.JSX.Element {
+  const w = medTripWords[lang];
+  const t = v.trip!;
+  const name = t.riderName ?? w.rider;
+  if (t.status === 'SEARCHING')
+    return (
+      <View style={styles.card}>
+        <Text style={styles.text}>{t.escalated ? w.slow : w.looking}</Text>
+      </View>
+    );
+  const back = t.kind !== 'DELIVER';
+  const gone = t.status === 'PICKED';
+  const text = v.side === 'STORE' ? (gone ? w.shopGone(name) : t.kind === 'RETURN' ? w.fetching(name) : w.shopWait(name)) : back ? (gone && t.kind === 'RETURN' ? w.carrying(name) : w.fetching(name)) : gone ? w.onWay(name) : w.coming(name);
+  const at = t.riderAt;
+  return (
+    <View style={styles.card} accessibilityLiveRegion="polite">
+      <Text style={styles.strong}>{text}</Text>
+      {at ? (
+        <>
+          <Text style={at.stale ? styles.help : styles.ok}>{at.stale ? w.old : `● ${w.live}`}</Text>
+          <LiveMap label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} />
+        </>
+      ) : null}
+      {onChat ? <Button label={w.talkRider} variant="secondary" disabled={busy} onPress={onChat} /> : null}
+    </View>
   );
 }
 

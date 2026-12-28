@@ -15,6 +15,7 @@ import { RidesModule } from '../rides/rides.module';
 import { TrackingModule } from '../tracking/tracking.module';
 import { MedicalService } from './medical.service';
 import { MedOrdersService } from './med-orders.service';
+import { MedTripsService } from './med-trips.service';
 
 const medNo = (v: string): string => {
   if (!/^MD-\d{8}-\d{4,6}$/.test(v)) throw notFound();
@@ -66,7 +67,7 @@ const AdminStore = z
   .strict();
 const AdminItems = z.object({ status: z.enum(['LIVE', 'PENDING', 'REJECTED']).optional(), q: z.string().trim().max(60).optional(), page });
 const ItemDecide = z.object({ ok: z.boolean(), reason: z.string().trim().min(3).max(255).nullable() }).strict();
-const AdminOrders = z.object({ status: z.enum(['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED', 'OUT', 'DELIVERED', 'CANCELLED', 'RETURN']).optional(), page });
+const AdminOrders = z.object({ status: z.enum(['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED', 'READY', 'OUT', 'DELIVERED', 'CANCELLED', 'RETURN']).optional(), page });
 
 /** Public: verified stores and what they have. */
 @Controller('med')
@@ -242,6 +243,7 @@ export class AdminMedicalController {
   constructor(
     private readonly med: MedicalService,
     private readonly orders: MedOrdersService,
+    private readonly trips: MedTripsService,
   ) {}
   @Get('stores')
   stores(): Promise<unknown> {
@@ -276,6 +278,23 @@ export class AdminMedicalController {
     await this.orders.adminCancel(medNo(no), b.reason, u, clientIp(req));
     return { ok: true };
   }
+  /** C245 — riders he can give a parcel to, on duty first. */
+  @Get('riders')
+  riders(): Promise<unknown> {
+    return this.trips.riders();
+  }
+  @Post('trips/:id/assign')
+  @HttpCode(200)
+  async assign(@Param('id', ParseIntPipe) tripId: number, @Body(new ZodPipe(z.object({ riderId: id }).strict())) b: { riderId: number }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.trips.assign(tripId, b.riderId, u, clientIp(req));
+    return { ok: true };
+  }
+  @Post('orders/:no/store-brings')
+  @HttpCode(200)
+  async storeBrings(@Param('no') no: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.orders.storeBrings(medNo(no), u, clientIp(req));
+    return { ok: true };
+  }
   @Post('orders/:no/finish')
   @HttpCode(200)
   async finish(@Param('no') no: string, @Body(new ZodPipe(Reason)) b: z.infer<typeof Reason>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
@@ -290,5 +309,45 @@ export class AdminMedicalController {
   }
 }
 
-@Module({ imports: [EscalationsModule, FeedbackModule, PaymentsModule, RidesModule, TrackingModule], controllers: [MedicalController, MedOrdersController, MedStoreController, AdminMedicalController], providers: [MedicalService, MedOrdersService] })
+
+/** C245 — our rider and the medicine parcels. A trip that is not his is a 404. */
+@Controller('rider/med')
+@Roles('DELIVERY_BOY')
+export class MedTripsController {
+  constructor(
+    private readonly trips: MedTripsService,
+    private readonly orders: MedOrdersService,
+  ) {}
+  @Get('trips')
+  board(@CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.trips.board(u);
+  }
+  @Post('trips/:id/take')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'med_act', by: 'user', limit: 120, windowSec: 600 })
+  take(@Param('id', ParseIntPipe) tripId: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.trips.take(u, tripId, clientIp(req));
+  }
+  @Post('trips/:id/give-back')
+  @HttpCode(200)
+  async giveBack(@Param('id', ParseIntPipe) tripId: number, @Body(new ZodPipe(Reason)) b: z.infer<typeof Reason>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.trips.giveBack(u, tripId, b.reason, clientIp(req));
+    return { ok: true };
+  }
+  @Post('trips/:id/picked')
+  @HttpCode(200)
+  async picked(@Param('id', ParseIntPipe) tripId: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.orders.riderPicked(u, tripId, clientIp(req));
+    return { ok: true };
+  }
+  @Post('trips/:id/deliver')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'med_code', by: 'user', limit: 20, windowSec: 600 })
+  async deliver(@Param('id', ParseIntPipe) tripId: number, @Body(new ZodPipe(Otp)) b: z.infer<typeof Otp>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.orders.riderDeliver(u, tripId, b.otp, clientIp(req));
+    return { ok: true };
+  }
+}
+
+@Module({ imports: [EscalationsModule, FeedbackModule, PaymentsModule, RidesModule, TrackingModule], controllers: [MedicalController, MedOrdersController, MedStoreController, AdminMedicalController, MedTripsController], providers: [MedicalService, MedOrdersService, MedTripsService], exports: [MedTripsService] })
 export class MedicalModule {}

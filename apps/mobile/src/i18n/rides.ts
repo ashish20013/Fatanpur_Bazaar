@@ -8,7 +8,7 @@ const hi = {
   minFare: (r: string) => `कम से कम ₹${r}`,
   pickup: 'कहाँ से',
   pickupSaved: 'मेरे पते से',
-  pickupOther: 'दूसरी जगह (नक्शे पर)',
+  pickupOther: 'जहाँ अभी हूँ / नक्शे पर',
   pickupPick: 'पिकअप की जगह चुनें',
   pickupChange: 'पिकअप की जगह बदलें',
   pickupDone: 'पिकअप की जगह लग गई',
@@ -76,8 +76,10 @@ const hi = {
   sosSend: 'हाँ, अभी मदद भेजें',
   sosSent: 'मदद का संदेश कस्टमर केयर को भेज दिया — वे तुरंत संपर्क करेंगे।',
   sos112: 'जान का ख़तरा हो तो तुरंत 112 पर कॉल करें।',
-  sharing: 'सवारी के दौरान आपकी जगह ग्राहक को दिख रही है।',
-  gpsOff: 'जगह नहीं मिल रही — फ़ोन की लोकेशन चालू करें।',
+  mapTitle: 'सवारी का नक्शा',
+  you: 'आप',
+  pickupHere: 'आप अभी जहाँ हैं, राइडर वहीं आएगा।',
+  finding: 'आपकी जगह ली जा रही है…',
 };
 const en: typeof hi = {
   title: 'Book a ride',
@@ -88,7 +90,7 @@ const en: typeof hi = {
   minFare: (r: string) => `at least ₹${r}`,
   pickup: 'From',
   pickupSaved: 'My address',
-  pickupOther: 'Another place (on the map)',
+  pickupOther: 'Where I am / on the map',
   pickupPick: 'Choose the pickup place',
   pickupChange: 'Change the pickup place',
   pickupDone: 'Pickup place set',
@@ -155,7 +157,9 @@ const en: typeof hi = {
   sosSend: 'Yes, send help now',
   sosSent: 'The help message went to customer care — they will reach you at once.',
   sos112: 'If life is in danger, call 112 at once.',
-  sharing: 'During the ride your position is shown to the customer.',
-  gpsOff: 'Location not found — turn the phone’s location on.',
+  mapTitle: 'Map of the ride',
+  you: 'You',
+  pickupHere: 'The rider comes to where you are now.',
+  finding: 'Finding your place…',
 };
 export const ridesDict = { hi, en };

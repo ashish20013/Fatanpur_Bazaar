@@ -46,7 +46,8 @@ const otpFor = (p) => {
     await shot(page, dir, 'addr_auto');
     await page.getByText(/जगह बदलें/).first().click();
     await page.waitForTimeout(1200);
-    const link = page.getByPlaceholder(/maps.app.goo.gl/);
+    await page.getByText('Google Maps का लिंक है?', { exact: true }).click();
+    const link = page.getByLabel(/Google Maps का लिंक चिपकाएँ/);
     await link.fill('https://mappls.com/abc');
     await page.getByText('लगाएँ', { exact: true }).click();
     check(await vis('सिर्फ़ Google Maps का लिंक चलेगा', 3000), 'another link refused');

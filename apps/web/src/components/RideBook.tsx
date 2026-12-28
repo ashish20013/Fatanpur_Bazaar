@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { AddressView, RideOptionsView, RideQuote, RideVehicleKind, RideView } from '@fb/shared-types';
+import type { AddressView, RideOptionsView, RideQuote, RideVehicleKind, RideView, VillageOption } from '@fb/shared-types';
 import { acquireFix, registerFix } from '@/lib/gps';
 import { BRAND } from '@/lib/env';
 import { call, errText } from '@/lib/client';
@@ -11,17 +11,18 @@ import { pickNs } from '@/lib/i18n/pick';
 import { loc as nsLoc } from '@/lib/i18n/ns/loc';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { MapPicker } from './MapPicker';
+import { LiveMap, type Tiles } from './map/LiveMap';
 import { buttonClass } from './ui';
 
-type Pt = { lat: number; lng: number; fixId?: number | null; villageId?: number | null; label: string };
+type Pt = { lat: number; lng: number; fixId?: number | null; auto?: boolean; villageId?: number | null; label: string };
 const km = (m: number): string => (m / 1000).toFixed(1);
 
 /**
- * v2 P10b (C163) — book a ride: vehicle → pickup (a saved address, or a pin confirmed on the map — GPS only
- * suggests, §11.3) → drop (pin + a name) → the server's fare → pay first (wallet or online). The fare shown is
+ * v2 P10b (C163) — book a ride: vehicle → pickup (C247: where the phone is, taken by itself and shown on a small map; one
+ * button changes it, or a saved address) → drop (pin + a name) → the server's fare → pay first (wallet or online). The fare shown is
  * the server's; if it changed by the time of booking the server refuses and the new fare is shown again.
  */
-export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; options: RideOptionsView; addresses: AddressView[]; loggedIn: boolean }): React.ReactNode {
+export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: Lang; options: RideOptionsView; addresses: AddressView[]; loggedIn: boolean; map?: Tiles }): React.ReactNode {
   const t = pickNs(lang, { r: nsRides, loc: nsLoc });
   const r = t.r;
   const router = useRouter();
@@ -30,20 +31,35 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
   const [from, setFrom] = useState<'saved' | 'other'>(pinned.length ? 'saved' : 'other');
   const [addrId, setAddrId] = useState<number | null>(pinned.find((a) => a.isDefault)?.id ?? pinned[0]?.id ?? null);
   const [pickup, setPickup] = useState<Pt | null>(null);
+  const [finding, setFinding] = useState(false);
+  const touched = useRef(false); // he has chosen himself: the phone no longer decides
   const [drop, setDrop] = useState<Pt | null>(null);
   const [dropName, setDropName] = useState('');
   const [pickupName, setPickupName] = useState('');
   const [note, setNote] = useState('');
   const [mapFor, setMapFor] = useState<'pickup' | 'drop' | null>(null);
   const [mapStart, setMapStart] = useState<{ lat: number; lng: number }>({ lat: BRAND.lat, lng: BRAND.lng });
-  const [mapNote, setMapNote] = useState<string | null>(null);
-  const [suggestFix, setSuggestFix] = useState<{ lat: number; lng: number; fixId: number | null } | null>(null);
   const [quote, setQuote] = useState<RideQuote | null>(null);
   const [pay, setPay] = useState<'WALLET' | 'ONLINE'>('WALLET');
   const [wallet, setWallet] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const find = useCallback(async (): Promise<void> => {
+    setFinding(true);
+    const g = await acquireFix({ readings: 3, timeoutMs: 15_000, maxAgeMs: 120_000, thresholdM: 500 });
+    if (g.ok && !touched.current) {
+      const [fixId, near] = await Promise.all([loggedIn ? registerFix(g.fix, 'OTHER') : null, call<{ villages?: VillageOption[] }>(`/service-area/villages?lat=${g.fix.lat}&lng=${g.fix.lng}`).catch(() => null)]);
+      const v = near?.villages?.[0];
+      if (!touched.current) {
+        setPickup({ lat: g.fix.lat, lng: g.fix.lng, fixId, auto: true, villageId: v?.id ?? null, label: (lang === 'en' ? v?.name : (v?.nameHi ?? v?.name)) ?? (lang === 'en' ? 'Where I am now' : 'मैं अभी जहाँ हूँ') });
+        setFrom('other');
+      }
+    }
+    setFinding(false);
+  }, [lang, loggedIn]);
+  useEffect(() => void find(), [find]);
 
   useEffect(() => {
     if (!loggedIn) return;
@@ -62,27 +78,14 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
   };
   const thePickup = (): Pt | null => (from === 'saved' ? savedPt() : pickup ? { ...pickup, label: pickupName.trim() || pickup.label } : null);
 
-  async function openPickupMap(): Promise<void> {
-    setBusy(true);
-    setMapNote(null);
-    const g = await acquireFix({ readings: 3, timeoutMs: 15_000, maxAgeMs: 120_000, thresholdM: 500 });
-    setBusy(false);
-    if (g.ok) {
-      const fixId = await registerFix(g.fix, 'OTHER');
-      setSuggestFix({ lat: g.fix.lat, lng: g.fix.lng, fixId });
-      setMapStart({ lat: g.fix.lat, lng: g.fix.lng });
-      setMapNote(t.loc.gpsSuggest(g.fix.accuracyM));
-    } else {
-      setSuggestFix(null);
-      setMapStart(pickup ?? { lat: BRAND.lat, lng: BRAND.lng });
-      setMapNote(g.reason === 'TOO_INACCURATE' && g.accuracyM !== null ? t.loc.weak(g.accuracyM) : t.loc.denied);
-    }
+  function openPickupMap(): void {
+    touched.current = true;
+    setMapStart(pickup ?? { lat: BRAND.lat, lng: BRAND.lng });
     setMapFor('pickup');
   }
   function openDropMap(): void {
     const p = thePickup();
     setMapStart(drop ?? (p ? { lat: p.lat, lng: p.lng } : { lat: BRAND.lat, lng: BRAND.lng }));
-    setMapNote(null);
     setMapFor('drop');
   }
 
@@ -154,10 +157,10 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
         </h2>
         {pinned.length ? (
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={r.pickup}>
-            <button type="button" role="radio" aria-checked={from === 'saved'} onClick={() => setFrom('saved')} className={`min-h-12 rounded border px-3 text-base ${from === 'saved' ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2'}`}>
+            <button type="button" role="radio" aria-checked={from === 'saved'} onClick={() => { touched.current = true; setFrom('saved'); }} className={`min-h-12 rounded border px-3 text-base ${from === 'saved' ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2'}`}>
               {r.pickupSaved}
             </button>
-            <button type="button" role="radio" aria-checked={from === 'other'} onClick={() => setFrom('other')} className={`min-h-12 rounded border px-3 text-base ${from === 'other' ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2'}`}>
+            <button type="button" role="radio" aria-checked={from === 'other'} onClick={() => { touched.current = true; setFrom('other'); }} className={`min-h-12 rounded border px-3 text-base ${from === 'other' ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2'}`}>
               {r.pickupOther}
             </button>
           </div>
@@ -173,8 +176,15 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
           </select>
         ) : (
           <>
-            {pickup ? <p className="text-base font-semibold text-em-700">{r.pickupDone}</p> : null}
-            <button type="button" disabled={busy} onClick={() => void openPickupMap()} className={buttonClass(pickup ? 'secondary' : 'primary', 'md')}>
+            {pickup ? (
+              <>
+                <LiveMap lang={lang} map={map} label={r.pickup} height={180} markers={[{ lat: pickup.lat, lng: pickup.lng, kind: 'pickup', label: r.pickup }]} />
+                <p className="text-base text-ink-2">{pickup.auto ? r.pickupHere : r.pickupDone}</p>
+              </>
+            ) : finding ? (
+              <p role="status" className="text-base text-ink-2">{r.finding}</p>
+            ) : null}
+            <button type="button" disabled={busy} onClick={openPickupMap} className={buttonClass(pickup ? 'secondary' : 'primary', 'md')}>
               {pickup ? r.pickupChange : r.pickupPick}
             </button>
             <label className="block text-base">
@@ -189,7 +199,7 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
         <h2 id="rb-to" className="text-lg font-bold">
           {r.drop}
         </h2>
-        {drop ? <p className="text-base font-semibold text-em-700">{r.dropDone}</p> : null}
+        {drop ? <LiveMap lang={lang} map={map} label={r.drop} height={200} markers={[...(p ? [{ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: r.pickup }] : []), { lat: drop.lat, lng: drop.lng, kind: 'pin', label: r.drop }]} /> : null}
         <button type="button" disabled={!p} onClick={openDropMap} className={buttonClass(drop ? 'secondary' : 'primary', 'md')}>
           {drop ? r.dropChange : r.dropPick}
         </button>
@@ -247,11 +257,12 @@ export function RideBook({ lang, options, addresses, loggedIn }: { lang: Lang; o
         open={mapFor !== null}
         onClose={() => setMapFor(null)}
         start={mapStart}
-        note={mapNote}
+        tileUrl={map?.tileUrl}
+        attribution={map?.attribution}
         onPick={(x) => {
           if (mapFor === 'pickup') {
-            const gps = suggestFix !== null && !x.moved;
-            setPickup({ lat: x.lat, lng: x.lng, fixId: gps || suggestFix ? (suggestFix?.fixId ?? null) : null, label: lang === 'en' ? 'Pin on the map' : 'नक्शे पर लगाई जगह' });
+            // not moved → it stays what the phone said
+            if (x.moved || !pickup) setPickup({ lat: x.lat, lng: x.lng, fixId: null, label: lang === 'en' ? 'Pin on the map' : 'नक्शे पर लगाई जगह' });
           } else setDrop({ lat: x.lat, lng: x.lng, label: dropName });
           setMapFor(null);
         }}

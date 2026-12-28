@@ -20,5 +20,5 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     throw e;
   }
   const s = await getSettings();
-  return <RideDetail lang={lang} initial={v} check={sp.check === '1'} chatOn={isFeatureOn(s.raw, 'support_chat')} />;
+  return <RideDetail lang={lang} initial={v} check={sp.check === '1'} chatOn={isFeatureOn(s.raw, 'support_chat')} map={s.map} />;
 }

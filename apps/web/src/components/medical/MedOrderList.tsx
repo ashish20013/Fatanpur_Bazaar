@@ -5,7 +5,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
 import { istWhen, rs } from './bits';
 
-const HOT = { CUSTOMER: ['UNPAID', 'OUT'], STORE: ['OPEN', 'PLACED', 'TAKEN', 'ACCEPTED', 'OUT'], ADMIN: [] as string[] };
+const HOT = { CUSTOMER: ['UNPAID', 'OUT'], STORE: ['OPEN', 'PLACED', 'TAKEN', 'ACCEPTED', 'READY', 'OUT'], ADMIN: [] as string[] };
 
 /** The customer's orders (/mera/dawa) and the store's (/seller/dawa): what waits for this person is marked. */
 export function MedOrderList({ lang, items, base }: { lang: Lang; items: MedOrderListItem[]; base: string }): React.ReactNode {

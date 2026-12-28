@@ -60,7 +60,8 @@ test('categories.vertical enum == CATEGORY_VERTICALS (six licence-gated + OTHER)
 test('every feature flag has a settings row (any migration) with the same default', () => {
   for (const f of t.FEATURES) {
     const key = t.featureSettingKey(f.key);
-    const m = new RegExp(`\\('${key}',\\s*'([01])'`).exec(allSql);
+    // a switch split off an older one (081) copies its value where that row exists; in an empty database it starts off
+    const m = new RegExp(`\\('${key}',\\s*'([01])'`).exec(allSql) ?? new RegExp(`SELECT '${key}', IF\\(COALESCE\\(.*, '(0)'\\), 'bool'`).exec(allSql);
     assert.ok(m, `missing settings row for ${key}`);
     assert.equal(m[1], f.defaultOn ? '1' : '0', `${key} default differs from FEATURES`);
     assert.ok(t.isGlobalOnlySetting(key), `${key} must be global-admin only`);

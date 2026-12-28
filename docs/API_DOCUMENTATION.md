@@ -861,3 +861,12 @@ The same `/care` routes; a list without `kind` means test centres only.
 - Escalated conversations between two people can be read (audit `support.read_escalated`) and answered through the same `/admin/support/threads/:id…`; before that 404.
 - Settings `chat_nudge_minutes` (5), `chat_escalate_minutes` (10). Fast cron `chat:waiting`. Escalation kind `CHAT_REPLY`.
 - Call errors are 409 with `reason`: `ASK_CALL`, `SELF`, `GONE`, `TAKEN`, `OFF`, `BUSY`, `OFFLINE`.
+
+## Riders: outside riders, medicine trips, one position (C244–C247, migration 082)
+- `GET /delivery/pool`, `POST /delivery/claim/:no`: a ride-only rider sees and may take an order once `orders.outside_at` is set (cron `delivery:outside`, setting `pool_outside_minutes`).
+- `GET /rider/position` → `{ active }`; `POST /rider/position` `{lat, lng, accuracy?, speed?, ts}` → `{ active }` (DELIVERY_BOY, 40/min). One call feeds every order, ride and medicine trip he has on; with none on nothing is stored. `/delivery/ping`, the socket event and `/rider/rides/:no/location` stay for older app builds.
+- `GET /rider/med/trips` → `{ offers, active }` (`MedTripView`); `POST /rider/med/trips/:id/take | picked | deliver {otp} | give-back {reason}`. A trip that is not his turn or not his → 404.
+- `POST /seller/med/orders/:no/out` on an order our rider brings → `READY` and a trip; `POST …/deliver` by the store is then 409.
+- `MedOrderView.byRider`, `.trip` `{ kind, status, riderName, escalated, riderAt }`; socket `med.location`, `med.update`. `POST /chats/med-rider/:medNumber` while a rider has the job.
+- Admin (`medstore.manage`): `GET /admin/med/riders` · `POST /admin/med/trips/:id/assign {riderId}` · `POST /admin/med/orders/:no/store-brings`.
+- `PUT /users/me/addresses/:id/pin {lat, lng, deviceFixId?}` → the address with only its spot changed.

@@ -5,8 +5,8 @@ import { istDate } from '../../common/utils/time';
 import { Log } from '../../common/logger';
 import { CronService } from '../jobs/cron.service';
 
-export type EscalationKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE' | 'CARE_ACCEPT' | 'CARE_GO' | 'CARE_REPORT' | 'CHAT_REPLY';
-export const ESCALATION_KINDS: EscalationKind[] = ['ORDER_RIDER', 'SELLER_PACK', 'WORKER_ACCEPT', 'RIDE', 'BULK_CONTACT', 'WORK_REPLY', 'MED_STORE', 'CARE_ACCEPT', 'CARE_GO', 'CARE_REPORT', 'CHAT_REPLY'];
+export type EscalationKind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE' | 'CARE_ACCEPT' | 'CARE_GO' | 'CARE_REPORT' | 'CHAT_REPLY' | 'MED_RIDER';
+export const ESCALATION_KINDS: EscalationKind[] = ['ORDER_RIDER', 'SELLER_PACK', 'WORKER_ACCEPT', 'RIDE', 'BULK_CONTACT', 'WORK_REPLY', 'MED_STORE', 'CARE_ACCEPT', 'CARE_GO', 'CARE_REPORT', 'CHAT_REPLY', 'MED_RIDER'];
 
 type OpenRow = { id: number; kind: EscalationKind; ref_id: number; opened_at: Date | string };
 
@@ -114,6 +114,12 @@ export class EscalationsService implements OnModuleInit {
       if (!m) return { how: 'GONE', at: null };
       if (m.status === 'OPEN' || m.status === 'PLACED') return null;
       return m.status === 'CANCELLED' ? { how: 'CANCELLED', at: m.cancelled_at } : { how: 'ACCEPTED', at: m.accepted_at ?? m.updated_at };
+    }
+    if (e.kind === 'MED_RIDER') {
+      const t = await this.db('med_trips').where({ id: e.ref_id }).first('status', 'taken_at', 'done_at');
+      if (!t) return { how: 'GONE', at: null };
+      if (t.status === 'SEARCHING') return null;
+      return t.status === 'CANCELLED' ? { how: 'CANCELLED', at: t.done_at } : { how: 'ACCEPTED', at: t.taken_at };
     }
     if (e.kind === 'CARE_ACCEPT' || e.kind === 'CARE_GO' || e.kind === 'CARE_REPORT') {
       const b = await this.db('care_bookings').where({ id: e.ref_id }).first('status', 'cancelled_at', 'accepted_at', 'coming_at', 'done_at', 'reported_at');

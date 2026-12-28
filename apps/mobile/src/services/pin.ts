@@ -14,6 +14,7 @@ export function acquireFix(p: { readings: number; timeoutMs: number; maxAgeMs: n
   return new Promise((resolve) => {
     const got: DeviceReading[] = [];
     let done = false;
+    let soon: ReturnType<typeof setTimeout> | undefined;
     let lastErr: 'DENIED' | 'UNAVAILABLE' | 'TIMEOUT' = 'TIMEOUT';
     let id: number | null = null;
     const finish = (): void => {
@@ -21,6 +22,7 @@ export function acquireFix(p: { readings: number; timeoutMs: number; maxAgeMs: n
       done = true;
       if (id !== null) clearWatch(id);
       clearTimeout(timer);
+      if (soon) clearTimeout(soon);
       if (!got.length) return resolve({ ok: false, reason: lastErr, accuracyM: null });
       const v = bestFix(got, Date.now(), { maxAgeMs: p.maxAgeMs, thresholdM: p.thresholdM });
       if (v.usable) return resolve({ ok: true, reading: { ...v.reading, accuracyM: Math.round(v.reading.accuracyM) } });
@@ -32,6 +34,8 @@ export function acquireFix(p: { readings: number; timeoutMs: number; maxAgeMs: n
         const accuracyM = pos.coords.accuracy ?? 99_999;
         got.push({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM, at: pos.timestamp || Date.now() });
         if (got.length >= p.readings || accuracyM <= 10) finish();
+        // a phone that lies still sends nothing more: with a good reading in hand, wait only a little for a better one
+        else if (accuracyM <= 50) soon ??= setTimeout(finish, 4_000);
       },
       (e) => {
         const code = (e as { code?: number }).code;

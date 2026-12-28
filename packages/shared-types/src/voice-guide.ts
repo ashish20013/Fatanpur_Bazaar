@@ -72,12 +72,11 @@ export async function askYesNo(io: VoiceIo, say: { ask: string; again: string })
 }
 
 /** Which one sentence helps on the checkout screen right now. */
-export type CheckoutStep = 'WAIT' | 'ADDRESS' | 'AREA' | 'HERE' | 'PRESCRIPTION' | 'READY' | 'READY_ONLINE';
-export function checkoutStep(c: { hasAddress: boolean; serviceable: boolean; hereOk: boolean; quoted: boolean; rxMissing: boolean; cod: boolean }): CheckoutStep {
+export type CheckoutStep = 'WAIT' | 'ADDRESS' | 'AREA' | 'PRESCRIPTION' | 'READY' | 'READY_ONLINE';
+export function checkoutStep(c: { hasAddress: boolean; serviceable: boolean; quoted: boolean; rxMissing: boolean; cod: boolean }): CheckoutStep {
   if (!c.hasAddress) return 'ADDRESS';
   if (!c.serviceable) return 'AREA';
   if (!c.quoted) return 'WAIT';
-  if (!c.hereOk) return 'HERE';
   if (c.rxMissing) return 'PRESCRIPTION';
   return c.cod ? 'READY' : 'READY_ONLINE';
 }

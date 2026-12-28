@@ -15,7 +15,7 @@ import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { loc as nsLoc } from '@/lib/i18n/ns/loc';
 import { Icon } from './icons';
 import { MapPicker } from './MapPicker';
-import { PinPreview } from './PinPreview';
+import { LiveMap } from './map/LiveMap';
 import { buttonClass } from './ui';
 import { VillagePicker, type PickResult } from './VillagePicker';
 
@@ -254,7 +254,7 @@ export function AddressForm({
         <div className={`space-y-3 rounded-2xl border p-3 ${errs.loc ? 'border-danger bg-[#fdf3f2]' : 'border-line bg-card'}`}>
           {spot ? (
             <>
-              <PinPreview lat={spot.lat} lng={spot.lng} tileUrl={mapRules?.tileUrl} attribution={mapRules?.attribution} label={t.loc.title} />
+              <LiveMap lang={lang} markers={[{ lat: spot.lat, lng: spot.lng, kind: 'pin', label: t.loc.title }]} map={mapRules} label={t.loc.title} height={180} />
               <p className="text-base text-ink-2">{spot.method === 'GPS' && spot.accuracyM !== null ? (spot.accuracyM > 60 ? t.loc.rough(Math.round(spot.accuracyM)) : t.loc.auto) : t.loc.mapChosen}</p>
             </>
           ) : elsewhere ? (

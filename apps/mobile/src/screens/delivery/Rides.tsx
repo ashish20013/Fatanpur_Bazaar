@@ -8,8 +8,9 @@ import { onSocketEvent } from '../../services/socket';
 import { DealList } from '../../components/deals';
 import { Button } from '../../components/Button';
 import { RideSos } from '../../components/RideSos';
-import { clearWatch, watchPosition } from '../../services/geo';
-import { requestLocationPermission } from '../../services/location';
+import { LocationTracker, useTracker } from '../../services/location';
+import { LiveMap } from '../../components/map/LiveMap';
+import { RiderBeacon } from '../../components/RiderBeacon';
 import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
 import { ridesDict } from '../../i18n/rides';
@@ -18,7 +19,7 @@ import { colors, font, radius, space, type as t } from '../../theme/tokens';
 type Props = NativeStackScreenProps<DeliveryStackParamList, 'Rides'>;
 type Board = { offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
 /** the exact DB value goes into the link (§11.7) */
-const geo = (p: { lat: string; lng: string }, label: string): string => `geo:${p.lat},${p.lng}?q=${p.lat},${p.lng}(${encodeURIComponent(label)})`;
+const way = (p: { lat: string; lng: string }): string => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
 /** v2 P10b (C163) — the rider's ride board, same steps as the website (/delivery/rides). */
 export default function RidesScreen({ navigation }: Props): React.JSX.Element {
@@ -32,7 +33,6 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
-  const [gpsOff, setGpsOff] = useState(false);
   const seen = useRef<Set<string> | null>(null);
   const load = useCallback(async () => {
     try {
@@ -68,41 +68,18 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
     } catch (e) {
       setMsg({ ok: false, text: errText(e) });
     } finally {
+      void LocationTracker.sync();
       await load();
       setBusy(false);
     }
   };
 
   const a = b?.active ?? null;
-  const activeNo = a?.rideNumber ?? null;
-  // v2 P10c — share the position only while a ride is on (§11.13), ~one point every 12 s; the server filters again
-  useEffect(() => {
-    if (!activeNo) return;
-    let id: number | null = null;
-    let last = 0;
-    let gone = false;
-    void requestLocationPermission().then((ok) => {
-      if (gone) return;
-      if (!ok) return setGpsOff(true);
-      id = watchPosition(
-        (p) => {
-          setGpsOff(false);
-          if (Date.now() - last < 12_000) return;
-          last = Date.now();
-          void api.post(`/rider/rides/${activeNo}/location`, { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? undefined, ts: Math.round(p.timestamp) }).catch(() => undefined);
-        },
-        () => setGpsOff(true),
-        { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000, distanceFilter: 10 },
-      );
-    });
-    return () => {
-      gone = true;
-      if (id !== null) clearWatch(id);
-    };
-  }, [activeNo]);
+  const { here } = useTracker();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], gap: space[3] }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}>
-      <DealList lang={staffLang === 'en' ? 'en' : 'hi'} side="PROVIDER" onOpen={(number) => navigation.navigate('RiderDeal', { number })} />
+      <RiderBeacon lang={staffLang === 'en' ? 'en' : 'hi'} />
+      <DealList lang={staffLang === 'en' ? 'en' : 'hi'} side="PROVIDER" done={false} onOpen={(number) => navigation.navigate('RiderDeal', { number })} />
       <Text style={styles.h1}>{r.board}</Text>
       {msg ? <Text style={msg.ok ? styles.ok : styles.err}>{msg.text}</Text> : null}
       {b && !b.ready.length ? (
@@ -128,16 +105,16 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
               {r.customer}: {a.customerName}
             </Text>
           ) : null}
+          <LiveMap label={r.mapTitle} height={240} markers={[{ ...a.pickup, kind: 'pickup', label: r.pickup }, { ...a.drop, kind: 'pin', label: r.drop }, ...(here ? [{ ...here, kind: 'rider' as const, label: r.you }] : [])]} />
           <Text style={styles.body}>
             {r.pickup}: {a.pickup.label}
           </Text>
-          <Button label={`${r.openMap} — ${r.pickup}`} variant="secondary" onPress={() => void Linking.openURL(geo(a.pickup, a.pickup.label)).catch(() => undefined)} />
+          <Button label={`${r.openMap} — ${r.pickup}`} variant="secondary" onPress={() => void Linking.openURL(way(a.pickup)).catch(() => undefined)} />
           <Text style={styles.body}>
             {r.drop}: {a.drop.label}
           </Text>
-          <Button label={`${r.openMap} — ${r.drop}`} variant="secondary" onPress={() => void Linking.openURL(geo(a.drop, a.drop.label)).catch(() => undefined)} />
+          <Button label={`${r.openMap} — ${r.drop}`} variant="secondary" onPress={() => void Linking.openURL(way(a.drop)).catch(() => undefined)} />
           {a.note ? <Text style={styles.help}>“{a.note}”</Text> : null}
-          <Text style={gpsOff ? styles.err : styles.help}>{gpsOff ? r.gpsOff : r.sharing}</Text>
           {settings.supportChatOn ? (
             <Button
               label={r.talkCustomer}
@@ -202,6 +179,7 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
           ))}
         </>
       ) : null}
+      <DealList lang={staffLang === 'en' ? 'en' : 'hi'} side="PROVIDER" done onOpen={(number) => navigation.navigate('RiderDeal', { number })} />
     </ScrollView>
   );
 }

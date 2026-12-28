@@ -29,21 +29,26 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
   const vis = (t, ms = 8000) => page.getByText(t, typeof t === 'string' ? { exact: true } : undefined).filter({ visible: true }).first().waitFor({ timeout: ms }).then(() => true, () => false);
   const hear = (s) => page.evaluate((x) => { globalThis.__FB_SPEECH__ = x; }, s);
   try {
+    // C184 took the button off the home page: the login screen is the first one that has it
+    await page.waitForTimeout(2500);
+    const account = () => page.getByRole('tab', { name: /प्रोफ़ाइल|प्रोफ़ाइल|Profile/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल|प्रोफ़ाइल|Profile/ })).first().click();
+    const toLogin = () => page.getByText('लॉगिन करें', { exact: true }).filter({ visible: true }).last().click();
+    await account(); await page.waitForTimeout(1000); await toLogin();
     const listen = page.getByText('सुनें', { exact: true }).filter({ visible: true }).first();
     await listen.waitFor({ timeout: 15000 });
     await page.waitForTimeout(900);
     check((await said()).length === 0, 'nobody asked: it stays silent');
     await listen.click();
     await page.waitForTimeout(600);
-    check(/नमस्ते/.test((await said())[0] ?? ''), 'सुनें → speaks what to do');
+    check(/10 अंक का मोबाइल नंबर/.test((await said())[0] ?? ''), 'सुनें → speaks what to do');
     await page.evaluate(() => { globalThis.__FB_VOICE__ = 'NONE'; });
     await listen.click();
     check(await vis(/हिंदी आवाज़ नहीं मिली/), 'phone without a Hindi voice: told how to switch it on');
     await page.evaluate(() => { globalThis.__FB_VOICE__ = undefined; });
     await page.getByLabel('हर पेज पर अपने-आप बोलें').filter({ visible: true }).first().click();
-    await page.getByRole('tab', { name: /प्रोफ़ाइल|प्रोफ़ाइल|Profile/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल|प्रोफ़ाइल|Profile/ })).first().click();
+    await page.goBack(); await page.waitForTimeout(800); await account();
     check(await vis('हर पेज पर फ़ोन बोलकर बताएगा कि अब क्या करना है।'), 'switch is in the account tab for a guest too');
-    await page.getByText('लॉगिन करें', { exact: true }).filter({ visible: true }).last().click();
+    await toLogin();
     await page.getByText(/OTP भेजें/).filter({ visible: true }).first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(1200);
     check((await said()).some((s) => /10 अंक का मोबाइल नंबर/.test(s)), 'login screen speaks by itself');
@@ -63,15 +68,9 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     await page.waitForTimeout(3500);
     const vo = page.getByText('🎤 बोलकर ऑर्डर करें', { exact: true }).filter({ visible: true }).first();
     const before = orders();
-    const sw = page.getByLabel('इसी जगह डिलीवरी करें').filter({ visible: true }).last();
-    if (await sw.count()) {
-      check((await said()).some((s) => /नक्शे में निशान देखें/.test(s)), 'checkout says: look at the map first');
-      await vo.click({ force: true, timeout: 3000 }).catch(() => undefined);
-      check(!(await vis('सुनिए…', 800)), 'voice order is closed until the place is confirmed');
-      await sw.click();
-      await page.waitForTimeout(1500);
-    }
-    check(/^\d+ रुपये.* वॉलेट से कटेंगे, नकद कुछ नहीं देना।.*बोलकर ऑर्डर करें/.test((await said()).at(-1) ?? ''), 'then speaks the total and how to order');
+    await page.getByText(/नकद|कैश ऑन/).filter({ visible: true }).first().click(); // C226: online comes first, a spoken order is for cash
+    await page.waitForTimeout(2500);
+    check(/^\d+ रुपये.* वॉलेट से कटेंगे, नकद कुछ नहीं देना।.*बोलकर ऑर्डर करें/.test((await said()).at(-1) ?? ''), 'checkout speaks the total and how to order');
     await hear('नहीं');
     await vo.click();
     check(await vis('ठीक है, ऑर्डर नहीं किया।'), '"नहीं" → nothing ordered');
@@ -101,8 +100,8 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     await page.waitForTimeout(1500);
     await page.getByText(/आगे बढ़ें|ऑर्डर करें|चेकआउट/).filter({ visible: true }).last().click();
     await page.waitForTimeout(3000);
-    if (await sw.count()) await sw.click();
-    await page.waitForTimeout(1500);
+    await page.getByText(/नकद|कैश ऑन/).filter({ visible: true }).first().click();
+    await page.waitForTimeout(2500);
     await hear('हाँ जी ऑर्डर कर दो');
     await vo.click();
     await page.getByText('अब बोलिए: हाँ या नहीं', { exact: true }).waitFor({ timeout: 5000 });

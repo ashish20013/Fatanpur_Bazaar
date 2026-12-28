@@ -259,3 +259,6 @@ TRK-12  100 m se kam hile → DB me naya row nahi banta (par broadcast hota hai)
 TRK-13  120 min baad session auto-close
 TRK-14  WS block ho to polling pe gir jaata hai aur tracking chalti rehti hai
 ```
+
+## 11. Badlav 29 Dec 2026 (C246)
+Rider ka phone ab `POST /rider/position` par ek hi baar bhejta hai (app 15 s, kam battery par 30 s, website 12 s). Server uske saare chalte kaam dhoondhta hai: order (yahi §3 ka raasta), sawari, dawai. Har kaam ka apna filter pehle jaisa. Socket `delivery.location` aur `/delivery/ping` purani app ke liye chalte rahenge.

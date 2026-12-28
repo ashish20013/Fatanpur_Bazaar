@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { monthEnd, type MedOrderListItem, type MedOrderView, type MedReturnKind, type MedReturnReason, type MedReturnView, type MedStatus } from '@fb/shared-types';
+import { monthEnd, type MedOrderListItem, type MedOrderView, type MedReturnKind, type MedReturnReason, type MedReturnView, type MedStatus, type MedTripKind, type MedTripStatus } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -20,6 +20,7 @@ import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { WalletService } from '../wallet/wallet.service';
 import { MedicalService, rule, type Row } from './medical.service';
+import { MedTripsService } from './med-trips.service';
 import { shipFor } from './ship';
 
 type Trx = Knex.Transaction;
@@ -27,7 +28,7 @@ type Side = MedOrderListItem['side'];
 export const MED_PREFIX = 'MD-';
 /** the native layer rings for this one like for a shop order */
 const RING = { kind: 'seller_order', alert: 'FULLSCREEN', priority: 'HIGH' };
-const BEFORE_OUT: MedStatus[] = ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED'];
+const BEFORE_OUT: MedStatus[] = ['OPEN', 'TAKEN', 'UNPAID', 'PLACED', 'ACCEPTED', 'READY'];
 const LIVE: MedStatus[] = [...BEFORE_OUT, 'OUT'];
 const LIST_PAY_MIN = 30;
 const iso = (v: unknown): string | null => (v ? new Date(v as string).toISOString() : null);
@@ -38,9 +39,10 @@ export type PackLine = { id: number; batchNo: string; expiry: string };
 /**
  * v2 P14g (C194, C205–C208, owner 26 Dec) — medicine orders, kept apart from the shop's orders.
  *
- *   from the list:   UNPAID → (paid) PLACED → store reads the prescription, says yes → ACCEPTED → OUT → code → DELIVERED
+ *   from the list:   UNPAID → (paid) PLACED → store reads the prescription, says yes → ACCEPTED → packed: READY → a rider has it: OUT → code → DELIVERED
  *   a prescription:  OPEN (every open store rings) → first yes TAKEN → bill → UNPAID → (paid) ACCEPTED → OUT → code → DELIVERED
  *
+ * C245: our rider brings it (`by_rider`, kept on the order); with the setting on STORE the store does, and READY is skipped.
  * One order is one store: its bill, licence and pharmacist are on it. Batch and expiry are read off the pack as it leaves, and
  * the server refuses one that expires too soon. Until it leaves anybody may call it off and all the money goes back.
  */
@@ -60,11 +62,13 @@ export class MedOrdersService implements OnModuleInit {
     private readonly escalations: EscalationsService,
     private readonly rides: RidesService,
     private readonly rx: PrescriptionsService,
+    private readonly trips: MedTripsService,
   ) {}
 
   onModuleInit(): void {
     this.payments.registerExternal(MED_PREFIX, (ref, id, amt) => this.captured(ref, id, amt));
     this.cron.register({ name: 'medical:sweep', schedule: { fast: true }, run: async () => `${await this.sweep()} changed` });
+    this.cron.register({ name: 'medical:trips', schedule: { fast: true }, run: async () => `${await this.trips.sweep()} rung` });
   }
 
   // ── the customer orders ──
@@ -111,14 +115,20 @@ export class MedOrdersService implements OnModuleInit {
       for (const l of lines) await trx('med_items').where({ id: l.item_id }).update({ stock_qty: trx.raw('stock_qty - LEAST(stock_qty, ?)', [l.quantity]) });
       const goods = lines.reduce((a, l) => a + toPaise(l.line_total), 0);
       const number = await this.number(trx);
+      const by = await this.carrier(String(s.delivery_fee));
       const [id] = (await trx('med_orders').insert({
-        med_number: number, kind: 'LIST', customer_id: u.id, seller_id: b.storeId, status: 'UNPAID', rx_id: b.rxId ?? null, note: b.note || null, ...ship, items_total: fromPaise(goods), delivery_fee: String(s.delivery_fee), total: fromPaise(goods + toPaise(String(s.delivery_fee))),
+        med_number: number, by_rider: by.rider, kind: 'LIST', customer_id: u.id, seller_id: b.storeId, status: 'UNPAID', rx_id: b.rxId ?? null, note: b.note || null, ...ship, items_total: fromPaise(goods), delivery_fee: by.fee, total: fromPaise(goods + toPaise(by.fee)),
         commission_pct: String(s.commission_pct), delivery_otp: fourDigitCode(),
       })) as [number];
       await trx('med_order_items').insert(lines.map((l) => ({ order_id: id, ...l })));
       return number;
     });
     return this.one(u, no);
+  }
+
+  /** C245 — who brings it, and what the customer pays for that. Decided when the bill is made, kept on the order. */
+  private async carrier(storeFee: string): Promise<{ rider: 0 | 1; fee: string }> {
+    return (await this.trips.byRider()) ? { rider: 1, fee: Number(await this.settings.str('med_delivery_fee', '20.00')).toFixed(2) } : { rider: 0, fee: storeFee };
   }
 
   /** C205 — a prescription for whichever store says yes first. */
@@ -255,7 +265,8 @@ export class MedOrdersService implements OnModuleInit {
       await trx('med_order_items').where({ order_id: r.id }).delete();
       await trx('med_order_items').insert(lines.map((l) => ({ order_id: r.id, item_id: l.itemId && own.has(l.itemId) ? l.itemId : null, name: l.name, company: l.company || null, pack: l.pack, rx_required: 1, quantity: l.quantity, price: l.price.toFixed(2), line_total: fromPaise(toPaise(l.price.toFixed(2)) * l.quantity) })));
       const pct = (await trx('sellers').where({ id: s.seller_id }).first('commission_pct')) as { commission_pct: string };
-      await trx('med_orders').where({ id: r.id }).update({ status: 'UNPAID', items_total: fromPaise(goods), delivery_fee: s.delivery_fee, total: fromPaise(goods + toPaise(String(s.delivery_fee))), commission_pct: pct.commission_pct, stage_at: trx.fn.now() });
+      const by = await this.carrier(String(s.delivery_fee));
+      await trx('med_orders').where({ id: r.id }).update({ status: 'UNPAID', by_rider: by.rider, items_total: fromPaise(goods), delivery_fee: by.fee, total: fromPaise(goods + toPaise(by.fee)), commission_pct: pct.commission_pct, stage_at: trx.fn.now() });
     });
     const r = await this.row(no);
     await this.tellCustomer(r, 'med.bill', `दवा का बिल ₹${Number(r.total)}`, `${String(s.name)} — भुगतान करते ही दवा भेजी जाएगी`, `b${Number(r.total)}:${Date.now()}`);
@@ -279,21 +290,83 @@ export class MedOrdersService implements OnModuleInit {
     return this.one(u, no);
   }
 
-  /** The store reads batch and expiry off every pack, ticks its word, and sends it. */
+  /** The store reads batch and expiry off every pack, ticks its word, and sends it — or keeps it ready for our rider (C245). */
   async out(u: AuthUser, no: string, lines: PackLine[]): Promise<MedOrderView> {
     const s = await this.med.working(u);
     const days = await this.settings.int('med_min_expiry_days', 30);
-    await this.db.transaction(async (trx) => {
+    const trip = await this.db.transaction(async (trx) => {
       const r = await this.ownLocked(trx, no, s);
       if (r.status !== 'ACCEPTED') throw conflict('यह कदम अभी नहीं', { status: r.status }, 'Not at this step');
+      const rider = Number(r.by_rider) === 1;
       const rows = (await trx('med_order_items').where({ order_id: r.id })) as Row[];
       await this.stamp(trx, rows, lines, days);
-      await trx('med_orders').where({ id: r.id }).update({ status: 'OUT', out_at: trx.fn.now(), stage_at: trx.fn.now() });
-      await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'med.out', entityType: 'med_order', entityId: no, after: { consent: true, lines: lines.map((l) => `${l.id}:${l.batchNo}:${l.expiry}`).join(' ') } }, trx);
+      await trx('med_orders').where({ id: r.id }).update(rider ? { status: 'READY', ready_at: trx.fn.now(), stage_at: trx.fn.now() } : { status: 'OUT', out_at: trx.fn.now(), stage_at: trx.fn.now() });
+      await this.audit.log({ actorId: u.id, actorRole: u.role, action: rider ? 'med.ready' : 'med.out', entityType: 'med_order', entityId: no, after: { consent: true, lines: lines.map((l) => `${l.id}:${l.batchNo}:${l.expiry}`).join(' ') } }, trx);
+      return rider ? this.trips.open(trx, Number(r.id), 'DELIVER') : null;
     });
     const r = await this.row(no);
-    await this.tellCustomer(r, 'med.out', '🛵 दवा निकल चुकी है', 'पैकेट देखकर ही 4 अंक का कोड बताएँ', '');
+    if (trip === null) await this.leftNews(r);
+    else {
+      await this.trips.ring(trip);
+      await this.tellCustomer(r, 'med.ready', 'दवा पैक हो गई', 'राइडर दुकान से लेकर आएगा', '');
+    }
     return this.one(u, no);
+  }
+  private leftNews(r: Row): Promise<void> {
+    return this.tellCustomer(r, 'med.out', '🛵 दवा निकल चुकी है', 'पैकेट देखकर ही 4 अंक का कोड बताएँ', '');
+  }
+
+  // ── our rider (C245) ──
+  /** He has the parcel in his hands: from the store, or (a return) from the customer. */
+  async riderPicked(u: AuthUser, tripId: number, ip: string): Promise<void> {
+    const no = await this.db.transaction(async (trx) => {
+      const { t, r } = await this.tripLocked(trx, u, tripId);
+      if (t.status !== 'TAKEN') throw conflict('यह कदम अभी नहीं', { status: t.status }, 'Not at this step');
+      await trx('med_trips').where({ id: tripId }).update({ status: 'PICKED', picked_at: trx.fn.now() });
+      if (t.kind === 'DELIVER') await trx('med_orders').where({ id: r.id, status: 'READY' }).update({ status: 'OUT', out_at: trx.fn.now(), stage_at: trx.fn.now() });
+      await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'med.trip_picked', entityType: 'med_trip', entityId: tripId, ip }, trx);
+      return { no: String(r.med_number), kind: String(t.kind) };
+    });
+    const r = await this.row(no.no);
+    if (no.kind === 'DELIVER') await this.leftNews(r);
+    else if (no.kind === 'RETURN') await this.tellStore(r, 'med.return', 'राइडर दवा लेकर आ रहे हैं', `${no.no} — पैकेट देखकर "वापस मिल गई" दबाएँ`, `pick${tripId}`);
+    this.trips.push(await this.trips.row(tripId));
+  }
+  async riderDeliver(u: AuthUser, tripId: number, otp: string, ip: string): Promise<void> {
+    const no = await this.db.transaction(async (trx) => {
+      const { t, r } = await this.tripLocked(trx, u, tripId);
+      if (t.kind !== 'DELIVER' || t.status !== 'PICKED' || r.status !== 'OUT') throw conflict('यह कदम अभी नहीं', { status: t.status }, 'Not at this step');
+      if (otp !== String(r.delivery_otp)) throw rule('कोड सही नहीं — ग्राहक से दोबारा पूछें', 'Wrong code — ask the customer again', 'otp');
+      await this.finish(trx, r);
+      await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'med.trip_deliver', entityType: 'med_order', entityId: String(r.med_number), ip }, trx);
+      return String(r.med_number);
+    });
+    const r = await this.row(no);
+    await this.tellCustomer(r, 'med.delivered', 'दवा मिल गई', `${no} — बिल ऑर्डर में है। कोई दिक्कत हो तो वहीं से वापसी करें।`, '');
+    await this.tellStore(r, 'med.delivered', 'दवा ग्राहक को मिल गई', no, '');
+    this.gateway.emitChat(u.id, 'med.update', { link: '/delivery' });
+  }
+  private async tripLocked(trx: Trx, u: AuthUser, tripId: number): Promise<{ t: Row; r: Row }> {
+    const at = (await trx('med_trips').where({ id: tripId, rider_id: u.id }).first('order_id')) as { order_id: number } | undefined;
+    if (!at) throw notFound();
+    const r = (await trx('med_orders').where({ id: at.order_id }).forUpdate().first()) as Row; // the order first, then its trip: the same order everywhere
+    return { t: await this.trips.mine(trx, u, tripId), r };
+  }
+  /** No rider at all: the admin asks the store to bring this one parcel. */
+  async storeBrings(no: string, actor: AuthUser, ip: string): Promise<void> {
+    const old = await this.db.transaction(async (trx) => {
+      const r = await this.locked(trx, no);
+      if (r.status !== 'READY') throw conflict('यह सिर्फ़ पैक हुई दवा पर होता है', { status: r.status }, 'Only for a packed order that no rider has taken away');
+      const t = await this.trips.cancel(trx, Number(r.id));
+      await trx('med_orders').where({ id: r.id }).update({ by_rider: 0, status: 'OUT', out_at: trx.fn.now(), stage_at: trx.fn.now() });
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'med.store_brings', entityType: 'med_order', entityId: no, ip }, trx);
+      return t;
+    });
+    if (old) await this.escalations.resolve('MED_RIDER', Number(old.id), 'STORE_BRINGS', actor.id);
+    if (old?.rider_id) await this.trips.tell(Number(old.rider_id), 'दवा का काम रद्द', `${no} — अब दुकान ख़ुद पहुँचाएगी`, `medtripoff:${Number(old.id)}`);
+    const r = await this.row(no);
+    await this.tellStore(r, 'med.bring', '🛵 यह दवा आप पहुँचाएँ', `${no} — राइडर नहीं मिला। डिलीवरी चार्ज ₹${Number(r.delivery_fee)} आपको मिलेगा`, 'bring', true);
+    await this.leftNews(r);
   }
   /** Batch and expiry for exactly these lines; one that expires too soon stops the whole parcel. */
   private async stamp(trx: Trx, rows: Row[], lines: PackLine[], days: number, add = false): Promise<void> {
@@ -312,7 +385,7 @@ export class MedOrdersService implements OnModuleInit {
     const s = await this.med.storeOf(u);
     await this.db.transaction(async (trx) => {
       const r = await this.ownLocked(trx, no, s);
-      if (r.status !== 'OUT') throw conflict('यह कदम अभी नहीं', { status: r.status }, 'Not at this step');
+      if (r.status !== 'OUT' || Number(r.by_rider)) throw conflict('यह कदम अभी नहीं', { status: r.status }, 'Not at this step');
       if (otp !== String(r.delivery_otp)) throw rule('कोड सही नहीं — ग्राहक से दोबारा पूछें', 'Wrong code — ask the customer again', 'otp');
       await this.finish(trx, r);
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'med.deliver', entityType: 'med_order', entityId: no }, trx);
@@ -321,16 +394,17 @@ export class MedOrdersService implements OnModuleInit {
     await this.tellCustomer(r, 'med.delivered', 'दवा मिल गई', `${no} — बिल ऑर्डर में है। कोई दिक्कत हो तो वहीं से वापसी करें।`, '');
     return this.one(u, no);
   }
-  /** Delivered: the store's share (goods − commission, and the whole delivery charge: it made the trip) goes to its book. */
+  /** Delivered: the store's share (goods − commission, and the delivery charge when it made the trip) goes to its book, the rider's to his. */
   private async finish(trx: Trx, r: Row): Promise<void> {
     await trx('med_orders').where({ id: r.id }).update({ status: 'DELIVERED', delivered_at: trx.fn.now(), stage_at: trx.fn.now() });
+    if (Number(r.by_rider)) await this.trips.finish(trx, Number(r.id), String(r.med_number));
     const m = this.share(r);
     await this.book(trx, Number(r.seller_id), 'SALE', String(r.med_number), toPaise(String(r.total)), String(r.commission_pct), m.commission, m.net, 'दवा');
   }
   private share(r: Row): { commission: number; net: number } {
     const goods = toPaise(String(r.items_total));
     const commission = percentOf(goods, Number(r.commission_pct));
-    return { commission, net: goods - commission + toPaise(String(r.delivery_fee)) };
+    return { commission, net: goods - commission + (Number(r.by_rider) ? 0 : toPaise(String(r.delivery_fee))) };
   }
   private async book(trx: Trx, sellerId: number, kind: 'SALE' | 'ADJUST', ref: string, gross: number, pct: string, commission: number, net: number, note: string): Promise<void> {
     await trx.raw('INSERT IGNORE INTO seller_ledger (seller_id, order_id, kind, gross, commission_pct, commission, net, note, ref) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)', [sellerId, kind, fromPaise(gross), pct, fromPaise(commission), fromPaise(net), note, ref]);
@@ -342,7 +416,7 @@ export class MedOrdersService implements OnModuleInit {
       const r = await this.locked(trx, no);
       const side = await this.sideOf(r, u);
       if (!side || side === 'ADMIN') throw notFound();
-      if (side === 'STORE' && !['PLACED', 'ACCEPTED'].includes(String(r.status))) throw conflict('यह अब रद्द नहीं हो सकता', { status: r.status }, 'It can no longer be cancelled');
+      if (side === 'STORE' && !['PLACED', 'ACCEPTED', 'READY'].includes(String(r.status))) throw conflict('यह अब रद्द नहीं हो सकता', { status: r.status }, 'It can no longer be cancelled');
       if (!BEFORE_OUT.includes(r.status as MedStatus)) throw conflict('दवा निकल चुकी है — अब रद्द नहीं, मिलने पर वापसी कर सकते हैं', { status: r.status }, 'It is already on its way — you can return it once it arrives');
       await this.close(trx, r, side === 'STORE' ? 'SELLER' : 'CUSTOMER', reason, u.id, ip);
       return side;
@@ -354,6 +428,8 @@ export class MedOrdersService implements OnModuleInit {
   }
   private async close(trx: Trx, r: Row, role: string, reason: string, actorId: number | null, ip?: string): Promise<void> {
     const back = toPaise(String(r.amount_paid)) - toPaise(String(r.refunded_amount));
+    const trip = Number(r.by_rider) ? await this.trips.cancel(trx, Number(r.id)) : null;
+    if (trip?.rider_id) await this.trips.tell(Number(trip.rider_id), 'दवा का काम रद्द', `${String(r.med_number)} — ऑर्डर रद्द हो गया`, `medtripoff:${Number(trip.id)}`);
     await trx('med_orders').where({ id: r.id }).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: role, cancel_reason: reason.slice(0, 255), refunded_amount: r.amount_paid });
     if (r.kind === 'LIST') for (const l of (await trx('med_order_items').where({ order_id: r.id }).whereNotNull('item_id').select('item_id', 'quantity')) as { item_id: number; quantity: number }[]) await trx('med_items').where({ id: l.item_id }).increment('stock_qty', l.quantity);
     if (back > 0) await this.wallet.credit(trx, Number(r.customer_id), back, 'ORDER_REFUND', String(r.med_number), 'दवा का ऑर्डर रद्द — पूरा पैसा वापस', actorId);
@@ -406,7 +482,7 @@ export class MedOrdersService implements OnModuleInit {
   /** Store or admin answers. The admin may let the charge go (the store sent the wrong thing) and may overrule a store's no. */
   async decideReturn(actor: AuthUser, side: 'STORE' | 'ADMIN', id: number, b: { ok: boolean; note?: string; waive?: boolean }, ip: string): Promise<void> {
     if (!b.ok && !b.note) throw new AppError('VALIDATION_FAILED', {}, { field: 'note' });
-    const no = await this.db.transaction(async (trx) => {
+    const { no, trip } = await this.db.transaction(async (trx) => {
       const { x, r } = await this.lockedReturn(trx, actor, side, id);
       const overrule = side === 'ADMIN' && b.ok && x.status === 'REFUSED';
       if (x.status !== 'ASKED' && !overrule && !(side === 'ADMIN' && x.status === 'ACCEPTED')) throw conflict('इस पर जवाब दिया जा चुका है', { status: x.status }, 'This has already been answered');
@@ -418,10 +494,14 @@ export class MedOrdersService implements OnModuleInit {
       if (back > 0) await this.wallet.credit(trx, Number(r.customer_id), back, 'ORDER_REFUND', String(r.med_number), 'दवा बदलने का चार्ज वापस', actor.id);
       await trx('med_returns').where({ id }).update({ status: b.ok ? 'ACCEPTED' : 'REFUSED', fee: fromPaise(newFee), decided_role: actor.role, decide_note: b.note || null, decided_at: trx.fn.now() });
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'med.return_decide', entityType: 'med_return', entityId: id, before: { status: x.status }, after: { ok: b.ok, fee: fromPaise(newFee) }, reason: b.note, ip }, trx);
-      return String(r.med_number);
+      const open = Number(r.by_rider) === 1 && Boolean(await trx('med_trips').where({ order_id: r.id, open_slot: 1 }).first('id'));
+      const trip = b.ok && Number(r.by_rider) && !open ? await this.trips.open(trx, Number(r.id), x.kind as MedReturnKind, id) : null;
+      if (!b.ok && open) await this.trips.cancel(trx, Number(r.id));
+      return { no: String(r.med_number), trip };
     });
+    if (trip !== null) await this.trips.ring(trip);
     const r = await this.row(no);
-    await this.tellCustomer(r, 'med.return', b.ok ? 'वापसी मान ली गई' : 'वापसी नहीं मानी गई', b.ok ? 'दुकान का आदमी दवा लेने आएगा — पैकेट तैयार रखें' : `${b.note}. सही न लगे तो कस्टमर केयर से बात करें।`, `d${id}:${b.ok}`);
+    await this.tellCustomer(r, 'med.return', b.ok ? 'वापसी मान ली गई' : 'वापसी नहीं मानी गई', b.ok ? (Number(r.by_rider) ? 'राइडर दवा लेने आएगा — पैकेट तैयार रखें' : 'दुकान का आदमी दवा लेने आएगा — पैकेट तैयार रखें') : `${b.note}. सही न लगे तो कस्टमर केयर से बात करें।`, `d${id}:${b.ok}`);
     if (side === 'ADMIN') await this.tellStore(r, 'med.return', b.ok ? 'एडमिन ने वापसी मानी' : 'एडमिन ने वापसी मना की', `${no}${b.note ? ` — ${b.note}` : ''}`, `a${id}:${b.ok}`);
   }
 
@@ -433,19 +513,21 @@ export class MedOrdersService implements OnModuleInit {
       if (x.status !== 'ACCEPTED') throw conflict('यह कदम अभी नहीं', { status: x.status }, 'Not at this step');
       const goods = toPaise(String(x.goods_amount));
       const fee = toPaise(String(x.fee));
+      const own = Number(r.by_rider) ? 0 : fee; // the trip's money goes to whoever made it
       let refund = 0;
       if (x.kind === 'RETURN') {
         refund = goods - fee;
         const commission = percentOf(goods, Number(r.commission_pct));
         if (refund > 0) await this.wallet.credit(trx, Number(r.customer_id), refund, 'ORDER_REFUND', String(r.med_number), 'दवा वापसी का पैसा', actor.id);
         await trx('med_orders').where({ id: r.id }).increment('refunded_amount', Number(fromPaise(refund)));
-        await this.book(trx, Number(r.seller_id), 'ADJUST', `MR-${id}`, -goods, String(r.commission_pct), -commission, commission - goods + fee, `वापसी ${String(r.med_number)}`);
+        await this.book(trx, Number(r.seller_id), 'ADJUST', `MR-${id}`, -goods, String(r.commission_pct), -commission, commission - goods + own, `वापसी ${String(r.med_number)}`);
       } else {
         const ids = (await trx('med_return_items').where({ return_id: id }).pluck('order_item_id')) as number[];
         await this.stamp(trx, (await trx('med_order_items').whereIn('id', ids)) as Row[], lines, days, true);
-        if (fee > 0) await this.book(trx, Number(r.seller_id), 'ADJUST', `MR-${id}`, fee, '0.00', 0, fee, `बदली का चार्ज ${String(r.med_number)}`);
+        if (own > 0) await this.book(trx, Number(r.seller_id), 'ADJUST', `MR-${id}`, own, '0.00', 0, own, `बदली का चार्ज ${String(r.med_number)}`);
       }
       await trx('med_returns').where({ id }).update({ status: 'DONE', done_at: trx.fn.now() });
+      if (Number(r.by_rider)) await this.trips.finish(trx, Number(r.id), `${String(r.med_number)}-R${id}`);
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'med.return_done', entityType: 'med_return', entityId: id, after: { refund: fromPaise(refund) }, ip }, trx);
       return { no: String(r.med_number), refund };
     });
@@ -584,7 +666,7 @@ export class MedOrdersService implements OnModuleInit {
         w.where((x) => x.where({ seller_id: s.seller_id }).whereNot((y) => y.where({ status: 'UNPAID', kind: 'LIST' })).whereNot((y) => y.where({ status: 'CANCELLED' }).whereNull('paid_at')));
         if (!stopped) w.orWhere((x) => x.where({ status: 'OPEN' }).whereNot('customer_id', u.id).whereRaw('LOCATE(?, passed_by) = 0', [`,${Number(s.seller_id)},`]));
       })
-      .orderByRaw("FIELD(status, 'PLACED', 'OPEN', 'TAKEN', 'ACCEPTED', 'OUT', 'UNPAID', 'DELIVERED', 'CANCELLED'), id DESC")
+      .orderByRaw("FIELD(status, 'PLACED', 'OPEN', 'TAKEN', 'ACCEPTED', 'READY', 'OUT', 'UNPAID', 'DELIVERED', 'CANCELLED'), id DESC")
       .limit(100)) as Row[];
     return this.items(rows, 'STORE');
   }
@@ -627,10 +709,11 @@ export class MedOrdersService implements OnModuleInit {
     const returns = (await this.db('med_returns').where({ order_id: r.id }).orderBy('id')) as Row[];
     const back = (await this.db('med_return_items').whereIn('return_id', returns.length ? returns.map((x) => Number(x.id)) : [0])) as Row[];
     const until = await this.returnUntil(r);
+    const t = Number(r.by_rider) ? await this.trips.current(Number(r.id)) : undefined;
     const status = r.status as MedStatus;
     const closed = status === 'DELIVERED' || status === 'CANCELLED';
     // the store sees the address once the order is its own, and no longer when it is over
-    const showShip = side !== 'STORE' || (r.seller_id !== null && ['PLACED', 'ACCEPTED', 'OUT'].includes(status)) || (status === 'DELIVERED' && it!.returnOpen);
+    const showShip = side !== 'STORE' || (r.seller_id !== null && (Number(r.by_rider) ? ['PLACED', 'ACCEPTED', 'READY'] : ['PLACED', 'ACCEPTED', 'OUT']).includes(status)) || (status === 'DELIVERED' && it!.returnOpen);
     const payMin = r.kind === 'LIST' ? LIST_PAY_MIN : await this.settings.int('med_pay_minutes', 120);
     const showRx = r.rx_id !== null && !(side === 'STORE' && status === 'CANCELLED');
     return {
@@ -654,7 +737,9 @@ export class MedOrdersService implements OnModuleInit {
       })),
       returnBy: side === 'CUSTOMER' && until && until.getTime() > Date.now() && !it!.returnOpen ? until.toISOString() : null,
       returnFee: side === 'CUSTOMER' && status === 'DELIVERED' ? fromPaise(await this.returnFee(u.id, r)) : '0.00',
-      chat: !closed && ['PLACED', 'ACCEPTED', 'OUT'].includes(status) && side !== 'ADMIN',
+      chat: !closed && ['PLACED', 'ACCEPTED', 'READY', 'OUT'].includes(status) && side !== 'ADMIN',
+      byRider: Number(r.by_rider) === 1,
+      trip: t ? { id: Number(t.id), kind: t.kind as MedTripKind, status: t.status as MedTripStatus, riderId: side === 'ADMIN' && t.rider_id ? Number(t.rider_id) : null, riderName: (t.rider_name as string | null) ?? null, escalated: t.escalated_at !== null, riderAt: side === 'STORE' || !t.rider_id ? null : await this.trips.riderAt(t) } : null,
       deliveredAt: iso(r.delivered_at),
     };
   }

@@ -204,6 +204,13 @@ export class UsersService {
     return { ...(view as AddressView), serviceability: this.sa.toApi(check) };
   }
 
+  /** C247 — checkout: only the spot changes, everything else written in the address stays as it is. */
+  async movePin(userId: number, id: number, pin: NonNullable<AddressInput['pin']>): Promise<AddressView> {
+    const [a] = await this.addresses(userId, id);
+    if (!a) throw notFound();
+    return this.saveAddress(userId, id, { ...a, villageId: a.villageId ?? undefined, areaText: a.areaText ?? undefined, isDefault: undefined, pin });
+  }
+
   async deleteAddress(userId: number, id: number): Promise<void> {
     // Soft delete: orders.address_id is a hard FK and history must survive.
     const n = await this.db('addresses').where({ id, user_id: userId }).whereNull('deleted_at').update({ deleted_at: this.db.fn.now(), is_default: 0 });

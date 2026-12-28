@@ -31,7 +31,8 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
   const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const pin = async (p, i, at) => {
     await p.getByText(/^(नक्शे पर चुनें|जगह लग गई — बदलें)$/).filter({ visible: true }).nth(i).click();
-    await p.getByPlaceholder(/maps.app.goo.gl/).fill(`https://www.google.com/maps?q=${at}`); await tap(p, 'लगाएँ'); await p.waitForTimeout(1000); await tap(p, 'यही सही जगह है'); await p.waitForTimeout(500);
+    await p.getByText('Google Maps का लिंक है?', { exact: true }).filter({ visible: true }).last().click();
+    await p.getByLabel(/Google Maps का लिंक चिपकाएँ/).fill(`https://www.google.com/maps?q=${at}`); await tap(p, 'लगाएँ'); await p.waitForTimeout(1000); await tap(p, 'यही सही जगह है'); await p.waitForTimeout(500);
   };
   try {
     await login(b.page, rid, true);

@@ -1,7 +1,9 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { TrackingSnapshot } from '@fb/shared-types';
 import { get, post, type TestApp, createTestApp, idemKey } from '../helpers/app';
 import { resetDb } from '../helpers/db';
+import { DeliveryService } from '../../src/modules/delivery/delivery.service';
 import { AlertsService } from '../../src/modules/alerts/alerts.service';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken } from '../helpers/fixtures';
 
@@ -157,5 +159,60 @@ describe('delivery pool (broadcast + self-claim)', () => {
     assert.ok(!pool.body.data?.some((o) => o.orderNumber === orderNumber), 'assigned order is not claimable');
     const claim = await post(t, `/delivery/claim/${orderNumber}`, { token: riderTok.accessToken });
     assert.equal(claim.status, 409);
+  });
+
+  test('POOL C244: ours first; not taken in time → it opens to ride-only riders and rings them; given back → ours again', async () => {
+    const delivery = t.app.get(DeliveryService);
+    const { orderNumber } = await confirmedCodOrder();
+    const ours = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
+    const out = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
+    await t.db('staff_profiles').where({ user_id: out.id }).update({ ride_only: 1 });
+    const tok = (await issueToken(t.app, out)).accessToken;
+    const oursTok = (await issueToken(t.app, ours)).accessToken;
+    await delivery.announceToPool(orderNumber); // placement does this a moment after its answer
+    const row = () => t.db('orders').where({ order_number: orderNumber }).first();
+    const rung = async (id: number): Promise<number> => Number((await t.db('notifications').where({ user_id: id, type: 'pool.new' }).count({ n: '*' }))[0]!.n);
+    const seen = async (token: string): Promise<boolean> => (await get<PoolRow[]>(t, '/delivery/pool', { token })).body.data!.some((o) => o.orderNumber === orderNumber);
+    assert.deepEqual([await seen(oursTok), await seen(tok)], [true, false]);
+    assert.equal((await post(t, `/delivery/claim/${orderNumber}`, { token: tok })).status, 409, 'not his turn yet');
+    assert.equal(await delivery.callOutside(), 0, 'just came');
+    assert.deepEqual([await rung(ours.id) > 0, await rung(out.id)], [true, 0]);
+    await t.db('orders').where({ order_number: orderNumber }).update({ pool_since: t.db.raw('NOW() - INTERVAL 5 MINUTE') });
+    assert.equal(await delivery.callOutside(), 1);
+    assert.equal(await delivery.callOutside(), 0, 'opened once');
+    assert.equal(await rung(out.id), 1, 'his phone rings');
+    assert.deepEqual([await seen(oursTok), await seen(tok)], [true, true], 'ours may still take it');
+    const claim = await post<{ assignmentId: number }>(t, `/delivery/claim/${orderNumber}`, { token: tok });
+    assert.equal(claim.status, 200, JSON.stringify(claim.body));
+    assert.equal((await post(t, `/delivery/assignments/${claim.body.data!.assignmentId}/reject`, { token: tok, body: { reason: 'गाड़ी ख़राब' } })).status, 200);
+    assert.equal((await row()).outside_at, null);
+    assert.equal(await seen(tok), false, 'ours are asked first again');
+    // nobody of ours on duty: the others are asked at once
+    await t.db('staff_profiles').where({ user_id: ours.id }).update({ is_available: 0 });
+    assert.equal(await delivery.callOutside(), 1);
+    // a shut shop's order waits for its opening
+    const later = await confirmedCodOrder();
+    await delivery.announceToPool(later.orderNumber);
+    await t.db('orders').where({ order_number: later.orderNumber }).update({ starts_at: t.db.raw('NOW() + INTERVAL 5 HOUR') });
+    assert.equal(await delivery.callOutside(), 0);
+  });
+
+  test('POOL C246: two orders in one bag — one position from the phone, both customers see it, exactly', async () => {
+    const [x, y] = [await confirmedCodOrder(), await confirmedCodOrder()];
+    const rider = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
+    const token = (await issueToken(t.app, rider)).accessToken;
+    const send = (lat: number, lng: number) => post<{ active: number }>(t, '/rider/position', { token, body: { lat, lng, accuracy: 9, ts: Date.now() } });
+    assert.equal((await send(25.7421234, 81.9543217)).body.data!.active, 0);
+    for (const o of [x, y]) assert.equal((await post(t, `/delivery/claim/${o.orderNumber}`, { token })).status, 200);
+    assert.equal((await get<{ active: number }>(t, '/rider/position', { token })).body.data!.active, 2);
+    assert.equal((await send(25.7421234, 81.9543217)).body.data!.active, 2);
+    for (const o of [x, y]) {
+      const owner = await t.db('orders').where({ order_number: o.orderNumber }).first('customer_id');
+      const c = (await issueToken(t.app, await t.db('users').where({ id: owner.customer_id }).first())).accessToken;
+      const s = (await get<TrackingSnapshot>(t, `/orders/${o.orderNumber}/track`, { token: c })).body.data!;
+      assert.deepEqual([s.lat, s.lng, s.isLive], [25.7421234, 81.9543217, true]);
+    }
+    const c = await createCustomer(t.db);
+    assert.equal((await post(t, '/rider/position', { token: (await issueToken(t.app, c)).accessToken, body: { lat: 25.7, lng: 81.9, ts: Date.now() } })).status, 403);
   });
 });

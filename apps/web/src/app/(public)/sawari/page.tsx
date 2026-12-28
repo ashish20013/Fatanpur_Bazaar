@@ -6,7 +6,7 @@ import type { AddressView, RideOptionsView, RideVehicleCard } from '@fb/shared-t
 import { RideBook } from '@/components/RideBook';
 import { RideLater } from '@/components/deals/RideLater';
 import { api } from '@/lib/api';
-import { authed, getMe } from '@/lib/data';
+import { authed, getMe, getSettings } from '@/lib/data';
 import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { buildMetadata } from '@/lib/seo';
@@ -32,7 +32,7 @@ export default async function Page(): Promise<ReactNode> {
         <JoinButton lang={lang} role="DELIVERY_BOY" />
       </div>
       <p className="text-base text-ink-2">{r.intro}</p>
-      <RideBook lang={lang} options={opts} addresses={addresses} loggedIn={!!me} />
+      <RideBook lang={lang} options={opts} addresses={addresses} loggedIn={!!me} map={(await getSettings()).map} />
       {cards ? <RideLater lang={lang} cards={cards} loggedIn={!!me} /> : null}
     </div>
   );

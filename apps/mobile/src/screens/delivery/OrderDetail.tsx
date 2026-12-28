@@ -58,7 +58,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
     setBusy(true);
     try {
       await api.post(`/delivery/assignments/${assignmentId}/accept`, {});
-      await LocationTracker.start(assignmentId);
+      await LocationTracker.sync();
       await load();
     } catch (e) {
       setError(errText(e, true));
@@ -72,7 +72,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
     setBusy(true);
     try {
       await api.post(`/delivery/assignments/${assignmentId}/reject`, { reason: rejectReason.trim() });
-      await LocationTracker.stop();
+      await LocationTracker.sync();
       navigation.goBack();
     } catch (e) {
       setError(errText(e, true));
@@ -85,7 +85,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
     setBusy(true);
     try {
       await api.post(`/delivery/assignments/${assignmentId}/pickup`, {});
-      await LocationTracker.start(assignmentId); // still active — keep the same watch running
+      await LocationTracker.sync();
       await load();
     } catch (e) {
       setError(errText(e, true));
@@ -99,7 +99,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
     setBusy(true);
     try {
       await api.post(`/delivery/assignments/${assignmentId}/fail`, { reason: failReason.trim() });
-      await LocationTracker.stop();
+      await LocationTracker.sync();
       navigation.goBack();
     } catch (e) {
       setError(errText(e, true));

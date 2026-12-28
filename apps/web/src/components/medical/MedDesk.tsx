@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { MED_FORMS, sayDay, type MedForm, type MedItemMine, type MedOrderListItem, type MedStoreMine } from '@fb/shared-types';
+import { medTripWords } from '@fb/shared-types/dist/med-trip-words';
 import { call, errText } from '@/lib/client';
 import { bell } from '@/lib/bell';
 import type { Lang } from '@/lib/i18n';
@@ -134,7 +135,7 @@ export function MedDesk({ lang, initial, orders: first }: { lang: Lang; initial:
               void saveStore(s.isOpen);
             }}
           >
-            <label className="block">{m.feeLabel}<input className={`${input} tabular-nums`} inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+            {s.byRider ? <p className="text-ink-2">{medTripWords[lang === 'en' ? 'en' : 'hi'].riderFee}</p> : <label className="block">{m.feeLabel}<input className={`${input} tabular-nums`} inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>}
             <label className="block">{m.minLabel}<input className={`${input} tabular-nums`} inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
             <button type="submit" disabled={busy || Number(mins) < 15} className={buttonClass('primary', 'md', true)}>{m.save}</button>
           </form>

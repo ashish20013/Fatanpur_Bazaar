@@ -28,8 +28,8 @@ export class DeliveryController {
   }
   /** Broadcast model: orders waiting in the pool for anyone on duty to take. */
   @Get('pool')
-  pool(): Promise<unknown> {
-    return this.delivery.availablePool();
+  pool(@CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.delivery.availablePool(u.id);
   }
   /** Rider takes an order himself — no admin step. First tap wins (race-safe). */
   /**

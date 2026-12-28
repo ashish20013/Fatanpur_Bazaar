@@ -329,8 +329,7 @@ Disabled cheez chup-chaap gayab nahi — disabled + ek line wajah.
 2. Login = mobile number + OTP (Android SMS autofill / WebOTP); naya customer se naam optional.
 3. Pata: pehla field gaon picker → (ilaka) → map pin (GPS ≤500 m ho to wahan, warna gaon ke beech) **drag + "यही सही है"** →
    ghar/landmark. Koi example placeholder nahi. Ek baar bhara phir kabhi nahi; pichhla pata default.
-4. Checkout **ek screen**: pata **chhote map + pin ke saath** (saved pin ki pushti = "इसी जगह डिलीवरी" checkbox pehle se dikha,
-   ek tap), slot (default), payment (jo allowed ho usme se pichhla), ek bada "ऑर्डर करें · ₹245" button. Sab breakdown pehle se.
+4. Checkout **ek screen**: pata **chhote map + pin ke saath** (C247: tick nahi, naksha saamne + ek button "जगह बदलें"), slot (default), payment (jo allowed ho usme se pichhla), ek bada "ऑर्डर करें · ₹245" button. Sab breakdown pehle se.
 5. Reorder ek tap · "आपके लिए" · cart bar hamesha · qty stepper card par hi · voice/photo se cart (baad ke phase).
 6. Numeric field par number keypad · single column form · back dabane par bhara data na jaaye · offline par saaf sandesh + retry.
 7. Har error batata hai **ab kya karein**.

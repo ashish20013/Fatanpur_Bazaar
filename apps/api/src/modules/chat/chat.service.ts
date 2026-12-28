@@ -43,6 +43,8 @@ export type ConvRow = {
   deal_id?: number | null;
   /** v2 P14g — MED conversations: customer ↔ the store bringing his medicine */
   med_order_id?: number | null;
+  /** C245 — MED_RIDER conversations: customer ↔ the rider with the medicine */
+  med_trip_id?: number | null;
   /** v2 P14h — CARE conversations: customer ↔ test centre */
   care_booking_id?: number | null;
   consultation_id?: number | null;
@@ -121,7 +123,11 @@ export class ChatService implements OnModuleInit {
     }
     if (c.kind === 'MED') {
       const m = c.med_order_id ? ((await trx('med_orders').where({ id: c.med_order_id }).first('status')) as { status: string } | undefined) : undefined;
-      return !!m && ['PLACED', 'ACCEPTED', 'OUT'].includes(m.status);
+      return !!m && ['PLACED', 'ACCEPTED', 'READY', 'OUT'].includes(m.status);
+    }
+    if (c.kind === 'MED_RIDER') {
+      const t = c.med_trip_id ? ((await trx('med_trips').where({ id: c.med_trip_id }).first('status', 'rider_id')) as { status: string; rider_id: number | null } | undefined) : undefined;
+      return !!t && ['TAKEN', 'PICKED'].includes(t.status) && Number(t.rider_id) === c.partner_id;
     }
     if (c.kind === 'CARE') {
       const b = c.care_booking_id ? ((await trx('care_bookings').where({ id: c.care_booking_id }).first('status')) as { status: string } | undefined) : undefined;
@@ -162,13 +168,13 @@ export class ChatService implements OnModuleInit {
   static canStartCall(c: ConvRow, seat: Seat): boolean {
     if (c.user_id === null || (seat === 'STAFF' && c.kind !== 'SUPPORT')) return false; // a visitor has no phone to ring; staff call from the person's own row
     if (c.kind === 'SUPPORT') return seat === 'STAFF';
-    return c.kind === 'ORDER_RIDER' || c.kind === 'RIDE' || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'CARE';
+    return c.kind === 'ORDER_RIDER' || c.kind === 'RIDE' || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'MED_RIDER' || c.kind === 'CARE';
   }
 
   async state(c: ConvRow, seat: Seat): Promise<{ active: boolean; online: boolean; canSend: boolean; canCall: boolean; blocked: ChatView['blocked'] }> {
     const [active, online, offlineOk, callsOn] = await Promise.all([this.isActive(c), this.peerOnline(c, seat), this.settings.bool('chat_offline_send_enabled', false), this.settings.feature('voice_call')]);
     // a booking for later is talked over in hours, not seconds: the other side need not be online
-    const canSend = active && (online || offlineOk || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'CARE' || c.kind === 'CONSULT');
+    const canSend = active && (online || offlineOk || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'MED_RIDER' || c.kind === 'CARE' || c.kind === 'CONSULT');
     return { active, online, canSend, canCall: callsOn && active && ChatService.canStartCall(c, seat) && (online || (await this.ringable(c, seat))), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
   }
 
@@ -245,10 +251,21 @@ export class ChatService implements OnModuleInit {
   /** v2 P14g (C206) — customer and store of a paid medicine order, until it is delivered. */
   async openMedChat(u: AuthUser, medNumber: string): Promise<ChatView> {
     await this.gate();
-    const m = (await this.db('med_orders as m').join('sellers as s', 's.id', 'm.seller_id').where('m.med_number', medNumber).whereIn('m.status', ['PLACED', 'ACCEPTED', 'OUT']).first('m.id', 'm.customer_id', 's.user_id')) as { id: number; customer_id: number; user_id: number | null } | undefined;
+    const m = (await this.db('med_orders as m').join('sellers as s', 's.id', 'm.seller_id').where('m.med_number', medNumber).whereIn('m.status', ['PLACED', 'ACCEPTED', 'READY', 'OUT']).first('m.id', 'm.customer_id', 's.user_id')) as { id: number; customer_id: number; user_id: number | null } | undefined;
     if (!m?.user_id || (Number(m.customer_id) !== u.id && Number(m.user_id) !== u.id)) throw notFound();
     const ukey = `MD:${m.id}`;
     await this.db.raw('INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, med_order_id) VALUES (?, ?, ?, ?, ?)', ['MED', ukey, m.customer_id, m.user_id, m.id]);
+    const c = (await this.db('conversations').where({ ukey }).first('id')) as { id: number };
+    return this.view(c.id, u, null);
+  }
+
+  /** C245 — customer and the rider who has (or fetches) the medicine; either may open it, only while the trip is on. */
+  async openMedRiderChat(u: AuthUser, medNumber: string): Promise<ChatView> {
+    await this.gate();
+    const t = (await this.db('med_trips as t').join('med_orders as o', 'o.id', 't.order_id').where('o.med_number', medNumber).whereIn('t.status', ['TAKEN', 'PICKED']).first('t.id', 't.rider_id', 'o.customer_id')) as { id: number; rider_id: number; customer_id: number } | undefined;
+    if (!t || (Number(t.customer_id) !== u.id && Number(t.rider_id) !== u.id)) throw notFound();
+    const ukey = `MT:${t.id}:${t.rider_id}`;
+    await this.db.raw("INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, med_trip_id) VALUES ('MED_RIDER', ?, ?, ?, ?)", [ukey, t.customer_id, t.rider_id, t.id]);
     const c = (await this.db('conversations').where({ ukey }).first('id')) as { id: number };
     return this.view(c.id, u, null);
   }
@@ -601,7 +618,7 @@ export class ChatService implements OnModuleInit {
     for (const to of [c.user_id, c.partner_id]) if (to !== null) this.gateway.emitChat(Number(to), 'chat.message', { conversationId: c.id, kind: c.kind, userId: c.user_id, message: ChatService.msg(row, [], false) });
   }
 
-  private static readonly WHO: Record<ChatKind, string> = { SUPPORT: 'Customer care', ORDER_SELLER: 'Shop', ORDER_RIDER: 'Rider', RIDE: 'Rider', CONSULT: 'Doctor', DEAL: 'Rider / worker', MED: 'Medical store', CARE: 'Test centre / hospital' };
+  private static readonly WHO: Record<ChatKind, string> = { SUPPORT: 'Customer care', ORDER_SELLER: 'Shop', ORDER_RIDER: 'Rider', RIDE: 'Rider', CONSULT: 'Doctor', DEAL: 'Rider / worker', MED: 'Medical store', MED_RIDER: 'Rider', CARE: 'Test centre / hospital' };
 
   /** Who did not answer, and about which order — what customer care needs to see first. */
   private async silentSide(c: ConvRow): Promise<{ who: string; role: string; about: string }> {
@@ -612,6 +629,7 @@ export class ChatService implements OnModuleInit {
       c.kind === 'RIDE' ? await one('rides', 'ride_number', c.ride_id)
       : c.kind === 'DEAL' ? await one('deals', 'deal_number', c.deal_id)
       : c.kind === 'MED' ? await one('med_orders', 'med_number', c.med_order_id)
+      : c.kind === 'MED_RIDER' ? await one('med_orders', 'med_number', Number(((await this.db('med_trips').where({ id: c.med_trip_id ?? 0 }).first('order_id')) as { order_id: number } | undefined)?.order_id))
       : c.kind === 'CARE' ? await one('care_bookings', 'booking_no', c.care_booking_id)
       : c.kind === 'CONSULT' ? await one('consultations', 'consult_number', c.consultation_id)
       : await one('orders', 'order_number', c.order_id);

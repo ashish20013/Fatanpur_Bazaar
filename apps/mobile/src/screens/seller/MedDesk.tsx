@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MED_FORMS, sayDay, type MedForm, type MedItemMine, type MedOrderListItem, type MedStoreMine } from '@fb/shared-types';
+import { MED_FORMS, medTripWords, sayDay, type MedForm, type MedItemMine, type MedOrderListItem, type MedStoreMine } from '@fb/shared-types';
 import { PhotoPick } from '../../components/ServiceFeedback';
 import type { SellerStackParamList } from '../../navigation/SellerStack';
 import { api, errText } from '../../services/api';
@@ -155,7 +155,7 @@ export default function MedDeskScreen({ navigation }: NativeStackScreenProps<Sel
       ) : (
         <>
           <View style={styles.card}>
-            <Input label={m.feeLabel} keyboardType="number-pad" maxLength={3} value={fee} onChangeText={(x) => setFee(x.replace(/\D/g, ''))} />
+            {s.byRider ? <Text style={styles.help}>{medTripWords[lang].riderFee}</Text> : <Input label={m.feeLabel} keyboardType="number-pad" maxLength={3} value={fee} onChangeText={(x) => setFee(x.replace(/\D/g, ''))} />}
             <Input label={m.minLabel} keyboardType="number-pad" maxLength={4} value={mins} onChangeText={(x) => setMins(x.replace(/\D/g, ''))} />
             <Button label={m.save} loading={busy} disabled={Number(mins) < 15} onPress={() => void saveStore(s.isOpen)} />
           </View>

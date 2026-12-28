@@ -9,7 +9,7 @@ import { KycReview } from '../../components/admin/KycReview';
 import { colors, space, type as t } from '../../theme/tokens';
 
 type Store = MedStoreCard & { licenceTill: string; pharmacistReg: string; commissionPct: string; blockedReason: string | null; stopped: string | null };
-const ST: Record<MedStatus, string> = { OPEN: 'Prescription, no store yet', TAKEN: 'Store making the bill', UNPAID: 'Waiting for payment', PLACED: 'Waiting for the store', ACCEPTED: 'Being packed', OUT: 'On its way', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
+const ST: Record<MedStatus, string> = { OPEN: 'Prescription, no store yet', TAKEN: 'Store making the bill', UNPAID: 'Waiting for payment', PLACED: 'Waiting for the store', ACCEPTED: 'Being packed', READY: 'Packed, waiting for a rider', OUT: 'On its way', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
 const TABS = [{ key: 'orders', label: 'Orders' }, { key: 'returns', label: 'Returns' }, { key: 'items', label: 'Medicines' }, { key: 'stores', label: 'Stores' }] as const;
 type Tab = (typeof TABS)[number]['key'];
 
@@ -70,6 +70,7 @@ export default function AdminMedicalScreen(): React.JSX.Element {
                     Paid ₹{open.amountPaid} · returned ₹{open.refunded}
                     {open.cancelReason ? ` · ${open.cancelReason}` : ''}
                   </Text>
+                  {open.trip ? <Trip key={`${open.trip.id}${open.trip.status}`} o={open} busy={busy !== null} act={act} /> : null}
                   {field('o', 'Reason (both sides see it)')}
                   {open.returns.map((r) => (
                     <View key={r.id} style={styles.part}>
@@ -141,6 +142,32 @@ export default function AdminMedicalScreen(): React.JSX.Element {
         </>
       )}
     </AdminScreen>
+  );
+}
+
+type Rider = { id: number; name: string | null; onDuty: boolean; rideOnly: boolean };
+/** C245 — which rider brings (or fetches) it; nobody took it → give it to one, or ask the store. */
+function Trip({ o, busy, act }: { o: MedOrderView; busy: boolean; act: (path: string, body: unknown, msg: string) => void }): React.JSX.Element {
+  const t0 = o.trip!;
+  const [riders, setRiders] = useState<Rider[]>([]);
+  const [pick, setPick] = useState<string>(t0.riderId ? String(t0.riderId) : '');
+  const free = t0.status === 'SEARCHING' || t0.status === 'TAKEN';
+  useEffect(() => {
+    if (free) void api.get<Rider[]>('/admin/med/riders').then(setRiders, () => undefined);
+  }, [free]);
+  return (
+    <View style={styles.part}>
+      <Text style={styles.text}>
+        {{ DELIVER: 'Delivery', RETURN: 'Fetching a return', REPLACE: 'Swap' }[t0.kind]} · {t0.status === 'SEARCHING' ? (t0.escalated ? 'No rider took it' : 'Riders are being rung') : `${t0.riderName ?? 'Rider'} ${t0.status === 'PICKED' ? 'has the packet' : 'took it'}`}
+      </Text>
+      {free ? (
+        <>
+          <Chips options={riders.map((r) => ({ key: String(r.id), label: `${r.name ?? `#${r.id}`}${r.onDuty ? '' : ' (off duty)'}${r.rideOnly ? ' (rides)' : ''}` }))} value={pick} onChange={setPick} />
+          <Btn label="Give to this rider" disabled={!pick || pick === String(t0.riderId)} busy={busy} onPress={() => act(`/admin/med/trips/${t0.id}/assign`, { riderId: Number(pick) }, 'Given to the rider; his phone rings')} />
+          {o.status === 'READY' ? <Btn label="Ask the store to bring it" tone="secondary" busy={busy} onPress={() => act(`/admin/med/orders/${o.medNumber}/store-brings`, {}, 'The store brings it and gets the delivery charge')} /> : null}
+        </>
+      ) : null}
+    </View>
   );
 }
 

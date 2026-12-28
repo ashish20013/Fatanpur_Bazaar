@@ -12,11 +12,13 @@ import { area as nsArea } from '@/lib/i18n/ns/area';
 import { bag as nsBag } from '@/lib/i18n/ns/bag';
 import { cart as nsCart } from '@/lib/i18n/ns/cart';
 import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
+import { loc as nsLoc } from '@/lib/i18n/ns/loc';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { GuideBar } from './GuideBar';
 import { VoiceOrder } from './VoiceOrder';
 import { AddressForm, type AddressDefaults } from './AddressForm';
-import { PinPreview } from './PinPreview';
+import { LiveMap } from './map/LiveMap';
+import { MapPicker } from './MapPicker';
 import { SorryScreen } from './area';
 import { Icon } from './icons';
 import { ProductVisual } from './ProductVisual';
@@ -66,7 +68,7 @@ const addrText = (a: AddressView): string => [a.line1, a.landmark, a.villageName
  * Every rupee shown comes from the server quote (A12) — the client never computes totals.
  */
 export function Checkout({ lang, lines, addresses, preferredAddressId, walletBalance, codEnabled, upiEnabled, supportPhone, defaults, guideOn, voiceOrderOn, slot = null }: Props): React.ReactNode {
-  const t = pickNs(lang, { area: nsArea, bag: nsBag, cart: nsCart, checkout: nsCheckout, v: nsVoiceGuide });
+  const t = pickNs(lang, { loc: nsLoc, area: nsArea, bag: nsBag, cart: nsCart, checkout: nsCheckout, v: nsVoiceGuide });
   const router = useRouter();
   const [list, setList] = useState(addresses);
   const firstOk = (id: number | null): number | null =>
@@ -101,9 +103,8 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
   const [idemKey] = useState(() => newIdempotencyKey());
   // A31 — why COD is off for this cart right now (one reason, from the server). null = COD fine.
   const [codBlock, setCodBlock] = useState<string | null>(null);
-  // A52 / §10 — "इसी जगह डिलीवरी": the customer sees the saved pin on a small map and confirms it for THIS order.
-  // One tap; asked again whenever another address is chosen.
-  const [hereFor, setHereFor] = useState<number | null>(null);
+  // C247 — the saved spot stands on a map in front of him and goes with the order; one button moves it, nothing to tick
+  const [moving, setMoving] = useState(false);
 
   const items = useMemo(() => lines.map((l) => ({ productId: l.productId, quantity: l.quantity, offerId: l.offerId ?? null, variantId: l.variantId ?? null })), [lines]);
   const current = list.find((a) => a.id === addressId) ?? null;
@@ -151,9 +152,22 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
     void refreshQuote();
   }, [refreshQuote]);
 
+  const hasPin = Boolean(current && current.lat !== null && current.lng !== null);
+  async function movePin(id: number, p: { lat: number; lng: number; moved: boolean }): Promise<void> {
+    setMoving(false);
+    if (!p.moved) return;
+    try {
+      const a = await call<AddressView>(`/users/me/addresses/${id}/pin`, { method: 'PUT', body: { lat: p.lat, lng: p.lng } });
+      setList((l) => l.map((x) => (x.id === id ? a : x)));
+      await refreshQuote();
+    } catch (e) {
+      setPlaceErr(errText(e, lang));
+    }
+  }
+
   /** `spoken` = the amounts he said "yes" to (v2 P11c). Gives back what went wrong, or null. */
   async function place(spoken?: PlaceOrderRequest['expected']): Promise<string | null> {
-    if (!addressId || !quote) return t.checkout.deliverHereNeed;
+    if (!addressId || !quote) return quoteErr;
     setPlacing(true);
     setPlaceErr(null);
     try {
@@ -170,7 +184,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
           orderType: slot ? 'SERVICE' : undefined,
           slot: slot ? { date: slot.date, start: slot.start } : undefined,
           slotId: !slot && quote?.slots ? quote.slots.selectedId : undefined,
-          locationConfirmed: needsHere ? hereFor === addressId : undefined,
+          locationConfirmed: hasPin ? true : undefined,
           // v2 P11f (C171) — the button too means the amounts on the screen: a changed price needs a new yes
           expected: spoken ?? { total: quote.grandTotal, wallet: quote.walletUsed },
         },
@@ -283,14 +297,12 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
     </div>
   );
 
-  const needsHere = Boolean(current && current.lat !== null && current.lng !== null);
-  const hereOk = !needsHere || hereFor === current?.id;
   // v2 P11c — one sentence for whatever is missing now; a spoken yes only for cash, and never where a tick or a paper is still due
   const pay = paySentence(quote, lang, t.v);
   const voiceOk = voiceOrderOn && !slot && method === 'COD' && !codBlock && !quote?.needsPrescription;
-  const step = checkoutStep({ hasAddress: Boolean(current) && !adding, serviceable: Boolean(current?.isServiceable), hereOk, quoted: Boolean(quote), rxMissing: false, cod: method === 'COD' });
+  const step = checkoutStep({ hasAddress: Boolean(current) && !adding, serviceable: Boolean(current?.isServiceable), quoted: Boolean(quote), rxMissing: false, cod: method === 'COD' });
   const guide = step === 'READY' ? (voiceOk ? t.v.readyVoice : t.v.ready)(pay) : step === 'READY_ONLINE' ? t.v.readyOnline(spokenMoney(quote?.grandTotal ?? '0', lang)) : step === 'WAIT' && quoteErr ? quoteErr : t.v.step[step];
-  const canPlace = Boolean(quote && current?.isServiceable && !placing && !adding && hereOk);
+  const canPlace = Boolean(quote && current?.isServiceable && !placing && !adding);
 
   return (
     <div className="fb-container pb-32 pt-4 lg:pb-10">
@@ -352,11 +364,14 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
                 </ul>
                 {current && current.lat !== null && current.lng !== null ? (
                   <div className="mt-3 space-y-2">
-                    <PinPreview lat={current.lat} lng={current.lng} tileUrl={defaults.map?.tileUrl} attribution={defaults.map?.attribution} label={t.checkout.pinMapLabel} />
-                    <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 ${hereFor === current.id ? 'border-em-600 bg-em-50' : 'border-au-300 bg-au-50'}`}>
-                      <input type="checkbox" className="h-5 w-5 accent-em-700" checked={hereFor === current.id} onChange={(e) => setHereFor(e.target.checked ? current.id : null)} />
-                      <span className="text-body font-semibold text-ink">{t.checkout.deliverHere}</span>
-                    </label>
+                    <LiveMap lang={lang} map={defaults.map} label={t.checkout.pinMapLabel} height={180} markers={[{ lat: current.lat, lng: current.lng, kind: 'pin', label: t.checkout.pinMapLabel }]} />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-base text-ink-2">{t.checkout.deliverHere}</p>
+                      <button type="button" onClick={() => setMoving(true)} className={buttonClass('secondary', 'sm')}>
+                        <Icon name="map-2" size={16} /> {t.loc.change}
+                      </button>
+                    </div>
+                    <MapPicker lang={lang} open={moving} onClose={() => setMoving(false)} start={{ lat: current.lat, lng: current.lng }} tileUrl={defaults.map?.tileUrl} attribution={defaults.map?.attribution} onPick={(p) => void movePin(current.id, p)} />
                   </div>
                 ) : null}
                 <button type="button" onClick={() => setAdding(true)} className={`${buttonClass('secondary', 'md')} mt-3`}>
@@ -452,7 +467,6 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
             </h2>
             {summary}
             {placeErr ? <p className="mt-3 hidden rounded-lg bg-[#fdf3f2] px-3 py-2 text-base font-semibold text-danger lg:block">{placeErr}</p> : null}
-            {!hereOk && !adding ? <p className="mt-3 text-base text-ink-2">{t.checkout.deliverHereNeed}</p> : null}
             {voiceOk ? (
               <div className="mt-4">
                 <VoiceOrder

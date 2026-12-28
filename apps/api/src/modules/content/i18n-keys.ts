@@ -1902,12 +1902,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Cash on delivery not available now"
   },
   "checkout.deliverHere": {
-    "hi": "इसी जगह डिलीवरी करें",
-    "en": "Deliver to this spot"
-  },
-  "checkout.deliverHereNeed": {
-    "hi": "ऑर्डर से पहले नक्शे पर जगह देखकर \"इसी जगह डिलीवरी करें\" पर टिक करें",
-    "en": "Check the spot on the map and tick \"Deliver to this spot\" before ordering"
+    "hi": "सामान लाल पिन वाली जगह पर आएगा।",
+    "en": "The goods come to the red pin."
   },
   "checkout.pinMapLabel": {
     "hi": "आपके पते की जगह नक्शे पर",
@@ -2456,6 +2452,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "deals.mine": {
     "hi": "आगे की बुकिंग",
     "en": "Bookings for later"
+  },
+  "deals.past": {
+    "hi": "पूरी हो चुकी बुकिंग",
+    "en": "Finished bookings"
   },
   "deals.room": {
     "hi": "गाड़ी की बुकिंग",
@@ -3514,8 +3514,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Pick the spot on a map"
   },
   "loc.mapHint": {
-    "hi": "नक्शा खिसकाकर पिन को घर के दरवाज़े / आँगन पर लाएं",
-    "en": "Drag the map until the pin sits on the door / courtyard"
+    "hi": "उँगली से नक्शा खिसकाएँ, दो उँगली से छोटा-बड़ा करें। लाल पिन सही जगह पर आ जाए तो नीचे दबाएँ।",
+    "en": "Drag the map with a finger, pinch to zoom. When the red pin is on the right spot, press below."
   },
   "loc.mapDone": {
     "hi": "यही सही जगह है",
@@ -3532,6 +3532,30 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "loc.need": {
     "hi": "लोकेशन ज़रूरी है — लोकेशन लें, नक्शे पर पिन लगाएं, या रास्ता लिखें",
     "en": "Location is required — use your location, drop a pin, or write the route"
+  },
+  "loc.bigger": {
+    "hi": "बड़ा नक्शा",
+    "en": "Bigger map"
+  },
+  "loc.smaller": {
+    "hi": "छोटा करें",
+    "en": "Make smaller"
+  },
+  "loc.showAll": {
+    "hi": "सब दिखाएँ",
+    "en": "Show all"
+  },
+  "loc.mine": {
+    "hi": "मेरी जगह",
+    "en": "My place"
+  },
+  "loc.change": {
+    "hi": "जगह बदलें",
+    "en": "Change the spot"
+  },
+  "loc.haveLink": {
+    "hi": "Google Maps का लिंक है?",
+    "en": "Have a Google Maps link?"
   },
   "loc.zoomIn": {
     "hi": "पास करें",
@@ -3905,6 +3929,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "दवा पैक हो रही है",
     "en": "Being packed"
   },
+  "medical.st.READY": {
+    "hi": "दवा पैक हो गई",
+    "en": "Packed"
+  },
   "medical.st.OUT": {
     "hi": "दवा रास्ते में है",
     "en": "On its way"
@@ -3934,8 +3962,12 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "New order"
   },
   "medical.stShop.ACCEPTED": {
-    "hi": "पैक करके भेजिए",
-    "en": "Pack and send"
+    "hi": "पैक कीजिए",
+    "en": "Pack it"
+  },
+  "medical.stShop.READY": {
+    "hi": "राइडर का इंतज़ार",
+    "en": "Waiting for the rider"
   },
   "medical.stShop.OUT": {
     "hi": "पहुँचाना है",
@@ -4580,6 +4612,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "order.rider": {
     "hi": "डिलीवरी पार्टनर",
     "en": "Delivery partner"
+  },
+  "order.yourPlace": {
+    "hi": "आपकी जगह",
+    "en": "Your place"
   },
   "order.callRider": {
     "hi": "फ़ोन करें",
@@ -5718,8 +5754,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "My address"
   },
   "rides.pickupOther": {
-    "hi": "दूसरी जगह (नक्शे पर)",
-    "en": "Another place (on the map)"
+    "hi": "जहाँ अभी हूँ / नक्शे पर",
+    "en": "Where I am / on the map"
   },
   "rides.pickupPick": {
     "hi": "पिकअप की जगह चुनें",
@@ -5977,13 +6013,21 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "🔔 नई सवारी की घंटी चालू करें",
     "en": "🔔 Turn on the bell for new rides"
   },
-  "rides.sharing": {
-    "hi": "सवारी के दौरान आपकी जगह ग्राहक को दिख रही है।",
-    "en": "During the ride your position is shown to the customer."
+  "rides.mapTitle": {
+    "hi": "सवारी का नक्शा",
+    "en": "Map of the ride"
   },
-  "rides.gpsOff": {
-    "hi": "जगह नहीं मिल रही — फ़ोन की लोकेशन चालू करें।",
-    "en": "Location not found — turn the phone’s location on."
+  "rides.you": {
+    "hi": "आप",
+    "en": "You"
+  },
+  "rides.pickupHere": {
+    "hi": "आप अभी जहाँ हैं, राइडर वहीं आएगा।",
+    "en": "The rider comes to where you are now."
+  },
+  "rides.finding": {
+    "hi": "आपकी जगह ली जा रही है…",
+    "en": "Finding your place…"
   },
   "schools.title": {
     "hi": "स्कूल, कोचिंग, लाइब्रेरी",
@@ -7913,6 +7957,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "लाल पिन = ग्राहक की पक्की जगह",
     "en": "Red pin = customer's confirmed spot"
   },
+  "staff.mapMe": {
+    "hi": "आप यहाँ हैं",
+    "en": "You are here"
+  },
   "staff.mapApproach": {
     "hi": "नीला निशान = गाड़ी यहाँ तक",
     "en": "Blue mark = vehicles reach here"
@@ -7994,8 +8042,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Other phone"
   },
   "staff.rideOnlyNote": {
-    "hi": "आपका काम सिर्फ़ सवारी है, इसलिए डिलीवरी के ऑर्डर यहाँ नहीं दिखते। डिलीवरी भी करनी हो तो कस्टमर केयर से कहें।",
-    "en": "Your work is rides only, so delivery orders are not shown here. To do deliveries too, ask customer care."
+    "hi": "आपका मुख्य काम सवारी है। जो सामान हमारे डिलीवरी बॉय समय पर नहीं उठाते, वह यहाँ आएगा और फ़ोन बजेगा।",
+    "en": "Your main work is rides. Goods our delivery riders do not pick up in time come here, and the phone rings."
   },
   "staff.rideOnlyGo": {
     "hi": "सवारी देखें",
@@ -8380,10 +8428,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "voiceGuide.step.AREA": {
     "hi": "इस पते पर अभी डिलीवरी नहीं होती। दूसरा पता चुनें।",
     "en": "We do not deliver to this address yet. Choose another address."
-  },
-  "voiceGuide.step.HERE": {
-    "hi": "नक्शे में निशान देखें। सामान वहीं पहुँचाना है तो \"इसी जगह डिलीवरी करें\" दबाएं।",
-    "en": "Look at the mark on the map. If the goods should come there, tap \"Deliver to this spot\"."
   },
   "voiceGuide.step.PRESCRIPTION": {
     "hi": "इस दवा के लिए डॉक्टर का पर्चा चाहिए। पर्चा चुनें।",
