@@ -39,7 +39,7 @@ function checkTestLogins(
   const bad = (message: string): void => ctx.addIssue({ code: 'custom', message });
   if (!e.TEST_LOGIN_PHONES.length || !e.TEST_LOGIN_OTP || !e.TEST_LOGIN_UNTIL) bad('TEST_LOGIN_PHONES, TEST_LOGIN_OTP and TEST_LOGIN_UNTIL must be set together, or none of them');
   if (!e.ALLOWED_ORIGINS.every(isTestHost)) bad('TEST_LOGIN_* is staging-only — ALLOWED_ORIGINS contains a non-staging host. Remove the TEST_LOGIN lines from this .env');
-  if (e.TEST_LOGIN_PHONES.length > 6) bad('TEST_LOGIN_PHONES: at most 6 numbers');
+  if (e.TEST_LOGIN_PHONES.length > 20) bad('TEST_LOGIN_PHONES: at most 20 numbers');
   for (const p of e.TEST_LOGIN_PHONES) if (!/^[6-9]\d{9}$/.test(p)) bad(`TEST_LOGIN_PHONES: ${p} is not a 10-digit Indian mobile number`);
   if (e.PLAY_REVIEW_PHONE && e.TEST_LOGIN_PHONES.includes(e.PLAY_REVIEW_PHONE)) bad('TEST_LOGIN_PHONES must not include PLAY_REVIEW_PHONE');
   if (e.TEST_LOGIN_OTP && GUESSABLE(e.TEST_LOGIN_OTP)) bad('TEST_LOGIN_OTP is guessable (repeated or sequential digits) — use 8 random digits');

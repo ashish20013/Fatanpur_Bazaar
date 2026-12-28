@@ -80,6 +80,7 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     // Store/service "open" 24x7 so quote/order tests never depend on the wall-clock IST hour.
     // P5b — routing back to the straight line (a test may point it at a fake server)
     routing_provider: 'STRAIGHT',
+    app_map_provider: 'GOOGLE',
     // P5d — plans off by default, the shipped choices
     feature_plans_enabled: '0',
     feature_support_chat_enabled: '0',

@@ -813,3 +813,16 @@ Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud ra
 | App (harness) | live 27 · location · ride-book 15 · ride-rider 11 · med 31 · deal 17 · voice 20 · call 12 · amount 5 · escalations 5 · rider-lang 6 |
 
 **Nahi jaancha:** asli phone, sadak par chal kar, staging. Naksha ki aakhri jaanch gaon me honi chahiye.
+
+## Owner ki 29 Dec wali list, tukda 4 — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 101/101 · 224/224 · 370/370 |
+| Website E2E | 26/26 · home JS 159.9 KB |
+| Website, har role ka panel (14 login, 360 px) | har link khola: 0 galat. Pehle manager ke 40 me se 35 panne galat the, ab 0 |
+| App, har role (harness) | 13 login pass · maalik 47, manager 26 menu panne |
+| Google naksha (harness ka nakli Google) | 11/11: bina chhue, khiskaya, do tap, meri jagah, + button; saved = beech ka bindu 7 ank tak; Google chup ho to apna naksha |
+| Release APK | bana, arm64 39 MB, targetSdk 36, 16 KB theek |
+
+**Nahi jaancha:** Google ka asli naksha phone par. Harness sirf ye jaanchta hai ki app kya bhejta aur leta hai.

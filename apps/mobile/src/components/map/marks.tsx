@@ -7,6 +7,9 @@ import { Icon } from '../Icon';
 export type MarkerKind = 'pickup' | 'pin' | 'approach' | 'rider';
 export type MapMarker = { lat: number | string; lng: number | string; kind: MarkerKind; label: string; /** an old position is never shown as if it were live */ stale?: boolean };
 
+/** The rider is drawn last, above the pins. */
+export const onTop = (m: MapMarker[]): MapMarker[] => [...m].sort((a, b) => Number(a.kind === 'rider') - Number(b.kind === 'rider'));
+
 /** Size of each mark and the point of it that stands on the coordinate. */
 export const MARK: Record<MarkerKind, { w: number; h: number; ax: number; ay: number }> = {
   rider: { w: 44, h: 44, ax: 22, ay: 22 },

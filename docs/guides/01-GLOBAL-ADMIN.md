@@ -32,6 +32,22 @@
 6. Cashfree में अपनी वेबसाइट का domain भी whitelist करें।
 7. ऑनलाइन भुगतान का स्विच चालू करें, ₹1–10 का एक ऑर्डर करके देखें, फिर **Test Cashfree** में "Last message from Cashfree" का समय देखें।
 
+## सूचना, कॉल और नक्शा: आपकी तरफ़ से क्या लगेगा
+
+सब चाबियाँ सिर्फ़ यहीं (Settings → Integrations) या बताई गई फ़ाइल में डालें, चैट में नहीं।
+
+| काम | क्या करें | न करें तो |
+|---|---|---|
+| ऐप की सूचना और घंटी | Firebase में प्रोजेक्ट, Android ऐप `com.fatanpurbazaar.app` जोड़ें। `google-services.json` अपने PC पर `apps/mobile/android/app/` में रखें। Project settings → Service accounts → **Generate new private key** वाली JSON यहाँ **Firebase** में चिपकाएँ | ऐप बंद हो तो फ़ोन नहीं बजेगा |
+| वेबसाइट की सूचना | सर्वर पर `docker compose exec api node dist/cli.js vapid` चलाएँ, दोनों चाबियाँ **Web Push** में भरें | ब्राउज़र बंद हो तो सूचना नहीं |
+| कॉल | सर्वर पर `callrelay.sh` (check, install, add-tenant), फिर **TURN** के तीन खाने भरें और **Test the call relay** दबाएँ | मोबाइल नेटवर्क पर कई कॉल नहीं जुड़ेंगी |
+| ऐप में Google नक्शा (बिना शुल्क) | Google Cloud में billing खाता → **Maps SDK for Android** चालू → API key → Application restriction में Android ऐप `com.fatanpurbazaar.app` और SHA-1 (Play वाला और अपना), API restriction में सिर्फ़ Maps SDK for Android। चाबी PC पर `apps/mobile/.env` में `GOOGLE_MAPS_KEY=`, फिर नया APK | ऐप OpenStreetMap दिखाता रहेगा |
+| राइडर के लिए सड़क का रास्ता | सर्वर पर `georoute.sh install`, फिर **Road routing** में VALHALLA | सीधी रेखा का अनुमान दिखेगा |
+
+## हर रोल का टेस्ट लॉगिन (सिर्फ़ staging)
+
+सर्वर पर `bash /srv/fbstaging/src/infra/vps/fb-staging-testlogin.sh` चलाएँ। वह 14 नंबर की सूची छापता है (मालिक, सुपरवाइज़र, हमारा राइडर, बाहर का राइडर, दुकान, डॉक्टर, मिस्त्री, मेडिकल, जाँच केंद्र, अस्पताल, ग्राहक सेवा, मैनेजर, दो ग्राहक) और OTP देखने की लाइन बताता है। OTP सबका एक है और दोबारा चलाने पर नहीं बदलता। असली साइट पर ये नंबर कभी नहीं चलते।
+
 ## Features: क्या चालू करने से क्या होता है
 
 | Feature | चालू करने से पहले |

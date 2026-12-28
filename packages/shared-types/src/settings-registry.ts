@@ -352,6 +352,11 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
     helpEn: 'An https URL with {z}/{x}/{y}. A new host also needs MAP_TILE_ORIGIN in the website build',
     confirm: true,
   }),
+  app_map_provider: S('integrations', 'string', 'Android ऐप का नक्शा', 'Map in the Android app', {
+    options: ['GOOGLE', 'OSM'], globalOnly: true,
+    helpHi: 'GOOGLE = ऐप में Google का असली नक्शा (बिना शुल्क; ऐप बनाते समय .env में GOOGLE_MAPS_KEY चाहिए, नहीं तो अपने आप OSM)। वेबसाइट पर हमेशा OSM',
+    helpEn: 'GOOGLE = Google\'s own map in the app (free; the build needs GOOGLE_MAPS_KEY in .env, else OSM is used). The website always uses OSM',
+  }),
   routing_provider: S('integrations', 'string', 'सड़क का रास्ता (राइडर का नक्शा)', 'Road routing (rider map)', {
     options: ['STRAIGHT', 'VALHALLA'], globalOnly: true, confirm: true,
     helpHi: 'STRAIGHT = सीधी रेखा का अनुमान (कोई सर्वर नहीं)। VALHALLA = VPS की साझा सड़क-रास्ता सेवा (पूरा भारत) — georoute.sh install के बाद चुनें',

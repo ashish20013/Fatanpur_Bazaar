@@ -45,7 +45,7 @@ interface Board {
 export default function DeliveryBoardScreen(): React.JSX.Element {
   const bottomPad = useScrollBottomPad();
   const { user } = useAuth();
-  const canAssign = user?.role === 'ADMIN' || (user?.permissions ?? []).includes('delivery.assign');
+  const canAssign = user?.isGlobalAdmin === true || (user?.permissions ?? []).includes('delivery.assign');
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);

@@ -24,9 +24,9 @@ export default function StaffOrdersScreen(): React.JSX.Element {
   const bottomPad = useScrollBottomPad();
   const { user } = useAuth();
   const perms = new Set(user?.permissions ?? []);
-  const canChangeStatus = user?.role === 'ADMIN' || perms.has('orders.update_status');
-  const canCancel = user?.role === 'ADMIN' || perms.has('orders.cancel');
-  const canAdjust = user?.role === 'ADMIN' || perms.has('orders.adjust');
+  const canChangeStatus = user?.isGlobalAdmin === true || perms.has('orders.update_status');
+  const canCancel = user?.isGlobalAdmin === true || perms.has('orders.cancel');
+  const canAdjust = user?.isGlobalAdmin === true || perms.has('orders.adjust');
 
   const [filter, setFilter] = useState<Filter>('ACTIVE');
   const [q, setQ] = useState('');

@@ -47,6 +47,7 @@ android {
         versionName "2.0"
 
         // react-native-config: makes .env vars available in BuildConfig
+        manifestPlaceholders = [googleMapsKey: project.env.get("GOOGLE_MAPS_KEY") ?: ""]
         resValue "string", "build_config_package", "com.fatanpurbazaar.app"
     }
 

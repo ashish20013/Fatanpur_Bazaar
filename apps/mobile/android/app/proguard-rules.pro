@@ -96,7 +96,7 @@
 # ⚠️ react-native-config does not reference these fields from Java — it looks them up on
 # BuildConfig at runtime. R8 sees no reference, so it deleted the whole class from the release
 # APK (confirmed in mapping/release/usage.txt), and every Config.* value came back empty. The
-# app then fell back to its hardcoded constants, which made API_BASE_URL, SUPPORT_PHONE and
+# app then fell back to its hardcoded constants, which made API_BASE_URL and
 # SOCKET_PATH in .env quietly useless in exactly the build that ships. Debug builds were fine,
 # which is why it went unnoticed.
 -keep class com.fatanpurbazaar.app.BuildConfig { *; }

@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { FeedbackAdmin, type PhotoRow, type ReviewRow } from '@/components/admin/FeedbackAdmin';
 import { Pagination } from '@/components/list';
-import { apiPaged } from '@/lib/api';
-import { accessToken } from '@/lib/session';
+import { authedPaged } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const tab = sp.tab === 'REVIEWS' ? 'REVIEWS' : 'PHOTOS';
   const waiting = sp.waiting !== '0';
   const page = Math.max(1, Math.min(500, Number(sp.page ?? 1) || 1));
-  const r = await apiPaged<PhotoRow | ReviewRow>(`/admin/feedback?what=${tab}&waiting=${waiting ? 1 : 0}&page=${page}`, { token: await accessToken() });
+  const r = await authedPaged<PhotoRow | ReviewRow>(`/admin/feedback?what=${tab}&waiting=${waiting ? 1 : 0}&page=${page}`);
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Photos and reviews</h1>

@@ -15,8 +15,8 @@ sab kuch bilkul waisa hi.
 | Field | Value |
 | --- | --- |
 | Name | `Customer login (OTP)` |
-| Username / Mobile number | `9000000099` |
-| Password / OTP | `722134` |
+| Username / Mobile number | `<review-number>` |
+| Password / OTP | `<6-random-ank, sirf server ki .env me>` |
 | Any other instructions | niche ka text |
 
 **"Any other instructions" me ye paste karein:**
@@ -26,9 +26,9 @@ This app uses mobile number + OTP. There is no password login.
 
 How to sign in:
 1. Open the app and tap "लॉगिन" / Login (bottom-right profile icon → Login).
-2. Enter mobile number: 9000000099
+2. Enter mobile number: <review-number>
 3. Tap "OTP भेजें" (Send OTP).
-4. Enter this verification code: 722134
+4. Enter this verification code: <6-random-ank, sirf server ki .env me>
 5. Tap "लॉगिन करें" (Login).
 
 Notes for the reviewer:
@@ -77,8 +77,8 @@ bhejega.
 **Step 1 —** `apps/api/.env` me ye 3 line daalein (number aur code aap badal sakte hain):
 
 ```
-PLAY_REVIEW_PHONE=9000000099
-PLAY_REVIEW_OTP=722134
+PLAY_REVIEW_PHONE=<review-number>
+PLAY_REVIEW_OTP=<6-random-ank, sirf server ki .env me>
 PLAY_REVIEW_ORDER_TTL_MIN=10
 ```
 

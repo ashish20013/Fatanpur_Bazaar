@@ -37,7 +37,8 @@ async function openApp({ width = 360, height = 740, gps, media = false, path = '
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
-  await page.goto('http://127.0.0.1:5174' + path, { waitUntil: 'networkidle' });
+  // FB_GOOGLE=1: the app as built with a Google Maps key (C249)
+  await page.goto('http://127.0.0.1:5174' + path + (process.env.FB_GOOGLE ? '?google' : ''), { waitUntil: 'networkidle' });
   return { browser, page, errors };
 }
 const shot = async (page, dir, name) => { await page.screenshot({ path: `${dir}/${name}.png` }); const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); console.log('shot', name, 'h-overflow', o); };

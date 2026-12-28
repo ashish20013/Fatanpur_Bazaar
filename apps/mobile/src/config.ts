@@ -26,6 +26,8 @@ export const CONFIG = {
   /** Website root — policy aur madad ke page yahin se khulte hain. */
   siteUrl: SITE_URL,
   // C75 — contact numbers come from Global Admin (public settings), never from the build: nothing hardcoded.
+  /** C249 — Google's map needs a key in the manifest (same .env line); without it the SDK stops the app, so the app asks here first. */
+  googleMapsKey: Config.GOOGLE_MAPS_KEY ?? '',
   /** App version — synced with android/app/build.gradle versionName */
   appVersion: Config.APP_VERSION ?? '2.0',
 } as const;

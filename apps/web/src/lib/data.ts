@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import type { CartView, HomeResponse, MeResponse, VillageOption } from '@fb/shared-types';
-import { api, ApiError, safeApi } from './api';
+import { api, ApiError, apiPaged, safeApi, type Paged } from './api';
 import { accessToken, guestKey } from './session';
 
 /**
@@ -155,6 +155,15 @@ export async function authed<T>(path: string): Promise<T> {
     return await authedRaw<T>(path);
   } catch (e) {
     // Signed in but not allowed here (a supervisor opening a page he was not given): "not found", not a crash page.
+    if (e instanceof ApiError && e.status === 403) notFound();
+    throw e;
+  }
+}
+/** The same for a list with pages. */
+export async function authedPaged<T>(path: string): Promise<Paged<T>> {
+  try {
+    return await apiPaged<T>(path, { token: await accessToken() });
+  } catch (e) {
     if (e instanceof ApiError && e.status === 403) notFound();
     throw e;
   }

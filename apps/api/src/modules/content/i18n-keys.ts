@@ -7541,6 +7541,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "डैशबोर्ड",
     "en": "Dashboard"
   },
+  "staff.noFigures": {
+    "hi": "दुकान के आँकड़े देखने की अनुमति अभी नहीं मिली है। जो काम मिला है वह मेनू में है।",
+    "en": "You have not been given the shop figures yet. The work you have been given is in the menu."
+  },
   "staff.orders": {
     "hi": "ऑर्डर",
     "en": "Orders"

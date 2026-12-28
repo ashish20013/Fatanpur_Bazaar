@@ -103,7 +103,7 @@ export function MapPin({ visible, start, note, onClose, onPick }: { visible: boo
             }}
             label={site.loc.map}
             style={{ flex: 1 }}
-            overlay={(w, h) => (
+            centre={(w, h) => (
               <View pointerEvents="none" style={{ position: 'absolute', left: w / 2 - 23, top: h / 2 - 54 }}>
                 <Svg width={46} height={55} viewBox="0 0 40 48">
                   <Path d="M20 47C20 47 36 29.5 36 18A16 16 0 1 0 4 18c0 11.5 16 29 16 29Z" fill="#b3261e" stroke="#fff" strokeWidth={2.5} />

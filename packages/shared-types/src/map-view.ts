@@ -54,6 +54,13 @@ export function toScreen(v: MapViewState, p: MapPoint, w: number, h: number): { 
   return { x: (m.x - v.x) * px(v.z) + w / 2, y: (m.y - v.y) * px(v.z) + h / 2 };
 }
 
+/** What Google's map shows (corner to corner, in degrees) as our view. Its own middle latitude is an average, not the middle of the screen. */
+export function viewOfRegion(r: { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number }, w: number): MapViewState {
+  const top = toWorld({ lat: r.latitude + r.latitudeDelta / 2, lng: r.longitude });
+  const bottom = toWorld({ lat: r.latitude - r.latitudeDelta / 2, lng: r.longitude });
+  return { x: top.x, y: (top.y + bottom.y) / 2, z: clampZ(Math.log2((w * 360) / (TILE * r.longitudeDelta))) };
+}
+
 /** The closest view that shows every point with room for the pin heads. */
 export function fit(points: MapPoint[], w: number, h: number, pad = 48, maxZ = 17): MapViewState {
   const m = points.map(toWorld);

@@ -104,7 +104,7 @@ coordinates, policies) — **Global Admin panel me field banao**; owner wahan bh
 | Payments | COD + Cashfree (saare online option; order, webhook, refund) — `IPaymentProvider`. **Payout manual** (admin bank transfer, §8) | COD + UPI direct | P4 |
 | Email | Domain mailbox SMTP (panel se) | — | P6 |
 | Call/Chat | WebRTC in-app + apna TURN (coturn): **short-lived credentials, open/anonymous relay bilkul nahi**, connection + bandwidth limits, call ki max lambai (support 5 min, doctor 10 min — panel se) | — | P6 |
-| Maps | MapLibre + OpenStreetMap (UP extract), self-host tiles + routing (OSRM) — `IMapProvider` + `IRoutingProvider`; Google sirf GLOBAL_ADMIN approval se. Poora niyam §11 | OSM tiles | P2.5/P5 |
+| Maps | MapLibre + OpenStreetMap (UP extract), self-host tiles + routing (OSRM) — `IMapProvider` + `IRoutingProvider`; Google sirf GLOBAL_ADMIN approval se. **Android app me Google ka naksha (Maps SDK, bina shulk) owner ne 29 Dec ko manzoor kiya (C249)**; rasta aur geocoding Google se nahi. Poora niyam §11 | OSM tiles + Android par Google | P2.5/P5 |
 | Voice / OCR | Device ka free speech recognition / on-device ML Kit + hamara parser | — | P11 |
 | Recommendations | In-house algorithm (paid AI nahi) | — | P11 |
 | Queue / cron | `jobs` table + `worker` container (❌ Redis/BullMQ bina naap + approval) | ✓ | — |
@@ -426,7 +426,7 @@ mock-location pakdo jahan mumkin; "spoofing poori tarah rukti hai" ka vaada nahi
 history surakshit, sensitive access audit.
 
 **11.14 Sirf free tech:** Browser Geolocation, Android Fused/GNSS, iOS Core Location, MapLibre, OSM, self-host routing, apna backend/DB,
-Socket.IO. Paid kuch bhi (tiles, GPS API, routing, geocoding, AI) bina GLOBAL_ADMIN approval nahi; chupa paid fallback nahi.
+Socket.IO. Paid kuch bhi (tiles, GPS API, routing, geocoding, AI) bina GLOBAL_ADMIN approval nahi; chupa paid fallback nahi. Android par Google Maps SDK (sirf naksha, bina shulk) manzoor hai: C249.
 
 **11.15 Zaroori tests:** acchi GPS · >500 m · permission denied · approximate permission · desktop bina GPS · manual pin · customer +
 seller pin · galat India coordinates · India me par zone ke bahar · ulta `[lat,lng]` · malformed GeoJSON · open ring · galat Polygon/

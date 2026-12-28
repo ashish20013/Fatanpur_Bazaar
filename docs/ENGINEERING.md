@@ -53,6 +53,7 @@ Do alag cheezen, jaanbujh kar:
 - Tests: `apps/api/test/integration/activity.spec.ts` (ACT-01..08), app: `tools/app-web-harness/flow-records.cjs`.
 
 ### Staging test logins
+- `infra/vps/fb-staging-testlogin.sh` + `node dist/cli.js test-accounts` (`database/seeds/test-accounts.ts`): ek tayyar khata har role ka; naya role aaye to usi soochi me jodo. Jaanch: `flow-roles.cjs`.
 - `TEST_LOGIN_PHONES` / `TEST_LOGIN_OTP` / `TEST_LOGIN_UNTIL` (`apps/api/src/config/env.ts`). API boot hi mana kar
   deta hai agar koi `ALLOWED_ORIGINS` staging/localhost nahi — live par chal hi nahi sakta.
 
@@ -691,5 +692,6 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 ## Maps and the rider's position (C244–C248)
 - `packages/shared-types/src/map-view.ts`: all map maths (view, pan, pinch, fit, tiles). The view's centre is in world units, never a rounded coordinate. Web imports `dist/map-view` directly so the home page does not carry it.
 - `MapCanvas` (web and app `components/map/`): tiles and fingers. `LiveMap`: pins, road, moving rider, small on the page and full screen on a tap. `MapPicker` / `MapPin`: the pin stays in the middle; a map that was not moved returns exactly the point it opened at.
+- `components/map/GoogleMap.tsx` (app, C249): the same props as our own map. `MapCanvas` picks it when `CONFIG.googleMapsKey` and `app_map_provider` say so; the harness has a stand-in (`mocks/maps.tsx`, `FB_GOOGLE=1`). Never create a `MapView` without a key: the SDK stops the app.
 - Position: web `RiderBeacon` (staff layout, asks the phone every 12 s) and `lib/my-place.ts` (one watch for the rider's own map); app `LocationTracker.sync()` (call it whenever a job starts or ends) and `useTracker()`. The server side is `modules/rider-position`.
 - `modules/medical/med-trips.service.ts` knows trips only; what a step does to the order (code, money, stock) is in `med-orders.service.ts`. Words for both clients: shared `med-trip-words.ts`.

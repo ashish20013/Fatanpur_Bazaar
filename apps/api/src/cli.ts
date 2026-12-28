@@ -11,6 +11,7 @@ import { runMigrations } from './database/migrate';
  *   node dist/cli.js seed-admin --phone=9XXXXXXXXX --name="Ashish"   FIRST admin only (needs SETUP_TOKEN)
  *   node dist/cli.js set-role --phone=9XXXXXXXXX --role=ADMIN|SUPERVISOR|DELIVERY_BOY [--name="…"]   (needs SETUP_TOKEN)
  *   node dist/cli.js play-review             prepare the Google Play review account + print the Console text
+ *   node dist/cli.js test-accounts           staging only: one ready login for every role (TEST_LOGIN_* in .env)
  *   node dist/cli.js tighten-photos [--apply|--undo]   cut the white border from old products' card photos (counts only without --apply)
  *   node dist/cli.js cron                    the ONE hPanel cron entry (every 5 min)
  *   node dist/cli.js queue                   drain the job queue once
@@ -123,6 +124,18 @@ async function main(): Promise<void> {
       console.log('  this account and its test orders cancel themselves automatically.');
       if (env.PLAY_REVIEW_UNTIL) console.log(`Access valid until: ${env.PLAY_REVIEW_UNTIL}`);
       console.log('\n──────────────────────────────────────────────────────────────────────\n');
+    } finally {
+      await db.destroy();
+    }
+    return;
+  }
+  if (cmd === 'test-accounts') {
+    // loadEnv has already refused these lines anywhere but on a staging or local host.
+    if (!env.TEST_LOGIN_OTP || !env.TEST_LOGIN_PHONES.length) throw new Error('Staging only: TEST_LOGIN_PHONES, TEST_LOGIN_OTP and TEST_LOGIN_UNTIL must be in .env first');
+    const db = createKnex(env);
+    try {
+      const { setupTestAccounts } = await import('./database/seeds/test-accounts.js');
+      for (const a of await setupTestAccounts(db, env.TEST_LOGIN_PHONES, env.STORAGE_PATH)) console.log(`${a.phone}  ${a.what}`);
     } finally {
       await db.destroy();
     }

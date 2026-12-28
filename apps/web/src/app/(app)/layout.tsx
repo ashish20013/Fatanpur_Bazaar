@@ -30,7 +30,7 @@ export const dynamic = 'force-dynamic';
  * The real gate is the API guards (JwtAuth → Roles → Permissions → Ownership).
  */
 function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false): StaffLink[] {
-  const has = (p: Permission): boolean => me.role === 'ADMIN' || me.permissions.includes(p);
+  const has = (p: Permission): boolean => me.isGlobalAdmin === true || me.permissions.includes(p);
   const r = dict(lang).staff;
   if (me.role === 'DELIVERY_BOY') {
     return [
@@ -53,7 +53,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: `${b}/bulk`, label: 'Big orders', icon: 'gift', group: 'Sales', perm: 'bulk.manage' },
     // v2 P9c (C155) — escalation record + chart
     { href: `${b}/escalations`, label: 'Escalations', icon: 'alert-triangle', group: 'Sales', perm: 'orders.view' },
-    { href: '/admin/payments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', adminOnly: true },
+    { href: '/admin/payments', label: 'Payments & finance', icon: 'cash-banknote', group: 'Sales', perm: 'payments.view', adminOnly: true },
     // v2 P8b — Refer & earn funnel (A43)
     { href: '/admin/referrals', label: 'Refer & earn', icon: 'user-plus', group: 'Sales', perm: 'customers.manage' },
     // v2 P11e — photos of written lists
@@ -65,37 +65,37 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     // v2 P13 (C181) — wallet money customers want in their bank
     { href: '/admin/withdrawals', label: 'Wallet to bank', icon: 'cash-banknote', group: 'Sales', perm: 'payments.refund', adminOnly: true },
     // v2 P2.5a (A31) — times when cash on delivery is off
-    { href: '/admin/cod-windows', label: 'COD off times', icon: 'clock', group: 'Sales', adminOnly: true },
+    { href: '/admin/cod-windows', label: 'COD off times', icon: 'clock', group: 'Sales', perm: 'settings.manage', adminOnly: true },
     // v2 P5d — weekly / monthly plans and their refunds
-    { href: '/admin/plans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', adminOnly: true },
+    { href: '/admin/plans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', perm: 'products.manage', adminOnly: true },
     // v2 P6a — every chat with customers, sellers and riders
     { href: `${b}/support`, label: 'Customer care', icon: 'headset', group: 'Sales', perm: 'support.manage' },
     { href: `${b}/customers`, label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
-    { href: '/admin/products', label: 'Products', icon: 'basket', group: 'Catalog', adminOnly: true },
-    { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true },
+    { href: '/admin/products', label: 'Products', icon: 'basket', group: 'Catalog', perm: 'products.view', adminOnly: true },
+    { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', perm: 'categories.manage', adminOnly: true },
     // v2 P3a — shops and their offers (A33–A35)
-    { href: '/admin/sellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', adminOnly: true },
+    { href: '/admin/sellers', label: 'Sellers / shops', icon: 'building-store', group: 'Catalog', perm: 'products.view', adminOnly: true },
     // v2 P11a (A44) — each customer's own home row + festival lists
-    { href: '/admin/shelf', label: 'For you row', icon: 'basket', group: 'Catalog', adminOnly: true },
+    { href: '/admin/shelf', label: 'For you row', icon: 'basket', group: 'Catalog', perm: 'products.manage', adminOnly: true },
     // C234, C235 — photos of services before they show, and reviews
     { href: '/admin/feedback', label: 'Photos and reviews', icon: 'photo', group: 'Content', perm: 'content.manage' },
-    { href: '/admin/enquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', adminOnly: true },
+    { href: '/admin/enquiries', label: 'Enquiries', icon: 'message', group: 'Catalog', perm: 'customers.view', adminOnly: true },
     { href: `${b}/inventory`, label: 'Inventory / stock', icon: 'box', group: 'Catalog', perm: 'inventory.manage' },
     { href: `${b}/villages`, label: 'Villages', icon: 'map-pin', group: 'Service area', perm: 'villages.manage' },
-    { href: '/admin/service-area', label: 'Delivery boundary', icon: 'map-2', group: 'Service area', adminOnly: true },
+    { href: '/admin/service-area', label: 'Delivery boundary', icon: 'map-2', group: 'Service area', perm: 'service_area.manage', adminOnly: true },
     // v2 P2.5b (A52) — shop pin, pins to review, approach points
-    { href: '/admin/locations', label: 'Locations', icon: 'current-location', group: 'Service area', adminOnly: true },
-    { href: '/admin/slots', label: 'Delivery slots', icon: 'clock', group: 'Service area', adminOnly: true },
-    { href: '/admin/area-requests', label: 'Area requests', icon: 'flag', group: 'Service area', adminOnly: true },
-    { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', adminOnly: true },
-    { href: '/admin/banners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', adminOnly: true },
+    { href: '/admin/locations', label: 'Locations', icon: 'current-location', group: 'Service area', perm: 'service_area.manage', adminOnly: true },
+    { href: '/admin/slots', label: 'Delivery slots', icon: 'clock', group: 'Service area', perm: 'service_area.manage', adminOnly: true },
+    { href: '/admin/area-requests', label: 'Area requests', icon: 'flag', group: 'Service area', perm: 'service_area.view', adminOnly: true },
+    { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', group: 'Marketing', perm: 'coupons.manage', adminOnly: true },
+    { href: '/admin/banners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', perm: 'content.manage', adminOnly: true },
     // v2 P9a — farm / mandi / gold-silver rates, typed daily by admin or supervisor
     { href: `${b}/rates`, label: "Today's rates", icon: 'chart-bar', group: 'Content', perm: 'rates.manage' },
     // v2 P9b-2 — school / coaching listings to review
     { href: '/admin/listings', label: 'Schools & coaching', icon: 'article', group: 'Content', perm: 'content.manage' },
-    { href: '/admin/content', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', adminOnly: true },
-    { href: '/admin/testimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', adminOnly: true },
-    { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true },
+    { href: '/admin/content', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', perm: 'content.manage', adminOnly: true },
+    { href: '/admin/testimonials', label: 'Testimonials', icon: 'mood-happy', group: 'Content', perm: 'content.manage', adminOnly: true },
+    { href: '/admin/staff', label: 'Staff & access', icon: 'users-group', group: 'Team', perm: 'staff.view', adminOnly: true },
     { href: '/supervisor/riders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders' },
     // v2 P10a — ride vehicles, papers, the owner's legal check
     { href: `${b}/rides`, label: 'Rides', icon: 'motorbike', group: 'Sales', perm: 'rides.verify' },
@@ -104,14 +104,14 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     // v2 P10c — ride SOS: customer care sees it (rides.verify users reach it from the Rides page)
     { href: `${b}/ride-sos`, label: 'Ride SOS', icon: 'alert-triangle', group: 'Sales', perm: 'support.manage' },
     { href: `${b}/ride-vehicles`, label: 'Ride vehicles', icon: 'motorbike', group: 'Team', perm: 'rides.verify' },
-    { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true },
+    { href: '/admin/partners', label: 'Partner applications', icon: 'user-plus', group: 'Team', perm: 'partners.review', adminOnly: true },
     { href: '/admin/medical', label: 'Medical stores', icon: 'stethoscope', group: 'Sales', perm: 'medstore.manage' },
     { href: '/admin/jaanch', label: 'Test centres and hospitals', icon: 'stethoscope', group: 'Sales', perm: 'care.manage' },
     { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
     { href: '/admin/consultations', label: 'Doctor consultations', icon: 'calendar', group: 'Sales', perm: 'doctors.verify' },
     { href: `${b}/reports`, label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
-    { href: '/admin/audit', label: 'Security / activity log', icon: 'shield-check', group: 'System', adminOnly: true },
-    { href: '/admin/settings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true },
+    { href: '/admin/audit', label: 'Security / activity log', icon: 'shield-check', group: 'System', perm: 'audit.view', adminOnly: true },
+    { href: '/admin/settings', label: 'Settings', icon: 'settings', group: 'System', perm: 'settings.manage', adminOnly: true },
     // v2 P2.2 — the owner's switchboard. Only the global admin sees it; the API enforces the same.
     ...(me.isGlobalAdmin
       ? [
@@ -121,7 +121,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
         ]
       : []),
   ];
-  return all.filter((l) => (l.adminOnly ? me.role === 'ADMIN' : !l.perm || has(l.perm))).filter((l) => !(me.role === 'ADMIN' && l.href === '/supervisor/riders'));
+  // an admin who is not the owner holds only what the owner has given him
+  return all.filter((l) => (!l.adminOnly || me.role === 'ADMIN') && (!l.perm || has(l.perm))).filter((l) => !(me.role === 'ADMIN' && l.href === '/supervisor/riders'));
 }
 
 function customerTabs(lang: Lang, chatOn = false): { href: string; label: string; icon: string }[] {

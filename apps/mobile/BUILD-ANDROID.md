@@ -68,7 +68,7 @@ copy .env.example .env
 ```
 API_BASE_URL=https://your-api-domain.com
 SOCKET_PATH=/socket
-SUPPORT_PHONE=9616038670
+GOOGLE_MAPS_KEY=        # खाली = OpenStreetMap; चाबी कैसे बनती है: docs/guides/01-GLOBAL-ADMIN.md
 ```
 
 ---

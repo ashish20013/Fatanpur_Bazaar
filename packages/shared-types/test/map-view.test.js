@@ -53,3 +53,18 @@ test('tiles cover the whole box at every zoom and are taken from a real level', 
     assert.ok(t.length <= 40, `${z}: ${t.length}`);
   }
 });
+
+test('a Google region gives back the middle of the screen and the zoom it was opened with', () => {
+  for (const z of [8, 12.4, 17]) {
+    const v = m.viewAt(home, z);
+    const [w, h] = [360, 640];
+    const px = 256 * 2 ** v.z;
+    const a = m.fromWorld({ x: v.x - w / 2 / px, y: v.y - h / 2 / px });
+    const b = m.fromWorld({ x: v.x + w / 2 / px, y: v.y + h / 2 / px });
+    const r = m.viewOfRegion({ latitude: (a.lat + b.lat) / 2, longitude: (a.lng + b.lng) / 2, latitudeDelta: a.lat - b.lat, longitudeDelta: b.lng - a.lng }, w);
+    near(r.z, v.z, 1e-6);
+    const p = m.fromWorld(r);
+    near(p.lat, home.lat, 1e-9);
+    near(p.lng, home.lng, 1e-9);
+  }
+});

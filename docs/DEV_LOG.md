@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-29 04:14 IST — Owner ki 29 Dec wali list, tukda 4: Android me Google naksha, har role ka test login, admin menu
+Kya maanga gaya: Android par free wala Google naksha; har role ka pakka number aur OTP; mere side se kya baaki hai.
+Kya kiya: C249 (Google Maps SDK, sirf naksha; chaabi na ho to OSM), C250 (staging par 14 khate, ek OTP, `test-accounts` command), C251 (admin jo maalik nahi hai use sirf apni anumati wala menu). Settings ek baar na aaye to app dobara maangta hai: pehle kamzor network par poori baar purane default par chalta tha. Play review ka OTP aur ek phone number docs/example se hataya (repo public hai).
+Owner setup ki soochi: `guides/01-GLOBAL-ADMIN.md`.
+Files: `components/map/GoogleMap.tsx`, `ZoomButtons.tsx`, `seeds/test-accounts.ts`, `fb-staging-testlogin.sh`, `flow-google.cjs`, `flow-roles.cjs`. Naya package: `react-native-maps` 1.29.11.
+DB: migration 083 (ek setting). Additive.
+Test: shared 101/101 · unit 224/224 · integration 370/370 · website E2E 26/26 · API raaste 1017, galat 0. Website par 14 role apne panel ke har panne par; manager teen haalat me (kuch nahi / roz ki / sab), 0 galat. App: 13 role, maalik ke 47 aur manager ke 26 panne khule; Google naksha 11/11 aur live flow Google ke saath pass. Release APK (arm64, 39 MB) bana, 16 KB jaanch theek.
+Nahi jaancha: Google ka naksha asli phone par (sandbox me na emulator chalta hai na asli chaabi), staging, live.
+npm audit: api/web/shared 0. App me `react-native-svg` ke andar `css-select` ki 4 chetavni; wo hissa (SVG ka CSS) hum use nahi karte aur upar se theek version abhi nahi aaya.
+Kahan hai: v2-p2. Staging/live: owner.
+
 ## 2026-12-29 02:55 IST — Owner ki 29 Dec wali list, tukda 2 aur 3: bahar wala rider, dawai hamara rider laaye, naksha bina click aur live
 Kya maanga gaya: order hamara rider na uthaye to bahar wale ko; dawai hamara delivery boy laaye; pata apne aap, jagah badalne ka ek option; bada naksha, ungli se; rider har grahak ko live dikhe; sab role se naksha jaancho.
 Kya kiya: C244, C245, C246, C247, C248. Jaanch me mila aur theek hua: website wala rider apni jagah bhejta hi nahi tha; do order me doosre grahak ko rider nahi dikhta tha; sawari me Google Maps kholte hi jagah rukti thi; battery bachana kabhi chala hi nahi (0.15 aur 15 ka farak); app aur website par order ka koi naksha tha hi nahi, sirf ank; sthir laptop/phone par GPS 15 second leta tha (ab 4); dukaandar/doctor ko apne kharide order ki live khabar nahi milti thi; rider panne par poori ho chuki booking chalti sawari ke upar thi.

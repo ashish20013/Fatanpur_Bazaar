@@ -1,22 +1,56 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Image, PanResponder, Pressable, StyleSheet, Text, View, type NativeTouchEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { panBy, tilesOf, zoomTo, type MapViewState } from '@fb/shared-types';
+import { Image, PanResponder, StyleSheet, Text, View, type NativeTouchEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { panBy, tilesOf, toScreen, zoomTo, type MapViewState } from '@fb/shared-types';
+import Svg, { Polyline } from 'react-native-svg';
 import { useSettings } from '../../store/settings';
-import { useSite } from '../../store/lang';
-import { colors, radius } from '../../theme/tokens';
-import { Icon } from '../Icon';
+import { colors } from '../../theme/tokens';
+import { GoogleMap } from './GoogleMap';
+import { ZoomButtons } from './ZoomButtons';
+import { Mark, MARK, onTop, type MapMarker } from './marks';
 
 /** OpenStreetMap's tile policy asks every app to identify itself. */
 const TILE_HEADERS = { 'User-Agent': 'FatanpurBazaar/2 (+https://fatanpurbazaar.com)' };
 type P = { x: number; y: number };
 
+/** Google's map said nothing: no Play services or a wrong key. For the rest of this run the app draws its own. */
+let googleSilent = false;
+
+export type MapProps = {
+  view: MapViewState;
+  onView?: (v: MapViewState) => void;
+  markers?: MapMarker[];
+  /** the road as [lng, lat]; `straight` = only an estimate, drawn dashed */
+  line?: [number, number][] | null;
+  straight?: boolean;
+  /** stands still in the middle while the map moves under it */
+  centre?: (w: number, h: number) => React.ReactNode;
+  label: string;
+  style?: StyleProp<ViewStyle>;
+  onSize?: (w: number, h: number) => void;
+};
+
 /**
- * The one map of the app: tiles, drag with one finger, pinch with two, double tap (the same maths as the website, shared-types
- * map-view). Whoever uses it owns the view; `overlay` draws on top. Without `onView` it stands still and the page scrolls.
+ * The one map of the app: drag with one finger, pinch with two, double tap (the same maths as the website, shared-types map-view).
+ * Whoever uses it owns the view. Without `onView` it stands still and the page scrolls. The picture is Google's own map when the
+ * build has a key and the panel says so (C249), else OpenStreetMap tiles; pins and points are the same either way.
  */
-export function MapCanvas({ view, onView, overlay, label, style, onSize }: { view: MapViewState; onView?: (v: MapViewState) => void; overlay?: (w: number, h: number) => React.ReactNode; label: string; style?: StyleProp<ViewStyle>; onSize?: (w: number, h: number) => void }): React.JSX.Element {
+export function MapCanvas(p: MapProps): React.JSX.Element {
   const { map } = useSettings();
-  const site = useSite();
+  const [silent, setSilent] = useState(googleSilent);
+  if (!map.google || silent) return <TileMap {...p} />;
+  return (
+    <GoogleMap
+      {...p}
+      onSilent={() => {
+        googleSilent = true;
+        setSilent(true);
+      }}
+    />
+  );
+}
+
+function TileMap({ view, onView, markers = [], line, straight, centre, label, style, onSize }: MapProps): React.JSX.Element {
+  const { map } = useSettings();
   const box = useRef<React.ComponentRef<typeof View>>(null);
   const [size, setSize] = useState({ w: 320, h: 240 });
   const middle = useRef<P>({ x: 160, y: 120 });
@@ -78,6 +112,7 @@ export function MapCanvas({ view, onView, overlay, label, style, onSize }: { vie
     });
   }, []);
   const step = (dz: number): void => set(zoomTo(now.current, Math.round(now.current.z) + dz));
+  const path = (line ?? []).map(([lng, lat]) => toScreen(view, { lat, lng }, size.w, size.h));
 
   return (
     <View
@@ -94,18 +129,22 @@ export function MapCanvas({ view, onView, overlay, label, style, onSize }: { vie
         {tilesOf(view, size.w, size.h, map.tileUrl).map((t) => (
           <Image key={t.key} source={{ uri: t.src, headers: TILE_HEADERS }} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }} />
         ))}
-        {overlay?.(size.w, size.h)}
+        {path.length > 1 ? (
+          <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
+            <Polyline points={path.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={straight ? '#5b5b5b' : colors.g700} strokeWidth={straight ? 3 : 5} strokeDasharray={straight ? '8 7' : undefined} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+          </Svg>
+        ) : null}
+        {onTop(markers).map((m, i) => {
+          const q = toScreen(view, { lat: Number(m.lat), lng: Number(m.lng) }, size.w, size.h);
+          return (
+            <View key={`${m.kind}${i}`} testID={`pin-${m.kind}-${m.lat}-${m.lng}`} style={{ position: 'absolute', left: q.x - MARK[m.kind].ax, top: q.y - MARK[m.kind].ay }}>
+              <Mark kind={m.kind} stale={m.stale} />
+            </View>
+          );
+        })}
+        {centre?.(size.w, size.h)}
       </View>
-      {live ? (
-        <View style={styles.zoom}>
-          <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel={site.loc.zoomIn} style={styles.zoomBtn}>
-            <Icon name="plus" size={22} color={colors.ink} />
-          </Pressable>
-          <Pressable onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel={site.loc.zoomOut} style={styles.zoomBtn}>
-            <Icon name="minus" size={22} color={colors.ink} />
-          </Pressable>
-        </View>
-      ) : null}
+      {live ? <ZoomButtons step={step} /> : null}
       <Text style={styles.credit}>{map.attribution}</Text>
     </View>
   );
@@ -113,7 +152,5 @@ export function MapCanvas({ view, onView, overlay, label, style, onSize }: { vie
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', backgroundColor: '#e8e4da' },
-  zoom: { position: 'absolute', right: 8, top: 8, backgroundColor: colors.card, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },
-  zoomBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   credit: { position: 'absolute', right: 4, bottom: 2, fontSize: 10, color: colors.ink2, backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 4, borderRadius: 4 },
 });

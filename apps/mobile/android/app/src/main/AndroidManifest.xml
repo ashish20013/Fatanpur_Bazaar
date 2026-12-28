@@ -145,5 +145,8 @@
             android:name="com.facebook.soloader.enabled"
             android:value="true"
             tools:replace="android:value" />
+
+        <!-- C249: Google's map (free on Android); the key comes from .env and is locked to this app in Google Cloud -->
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${googleMapsKey}" />
     </application>
 </manifest>

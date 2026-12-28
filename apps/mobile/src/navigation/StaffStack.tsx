@@ -157,7 +157,7 @@ function StaffTabs(): React.JSX.Element {
   const { user } = useAuth();
   const tabBarStyle = useTabBarStyle();
   const perms = new Set(user?.permissions ?? []);
-  const visible = user?.role === 'ADMIN' ? TABS : TABS.filter((c) => !c.needs || perms.has(c.needs));
+  const visible = user?.isGlobalAdmin === true ? TABS : TABS.filter((c) => !c.needs || perms.has(c.needs));
 
   return (
     <Tab.Navigator

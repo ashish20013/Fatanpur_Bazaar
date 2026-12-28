@@ -1,13 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Polyline } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fit, toScreen, viewAt, type MapPoint, type MapViewState } from '@fb/shared-types';
+import { fit, viewAt, type MapPoint, type MapViewState } from '@fb/shared-types';
 import { useSite } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { Icon } from '../Icon';
 import { MapCanvas } from './MapCanvas';
-import { Mark, MARK, type MapMarker } from './marks';
+import { Mark, type MapMarker } from './marks';
 
 const at = (m: { lat: number | string; lng: number | string }): MapPoint => ({ lat: Number(m.lat), lng: Number(m.lng) });
 
@@ -28,29 +27,10 @@ export function LiveMap({ markers, line, straight, label, height = 220 }: { mark
   const all = points.length === 1 ? viewAt(points[0]!, 17) : fit(points, size.w, size.h);
   const view = big && own ? own : all;
 
-  const overlay = (w: number, h: number): React.ReactNode => {
-    const path = (line ?? []).map(([lng, lat]) => toScreen(view, { lat, lng }, w, h));
-    return (
-      <>
-        {path.length > 1 ? (
-          <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-            <Polyline points={path.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={straight ? '#5b5b5b' : colors.g700} strokeWidth={straight ? 3 : 5} strokeDasharray={straight ? '8 7' : undefined} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
-          </Svg>
-        ) : null}
-        {[...markers].sort((a, b) => Number(a.kind === 'rider') - Number(b.kind === 'rider')).map((m, i) => {
-          const p = toScreen(view, at(m), w, h);
-          return (
-            <View key={`${m.kind}${i}`} testID={`pin-${m.kind}-${m.lat}-${m.lng}`} style={{ position: 'absolute', left: p.x - MARK[m.kind].ax, top: p.y - MARK[m.kind].ay }}>
-              <Mark kind={m.kind} stale={m.stale} />
-            </View>
-          );
-        })}
-      </>
-    );
-  };
+  const on = { view, markers, line, straight, label, onSize };
   return (
     <View style={{ gap: space[1] }}>
-      {big ? <View style={{ height }} /> : <MapCanvas view={view} overlay={overlay} label={label} onSize={onSize} style={[styles.small, { height }]} />}
+      {big ? <View style={{ height }} /> : <MapCanvas {...on} style={[styles.small, { height }]} />}
       <View style={styles.under}>
         <View style={styles.legend}>
           {markers.length > 1
@@ -82,7 +62,7 @@ export function LiveMap({ markers, line, straight, label, height = 220 }: { mark
               <Text style={styles.moreText}>{site.loc.smaller}</Text>
             </Pressable>
           </View>
-          {big ? <MapCanvas view={view} onView={setOwn} overlay={overlay} label={label} onSize={onSize} style={{ flex: 1 }} /> : null}
+          {big ? <MapCanvas {...on} onView={setOwn} style={{ flex: 1 }} /> : null}
           {own ? (
             <Pressable accessibilityRole="button" onPress={() => setOwn(null)} style={styles.all}>
               <Icon name="current-location" size={18} color={colors.ink} />

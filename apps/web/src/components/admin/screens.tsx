@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ORDER_STATUS_LABEL_EN, type OrderStatus, type OrderSummary } from '@fb/shared-types';
-import { apiPaged } from '@/lib/api';
-import { authed } from '@/lib/data';
+import { ApiError } from '@/lib/api';
+import { authed, authedPaged, authedRaw } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
 import { dict, type Lang } from '@/lib/i18n';
-import { accessToken } from '@/lib/session';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { Pagination } from '../list';
 import { StatCard, TableWrap, Td, Th } from './table';
@@ -30,7 +29,12 @@ interface DashboardData {
 
 export async function DashboardScreen({ lang, base }: { lang: Lang; base: string }): Promise<ReactNode> {
   const t = dict(lang);
-  const d = await authed<DashboardData>('/admin/dashboard');
+  // the first page after login: someone the owner has not given the figures to still lands on his menu
+  const d = await authedRaw<DashboardData>('/admin/dashboard').catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 403) return null;
+    throw e;
+  });
+  if (!d) return <EmptyState icon="layout-dashboard" title={t.staff.dashboard} body={t.staff.noFigures} />;
   const open = Object.entries(d.openOrders).reduce((a, [, n]) => a + n, 0);
   return (
     <div className="space-y-4">
@@ -118,12 +122,11 @@ const STATUS_FILTERS = ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'ASSIGNED'
 
 export async function OrdersScreen({ lang, base, sp }: { lang: Lang; base: string; sp: Record<string, string | undefined> }): Promise<ReactNode> {
   const t = dict(lang);
-  const token = await accessToken();
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
   const qs = new URLSearchParams({ page: String(page) });
   if (sp.status) qs.set('status', sp.status);
   if (sp.q) qs.set('q', sp.q);
-  const { items, meta } = await apiPaged<OrderSummary>(`/admin/orders?${qs.toString()}`, { token });
+  const { items, meta } = await authedPaged<OrderSummary>(`/admin/orders?${qs.toString()}`);
 
   return (
     <div className="space-y-3">
@@ -246,8 +249,7 @@ interface CustomerRow {
 
 export async function CustomersScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
   const t = dict(lang);
-  const token = await accessToken();
-  const { items } = await apiPaged<CustomerRow>('/admin/customers', { token });
+  const { items } = await authedPaged<CustomerRow>('/admin/customers');
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.staff.customers}</h1>

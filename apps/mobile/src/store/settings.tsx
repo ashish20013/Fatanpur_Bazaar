@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
+import { CONFIG } from '../config';
 import { api } from '../services/api';
 import { DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
 
@@ -36,7 +37,7 @@ export interface PublicSettings {
   /** When on, an address needs a GPS fix or written directions before it can be saved. */
   requireLocation: boolean;
   /** A52 — map tiles (C73) + GPS rules for a delivery pin (§11.2/11.4). */
-  map: { tileUrl: string; attribution: string; gpsReadings: number; gpsMaxAgeSec: number; gpsThresholdM: number };
+  map: { google: boolean; tileUrl: string; attribution: string; gpsReadings: number; gpsMaxAgeSec: number; gpsThresholdM: number };
   /** The advertising strip above the goods: off until the owner switches it on. */
   bannerEnabled: boolean;
   /** How long one banner holds before the next, in seconds (the website clamps 2–30). */
@@ -119,7 +120,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   defaultDistrict: 'प्रतापगढ़',
   defaultPincode: '',
   requireLocation: true,
-  map: { tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors', gpsReadings: 3, gpsMaxAgeSec: 120, gpsThresholdM: 500 },
+  map: { google: false, tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors', gpsReadings: 3, gpsMaxAgeSec: 120, gpsThresholdM: 500 },
   bannerEnabled: false,
   bannerSeconds: 5,
   serviceRadiusKm: 6,
@@ -186,6 +187,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     defaultPincode: s('default_pincode'),
     requireLocation: s('require_location', '1') === '1',
     map: {
+      google: Boolean(CONFIG.googleMapsKey) && s('app_map_provider', 'GOOGLE') === 'GOOGLE',
       tileUrl: /^https:\/\/[^\s"'<>]+\{z\}[^\s"'<>]*\{x\}[^\s"'<>]*\{y\}/.test(s('map_tile_url', '')) ? s('map_tile_url', '') : DEFAULT_SETTINGS.map.tileUrl,
       attribution: s('map_tile_attribution', '') || DEFAULT_SETTINGS.map.attribution,
       gpsReadings: Math.min(10, Math.max(1, Number(s('gps_readings', '3')) || 3)),
@@ -249,21 +251,31 @@ export function useSettings(): PublicSettings {
 export function SettingsProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
   const [settings, setSettings] = useState<PublicSettings>(DEFAULT_SETTINGS);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     try {
       setSettings(parse(await api.get<Record<string, string | null>>('/content/settings')));
+      return true;
     } catch {
-      // The defaults above match the website's own fallbacks — the shop keeps working.
+      return false; // the defaults above match the website's own fallbacks: the shop keeps working
     }
   }, []);
 
   useEffect(() => {
-    void load();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // one lost request on a weak network must not leave the whole visit on the defaults
+    const start = async (wait: number): Promise<void> => {
+      clearTimeout(timer);
+      if (!(await load())) timer = setTimeout(() => void start(Math.min(60_000, wait * 2)), wait);
+    };
+    void start(2000);
     // The shopkeeper may change a price or close UPI while the app sits in a pocket.
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
-      if (next === 'active') void load();
+      if (next === 'active') void start(2000);
     });
-    return () => sub.remove();
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
   }, [load]);
 
   const value = useMemo(() => settings, [settings]);
