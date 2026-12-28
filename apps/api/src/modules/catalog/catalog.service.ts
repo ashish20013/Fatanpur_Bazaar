@@ -19,6 +19,7 @@ import {
   joinRoleOf,
 } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
+import { fromApp, hiddenCategories } from '../../common/client';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { notFound } from '../../common/errors';
 import { ENV, type Env } from '../../config/config.module';
@@ -225,7 +226,7 @@ export class CatalogService {
   }
 
   async home(lang: 'hi' | 'en' = 'hi'): Promise<HomeResponse> {
-    return this.cache.wrap(`catalog:home:${lang}`, 60_000, async () => {
+    return this.cache.wrap(`catalog:home:${lang}:${fromApp() ? 'app' : 'web'}`, 60_000, async () => {
       const [banners, verticals, featured, popular, categories, blocks] = await Promise.all([
         this.db('banners')
           .where({ is_active: 1, position: 'HOME_TOP' })
@@ -312,9 +313,10 @@ export class CatalogService {
     const sections: HomeSection[] = [];
     for (const c of cats.filter((x) => x.parent_id === null)) {
       const join = joinOf(c);
+      if (hiddenCategories().has(Number(c.id))) continue;
       if (c.feature_key) {
         // v2 P12c — a feature's own page; the switch of the feature decides, never a vertical or a stock count
-        if (isDoor(c.feature_key) && !inMenu(c.feature_key) && doorOpen(c.feature_key, flags))
+        if (isDoor(c.feature_key) && !inMenu(c.feature_key) && doorOpen(c.feature_key, flags, fromApp()))
           rail.push({ id: c.id, name: c.name, nameHi: c.name_hi, slug: c.slug, image: c.image_url_sm ?? c.image_url, icon: c.icon, vertical: c.vertical, itemType: c.item_type, productCount: 0, upcoming: false, feature: c.feature_key, href: DOORS[c.feature_key], ...(join ? { joinRole: join } : {}) });
         continue;
       }
@@ -341,7 +343,7 @@ export class CatalogService {
          */
         const limit = sections.length === 0 ? perSection : perSectionBelow;
         sections.push({ category: root, items: g.items.slice(0, limit), total: g.total });
-      } else if (!enabled && showUpcoming) {
+      } else if (!enabled && showUpcoming && !(fromApp() && c.vertical === 'PHARMACY')) {
         roots.push(root);
         rail.push(root);
       }
@@ -363,11 +365,15 @@ export class CatalogService {
   }
 
   async categoryTree(): Promise<CategoryNode[]> {
-    return this.cache.wrap('catalog:cats', 60_000, async () => {
+    return this.cache.wrap(`catalog:cats:${fromApp() ? 'app' : 'web'}`, 60_000, async () => {
       const verticals = await this.compliance.sqlVerticals();
       const rows = (await this.db('categories as c')
         .where('c.is_active', 1)
         .whereNull('c.feature_key') // v2 P12c — no goods in there: not a choice for a product, a slot or a filter
+        .modify((x) => {
+          const out = [...hiddenCategories()];
+          if (out.length) x.whereNotIn('c.id', out);
+        })
         .whereIn('c.vertical', verticals)
         .orderBy('c.sort_order')
         .orderBy('c.id')
@@ -457,6 +463,7 @@ export class CatalogService {
     // (matches categoryTree() which promotes orphaned children to root level).
     const parentActive = c.parent_slug ? !!Number(c.parent_active) : false;
     const verticals = await this.compliance.sqlVerticals();
+    if (hiddenCategories().has(Number(c.id))) throw notFound();
     const children = (await this.db('categories').where({ parent_id: c.id, is_active: 1 }).whereIn('vertical', verticals)
       .orderBy('sort_order').orderBy('id').select('id', 'name', 'name_hi as nameHi', 'slug', 'icon')) as { id: number; name: string; nameHi: string | null; slug: string; icon: string | null }[];
     return {

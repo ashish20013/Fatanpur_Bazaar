@@ -2,7 +2,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTestApp, get, post, put, type TestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
-import { createCustomer, createStaff, grantPermission, issueToken, readDevOtp, setSetting, uniquePhone } from '../helpers/fixtures';
+import { createCategory, createCustomer, createProduct, createStaff, grantPermission, issueToken, readDevOtp, setSetting, uniquePhone } from '../helpers/fixtures';
 
 /**
  * v2 P2.2 — feature flags. The owner's rule: only the GLOBAL admin switches features and verticals,
@@ -81,5 +81,38 @@ describe('feature flags', () => {
     assert.equal(await signup(), 0);
     await flip('feature_referral_enabled', '1');
     assert.equal(await signup(), 1);
+  });
+
+  test('FF C241: a health category has one switch for the website and one for the app; the old medicines category too', async () => {
+    const h = (app: boolean): { headers: Record<string, string> } => ({ headers: app ? { 'x-platform': 'ANDROID' } : {} });
+    assert.equal((await get(t, '/doctors')).status, 404, 'both off');
+    await flip('feature_doctor_app_enabled', '1');
+    assert.equal((await get(t, '/doctors')).status, 200, 'the app alone keeps the server open; the website hides its own pages');
+    await flip('feature_doctor_app_enabled', '0');
+    const cat = await createCategory(t.db, { vertical: 'PHARMACY' });
+    await createProduct(t.db, cat.id, { name: 'Purani Goli', price: '20.00', stockQty: 5 });
+    await flip('vertical_PHARMACY_enabled', '1');
+    await flip('feature_pharmacy_app_enabled', '0');
+    const seen = async (app: boolean): Promise<[boolean, number]> => [
+      JSON.stringify((await get(t, '/catalog/home', h(app))).body).includes(cat.name),
+      (await get<unknown[]>(t, '/catalog/search/suggest?q=purani', h(app))).body.data!.length,
+    ];
+    assert.deepEqual(await seen(false), [true, 1], 'website');
+    assert.deepEqual(await seen(true), [false, 0], 'nothing of it in the app, not even "coming soon"');
+    await flip('feature_pharmacy_app_enabled', '1');
+    assert.deepEqual(await seen(true), [true, 1]);
+    // the ordinary "doctor" category (clinic visits) goes with the video doctor's switch
+    const doc = await createCategory(t.db, { vertical: 'SERVICE', name: 'Doctor clinic' });
+    await t.db('categories').where({ id: doc.id }).update({ app_switch: 'doctor_app', item_type: 'SERVICE' });
+    await createProduct(t.db, doc.id, { name: 'Clinic visit', price: '200.00', stockQty: 5 });
+    t.cache.delPrefix('');
+    const clinic = async (app: boolean): Promise<number> => (await get<unknown[]>(t, '/catalog/search/suggest?q=clinic', h(app))).body.data!.length;
+    assert.deepEqual([await clinic(false), await clinic(true)], [1, 0]);
+    await flip('feature_doctor_app_enabled', '1');
+    assert.equal(await clinic(true), 1);
+    // and any category can be kept out of the app by hand
+    await t.db('categories').where({ id: doc.id }).update({ app_switch: 'OFF' });
+    t.cache.delPrefix('');
+    assert.deepEqual([await clinic(false), await clinic(true)], [1, 0]);
   });
 });

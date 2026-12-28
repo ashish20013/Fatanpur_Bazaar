@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
   ALL_VERTICALS,
   FEATURES,
+  SENSITIVE,
   VERTICAL_LABEL_EN,
   VERTICAL_SETTING_KEY,
   featureSettingKey,
@@ -54,12 +55,22 @@ export default function AdminFeaturesScreen(): React.JSX.Element {
     );
   };
 
+  const health = new Set<string>(SENSITIVE.flatMap((x) => [x.web, x.app]));
+  const healthRows: Row[] = SENSITIVE.flatMap((x) => [
+    { key: x.app, label: `${x.labelEn} · app`, hint: x.key === 'pharmacy' ? 'Needs its website switch ON as well.' : '' },
+    { key: x.web, label: `${x.labelEn} · website`, hint: '' },
+  ]);
+  const allOff = (): void => {
+    const changes = Object.fromEntries(SENSITIVE.filter((x) => on(x.app)).map((x) => [x.app, '0']));
+    setPending(null);
+    void run('off-app', () => api.put('/admin/settings', { changes }), 'All health categories are out of the app. Open the app again to see it.', () => void load());
+  };
   const features: Row[] = FEATURES.map((f) => ({
     key: featureSettingKey(f.key),
     label: f.labelEn,
     hint: f.hintEn,
-  }));
-  const verticals: Row[] = ALL_VERTICALS.map((v) => ({
+  })).filter((r) => !health.has(r.key));
+  const verticals: Row[] = ALL_VERTICALS.filter((v) => !health.has(VERTICAL_SETTING_KEY[v])).map((v) => ({
     key: VERTICAL_SETTING_KEY[v],
     label: VERTICAL_LABEL_EN[v],
     hint: 'Category group — products, pages, search, sitemap.',
@@ -74,7 +85,7 @@ export default function AdminFeaturesScreen(): React.JSX.Element {
             <Text style={styles.label}>{r.label}</Text>
             <Pill text={on(r.key) ? 'ON' : 'OFF'} tone={on(r.key) ? 'ok' : 'muted'} />
           </View>
-          <Text style={styles.hint}>{r.hint}</Text>
+          {r.hint ? <Text style={styles.hint}>{r.hint}</Text> : null}
           {pending === r.key ? (
             <View style={styles.actions}>
               <View style={{ flex: 1 }}>
@@ -108,6 +119,12 @@ export default function AdminFeaturesScreen(): React.JSX.Element {
         Switch a feature or a whole category group on or off for the website and the app. OFF means it
         disappears completely.
       </Text>
+      {pending === 'off-app' ? (
+        <Btn label="Yes, take all health categories out of the app" tone="danger" busy={busy === 'off-app'} onPress={allOff} />
+      ) : (
+        <Btn label="Take all health categories out of the app" tone="secondary" disabled={busy !== null || !SENSITIVE.some((x) => on(x.app))} onPress={() => setPending('off-app')} />
+      )}
+      {section('Health categories: website and app', healthRows)}
       {section('Features', features)}
       {section('Category groups (verticals)', verticals)}
     </AdminScreen>

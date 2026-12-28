@@ -100,6 +100,12 @@ export class NotificationService implements OnModuleInit {
     return id;
   }
 
+  /** The app is on one of his phones and a push can wake it. */
+  async reachesPhone(userId: number): Promise<boolean> {
+    if (!(await this.providers()).fcm.enabled) return false;
+    return Boolean(await this.db('device_tokens').where({ user_id: userId, is_active: 1 }).first('id'));
+  }
+
   /** Fan-out to every ACTIVE staff member holding a permission (the owner always included). */
   async sendToPermission(perm: Permission, n: Omit<NotifyInput, 'userId'>, trx?: Knex.Transaction): Promise<void> {
     const staff = (await (trx ?? this.db)('users').where({ status: 'ACTIVE' }).whereIn('role', ['ADMIN', 'SUPERVISOR', 'DELIVERY_BOY']).select('id', 'role', 'is_global_admin')) as { id: number; role: Role; is_global_admin: number }[];

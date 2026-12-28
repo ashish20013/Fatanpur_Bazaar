@@ -836,6 +836,13 @@ The same `/care` routes; a list without `kind` means test centres only.
 - Without a test in it (`needsReport: false`) the code ends the booking and pays the hospital; papers can still be added.
 - Admin: `POST /admin/care/bookings/:no/send` `{reason}` — he arranged the vehicle himself; the patient reads the text.
 
+## Call requests, app switches (C240–C242, migration 081)
+- `POST /chats/support/call-me` → the customer-care chat with `callMe: 'ASKED'`. One open request at a time. `POST /chats/:id/call` on a customer-care chat by the customer → 409 `ASK_CALL`.
+- `ChatView.callMe`: `ASK | ASKED | null`. `GET /admin/support/threads` rows have `callAskedAt` (first in the list) and `canCall` (online, or a push can ring the phone). An answered call clears the request.
+- Push `data.kind = 'call'` (loud channel, 40 s lifetime) when the person called has no open socket; `call.missed` notification when nobody answered.
+- Settings `feature_{medstore,labs,hospital,doctor}_app_enabled` work without the website switch. Requests with `X-Platform: ANDROID` get the app's categories; `feature_pharmacy_app_enabled` = 0 hides the old medicines category there.
+- `PUT /admin/categories/:id` takes `appSwitch`: `null | OFF | medstore_app | labs_app | hospital_app | doctor_app`.
+
 ## Partner papers, shut shop, item reviews (C237–C239, migrations 079, 080)
 - `POST /admin/partners/:id/approve` → 422 with the missing papers for riders (`rider_docs_required`) and shops (`shop_docs_required`) too. The name on the form becomes the account's name when it had none.
 - `GET /delivery/earnings` has `rideOnly`; `GET /delivery/assignments` has `pickups[{name, address}]`; `GET /admin/staff` has `rideOnly`; `GET /seller/home` has `listed`.
@@ -853,4 +860,4 @@ The same `/care` routes; a list without `kind` means test centres only.
 - `GET /admin/support/threads?status=LATE` — waiting past `chat_escalate_minutes`; every row has `kind` and `escalated {who, role, about, at, open, waitingSince}`. `userId` null = visitor (`userRole: 'GUEST'`).
 - Escalated conversations between two people can be read (audit `support.read_escalated`) and answered through the same `/admin/support/threads/:id…`; before that 404.
 - Settings `chat_nudge_minutes` (5), `chat_escalate_minutes` (10). Fast cron `chat:waiting`. Escalation kind `CHAT_REPLY`.
-- Call errors are 409 with `reason`: `SELF`, `GONE`, `TAKEN`, `OFF`, `BUSY`, `OFFLINE`.
+- Call errors are 409 with `reason`: `ASK_CALL`, `SELF`, `GONE`, `TAKEN`, `OFF`, `BUSY`, `OFFLINE`.

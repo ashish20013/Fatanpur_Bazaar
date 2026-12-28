@@ -52,7 +52,8 @@ describe('chat (P6a-2)', () => {
     presence.ping(p.adminId, true); // customer care opened the dashboard
     const v = (await get<ChatView>(t, '/chats/support', { token: p.custTok })).body.data!;
     assert.equal(v.peerOnline, true);
-    assert.equal(v.canCall, true, 'customer → customer care call allowed');
+    assert.equal(v.canCall, false, 'nobody rings customer care (C240)');
+    assert.equal(v.callMe, 'ASK');
     const m = await post<SupportMessage>(t, `/chats/${conv.id}/messages`, { token: p.custTok, body: { body: '  aloo kharab nikla\u0000\u202E ' } });
     assert.equal(m.status, 201, JSON.stringify(m.body));
     assert.equal(m.body.data!.body, 'aloo kharab nikla');

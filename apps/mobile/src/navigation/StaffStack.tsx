@@ -1,3 +1,4 @@
+import { gated } from '../components/AppGate';
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -204,15 +205,15 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminRates', component: AdminRatesScreen, title: "Today's rates" },
   { name: 'AdminListings', component: AdminListingsScreen, title: 'Schools & coaching' },
   { name: 'AdminEscalations', component: AdminEscalationsScreen, title: 'Escalations' },
-  { name: 'AdminDoctors', component: AdminDoctorsScreen, title: 'Doctors' },
+  { name: 'AdminDoctors', component: gated(AdminDoctorsScreen, 'doctorAppOn'), title: 'Doctors' },
   { name: 'AdminRideVehicles', component: AdminRideVehiclesScreen, title: 'Ride vehicles' },
   { name: 'AdminRides', component: AdminRidesScreen, title: 'Rides' },
   { name: 'AdminWork', component: AdminWorkScreen, title: 'Services' },
-  { name: 'AdminJaanch', component: AdminJaanchScreen, title: 'Test centres and hospitals' },
-  { name: 'AdminMedical', component: AdminMedicalScreen, title: 'Medical stores' },
+  { name: 'AdminJaanch', component: gated(AdminJaanchScreen, 'labsOn', 'hospitalOn'), title: 'Test centres and hospitals' },
+  { name: 'AdminMedical', component: gated(AdminMedicalScreen, 'medicalOn'), title: 'Medical stores' },
   { name: 'AdminDeals', component: AdminDealsScreen, title: 'Bookings for later' },
   { name: 'AdminRideSos', component: AdminRideSosScreen, title: 'Ride SOS' },
-  { name: 'AdminConsultations', component: AdminConsultationsScreen, title: 'Doctor consultations' },
+  { name: 'AdminConsultations', component: gated(AdminConsultationsScreen, 'doctorAppOn'), title: 'Doctor consultations' },
   { name: 'AdminCoupons', component: AdminCouponsScreen, title: 'Coupons' },
   { name: 'AdminBanners', component: AdminBannersScreen, title: 'Banners' },
   { name: 'AdminContent', component: AdminContentScreen, title: 'Blog, pages & FAQ' },

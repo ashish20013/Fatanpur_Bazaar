@@ -285,6 +285,8 @@ const CategorySchema = z.object({
   doctorBooking: z.boolean().optional(),
   /** v2 P12c — who registers from this page; null = worked out from the kind of category */
   joinRole: z.enum(['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL', 'NONE']).nullable().optional(),
+  /** C241 — in the Android app: null = shown, OFF = never, or together with a health category's app switch */
+  appSwitch: z.enum(['OFF', 'medstore_app', 'labs_app', 'hospital_app', 'doctor_app']).nullable().optional(),
 });
 // A53 / C61 — per-category and per-product rules. null = "from the level above" (category → vertical → global).
 const HhmmZ = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);

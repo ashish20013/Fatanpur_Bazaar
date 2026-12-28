@@ -97,7 +97,7 @@ export const FEATURES = [
     defaultOn: false,
     labelHi: 'डॉक्टर से परामर्श (ऐप)',
     labelEn: 'Doctor consultation (Android app)',
-    hintEn: 'The same inside the Android app. Separate so a Google Play health-policy objection can switch off only the app. Needs "Doctor consultation (website)" on too.',
+    hintEn: 'The same inside the Android app, on or off by itself (C241).',
   },
   {
     key: 'rides',
@@ -125,21 +125,42 @@ export const FEATURES = [
     defaultOn: false,
     labelHi: 'मेडिकल स्टोर',
     labelEn: 'Medical stores',
-    hintEn: 'Licensed medical stores register, list their medicines and take prescriptions customers upload; paid first. Papers, medicines and returns: Admin → Medical stores. In the Android app it also needs "Medicines in the Android app".',
+    hintEn: 'Licensed medical stores register, list their medicines and take prescriptions customers upload; paid first. Papers, medicines and returns: Admin → Medical stores.',
+  },
+  {
+    key: 'medstore_app',
+    defaultOn: false,
+    labelHi: 'मेडिकल स्टोर (ऐप)',
+    labelEn: 'Medical stores (Android app)',
+    hintEn: 'The same inside the Android app, on or off by itself.',
   },
   {
     key: 'labs',
     defaultOn: false,
     labelHi: 'जाँच केंद्र (पैथोलॉजी, एक्स-रे, अल्ट्रासाउंड)',
     labelEn: 'Test centres (pathology, X-ray, ultrasound)',
-    hintEn: 'Registered pathology and diagnostic centres list their tests; customers book a time (sample at home, a visit, or picked up and dropped), pay first and get the report on the phone. Centres and bookings: Admin → Test centres. In the Android app it also needs "Doctors in the Android app".',
+    hintEn: 'Registered pathology and diagnostic centres list their tests; customers book a time (sample at home, a visit, or picked up and dropped), pay first and get the report on the phone. Centres and bookings: Admin → Test centres.',
+  },
+  {
+    key: 'labs_app',
+    defaultOn: false,
+    labelHi: 'जाँच केंद्र (ऐप)',
+    labelEn: 'Test centres (Android app)',
+    hintEn: 'The same inside the Android app, on or off by itself.',
   },
   {
     key: 'hospital',
     defaultOn: false,
     labelHi: 'अस्पताल',
     labelEn: 'Hospitals',
-    hintEn: 'Registered hospitals list doctors, operations, beds, ICU and tests with charges; customers book a time or ask for the ambulance and pay first. Hospitals and bookings: Admin → Test centres and hospitals. In the Android app it also needs "Doctors in the Android app".',
+    hintEn: 'Registered hospitals list doctors, operations, beds, ICU and tests with charges; customers book a time or ask for the ambulance and pay first. Hospitals and bookings: Admin → Test centres and hospitals.',
+  },
+  {
+    key: 'hospital_app',
+    defaultOn: false,
+    labelHi: 'अस्पताल (ऐप)',
+    labelEn: 'Hospitals (Android app)',
+    hintEn: 'The same inside the Android app, on or off by itself.',
   },
   {
     key: 'smart_shelf',
@@ -186,13 +207,29 @@ export const FEATURES = [
   {
     key: 'pharmacy_app',
     defaultOn: false,
-    labelHi: 'दवाइयाँ (ऐप)',
-    labelEn: 'Medicines in the Android app',
+    labelHi: 'दवाइयाँ — पुरानी श्रेणी (ऐप)',
+    labelEn: 'Old medicines category (Android app)',
     hintEn: 'Pharmacy categories inside the Android app (the website pharmacy follows its own vertical switch). Off until the Play health declaration is accepted.',
   },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];
+
+/**
+ * C241 (owner 29 Dec) — health categories with one switch for the website and one for the Android app. Neither needs the
+ * other: Google Play may ask for the app alone to drop one. The old medicines category (our own stock) is a vertical on
+ * the website, so its website switch is that vertical's.
+ */
+export const SENSITIVE = [
+  { key: 'medstore', labelHi: 'मेडिकल स्टोर', labelEn: 'Medical stores', web: 'feature_medstore_enabled', app: 'feature_medstore_app_enabled' },
+  { key: 'labs', labelHi: 'जाँच केंद्र / लैब', labelEn: 'Test centres / labs', web: 'feature_labs_enabled', app: 'feature_labs_app_enabled' },
+  { key: 'hospital', labelHi: 'अस्पताल', labelEn: 'Hospitals', web: 'feature_hospital_enabled', app: 'feature_hospital_app_enabled' },
+  { key: 'doctor', labelHi: 'वीडियो डॉक्टर', labelEn: 'Video doctor', web: 'feature_doctor_enabled', app: 'feature_doctor_app_enabled' },
+  { key: 'pharmacy', labelHi: 'दवाइयाँ (पुरानी श्रेणी, अपना स्टॉक)', labelEn: 'Old medicines category (our own stock)', web: 'vertical_PHARMACY_enabled', app: 'feature_pharmacy_app_enabled' },
+] as const;
+const TWIN: Partial<Record<FeatureKey, FeatureKey>> = { medstore: 'medstore_app', labs: 'labs_app', hospital: 'hospital_app', doctor: 'doctor_app' };
+/** The server serves a feature while either door is open; each door looks at its own switch. */
+export const appTwin = (k: FeatureKey): FeatureKey | undefined => TWIN[k];
 
 export function featureSettingKey(k: FeatureKey): string {
   return `feature_${k}_enabled`;

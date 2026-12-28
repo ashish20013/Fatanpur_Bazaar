@@ -17,6 +17,14 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-29 01:10 IST — Owner ki 29 Dec wali list, tukda 1: call ka naya niyam, sehat wali category ke alag switch
+Kya maanga gaya: care ko koi call na laga sake, sirf maang sake; medical/lab/hospital/video doctor ko website aur app se alag-alag poori tarah hataane ka control.
+Kya kiya: C240, C241, C242, C243. Jaanch me mila: app band ho to call lagti hi nahi thi; purani dawai aur "डॉक्टर"/"बॉडी चेकअप" category app me chhupti nahi thi.
+DB: migration 081 (`conversations.call_asked_at`, 3 setting, `categories.app_switch`). Additive.
+Test: call, chat, features, feature-categories, medical, care, hospital, doctors specs pass; do browser ke beech asli awaaz (7 halaat: ghadi galat, do tab, page badalna, network tootna, mic na hona, 9 s bina raaste); app se sehat hatane ki poori jaanch.
+Nahi jaancha: asli phone par band app ki ghanti (FCM chahiye), mobile network par TURN.
+Kahan hai: v2-p2. Staging/live: owner.
+
 ## 2026-12-28 02:10 IST — Owner ki 27 Dec wali list, tukda 4: har role ka asli rasta, polish, 360 degree audit
 Kya maanga gaya: khud har role se register karke poora workflow, website aur app polish, sab tarah ka audit aur security audit.
 Kya kiya: C237 rider/dukaan ke kaagaz, C238 band dukaan ka samay, C239 har saman ka review. Baaki sab test me mila aur theek hua:

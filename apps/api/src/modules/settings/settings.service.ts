@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { ALL_VERTICALS, FEATURES, SETTINGS_REGISTRY, VERTICAL_SETTING_KEY, checkSettingValue, featureSettingKey, isGlobalOnlySetting, settingSpec, type FeatureKey, type Vertical } from '@fb/shared-types';
+import { ALL_VERTICALS, FEATURES, appTwin, SETTINGS_REGISTRY, VERTICAL_SETTING_KEY, checkSettingValue, featureSettingKey, isGlobalOnlySetting, settingSpec, type FeatureKey, type Vertical } from '@fb/shared-types';
 import { AppError } from '../../common/errors';
+import { fromApp } from '../../common/client';
 import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { toPaise, type Paise } from '../../common/utils/money';
@@ -167,13 +168,17 @@ export class SettingsService {
   }
 
   async feature(k: FeatureKey): Promise<boolean> {
-    return this.bool(featureSettingKey(k), FEATURES.find((f) => f.key === k)?.defaultOn ?? false);
+    const one = (x: FeatureKey): Promise<boolean> => this.bool(featureSettingKey(x), FEATURES.find((f) => f.key === x)?.defaultOn ?? false);
+    const twin = appTwin(k);
+    return (await one(k)) || (twin ? one(twin) : false);
   }
 
   /** Compliance helper — the ONE place that decides which verticals exist on the site. */
   async enabledVerticals(): Promise<Vertical[]> {
     const map = await this.all();
-    return ALL_VERTICALS.filter((v) => map.get(VERTICAL_SETTING_KEY[v])?.value === '1');
+    const on = ALL_VERTICALS.filter((v) => map.get(VERTICAL_SETTING_KEY[v])?.value === '1');
+    // C241 — the old medicines category has a switch of its own for the app
+    return fromApp() && !(await this.feature('pharmacy_app')) ? on.filter((v) => v !== 'PHARMACY') : on;
   }
 
   async publicSettings(): Promise<Record<string, string | null>> {

@@ -91,6 +91,14 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
     }
   };
 
+  const askCall = async (): Promise<void> => {
+    try {
+      setV(await call<ChatView>('/chats/support/call-me', { method: 'POST', body: {} }));
+    } catch (e) {
+      setErr(errText(e, lang));
+    }
+  };
+
   return (
     <section data-chat className="fb-card flex flex-col gap-3 p-4">
       <header className="flex items-start justify-between gap-2">
@@ -113,6 +121,11 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
                 {tc.call}
               </button>
             ) : null}
+            {v.callMe === 'ASK' ? (
+              <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void askCall()}>
+                {t.callMe}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </header>
@@ -126,6 +139,7 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
         <div ref={end} />
       </div>
       {v?.canSend && !v.peerOnline ? <p role="status" className="text-sm text-ink-3">{v.kind === 'SUPPORT' ? t.careLater : t.peerLater}</p> : null}
+      {v?.callMe === 'ASKED' ? <p role="status" className="rounded bg-em-50 px-3 py-2 text-base text-em-900">{t.callAsked}</p> : null}
       {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
       {v && !v.canSend ? <p role="status" className="rounded bg-a-100 px-3 py-2 text-base">{v.blocked === 'ORDER_OVER' ? t.blockedOver : t.blockedOffline}</p> : null}
       <form

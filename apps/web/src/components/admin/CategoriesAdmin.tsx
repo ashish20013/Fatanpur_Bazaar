@@ -44,6 +44,7 @@ export interface CategoryRow {
   /** v2 P12c — opens a feature's own page: no goods, no rules */
   feature_key?: string | null;
   join_role?: string | null;
+  app_switch?: string | null;
 }
 
 interface CatForm {
@@ -69,9 +70,10 @@ interface CatForm {
   doctorBooking: boolean;
   /** v2 P12c — '' = worked out */
   joinRole: string;
+  appSwitch: string;
 }
 
-const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '', workerBooking: false, doctorBooking: false, joinRole: '' };
+const EMPTY: CatForm = { name: '', nameHi: '', parentId: '', vertical: 'GROCERY', itemType: 'PRODUCT', icon: '', sortOrder: '0', isActive: true, seoTitle: '', seoDescription: '', introHtml: '', cod: '', etaMinutes: '', openTime: '', closeTime: '', workerBooking: false, doctorBooking: false, joinRole: '', appSwitch: '' };
 
 /** A53 / C61 — the rule fields go to their own audited endpoint (blank = from above). */
 function rulesBody(f: CatForm): Record<string, unknown> {
@@ -103,6 +105,7 @@ function fromRow(c: CategoryRow): CatForm {
     workerBooking: Number(c.worker_booking ?? 0) === 1,
     doctorBooking: Number(c.doctor_booking ?? 0) === 1,
     joinRole: c.join_role ?? '',
+    appSwitch: c.app_switch ?? '',
   };
 }
 
@@ -123,6 +126,7 @@ function toBody(f: CatForm): Record<string, unknown> {
     workerBooking: f.itemType === 'SERVICE' && f.workerBooking,
     doctorBooking: f.itemType === 'SERVICE' && f.doctorBooking,
     joinRole: f.joinRole || null,
+    appSwitch: f.appSwitch || null,
   };
 }
 
@@ -196,6 +200,16 @@ function CategoryForm({ initial, rows, selfId, slug, feature = null, busy, onSav
           <option value="DOCTOR">Doctor</option>
           <option value="SCHOOL">School / coaching</option>
           <option value="NONE">Nobody</option>
+        </select>
+      </Field>
+      <Field label="In the Android app" hint="The website is not touched. A health choice follows that switch in Features.">
+        <select value={f.appSwitch} onChange={(e) => set('appSwitch', e.target.value)} className={inputCls}>
+          <option value="">Shown</option>
+          <option value="OFF">Not shown</option>
+          <option value="doctor_app">With &quot;Video doctor&quot;</option>
+          <option value="labs_app">With &quot;Test centres&quot;</option>
+          <option value="hospital_app">With &quot;Hospitals&quot;</option>
+          <option value="medstore_app">With &quot;Medical stores&quot;</option>
         </select>
       </Field>
       <Field label="Icon name" hint="Tabler icon name, e.g. carrot, apple, pill">
@@ -286,6 +300,7 @@ function CategoryRowView({ c, onEdit, onDelete, onPhoto, onPhotoRemove, busy }: 
       </Td>
       <Td className="font-mono text-sm">{c.slug}</Td>
       <Td>
+        {c.app_switch === 'OFF' ? <Badge tone="muted">Not in the app</Badge> : null}
         <Badge tone={c.feature_key ? 'warn' : 'info'}>{c.feature_key ? 'Feature page' : VERTICAL_LABEL[c.vertical]}</Badge>
       </Td>
       <Td className="text-sm">{c.parent_name ?? '—'}</Td>

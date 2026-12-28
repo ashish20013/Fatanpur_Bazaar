@@ -10,6 +10,8 @@ import { startCall } from '../services/callBus';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
 
 export type ChatWords = {
+  callMe: string;
+  callAsked: string;
   call: string;
   title: string;
   care: string;
@@ -102,6 +104,14 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
     }
   };
 
+  const askCall = async (): Promise<void> => {
+    try {
+      setV(await api.post<ChatView>('/chats/support/call-me', {}));
+    } catch (e) {
+      setErr(errText(e) || w.failed);
+    }
+  };
+
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.head}>
@@ -120,6 +130,11 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
                 <Text style={styles.callText}>{w.call}</Text>
               </Pressable>
             ) : null}
+            {v.callMe === 'ASK' ? (
+              <Pressable accessibilityRole="button" style={styles.callBtn} onPress={() => void askCall()}>
+                <Text style={styles.callText}>{w.callMe}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -132,6 +147,7 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
         {v ? <ChatLog messages={v.messages} lang={lang === 'en' ? 'en' : 'hi'} right={(m) => m.mine === true} who={(m) => (m.side === 'STAFF' && v.kind !== 'SUPPORT' ? w.care : null)} ticks={w} /> : null}
       </ScrollView>
       {v?.canSend && !v.peerOnline ? <Text style={chatStyles.note}>{v.kind === 'SUPPORT' ? w.careLater : w.peerLater}</Text> : null}
+      {v?.callMe === 'ASKED' ? <Text style={chatStyles.note} accessibilityRole="alert">{w.callAsked}</Text> : null}
       {err ? <Text style={chatStyles.err} accessibilityRole="alert">{err}</Text> : null}
       {v && !v.canSend ? <Text style={styles.blocked} accessibilityRole="text">{v.blocked === 'ORDER_OVER' ? w.blockedOver : w.blockedOffline}</Text> : null}
       <View style={chatStyles.compose}>

@@ -886,6 +886,8 @@ export interface ChatView {
   canSend: boolean;
   /** A voice call can be started now (direction rules + online). */
   canCall: boolean;
+  /** C240 — my own talk with customer care: 'ASK' = I may ask to be called, 'ASKED' = I have, they will call; null = not here. */
+  callMe: 'ASK' | 'ASKED' | null;
   /** Why not: OFFLINE · ORDER_OVER · CLOSED_FOR_YOU */
   blocked: 'OFFLINE' | 'ORDER_OVER' | null;
   messages: SupportMessage[];
@@ -973,7 +975,11 @@ export interface SupportThreadRow {
   lastPreview: string | null;
   lastSide: 'USER' | 'PARTNER' | 'STAFF' | 'SYSTEM' | null;
   unreadStaff: number;
+  /** C240 — he asked to be called, and nobody has yet */
+  callAskedAt: string | null;
   online?: boolean;
+  /** a call can reach him now: he is here, or his phone can be rung by a push */
+  canCall?: boolean;
   kind: ChatKind;
   /** C230 — a conversation between a customer and someone else that nobody answered in time: who was silent, about what */
   escalated: { who: string; role: string; about: string; at: string; open: boolean; waitingSince: string | null } | null;

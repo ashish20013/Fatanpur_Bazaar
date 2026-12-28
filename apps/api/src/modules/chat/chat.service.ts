@@ -48,6 +48,7 @@ export type ConvRow = {
   consultation_id?: number | null;
   guest_name?: string | null;
   waiting_since?: Date | string | null;
+  call_asked_at?: Date | string | null;
   escalated_at?: Date | string | null;
   status: 'OPEN' | 'CLOSED';
   assigned_to: number | null;
@@ -68,7 +69,8 @@ export const isSupportStaff = (u: AuthUser): boolean => (u.role === 'ADMIN' || u
  *   C230: nobody answers → a reminder after 5 minutes, after 10 customer care sees the whole conversation and may answer in it;
  *   C232: a visitor without an account may write to customer care under a name;
  *   seller ↔ customer: never (customer care talks to the shop on the customer's behalf — C135);
- *   chat and calls only while the other side is online (Global Admin can allow offline chat);
+ *   C240 (owner 29 Dec): nobody rings customer care — he asks to be called, and customer care calls him;
+ *   chat only while the other side is online (Global Admin can allow offline chat); a call also when his phone can be rung by a push;
  *   ✓ sent · ✓✓ delivered · blue ✓✓ read. No phone numbers anywhere.
  */
 @Injectable()
@@ -139,6 +141,16 @@ export class ChatService implements OnModuleInit {
     return true;
   }
 
+  isHere(userId: number): Promise<boolean> {
+    return this.presence.isOnline(userId);
+  }
+
+  /** His app is closed, but a push makes his phone ring (C242). */
+  private async ringable(c: ConvRow, seat: Seat): Promise<boolean> {
+    if (c.kind === 'SUPPORT' && seat === 'USER') return false;
+    return this.notify.reachesPhone(Number(seat === 'USER' ? c.partner_id : c.user_id));
+  }
+
   private async peerOnline(c: ConvRow, seat: Seat): Promise<boolean> {
     // a visitor has no account to look up: his page's own polling says he is there
     const user = c.user_id ?? -c.id;
@@ -146,17 +158,18 @@ export class ChatService implements OnModuleInit {
     return this.presence.isOnline(seat === 'USER' ? Number(c.partner_id) : user);
   }
 
-  /** Calls: customer ↔ customer care, customer care → anyone, rider ↔ customer (either side — C135). */
+  /** Calls: customer care → anyone (nobody → customer care, C240), the customer ↔ whoever serves him (C135, C229). */
   static canStartCall(c: ConvRow, seat: Seat): boolean {
     if (c.user_id === null || (seat === 'STAFF' && c.kind !== 'SUPPORT')) return false; // a visitor has no phone to ring; staff call from the person's own row
-    return c.kind === 'SUPPORT' || c.kind === 'ORDER_RIDER' || c.kind === 'RIDE' || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'CARE';
+    if (c.kind === 'SUPPORT') return seat === 'STAFF';
+    return c.kind === 'ORDER_RIDER' || c.kind === 'RIDE' || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'CARE';
   }
 
   async state(c: ConvRow, seat: Seat): Promise<{ active: boolean; online: boolean; canSend: boolean; canCall: boolean; blocked: ChatView['blocked'] }> {
     const [active, online, offlineOk, callsOn] = await Promise.all([this.isActive(c), this.peerOnline(c, seat), this.settings.bool('chat_offline_send_enabled', false), this.settings.feature('voice_call')]);
     // a booking for later is talked over in hours, not seconds: the other side need not be online
     const canSend = active && (online || offlineOk || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'CARE' || c.kind === 'CONSULT');
-    return { active, online, canSend, canCall: callsOn && active && online && ChatService.canStartCall(c, seat), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
+    return { active, online, canSend, canCall: callsOn && active && ChatService.canStartCall(c, seat) && (online || (await this.ringable(c, seat))), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
   }
 
   async load(id: number): Promise<ConvRow> {
@@ -283,7 +296,7 @@ export class ChatService implements OnModuleInit {
     await this.ack(c, 'USER', null, true);
     return {
       id: c.id, kind: 'SUPPORT', orderNumber: null, peerName: 'कस्टमर केयर', peerOnline: await this.presence.supportOnline(),
-      canSend: true, canCall: false, blocked: null, messages: rows.reverse().map((r) => ChatService.msg(r, ['USER'], false)), hasMore: false,
+      canSend: true, canCall: false, callMe: null, blocked: null, messages: rows.reverse().map((r) => ChatService.msg(r, ['USER'], false)), hasMore: false,
     };
   }
 
@@ -398,7 +411,34 @@ export class ChatService implements OnModuleInit {
       this.peerName(c, seat),
       c.order_id ? (this.db('orders').where({ id: c.order_id }).first('order_number') as Promise<{ order_number: string } | undefined>) : Promise.resolve(undefined),
     ]);
-    return { id: c.id, kind: c.kind, orderNumber: order?.order_number ?? null, peerName, peerOnline: st.online, canSend: st.canSend, canCall: st.canCall, blocked: st.blocked, messages, hasMore };
+    return { id: c.id, kind: c.kind, orderNumber: order?.order_number ?? null, peerName, peerOnline: st.online, canSend: st.canSend, canCall: st.canCall, callMe: await this.callMe(c, seat), blocked: st.blocked, messages, hasMore };
+  }
+
+  private async callMe(c: ConvRow, seat: Seat): Promise<ChatView['callMe']> {
+    if (c.kind !== 'SUPPORT' || seat !== 'USER' || !(await this.settings.feature('voice_call'))) return null;
+    return c.call_asked_at ? 'ASKED' : 'ASK';
+  }
+
+  /** C240 — "call me": one line in his talk with customer care, one loud alert to them, once until they have called. */
+  async askCall(u: AuthUser): Promise<ChatView> {
+    await this.gate();
+    if (!(await this.settings.feature('voice_call'))) throw conflict('कॉल की सुविधा अभी बंद है', { reason: 'OFF' }, 'Voice calls are switched off');
+    if (isSupportStaff(u)) throw conflict('आप ख़ुद कस्टमर केयर में हैं', { reason: 'SELF' }, 'You are customer care yourself');
+    const c = await this.supportFor(u.id);
+    const claimed = await this.db('conversations').where({ id: c.id }).whereNull('call_asked_at').update({ call_asked_at: this.db.fn.now() });
+    if (claimed) {
+      await this.write(c, 'USER', u.id, '📞 मुझे कॉल करें', true);
+      await this.notify.sendToPermission('support.manage', {
+        type: 'support.call_me', title: '📞 कॉल करने को कहा है', body: `${await this.peerName(c, 'STAFF')} को कस्टमर केयर से कॉल चाहिए`, linkUrl: `/admin/support?t=${c.id}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `callme:${c.id}:${Date.now()}`,
+      });
+    }
+    return this.view(c.id, u, null);
+  }
+
+  /** Somebody from customer care has him on the line. */
+  async callDone(conversationId: number): Promise<void> {
+    await this.db('conversations').where({ id: conversationId }).update({ call_asked_at: null, waiting_since: null, nudged_at: null });
+    await this.escalations.resolve('CHAT_REPLY', conversationId, 'CARE_ANSWERED');
   }
 
   /** Everything I am part of (not the customer-care hub — that is `staffList`). */
@@ -483,7 +523,7 @@ export class ChatService implements OnModuleInit {
   }
 
   /** The message itself: stored, told to everyone who is in the conversation, and the waiting clock set or stopped. */
-  private async write(c: ConvRow, seat: Seat, senderId: number | null, body: string): Promise<SupportMessage> {
+  private async write(c: ConvRow, seat: Seat, senderId: number | null, body: string, quiet = false): Promise<SupportMessage> {
     const direct = c.kind !== 'SUPPORT';
     const { row, first } = await this.db.transaction(async (trx) => {
       const cur = (await trx('conversations').where({ id: c.id }).forUpdate().first('unread_user', 'unread_other')) as { unread_user: number; unread_other: number };
@@ -512,7 +552,7 @@ export class ChatService implements OnModuleInit {
     if (c.user_id !== null) tell(Number(c.user_id), ['USER'], false);
     if (direct) tell(Number(c.partner_id), ['PARTNER'], false);
     if (!direct || c.escalated_at) tell(null, ['STAFF'], true);
-    if (first) await this.alert(c, seat, body, Number(row.id));
+    if (first && !quiet) await this.alert(c, seat, body, Number(row.id));
     return ChatService.msg(row, ChatService.sidesOf(seat), seat === 'STAFF');
   }
 
@@ -601,7 +641,7 @@ export class ChatService implements OnModuleInit {
   }
 
   /** Where each of the two opens this conversation. */
-  private async linkFor(c: ConvRow, side: 'USER' | 'PARTNER'): Promise<string> {
+  async linkFor(c: ConvRow, side: 'USER' | 'PARTNER'): Promise<string> {
     const me = side === 'USER';
     if (c.kind === 'SUPPORT') return '/chat';
     if (c.kind === 'DEAL') {
@@ -626,8 +666,8 @@ export class ChatService implements OnModuleInit {
     if (q.search) base.whereRaw('COALESCE(u.name, t.guest_name) LIKE ?', [`%${q.search.replace(/[%_\\]/g, '')}%`]);
     const total = Number(((await base.clone().count({ n: '*' })) as { n: number }[])[0].n);
     const rows = (await this.hubSelect(base)
-      // still waiting and past the limit first, then unread, then newest
-      .orderByRaw('(t.waiting_since IS NOT NULL AND t.escalated_at IS NOT NULL) DESC, (t.unread_other > 0) DESC, t.last_message_at DESC')
+      // asked to be called first, then waiting past the limit, then unread, then newest
+      .orderByRaw('(t.call_asked_at IS NOT NULL) DESC, (t.waiting_since IS NOT NULL AND t.escalated_at IS NOT NULL) DESC, (t.unread_other > 0) DESC, t.last_message_at DESC')
       .limit(q.perPage)
       .offset((q.page - 1) * q.perPage)) as Record<string, unknown>[];
     const items = await Promise.all(rows.map((r) => this.fullRow(r)));
@@ -648,9 +688,11 @@ export class ChatService implements OnModuleInit {
     const c = { ...r, partner_id: r.partner_id === null ? null : Number(r.partner_id) } as unknown as ConvRow;
     const ts = (v: Date | string): string => (v instanceof Date ? v.toISOString() : String(v));
     const e = c.escalated_at ? await this.silentSide(c) : null;
+    const online = await this.presence.isOnline(c.user_id === null ? -Number(c.id) : Number(c.user_id));
     return {
       ...this.row(r),
-      online: await this.presence.isOnline(c.user_id === null ? -Number(c.id) : Number(c.user_id)),
+      online,
+      canCall: c.user_id !== null && (online || (await this.notify.reachesPhone(Number(c.user_id)))),
       escalated: e && c.escalated_at ? { ...e, at: ts(c.escalated_at), open: Boolean(c.waiting_since), waitingSince: c.waiting_since ? ts(c.waiting_since) : null } : null,
     };
   }
@@ -671,6 +713,7 @@ export class ChatService implements OnModuleInit {
       lastSide: (r.last_side as SupportThreadRow['lastSide']) ?? null,
       // in someone else's talk the count belongs to the other person, not to customer care
       unreadStaff: r.kind === 'SUPPORT' ? Number(r.unread_other) : 0,
+      callAskedAt: ts(r.call_asked_at),
       kind: r.kind as ChatKind,
       escalated: null,
     };
@@ -705,7 +748,7 @@ export class ChatService implements OnModuleInit {
     const c = await this.load(id);
     if (c.kind !== 'SUPPORT' && !c.escalated_at) throw notFound();
     const patch: Record<string, unknown> = {};
-    if (b.status) Object.assign(patch, b.status === 'CLOSED' ? { status: 'CLOSED', closed_at: this.db.fn.now(), closed_by: actor.id, waiting_since: null } : { status: 'OPEN', closed_at: null, closed_by: null });
+    if (b.status) Object.assign(patch, b.status === 'CLOSED' ? { status: 'CLOSED', closed_at: this.db.fn.now(), closed_by: actor.id, waiting_since: null, call_asked_at: null } : { status: 'OPEN', closed_at: null, closed_by: null });
     if (b.assignedTo !== undefined) {
       if (b.assignedTo !== null) {
         const s = await this.db('users').where({ id: b.assignedTo }).whereIn('role', ['ADMIN', 'SUPERVISOR']).where({ status: 'ACTIVE' }).first('id');

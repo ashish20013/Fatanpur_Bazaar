@@ -70,6 +70,23 @@ import ChatScreen from '../screens/customer/Chat';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
+import { gated } from '../components/AppGate';
+
+/** C241 — health categories the owner can take out of the app */
+const gate = {
+  Doctors: gated(DoctorsScreen, 'doctorAppOn'),
+  DoctorBook: gated(DoctorBookScreen, 'doctorAppOn'),
+  Consultation: gated(ConsultationScreen, 'doctorAppOn'),
+  MyConsultations: gated(MyConsultationsScreen, 'doctorAppOn'),
+  Labs: gated(LabsScreen, 'labsOn'),
+  Hospitals: gated(HospitalsScreen, 'hospitalOn'),
+  Hospital: gated(HospitalScreen, 'hospitalOn'),
+  LabBooking: gated(LabBookingScreen, 'labsOn', 'hospitalOn'),
+  MyLabs: gated(MyLabsScreen, 'labsOn', 'hospitalOn'),
+  Medical: gated(MedicalScreen, 'medicalOn'),
+  MedOrder: gated(MedOrderScreen, 'medicalOn'),
+  MyMedicines: gated(MyMedicinesScreen, 'medicalOn'),
+};
 
 export type CustomerStackParamList = {
   /** Reached only when a guest tries to do something that needs an account. */
@@ -259,10 +276,10 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Schools" component={SchoolsScreen} options={{ title: '' }} />
         <Stack.Screen name="School" component={SchoolScreen} options={{ title: '' }} />
         <Stack.Screen name="SchoolAdd" component={SchoolAddScreen} options={{ title: '' }} />
-        <Stack.Screen name="Doctors" component={DoctorsScreen} options={{ title: '' }} />
-        <Stack.Screen name="DoctorBook" component={DoctorBookScreen} options={{ title: '' }} />
-        <Stack.Screen name="Consultation" component={ConsultationScreen} options={{ title: '' }} />
-        <Stack.Screen name="MyConsultations" component={MyConsultationsScreen} options={{ title: '' }} />
+        <Stack.Screen name="Doctors" component={gate.Doctors} options={{ title: '' }} />
+        <Stack.Screen name="DoctorBook" component={gate.DoctorBook} options={{ title: '' }} />
+        <Stack.Screen name="Consultation" component={gate.Consultation} options={{ title: '' }} />
+        <Stack.Screen name="MyConsultations" component={gate.MyConsultations} options={{ title: '' }} />
         <Stack.Screen name="BulkOrder" component={BulkOrderScreen} options={{ title: '' }} />
         <Stack.Screen name="MyBulkOrders" component={MyBulkOrdersScreen} options={{ title: '' }} />
         <Stack.Screen name="BulkDetail" component={BulkDetailScreen} options={{ title: '' }} />
@@ -270,14 +287,14 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Work" component={WorkScreen} options={{ title: '' }} />
         <Stack.Screen name="WorkPeople" component={WorkPeopleScreen} options={{ title: '' }} />
         <Stack.Screen name="MyWork" component={MyWorkScreen} options={{ title: '' }} />
-        <Stack.Screen name="Labs" component={LabsScreen} options={{ title: '' }} />
-        <Stack.Screen name="Hospitals" component={HospitalsScreen} options={{ title: '' }} />
-        <Stack.Screen name="Hospital" component={HospitalScreen} options={{ title: '' }} />
-        <Stack.Screen name="LabBooking" component={LabBookingScreen} options={{ title: '' }} />
-        <Stack.Screen name="MyLabs" component={MyLabsScreen} options={{ title: '' }} />
-        <Stack.Screen name="Medical" component={MedicalScreen} options={{ title: '' }} />
-        <Stack.Screen name="MedOrder" component={MedOrderScreen} options={{ title: '' }} />
-        <Stack.Screen name="MyMedicines" component={MyMedicinesScreen} options={{ title: '' }} />
+        <Stack.Screen name="Labs" component={gate.Labs} options={{ title: '' }} />
+        <Stack.Screen name="Hospitals" component={gate.Hospitals} options={{ title: '' }} />
+        <Stack.Screen name="Hospital" component={gate.Hospital} options={{ title: '' }} />
+        <Stack.Screen name="LabBooking" component={gate.LabBooking} options={{ title: '' }} />
+        <Stack.Screen name="MyLabs" component={gate.MyLabs} options={{ title: '' }} />
+        <Stack.Screen name="Medical" component={gate.Medical} options={{ title: '' }} />
+        <Stack.Screen name="MedOrder" component={gate.MedOrder} options={{ title: '' }} />
+        <Stack.Screen name="MyMedicines" component={gate.MyMedicines} options={{ title: '' }} />
         <Stack.Screen name="RideBook" component={RideBookScreen} options={{ title: '' }} />
         <Stack.Screen name="RideDetail" component={RideDetailScreen} options={{ title: '' }} />
         <Stack.Screen name="Deal" component={DealScreen} options={{ title: '' }} />

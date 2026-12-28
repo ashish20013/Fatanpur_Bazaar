@@ -1,4 +1,4 @@
-import { isFeatureOn, rideKindsOn, type FeatureKey } from './features';
+import { appTwin, isFeatureOn, rideKindsOn, type FeatureKey } from './features';
 
 type Settings = Readonly<Record<string, string | null | undefined>>;
 
@@ -32,9 +32,8 @@ export const isDoor = (k: string | null | undefined): k is DoorKey => typeof k =
 /** A ride needs a vehicle type with a fare too; everything else is one switch. `app`: some features have a switch of their own there. */
 export function doorOpen(k: DoorKey, s: Settings, app = false): boolean {
   if (k === 'rides') return rideKindsOn(s).length > 0 && (!app || isFeatureOn(s, 'rides_app'));
-  if (k === 'doctor') return isFeatureOn(s, 'doctor') && (!app || isFeatureOn(s, 'doctor_app'));
-  if (k === 'medstore') return isFeatureOn(s, 'medstore') && (!app || isFeatureOn(s, 'pharmacy_app'));
-  if (k === 'labs' || k === 'hospital') return isFeatureOn(s, k) && (!app || isFeatureOn(s, 'doctor_app'));
+  const twin = appTwin(k); // health categories: the website and the app each have their own switch (C241)
+  if (twin) return isFeatureOn(s, app ? twin : k);
   if (k === 'kheti_rates') return isFeatureOn(s, 'kheti_rates') || isFeatureOn(s, 'mandi_rates'); // one category for both (C224)
   return isFeatureOn(s, k);
 }

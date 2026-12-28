@@ -37,6 +37,8 @@
 | Feature | चालू करने से पहले |
 |---|---|
 | Seller / worker / rider applications | कोई रोज़ आवेदन देखने वाला हो। बंद रहने पर इनके और डॉक्टर के रजिस्ट्रेशन नहीं दिखते |
+| **Health categories: website and app** (Features के सबसे ऊपर) | मेडिकल स्टोर, जाँच केंद्र, अस्पताल, वीडियो डॉक्टर, पुरानी दवाइयाँ: वेबसाइट और ऐप का अलग स्विच। **Take all out of the app** एक बार में सब हटाता है |
+| किसी और श्रेणी को सिर्फ़ ऐप से हटाना | Categories → श्रेणी → **In the Android app** → Not shown |
 | Customer care chat, In-app voice call | जवाब देने वाला स्टाफ़ हो; कॉल के लिए कॉल सर्वर की जाँच सही हो |
 | Weekly / monthly plans | Plans में असली प्लान बने हों |
 | Farm / Mandi / Gold rates | रोज़ भाव भरने वाला तय हो। पुराना भाव ग्राहक को गुमराह करता है |

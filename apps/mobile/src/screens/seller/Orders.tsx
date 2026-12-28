@@ -12,6 +12,7 @@ import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang } from '../../store/lang';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SellerStackParamList } from '../../navigation/SellerStack';
+import { useSettings } from '../../store/settings';
 import { medDict } from '../../i18n/medical';
 import { careDict } from '../../i18n/care';
 import { useAppMode } from '../../navigation/RoleNavigator';
@@ -40,6 +41,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
   const [busy, setBusy] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const seen = useRef<Set<string> | null>(null);
+  const { medicalOn, labsOn, hospitalOn } = useSettings();
   const k = shopKycDict[lang];
   const [pin, setPin] = useState<ShopPin | null>(null);
   const [pinMsg, setPinMsg] = useState<string | null>(null);
@@ -129,8 +131,8 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
           <Text style={styles.pill} onPress={() => setTab('money')} accessibilityRole="button">{d.due(home.due)}</Text>
         </View>
       ) : null}
-      {home?.care ? <Button label={careDict[lang === 'en' ? 'en' : 'hi'][home.care === 'HOSPITAL' ? 'toHosp' : 'toPanel']} onPress={() => navigation.navigate('LabDesk')} /> : null}
-      {home?.medical ? <Button label={medDict[lang === 'en' ? 'en' : 'hi'].toPanel} onPress={() => navigation.navigate('MedDesk')} /> : null}
+      {home?.care && (home.care === 'HOSPITAL' ? hospitalOn : labsOn) ? <Button label={careDict[lang === 'en' ? 'en' : 'hi'][home.care === 'HOSPITAL' ? 'toHosp' : 'toPanel']} onPress={() => navigation.navigate('LabDesk')} /> : null}
+      {home?.medical && medicalOn ? <Button label={medDict[lang === 'en' ? 'en' : 'hi'].toPanel} onPress={() => navigation.navigate('MedDesk')} /> : null}
       <View style={styles.row}>
         {(['open', 'done', 'money', 'items'] as const).map((k) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabOn]}>

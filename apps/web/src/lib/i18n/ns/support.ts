@@ -28,13 +28,15 @@ const hi = {
   over: 'बंद',
   yourName: 'आपका नाम',
   nameFirst: 'पहले अपना नाम लिखें',
-  guestHint: 'लॉगिन करने पर यह बातचीत आपके खाते में आ जाएगी और कॉल भी कर पाएँगे।',
+  guestHint: 'लॉगिन करने पर यह बातचीत आपके खाते में आ जाएगी और आप कॉल भी मँगा पाएँगे।',
   login: 'लॉगिन करें',
   careLater: 'कस्टमर केयर अभी ऑनलाइन नहीं है। संदेश पहुँच जाएगा, जवाब यहीं मिलेगा।',
   peerLater: 'सामने वाला अभी ऑनलाइन नहीं है। उसे सूचना भेज दी जाती है।',
   talkTo: (n: string) => `${n} से बात करें`,
   talkPatient: 'मरीज़ से चैट करें',
   talkDoctor: 'डॉक्टर से चैट करें',
+  callMe: 'मुझे कॉल करें',
+  callAsked: 'कॉल के लिए कह दिया है। कस्टमर केयर आपको यहीं कॉल करेगा। फ़ोन पास रखें।',
 };
 const en: typeof hi = {
   title: 'Help / chat',
@@ -65,12 +67,14 @@ const en: typeof hi = {
   over: 'Closed',
   yourName: 'Your name',
   nameFirst: 'Write your name first',
-  guestHint: 'Log in and this conversation moves to your account; you can call too.',
+  guestHint: 'Log in and this conversation moves to your account; you can also ask for a call.',
   login: 'Log in',
   careLater: 'Customer care is not online right now. Your message is delivered; the answer comes here.',
   peerLater: 'They are not online right now. We send them a notification.',
   talkTo: (n) => `Talk to ${n}`,
   talkPatient: 'Chat with the patient',
   talkDoctor: 'Chat with the doctor',
+  callMe: 'Call me',
+  callAsked: 'We have told customer care. They will call you here. Keep your phone near.',
 };
 export const support = { hi, en };

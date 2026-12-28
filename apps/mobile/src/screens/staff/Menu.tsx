@@ -1,4 +1,6 @@
 import React from 'react';
+import { useSettings } from '../../store/settings';
+import { linkShown } from '../../components/AppGate';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Permission } from '@fb/shared-types';
 import type { StaffStackParamList } from '../../navigation/StaffStack';
@@ -102,16 +104,21 @@ const LINKS: StaffLink[] = [
   { route: 'AdminAlerts', label: 'Alerts & notifications', icon: 'bell', group: 'System', adminOnly: true },
 ];
 
+/** C241 — gone from this menu while its category is out of the app (the website has the same screens) */
+const PAGE_OF: Partial<Record<string, string>> = { AdminDoctors: '/admin/doctors', AdminConsultations: '/admin/consultations', AdminJaanch: '/admin/jaanch', AdminMedical: '/admin/medical' };
+
 export default function StaffMenuScreen(): React.JSX.Element {
   const navigation = useNavigation<NativeStackNavigationProp<StaffStackParamList>>();
   const { user, logout } = useAuth();
   const { switchTo } = useAppMode();
+  const settings = useSettings();
   const isAdmin = user?.role === 'ADMIN';
   const perms = new Set(user?.permissions ?? []);
 
   const visible = LINKS.filter((l) => (l.adminOnly ? isAdmin : isAdmin || !l.perm || perms.has(l.perm)))
     .filter((l) => !(isAdmin && l.hideForAdmin))
-    .filter((l) => !l.globalOnly || user?.isGlobalAdmin === true);
+    .filter((l) => !l.globalOnly || user?.isGlobalAdmin === true)
+    .filter((l) => linkShown(settings, PAGE_OF[l.route]));
   const groups = [...new Set(visible.map((l) => l.group))];
 
   return (

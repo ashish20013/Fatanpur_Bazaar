@@ -9,6 +9,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import type { Knex } from 'knex';
 import type { AddressInfo } from 'node:net';
+import { clientScope } from '../../src/common/client';
 import { AppModule } from '../../src/app.module';
 import { KNEX } from '../../src/database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../src/common/cache/cache.provider';
@@ -35,6 +36,7 @@ export async function createTestApp(): Promise<TestApp> {
     bodyParser: false,
     logger: false,
   });
+  app.use(clientScope);
   app.use(cookieParser());
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: false });

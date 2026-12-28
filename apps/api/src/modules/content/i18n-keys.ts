@@ -8202,8 +8202,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Write your name first"
   },
   "support.guestHint": {
-    "hi": "लॉगिन करने पर यह बातचीत आपके खाते में आ जाएगी और कॉल भी कर पाएँगे।",
-    "en": "Log in and this conversation moves to your account; you can call too."
+    "hi": "लॉगिन करने पर यह बातचीत आपके खाते में आ जाएगी और आप कॉल भी मँगा पाएँगे।",
+    "en": "Log in and this conversation moves to your account; you can also ask for a call."
   },
   "support.login": {
     "hi": "लॉगिन करें",
@@ -8224,6 +8224,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "support.talkDoctor": {
     "hi": "डॉक्टर से चैट करें",
     "en": "Chat with the doctor"
+  },
+  "support.callMe": {
+    "hi": "मुझे कॉल करें",
+    "en": "Call me"
+  },
+  "support.callAsked": {
+    "hi": "कॉल के लिए कह दिया है। कस्टमर केयर आपको यहीं कॉल करेगा। फ़ोन पास रखें।",
+    "en": "We have told customer care. They will call you here. Keep your phone near."
   },
   "timer.title": {
     "hi": "आपका सामान आ रहा है",

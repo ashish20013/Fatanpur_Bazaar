@@ -58,6 +58,14 @@ export class ChatController {
     return this.chat.view(c.id, u, before(b));
   }
 
+  /** C240 — nobody rings customer care: he asks, they call. */
+  @Post('chats/support/call-me')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_call_me', by: 'user', limit: 6, windowSec: 3600 })
+  callMe(@CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.chat.askCall(u);
+  }
+
   /** C232 — customer care without an account: the browser's own key is the only way back to it. */
   @Get('chats/guest')
   @Public()

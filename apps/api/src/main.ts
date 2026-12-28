@@ -24,6 +24,7 @@ import { KNEX } from './database/knex.provider';
 import { pendingMigrations, runMigrations } from './database/migrate';
 import { Log } from './common/logger';
 import { putShippedArt } from './common/utils/shipped-art';
+import { clientScope } from './common/client';
 import { edgeMiddleware } from './common/edge';
 import { globalThrottle } from './common/throttle';
 
@@ -91,6 +92,7 @@ async function bootstrap(): Promise<void> {
   app.disable('x-powered-by');
   // First, before anything that keys on an address (the throttle below, the security buckets).
   app.use(edgeMiddleware(env.EDGE_SECRET));
+  app.use(clientScope);
   app.use(
     helmet({
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], imgSrc: ["'self'", 'data:'] } },

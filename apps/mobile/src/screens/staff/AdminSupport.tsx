@@ -104,7 +104,8 @@ export default function AdminSupportScreen(): React.JSX.Element {
             {open.kind === 'SUPPORT' ? '' : ' Both of them see what you write here.'}
           </Text>
         ) : null}
-        {voiceCallOn && open.peerOnline && open.userId ? (
+        {open.callAskedAt ? <Text style={styles.esc}>Asked to be called at {when(open.callAskedAt)}.{open.canCall ? ' Press Call.' : ' He is offline and has no app we can ring: write to him, and call when he is online.'}</Text> : null}
+        {voiceCallOn && open.canCall && open.userId ? (
           <Pressable accessibilityRole="button" style={styles.callBtn} onPress={() => startCall({ userId: open.userId as number })}>
             <Text style={styles.callText}>Call</Text>
           </Pressable>
@@ -142,7 +143,7 @@ export default function AdminSupportScreen(): React.JSX.Element {
             <Card>
               <View style={styles.row}>
                 <Text style={styles.name}>{r.online ? '● ' : ''}{r.userName ?? `User #${r.userId}`}</Text>
-                {r.escalated?.open ? <Pill text="No reply" tone="danger" /> : r.unreadStaff > 0 ? <Pill text={`${r.unreadStaff} new`} tone="warn" /> : <Text style={styles.meta}>{when(r.lastMessageAt)}</Text>}
+                {r.callAskedAt ? <Pill text="Wants a call" tone="danger" /> : r.escalated?.open ? <Pill text="No reply" tone="danger" /> : r.unreadStaff > 0 ? <Pill text={`${r.unreadStaff} new`} tone="warn" /> : <Text style={styles.meta}>{when(r.lastMessageAt)}</Text>}
               </View>
               <Text style={styles.sub}>{ROLE[r.userRole] ?? r.userRole}{r.village ? ` · ${r.village}` : ''}{r.assignedName ? ` · ${r.assignedName}` : ''}</Text>
               {r.escalated && r.kind !== 'SUPPORT' ? <Text style={[styles.sub, { fontWeight: '700', color: colors.ink2 }]}>with {r.escalated.role.toLowerCase()} {r.escalated.who}{r.escalated.about ? ` · ${r.escalated.about}` : ''}</Text> : null}

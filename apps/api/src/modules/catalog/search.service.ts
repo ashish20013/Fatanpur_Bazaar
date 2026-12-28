@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { ProductCard, SearchResponse } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
+import { fromApp } from '../../common/client';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { Log } from '../../common/logger';
 import { booleanQuery, expandTerms, likePattern, normalizeQuery, terms } from '../../domain/search';
@@ -82,7 +83,7 @@ export class SearchService {
   async suggest(rawQ: string): Promise<{ slug: string; name: string; nameHi: string | null }[]> {
     const q = normalizeQuery(rawQ).toLowerCase();
     if ([...q].length < 2) return [];
-    return this.cache.wrap(`catalog:suggest:${q}`, 60_000, async () => {
+    return this.cache.wrap(`catalog:suggest:${fromApp() ? 'app' : 'web'}:${q}`, 60_000, async () => {
       const verticals = await this.compliance.sqlVerticals();
       const syn = await this.synonyms();
       const variants = expandTerms(terms(q), syn).slice(0, 6);

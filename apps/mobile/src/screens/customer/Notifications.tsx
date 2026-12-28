@@ -7,6 +7,8 @@ import { ErrorState } from '../../components/EmptyState';
 import { api, errText } from '../../services/api';
 import { Skeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
+import { linkShown } from '../../components/AppGate';
+import { useSettings } from '../../store/settings';
 import { useT } from '../../store/lang';
 import type { AppDict } from '../../i18n/appEn';
 
@@ -35,6 +37,7 @@ function timeAgo(dateStr: string, d: AppDict): string {
  */
 export default function NotificationsScreen(_: NativeStackScreenProps<CustomerStackParamList, 'Notifications'>): React.JSX.Element {
   const hi = useT();
+  const settings = useSettings();
   const [data, setData] = useState<NotificationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -98,7 +101,7 @@ export default function NotificationsScreen(_: NativeStackScreenProps<CustomerSt
     <FlatList
       style={styles.screen}
       contentContainerStyle={styles.content}
-      data={data}
+      data={data.filter((n) => linkShown(settings, n.linkUrl))}
       keyExtractor={(item) => String(item.id)}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[colors.g700]} />}
       onEndReached={loadMore}

@@ -1,3 +1,4 @@
+import { hiddenCategories } from '../../common/client';
 import type { Knex } from 'knex';
 import type { ProductCard, ProductImage } from '@fb/shared-types';
 import { toPaise } from '../../common/utils/money';
@@ -37,7 +38,11 @@ export function cardBase(db: Knex, verticals: readonly string[]): Knex.QueryBuil
     .where('p.is_available', 1)
     .where('c.is_active', 1)
     .where((q) => q.whereNull('pc.id').orWhere('pc.is_active', 1))
-    .whereIn('c.vertical', verticals as string[]);
+    .whereIn('c.vertical', verticals as string[])
+    .modify((q) => {
+      const out = [...hiddenCategories()];
+      if (out.length) q.whereNotIn('c.id', out);
+    });
 }
 
 export type CardRow = Record<string, unknown>;

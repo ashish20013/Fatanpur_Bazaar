@@ -21,7 +21,7 @@ export interface INotificationProvider {
  * draws our notification itself and only the channel decides whether it rings, so every such kind goes out on the loud one here,
  * in one place — a sender that forgets the channel can no longer make a silent "ring".
  */
-export const LOUD_KINDS: ReadonlySet<string> = new Set(['pool', 'seller_order', 'worker_offer', 'ride_offer']);
+export const LOUD_KINDS: ReadonlySet<string> = new Set(['pool', 'seller_order', 'worker_offer', 'ride_offer', 'call']);
 
 interface ServiceAccount {
   project_id: string;
@@ -91,7 +91,8 @@ export class FcmProvider implements INotificationProvider {
           token,
           notification: { title: msg.title, body: msg.body },
           data: { ...(msg.data ?? {}), ...(msg.linkUrl ? { link: msg.linkUrl } : {}) },
-          android: { priority: 'HIGH', notification: { channel_id: channelId, ...(sound ? { sound, default_sound: false } : {}) } },
+          // a ring that arrives after the caller gave up helps nobody
+          android: { priority: 'HIGH', ...(msg.data?.kind === 'call' ? { ttl: '40s' } : {}), notification: { channel_id: channelId, ...(sound ? { sound, default_sound: false } : {}) } },
         },
       }),
       signal: AbortSignal.timeout(10_000),

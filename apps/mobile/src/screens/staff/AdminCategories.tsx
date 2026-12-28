@@ -9,7 +9,7 @@ export interface CategoryRow {
   id: number; parent_id: number | null; vertical: string; item_type: 'PRODUCT' | 'SERVICE';
   name: string; name_hi: string | null; slug: string; image_url: string | null;
   icon: string | null; sort_order: number; is_active: 0 | 1;
-  seo_title?: string | null; seo_description?: string | null; intro_html?: string | null; feature_key?: string | null; join_role?: JoinChoice | null;
+  seo_title?: string | null; seo_description?: string | null; intro_html?: string | null; feature_key?: string | null; join_role?: JoinChoice | null; app_switch?: string | null;
   parent_name: string | null; product_count: number | string; child_count: number | string;
 }
 
@@ -34,7 +34,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
    * are required). `{ isActive }` alone was a 422 and the switch did nothing, so the whole row
    * goes back with the one flag changed.
    */
-  const setActive = (c: CategoryRow, next: boolean, workerBooking?: boolean, doctorBooking?: boolean, joinRole?: JoinChoice | null): void => {
+  const setActive = (c: CategoryRow, next: boolean, workerBooking?: boolean, doctorBooking?: boolean, joinRole?: JoinChoice | null, appSwitch?: string | null): void => {
     const body = {
       name: c.name,
       nameHi: c.name_hi ?? undefined,
@@ -51,8 +51,9 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
       ...(workerBooking === undefined ? {} : { workerBooking }),
       ...(doctorBooking === undefined ? {} : { doctorBooking }),
       ...(joinRole === undefined ? {} : { joinRole }),
+      ...(appSwitch === undefined ? {} : { appSwitch }),
     };
-    const msg = joinRole !== undefined ? 'Registration saved' : doctorBooking !== undefined ? (doctorBooking ? 'Doctor consultation on' : 'Doctor consultation off') : workerBooking === undefined ? (next ? 'Category on' : 'Category off') : workerBooking ? 'Worker booking on' : 'Worker booking off';
+    const msg = appSwitch !== undefined ? 'Saved for the app' : joinRole !== undefined ? 'Registration saved' : doctorBooking !== undefined ? (doctorBooking ? 'Doctor consultation on' : 'Doctor consultation off') : workerBooking === undefined ? (next ? 'Category on' : 'Category off') : workerBooking ? 'Worker booking on' : 'Worker booking off';
     void run(String(c.id), () => api.put(`/admin/categories/${c.id}`, body), msg, () => void load());
   };
 
@@ -107,6 +108,20 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
               />
             </Field>
           ) : null}
+          <Field label="In the Android app">
+            <Chips
+              value={c.app_switch ?? 'SHOW'}
+              options={[
+                { key: 'SHOW', label: 'Shown' },
+                { key: 'OFF', label: 'Not shown' },
+                { key: 'doctor_app', label: 'With Video doctor' },
+                { key: 'labs_app', label: 'With Test centres' },
+                { key: 'hospital_app', label: 'With Hospitals' },
+                { key: 'medstore_app', label: 'With Medical stores' },
+              ]}
+              onChange={(k) => setActive(c, c.is_active === 1, undefined, undefined, undefined, k === 'SHOW' ? null : k)}
+            />
+          </Field>
         </Card>
       ))}
     </AdminScreen>

@@ -136,7 +136,7 @@ export function SupportHub({ initial, openId, meId, callsOn = false }: { initial
                 <button type="button" onClick={() => void openThread(r.id)} aria-current={open?.id === r.id ? 'true' : undefined} className={`block w-full p-3 text-left ${open?.id === r.id ? 'bg-em-50' : ''}`}>
                   <span className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-semibold"><span aria-label={r.online ? 'online' : 'offline'} className={`h-2 w-2 rounded-full ${r.online ? 'bg-em-600' : 'bg-ink-3/40'}`} />{r.userName ?? `User #${r.userId}`}</span>
-                    {r.escalated?.open ? <Badge tone="danger">No reply</Badge> : r.unreadStaff > 0 ? <Badge tone="warn">{r.unreadStaff} new</Badge> : <span className="text-xs text-ink-3">{when(r.lastMessageAt)}</span>}
+                    {r.callAskedAt ? <Badge tone="danger">Wants a call</Badge> : r.escalated?.open ? <Badge tone="danger">No reply</Badge> : r.unreadStaff > 0 ? <Badge tone="warn">{r.unreadStaff} new</Badge> : <span className="text-xs text-ink-3">{when(r.lastMessageAt)}</span>}
                   </span>
                   <span className="block text-sm text-ink-3">{ROLE[r.userRole] ?? r.userRole}{r.village ? ` · ${r.village}` : ''}{r.assignedName ? ` · ${r.assignedName}` : ''}{r.status === 'CLOSED' ? ' · closed' : ''}</span>
                   {r.escalated && r.kind !== 'SUPPORT' ? <span className="block text-sm font-semibold text-ink-2">with {r.escalated.role.toLowerCase()} {r.escalated.who}{r.escalated.about ? ` · ${r.escalated.about}` : ''}</span> : null}
@@ -159,7 +159,7 @@ export function SupportHub({ initial, openId, meId, callsOn = false }: { initial
                 <p className="text-sm text-ink-3">{open.peerOnline ? '● online' : 'offline'} · {ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''}{open.userId ? ` · user #${open.userId}` : ''}{open.assignedName ? ` · with ${open.assignedName}` : ''}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {callsOn && open.peerOnline && open.userId ? (
+                {callsOn && open.canCall && open.userId ? (
                   <button type="button" className={buttonClass('primary', 'sm')} onClick={() => startCall({ userId: open.userId as number })}>Call</button>
                 ) : null}
                 {open.assignedTo !== meId ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void updateThread({ assignedTo: meId })}>Take it</button> : null}
@@ -170,6 +170,11 @@ export function SupportHub({ initial, openId, meId, callsOn = false }: { initial
                 )}
               </div>
             </header>
+            {open.callAskedAt ? (
+              <p role="status" className="rounded bg-a-100 px-3 py-2 text-base">
+                Asked to be called at {when(open.callAskedAt)}.{open.canCall ? ' Press Call.' : ' He is offline and has no app we can ring: write to him, and call when the green dot comes.'}
+              </p>
+            ) : null}
             {open.escalated ? (
               <p role="status" className={`rounded px-3 py-2 text-base ${open.escalated.open ? 'bg-a-100' : 'bg-paper'}`}>
                 {open.escalated.open ? `${open.escalated.role} ${open.escalated.who} has not answered since ${when(open.escalated.waitingSince)}.` : `Came here ${when(open.escalated.at)}: ${open.escalated.role.toLowerCase()} ${open.escalated.who} did not answer in time.`}
