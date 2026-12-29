@@ -12,10 +12,10 @@ import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { IdentityService } from '../identity/identity.service';
 import { NotificationService } from '../notifications/notification.service';
+import { isNumberBlocked } from '../people/blocked-number';
+import { MfaService } from '../auth/mfa.service';
 import { TokenService } from '../auth/token.service';
 import type { CreateStaffDto } from './staff.schemas';
-
-const ACTIVE_ASSIGNMENT = ['OFFERED', 'ACCEPTED', 'PICKED_UP'];
 
 /**
  * Delegation (migration 003): an actor who lacks the full code but holds `staff.manage_riders`
@@ -61,6 +61,7 @@ export class StaffService {
     private readonly audit: AuditService,
     private readonly identity: IdentityService,
     private readonly tokens: TokenService,
+    private readonly mfa: MfaService,
     private readonly notify: NotificationService,
   ) {}
 
@@ -112,6 +113,7 @@ export class StaffService {
     }
 
     const phone = `91${dto.phone}`;
+    if (await isNumberBlocked(this.db, phone, this.env)) throw conflict('यह नंबर रोका हुआ है — पहले "रोके हुए नंबर" से हटाएँ', undefined, 'This number is blocked — free it first under Blocked numbers');
     const result = await this.db.transaction(async (trx) => {
       const existing = await trx('users').where({ phone }).forUpdate().first('id', 'role', 'status');
       if (existing && existing.role !== 'CUSTOMER') throw conflict('यह नंबर पहले से स्टाफ़ है', undefined, 'This number is already a staff member');
@@ -168,6 +170,7 @@ export class StaffService {
     const rows = await this.db('users as u')
       .join('staff_profiles as s', 's.user_id', 'u.id')
       .whereIn('u.role', ['ADMIN', 'SUPERVISOR', 'DELIVERY_BOY'])
+      .whereNot('u.status', 'DELETED')
       .orderBy('u.role')
       .orderBy('u.id')
       .select('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 'u.is_global_admin as isGlobalAdmin', 'u.last_login_at as lastLoginAt', 's.employee_code as employeeCode', 's.vehicle_type as vehicleType', 's.is_available as isAvailable', 's.ride_only as rideOnly', 's.cod_in_hand as codInHand', 's.total_deliveries as totalDeliveries', 's.rating_avg as ratingAvg');
@@ -181,37 +184,6 @@ export class StaffService {
     const global = u.role === 'ADMIN' && Number(u.isGlobalAdmin) === 1;
     const effective = [...(await this.identity.permissionsFor(u.id, u.role, global))];
     return { ...u, isGlobalAdmin: global, phone: localPhone(u.phone), overrides, effective };
-  }
-
-  /** DISABLE — revokes every session; blocked for the last active admin and riders mid-delivery. */
-  async disable(id: number, reason: string, actor: AuthUser, ip: string): Promise<void> {
-    await this.db.transaction(async (trx) => {
-      const u = await trx('users').where({ id }).forUpdate().first('id', 'role', 'status', 'is_global_admin');
-      if (!u || u.role === 'CUSTOMER') throw notFound();
-      assertNotOwnerAccount(u); // the owner cannot be locked out — not by a manager, not by himself
-      if (u.role === 'ADMIN') assertOwner(actor);
-      if (riderOnly(actor, 'staff.manage') && u.role !== 'DELIVERY_BOY') throw ridersOnly();
-      if (u.status !== 'ACTIVE') return;
-      await this.assertNotLastAdmin(trx, u, 'disable');
-      const active = await trx('delivery_assignments').where({ rider_id: id }).whereIn('status', ACTIVE_ASSIGNMENT).first('id');
-      if (active) throw conflict('इस स्टाफ़ के पास चालू डिलीवरी है — पहले दूसरे को सौंपें (reassign)', undefined, 'This person has an active delivery — reassign it first');
-      await trx('users').where({ id }).update({ status: 'DISABLED', disabled_at: trx.fn.now(), disabled_by: actor.id, disable_reason: reason });
-      await trx('staff_profiles').where({ user_id: id }).update({ is_available: 0 });
-      await this.tokens.revokeAll(id, 'disabled', trx);
-      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'staff.disable', entityType: 'user', entityId: id, before: { status: 'ACTIVE' }, after: { status: 'DISABLED' }, reason, ip }, trx);
-    });
-    this.identity.invalidate(id);
-  }
-
-  async enable(id: number, actor: AuthUser, ip: string): Promise<void> {
-    const target = await this.db('users').where({ id }).first('role');
-    if (!target || target.role === 'CUSTOMER') throw notFound();
-    if (target.role === 'ADMIN') assertOwner(actor);
-    if (riderOnly(actor, 'staff.manage') && target.role !== 'DELIVERY_BOY') throw ridersOnly();
-    const n = await this.db('users').where({ id }).whereNot({ role: 'CUSTOMER' }).update({ status: 'ACTIVE', disabled_at: null, disabled_by: null, disable_reason: null });
-    if (!n) throw notFound();
-    await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'staff.enable', entityType: 'user', entityId: id, after: { status: 'ACTIVE' }, ip });
-    this.identity.invalidate(id);
   }
 
   /** ROLE CHANGE — ADMIN only; last-admin lock; every session revoked; ADMIN target needs the switch. */
@@ -305,6 +277,17 @@ export class StaffService {
     const n = await this.tokens.revokeAll(id, 'admin_reset');
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'staff.revoke_sessions', entityType: 'user', entityId: id, after: { revoked: n }, ip });
     return n;
+  }
+
+  /** Lost phone and no paper codes left: the lock comes off, he logs in with the OTP and sets it up again. */
+  async clearMfa(id: number, actor: AuthUser, ip: string): Promise<void> {
+    const target = await this.db('users').where({ id }).first('role', 'is_global_admin');
+    if (!target || target.role === 'CUSTOMER') throw notFound();
+    assertNotOwnerAccount(target);
+    if (target.role === 'ADMIN') assertOwner(actor);
+    await this.mfa.clear(id);
+    await this.tokens.revokeAll(id, 'mfa_reset');
+    await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'mfa.reset', entityType: 'user', entityId: id, ip });
   }
 
   private async assertNotLastAdmin(trx: Knex.Transaction, u: { id: number; role: string }, _what: string): Promise<void> {

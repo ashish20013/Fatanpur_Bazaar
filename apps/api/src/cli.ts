@@ -97,6 +97,22 @@ async function main(): Promise<void> {
     }
     return;
   }
+  if (cmd === 'mfa-reset') {
+    // The owner lost his phone and his paper codes: only somebody with a shell on the server can open the door again.
+    const phone = (arg('phone') ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    const db = createKnex(env);
+    try {
+      const user = (await db('users').where({ phone: `91${phone}` }).whereNot({ role: 'CUSTOMER' }).first('id')) as { id: number } | undefined;
+      if (!user) throw new Error('No staff account with this --phone');
+      await db('staff_mfa_backup_codes').where({ user_id: user.id }).delete();
+      const n = await db('staff_mfa').where({ user_id: user.id }).delete();
+      await db('audit_logs').insert({ actor_id: null, action: 'mfa.reset_from_server', entity: 'user', entity_id: String(user.id) });
+      console.log(n ? '✅ second lock removed — log in with the OTP and set it up again' : 'This account had no second lock');
+    } finally {
+      await db.destroy();
+    }
+    return;
+  }
   if (cmd === 'play-review') {
     /*
      * Prepares the account Google Play's reviewers log in as, and prints the text to paste into

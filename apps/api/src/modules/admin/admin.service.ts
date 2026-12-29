@@ -1,13 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
-import { conflict, notFound } from '../../common/errors';
-import { localPhone, maskPhone } from '../../common/utils/phone';
+import { conflict } from '../../common/errors';
+import { localPhone } from '../../common/utils/phone';
 import type { SalesReport } from '@fb/shared-types';
-import type { AuthUser } from '../../common/types';
-import { AuditService } from '../audit/audit.service';
-import { IdentityService } from '../identity/identity.service';
-import { TokenService } from '../auth/token.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
 
 /** Dashboards, reports, customers, audit viewer, analytics rollup. */
@@ -15,9 +11,6 @@ import { ServiceAreaService } from '../service-area/service-area.service';
 export class AdminService {
   constructor(
     @Inject(KNEX) private readonly db: Knex,
-    private readonly audit: AuditService,
-    private readonly identity: IdentityService,
-    private readonly tokens: TokenService,
     private readonly sa: ServiceAreaService,
   ) {}
 
@@ -148,43 +141,6 @@ export class AdminService {
         ),
       )) as { phone: string }[];
     return { items: rows.map((r) => ({ ...r, phone: localPhone(r.phone) })), total: Number(total) };
-  }
-
-  async setCustomerStatus(
-    id: number,
-    status: 'ACTIVE' | 'DISABLED',
-    reason: string | undefined,
-    actor: AuthUser,
-    ip: string,
-  ): Promise<void> {
-    const u = await this.db('users').where({ id }).first('role', 'status', 'phone');
-    if (!u || u.role !== 'CUSTOMER') throw notFound();
-    if (u.status === status) return;
-    await this.db.transaction(async (trx) => {
-      await trx('users')
-        .where({ id })
-        .update(
-          status === 'DISABLED'
-            ? { status, disabled_at: trx.fn.now(), disabled_by: actor.id, disable_reason: reason ?? null }
-            : { status, disabled_at: null, disabled_by: null, disable_reason: null },
-        );
-      if (status === 'DISABLED') await this.tokens.revokeAll(id, 'disabled', trx);
-      await this.audit.log(
-        {
-          actorId: actor.id,
-          actorRole: actor.role,
-          action: status === 'DISABLED' ? 'user.disable' : 'user.enable',
-          entityType: 'user',
-          entityId: id,
-          before: { status: u.status },
-          after: { status, phone: maskPhone(u.phone) },
-          reason: reason ?? null,
-          ip,
-        },
-        trx,
-      );
-    });
-    this.identity.invalidate(id);
   }
 
   async auditLogs(

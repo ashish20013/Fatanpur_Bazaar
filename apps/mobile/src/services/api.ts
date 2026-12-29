@@ -77,7 +77,7 @@ interface Envelope<T> {
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let refreshInFlight: Promise<boolean> | null = null;
-type Listener = () => void;
+type Listener = (why?: string) => void;
 const unauthorizedListeners = new Set<Listener>();
 
 /** Fired once when a refresh attempt fails outright — AuthContext logs the user out on this. */
@@ -179,6 +179,17 @@ function toApiError(status: number, json: Envelope<unknown> | null, retryAfterSe
   return new ApiError('UNKNOWN', status, somethingWrong(), undefined, undefined, retryAfterSec);
 }
 
+/** The shop has closed this account (C267): the phone forgets the login at once and says why, wherever he was. */
+async function refused(e: ApiError, opts: RequestOptions): Promise<ApiError> {
+  if (e.code === 'ACCOUNT_DISABLED' && accessToken && !opts.skipAuth) {
+    accessToken = null;
+    refreshToken = null;
+    await TokenStore.clear();
+    unauthorizedListeners.forEach((cb) => cb(errText(e)));
+  }
+  return e;
+}
+
 async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   let res: Response;
   try {
@@ -203,7 +214,7 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   } catch {
     // no body (e.g. some 5xx from a proxy) — fall through to the generic error below
   }
-  if (!res.ok || !json?.ok) throw toApiError(res.status, json, retryAfterSec);
+  if (!res.ok || !json?.ok) throw await refused(toApiError(res.status, json, retryAfterSec), opts);
   return json.data as T;
 }
 
@@ -221,7 +232,7 @@ async function requestPaged<T>(path: string, opts: RequestOptions = {}): Promise
     throw new ApiError('UNAUTHENTICATED', 401, ERROR_CATALOG.UNAUTHENTICATED.hi);
   }
   const json = (await res.json().catch(() => null)) as Envelope<T[]> | null;
-  if (!res.ok || !json?.ok) throw toApiError(res.status, json);
+  if (!res.ok || !json?.ok) throw await refused(toApiError(res.status, json), opts);
   return { items: json.data ?? [], meta: json.meta ?? { page: 1, perPage: json.data?.length ?? 0, total: json.data?.length ?? 0, hasMore: false } };
 }
 

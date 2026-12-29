@@ -1,6 +1,8 @@
 {
   "name": "fatanpur-bazaar",
   "version": "1.0.0",
+  "license": "UNLICENSED",
+  "author": "Ashish Yadav",
   "private": true,
   "description": "Fatanpur Bazaar (फतनपुर बाज़ार) — single-store e-commerce + delivery platform: NestJS API, Next.js web, React Native app",
   "workspaces": [

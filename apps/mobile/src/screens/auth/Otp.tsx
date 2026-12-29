@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/RootNavigator';
+import type { MfaChallenge } from '@fb/shared-types';
+import { LockStep } from '../../components/LockStep';
 import { useAuth } from '../../store/auth';
 import { ApiError } from '../../services/api';
 import { navigationRef } from '../../navigation/ref';
@@ -36,6 +38,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
   }, []);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [lock, setLock] = useState<MfaChallenge | null>(null);
   const [resendLeft, setResendLeft] = useState(resendAfter);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -52,26 +55,31 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     setLoading(true);
     try {
       const code = referralOn && /^[A-Z2-9]{6,12}$/.test(referral.trim()) ? referral.trim() : undefined;
-      const { isNewUser } = await verifyOtp(phone, otp, name.trim() || undefined, code, code ? refSource : undefined);
+      const r = await verifyOtp(phone, otp, name.trim() || undefined, code, code ? refSource : undefined);
       void clearInvite();
-      /*
-       * Say where to go, rather than hoping a re-render lands somewhere sensible.
-       *
-       * `reset` and not `navigate`: the login screens must leave the stack behind them, so the
-       * back button from the shop does not walk back into an OTP form for a session that
-       * already exists.
-       *
-       * A brand-new account goes to the address screen; anybody who already shops here — on the
-       * website or in the app — goes straight to the goods. They have a profile and an address
-       * on file already and must never be asked for them a second time.
-       */
-      if (navigationRef.isReady()) {
-        navigationRef.reset({ index: 0, routes: [{ name: isNewUser ? 'Setup' : 'Tabs' }] });
-      }
+      if ('mfa' in r) setLock(r);
+      else goIn(r.isNewUser);
     } catch (e) {
       setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const goIn = (isNewUser: boolean): void => {
+    /*
+     * Say where to go, rather than hoping a re-render lands somewhere sensible.
+     *
+     * `reset` and not `navigate`: the login screens must leave the stack behind them, so the
+     * back button from the shop does not walk back into an OTP form for a session that
+     * already exists.
+     *
+     * A brand-new account goes to the address screen; anybody who already shops here — on the
+     * website or in the app — goes straight to the goods. They have a profile and an address
+     * on file already and must never be asked for them a second time.
+     */
+    if (navigationRef.isReady()) {
+      navigationRef.reset({ index: 0, routes: [{ name: isNewUser ? 'Setup' : 'Tabs' }] });
     }
   };
 
@@ -85,6 +93,8 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
       setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
     }
   };
+
+  if (lock) return <LockStep challenge={lock} onIn={() => goIn(false)} onBack={() => navigation.goBack()} />;
 
   return (
     <SafeAreaView style={styles.safe}>

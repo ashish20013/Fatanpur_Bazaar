@@ -7,7 +7,7 @@ import { shops as nsShops } from '@/lib/i18n/ns/shops';
 
 /**
  * v2 P13 (owner 25 Dec) — "हमारी दुकानें", one slim line that stays at the bottom of the screen and comes to rest above
- * the footer. CSS only (`position: sticky`, home budget): it sits above the bag bar, and gives way where a page has a
+ * the footer. CSS only (`position: sticky`, home budget): it is the lowest line, the bag bar stands on it (C264), and it gives way where a page has a
  * pay bar of its own (`data-bottom-bar`: bag, checkout). The names move, stop under a finger, and stand still for
  * prefers-reduced-motion. C228 (owner 27 Dec): half as tall, and it moves as soon as the names fill the line.
  */

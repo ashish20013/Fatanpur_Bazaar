@@ -56,7 +56,6 @@ const LINKS: StaffLink[] = [
   { route: 'AdminReferrals', label: 'Refer & earn', icon: 'user-plus', group: 'Sales', perm: 'customers.manage' },
   { route: 'AdminPayouts', label: 'Partner payouts', icon: 'wallet', group: 'Sales', perm: 'payouts.manage' },
   { route: 'AdminWithdrawals', label: 'Wallet to bank', icon: 'cash-banknote', group: 'Sales', adminOnly: true, perm: 'payments.refund' },
-  { route: 'AdminCustomers', label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
 
   { route: 'AdminProducts', label: 'Products', icon: 'basket', group: 'Catalog', adminOnly: true, perm: 'products.view' },
   { route: 'AdminCategories', label: 'Categories', icon: 'category', group: 'Catalog', adminOnly: true, perm: 'categories.manage' },
@@ -84,6 +83,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminSlots', label: 'Delivery slots', icon: 'clock', group: 'Service area', adminOnly: true, perm: 'service_area.manage' },
   { route: 'AdminPlans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', adminOnly: true, perm: 'products.manage' },
 
+  { route: 'AdminPeople', label: 'People: block / remove', icon: 'users', group: 'Team', perm: 'customers.view' },
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true, perm: 'staff.view' },
   { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true, perm: 'partners.review' },
   { route: 'AdminDoctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
@@ -97,6 +97,7 @@ const LINKS: StaffLink[] = [
   { route: 'AdminRiders', label: 'Delivery partners', icon: 'motorbike', group: 'Team', perm: 'staff.manage_riders', hideForAdmin: true },
 
   { route: 'Reports', label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
+  { route: 'MyLock', label: 'My second lock', icon: 'lock', group: 'System' },
   { route: 'AdminAudit', label: 'Records', icon: 'shield-check', group: 'System', adminOnly: true, perm: 'audit.view' },
   { route: 'AdminSettings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true, perm: 'settings.manage' },
   { route: 'AdminMaps', label: 'Maps (owner)', icon: 'map-2', group: 'System', adminOnly: true, globalOnly: true },

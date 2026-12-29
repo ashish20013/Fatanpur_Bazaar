@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
-import type { MeResponse } from '@fb/shared-types';
+import { Alert, AppState, type AppStateStatus } from 'react-native';
+import type { AuthResponse, MeResponse, MfaChallenge } from '@fb/shared-types';
 import { setStaffMode } from '../services/storage';
 import { AuthApi } from '../services/auth';
 import { api, onUnauthorized, restoreTokens } from '../services/api';
@@ -31,7 +31,9 @@ interface AuthContextValue {
   clearJustRegistered: () => void;
   /** A2 send OTP. Throws ApiError on failure — the screen shows `messageHi` directly. */
   sendOtp: (phone: string, purpose?: 'LOGIN' | 'STAFF_LOGIN') => Promise<{ expiresIn: number; resendAfter: number }>;
-  verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult>;
+  verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge>;
+  /** C268 — staff with the second lock: the code from the authenticator app. Not logged in until `enter` is called. */
+  passLock: (challenge: MfaChallenge, code: string) => Promise<{ backupCodes?: string[]; enter: () => Promise<VerifyResult> }>;
   logout: () => Promise<void>;
   /** Re-pulls /auth/me — used on resume and after anything that could change role/permissions. */
   refreshMe: () => Promise<void>;
@@ -75,7 +77,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
 
   useEffect(() => {
     // A refresh-token reuse/expiry anywhere in the app funnels through this listener.
-    return onUnauthorized(() => {
+    return onUnauthorized((why) => {
+      if (why) Alert.alert(why);
       setUser(null);
       setStatus('unauthenticated');
       disconnectSocket();
@@ -109,27 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
 
   const sendOtp = useCallback((phone: string, purpose: 'LOGIN' | 'STAFF_LOGIN' = 'LOGIN') => AuthApi.sendOtp(phone, purpose), []);
 
-  /**
-   * OTP → session. Returns the signed-in user, and `isNewUser` so the screen can send a
-   * first-time customer to fill in their address instead of dropping them on the shop.
-   *
-   * ⚠️ THE ONE RULE HERE: once `/auth/otp/verify` succeeds the person IS logged in — the OTP row
-   * is consumed and cannot be used again. So nothing after that point may be allowed to throw.
-   *
-   * It used to `await AuthApi.me()` straight afterwards and let a failure reject the whole call.
-   * On a slow 3G moment that left the customer staring at the OTP screen with an error, their
-   * code already spent: pressing the button again answered "OTP गलत है। 0 कोशिश बची हैं।", and the
-   * only way out was to wait out the 60-second resend or kill the app (after which they were, of
-   * course, already logged in). That is the "after entering the OTP nothing happens" bug.
-   *
-   * Now the verify response itself puts us in the authenticated state — the role in it comes from
-   * the same server as /auth/me, so it is no less trustworthy — and the fuller profile is fetched
-   * afterwards, best-effort. If that fetch fails the person is in the shop with a provisional
-   * profile and the next resume refreshes it.
-   */
-  const verifyOtp = useCallback(async (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult> => {
-    const res = await AuthApi.verifyOtp(phone, otp, name, referralCode, referralSource);
-
+  const enter = useCallback(async (res: AuthResponse): Promise<VerifyResult> => {
     // Provisional: everything /auth/me adds is either cosmetic (referral code) or permission
     // data that only staff screens read, and those re-read it on mount.
     const provisional: MeResponse = {
@@ -151,6 +134,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     return { user: me ?? provisional, isNewUser: res.isNewUser };
   }, []);
 
+  /**
+   * OTP → session. Returns the signed-in user, and `isNewUser` so the screen can send a
+   * first-time customer to fill in their address instead of dropping them on the shop.
+   *
+   * ⚠️ THE ONE RULE HERE: once `/auth/otp/verify` succeeds the person IS logged in — the OTP row
+   * is consumed and cannot be used again. So nothing after that point may be allowed to throw.
+   *
+   * It used to `await AuthApi.me()` straight afterwards and let a failure reject the whole call.
+   * On a slow 3G moment that left the customer staring at the OTP screen with an error, their
+   * code already spent: pressing the button again answered "OTP गलत है। 0 कोशिश बची हैं।", and the
+   * only way out was to wait out the 60-second resend or kill the app (after which they were, of
+   * course, already logged in). That is the "after entering the OTP nothing happens" bug.
+   *
+   * Now the verify response itself puts us in the authenticated state — the role in it comes from
+   * the same server as /auth/me, so it is no less trustworthy — and the fuller profile is fetched
+   * afterwards, best-effort. If that fetch fails the person is in the shop with a provisional
+   * profile and the next resume refreshes it.
+   */
+  const verifyOtp = useCallback(async (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult | MfaChallenge> => {
+    const res = await AuthApi.verifyOtp(phone, otp, name, referralCode, referralSource);
+    return 'mfa' in res ? res : enter(res);
+  }, [enter]);
+
+  const passLock = useCallback(async (challenge: MfaChallenge, code: string) => {
+    const res = await AuthApi.passLock(challenge.ticket, code, challenge.mfa === 'SETUP');
+    return { backupCodes: res.backupCodes, enter: () => enter(res) };
+  }, [enter]);
   const logout = useCallback(async () => {
     // first, while the session still counts: this phone must not ring for him any more
     await deactivateDeviceToken().catch(() => undefined);
@@ -172,10 +182,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       clearJustRegistered: () => setJustRegistered(false),
       sendOtp,
       verifyOtp,
+      passLock,
       logout,
       refreshMe: () => loadMe().then(() => undefined),
     }),
-    [status, user, justRegistered, sendOtp, verifyOtp, logout, loadMe],
+    [status, user, justRegistered, sendOtp, verifyOtp, passLock, logout, loadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

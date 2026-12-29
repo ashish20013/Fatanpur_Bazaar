@@ -131,6 +131,9 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
    */
   const headers = new Headers(req.headers);
   headers.set('x-fb-path', pathname);
+  // Next reads the nonce from this request header and puts it on its own inline scripts.
+  const csp = (process.env.FB_CSP ?? '').replace('__NONCE__', Buffer.from(crypto.randomUUID()).toString('base64'));
+  headers.set('content-security-policy', csp);
   /*
    * ⚠️ Hand the FRESH token to whatever runs after this, not just to the browser.
    *
@@ -176,6 +179,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
     });
   }
 
+  response.headers.set('Content-Security-Policy', csp);
   for (const c of setCookies) {
     if (typeof c === 'string') response.headers.append('set-cookie', c);
     else response.cookies.set(c);

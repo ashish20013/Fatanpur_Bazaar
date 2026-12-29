@@ -166,7 +166,7 @@ jobs:
           path: ${{ runner.temp }}/e2e-out
           retention-days: 7
 
-      # Nateeja commit par bhi: commit comment (poori table) + commit status (✅/❌). Isse owner ya Claude ise
+      # Nateeja commit par bhi: commit comment (poori table) + commit status (✅/❌). Isse developer ise
       # Actions screen khole bina commit ke page / API se padh sakte hain.
       - name: Nateeja commit par
         if: always()

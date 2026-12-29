@@ -41,6 +41,7 @@ export const color = {
   paper: '#ffffff', // page — pure white (owner, 11 Dec 2026)
   paper2: '#f3f2ee', // quiet bands, skeletons, image wells
   card: '#ffffff',
+  warm: '#fbf8f1', // the shops' line at the bottom of the screen (C264)
   line: '#e7e3da',
   line2: '#d5cfc2',
   ink: '#1f2421', // charcoal text
@@ -98,6 +99,7 @@ export const motionMs = 150;
 export const CONTRAST_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ['ink', 'paper'], ['ink', 'card'], ['ink2', 'paper'], ['ink2', 'card'],
   ['ink3', 'paper'], ['ink3', 'card'], ['ink3', 'paper2'],
+  ['ink', 'warm'], ['em700', 'warm'],
   ['em700', 'paper'], ['em700', 'card'], ['em800', 'paper'], ['em800', 'em100'],
   ['white', 'em700'], ['white', 'em600'], ['white', 'band'], ['white', 'night'],
   ['au800', 'paper'], ['au800', 'au100'],

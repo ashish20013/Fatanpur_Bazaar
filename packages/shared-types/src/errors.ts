@@ -18,6 +18,8 @@ export const ERROR_CATALOG = {
      sentence is the point: he has just been refused, and needs to know his three attempts are
      intact so he tries the same OTP again instead of asking for a new one. */
   OTP_CHECK_FAILED: { http: 502, hi: 'OTP जाँच नहीं पाए — थोड़ी देर बाद फिर कोशिश करें। आपकी कोशिशें कम नहीं हुईं।', en: 'Could not check the OTP — please try again shortly. Your attempts were not used up.' },
+  MFA_INVALID: { http: 400, hi: 'कोड सही नहीं है — ऐप का नया कोड डालें', en: 'That code is not right — use the newest one from the app' },
+  MFA_TICKET_EXPIRED: { http: 401, hi: 'समय निकल गया — दोबारा OTP से लॉगिन करें', en: 'Time is up — log in with the OTP again' },
   ACCOUNT_DISABLED: { http: 403, hi: 'खाता बंद है — सहायता से संपर्क करें', en: 'Account disabled — contact support' },
   /*
    * Two requests from the same browser tried to refresh at the same moment and this one lost. It is

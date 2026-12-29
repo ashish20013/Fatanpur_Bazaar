@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
-import { ROLE_HOME, type MeResponse, type Role } from '@fb/shared-types';
+import { ROLE_HOME, type MeResponse, type MfaChallenge, type Role } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, isDuplicateKey } from '../../common/errors';
@@ -16,6 +16,8 @@ import { RateLimitService } from '../identity/rate-limit.service';
 import { IdentityService } from '../identity/identity.service';
 import { NotificationService } from '../notifications/notification.service';
 import { Fast2SmsProvider, Msg91Provider, NullSmsProvider, type ISmsProvider } from './sms.provider';
+import { isNumberBlocked } from '../people/blocked-number';
+import { MfaService } from './mfa.service';
 import { MiniMothProvider } from './minimoth.provider';
 import { REFRESH_RACE_GRACE_SEC, TokenService, type DeviceInfo } from './token.service';
 import type { OtpSendDto, OtpVerifyDto } from './auth.schemas';
@@ -43,6 +45,8 @@ interface UserRow {
   referral_code: string | null;
 }
 
+type SessionUser = Pick<UserRow, 'id' | 'name' | 'phone' | 'role'>;
+
 export interface VerifyResult {
   user: { id: number; name: string | null; phone: string; role: Role };
   accessToken: string;
@@ -61,6 +65,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly limiter: RateLimitService,
+    private readonly mfa: MfaService,
     private readonly identity: IdentityService,
     private readonly notify: NotificationService,
   ) {}
@@ -261,7 +266,7 @@ export class AuthService {
   }
 
   // ───────────────────────── A3: verify + register ─────────────────────────
-  async verifyOtp(dto: OtpVerifyDto, device: DeviceInfo): Promise<VerifyResult> {
+  async verifyOtp(dto: OtpVerifyDto, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
     const phone = `91${dto.phone}`;
     await this.limiter.hit(`otp:verify:${phone}`, 5, 900);
     const maxAttempts = await this.settings.int('otp_max_attempts', 3);
@@ -296,6 +301,7 @@ export class AuthService {
 
     const { user, isNewUser } = await this.db.transaction(async (trx) => {
       const existing = (await trx('users').where({ phone }).forUpdate().first('id', 'phone', 'name', 'role', 'status', 'phone_verified', 'referral_code')) as UserRow | undefined;
+      if (!existing && (await isNumberBlocked(trx, phone, this.env))) throw new AppError('ACCOUNT_DISABLED');
       if (!existing) return { user: await this.createCustomer(trx, phone, dto.name, dto.referralCode, device.ip ?? null, dto.referralSource), isNewUser: true };
       if (existing.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
       if (row.purpose === 'STAFF_LOGIN' && existing.role === 'CUSTOMER') throw new AppError('STAFF_NOT_FOUND');
@@ -305,6 +311,32 @@ export class AuthService {
       return { user: { ...existing, name: existing.name ?? dto.name ?? null }, isNewUser: false };
     });
 
+    const mfa = await this.mfa.owed(user);
+    if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
+    return this.openSession(user, device, isNewUser);
+  }
+
+  /** Second step for staff with the lock on: the ticket from the OTP step and the authenticator's code. */
+  async verifyMfa(ticket: string, code: string, device: DeviceInfo): Promise<VerifyResult> {
+    const user = await this.ticketUser(ticket);
+    await this.mfa.check(user.id, code, device.ip ?? '');
+    return this.openSession(user, device, false);
+  }
+
+  /** The lock is compulsory and not set up yet: the first code both turns it on and logs him in. */
+  async enableMfa(ticket: string, code: string, device: DeviceInfo): Promise<VerifyResult & { backupCodes: string[] }> {
+    const user = await this.ticketUser(ticket);
+    const backupCodes = await this.mfa.enable(user.id, code, device.ip ?? '');
+    return { ...(await this.openSession(user, device, false)), backupCodes };
+  }
+
+  private async ticketUser(ticket: string): Promise<SessionUser> {
+    const user = (await this.db('users').where({ id: this.mfa.readTicket(ticket) }).first('id', 'name', 'phone', 'role', 'status')) as (SessionUser & { status: string }) | undefined;
+    if (!user || user.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
+    return user;
+  }
+
+  private async openSession(user: SessionUser, device: DeviceInfo, isNewUser: boolean): Promise<VerifyResult> {
     const issued = await this.tokens.issue({ id: user.id, role: user.role }, device);
     if (user.role !== 'CUSTOMER') await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'login.staff', entityType: 'user', entityId: user.id, ip: device.ip });
     return {

@@ -24,3 +24,4 @@ export * from './map-view';
 export * from './map-mode';
 export * from './map-admin-words';
 export * from './care';
+export * from './accounts';

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { lockWords } from '@fb/shared-types/dist/accounts';
 import { ALL_PERMISSIONS, PERMISSIONS, type Role } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { formatDate, rupees } from '@/lib/format';
@@ -184,6 +185,11 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
                   <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={() => void run(s.id, async () => call(`/admin/staff/${s.id}/revoke-sessions`, { method: 'POST', body: {} }))}>
                     {t.staff.revokeSessions}
                   </button>
+                  {s.role === 'ADMIN' || s.role === 'SUPERVISOR' ? (
+                    <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={() => void run(s.id, async () => call(`/admin/staff/${s.id}/mfa-reset`, { method: 'POST', body: {} }))}>
+                      {lockWords[lang].reset}
+                    </button>
+                  ) : null}
                 </div>
                 )}
               </Td>

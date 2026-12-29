@@ -9,7 +9,7 @@ import { localPhone } from '../../common/utils/phone';
 import { mapsUrl } from '../../common/utils/geo';
 import { Log } from '../../common/logger';
 import { AppError } from '../../common/errors';
-import { samePoint, TERMINAL_STATUSES, type AddressView } from '@fb/shared-types';
+import { samePoint, TERMINAL_STATUSES, type AccountHold, type AddressView } from '@fb/shared-types';
 import { EXTRA_COLUMNS, extrasRow, extrasView, type ExtrasInput } from './address-extras';
 import { SettingsService } from '../settings/settings.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
@@ -229,6 +229,7 @@ export class UsersService {
   async deletionPreview(userId: number): Promise<{
     canDelete: boolean;
     blockedReason: string | null;
+    holds: AccountHold[];
     activeOrders: number;
     walletBalance: string;
     orders: number;
@@ -245,27 +246,35 @@ export class UsersService {
 
     const activeOrders = Number(active?.n ?? 0);
     const balance = Number(wallet?.balance ?? 0);
-    let blockedReason: string | null = null;
-    if (activeOrders > 0) blockedReason = `आपका ${activeOrders} ऑर्डर अभी चल रहा है। वह पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।`;
-    else if (await this.db('bulk_requests').where({ customer_id: userId, status: 'PAID' }).first('id')) blockedReason = 'आपका एक बड़ा ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('bulk_refunds as f').join('bulk_requests as r', 'r.id', 'f.request_id').where('r.customer_id', userId).whereNot('f.status', 'SENT').first('f.id')) blockedReason = 'आपके बड़े ऑर्डर का पैसा अभी आपको लौटाया जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('rides').where({ customer_id: userId }).whereIn('status', ['SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED']).first('id')) blockedReason = 'आपकी एक सवारी अभी चल रही है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('med_orders').where({ customer_id: userId }).whereIn('status', ['PLACED', 'ACCEPTED', 'OUT']).first('id')) blockedReason = 'दवा का एक ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके मिलने या रद्द होने के बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('care_bookings').where({ customer_id: userId }).whereIn('status', ['BOOKED', 'ACCEPTED', 'COMING', 'DONE']).first('id')) blockedReason = 'जाँच की एक बुकिंग (भुगतान हो चुका) अभी बाकी है। रिपोर्ट मिलने या रद्द होने के बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('deals').where((w) => w.where({ customer_id: userId }).orWhere({ provider_id: userId })).whereIn('status', ['PAID', 'STARTED']).first('id')) blockedReason = 'एक पक्की बुकिंग अभी बाकी है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('consultations').where({ patient_id: userId, status: 'CONFIRMED' }).first('id')) blockedReason = 'डॉक्टर से आपका परामर्श बुक है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('subscriptions').where({ user_id: userId }).where((q) => q.where('status', 'ACTIVE').orWhere('refund_status', 'PENDING')).first('id')) blockedReason = 'आपका एक प्लान चल रहा है या उसका पैसा लौटाना बाकी है। उसके बाद खाता बंद कर सकते हैं।';
-    else if (await this.db('wallet_withdrawals').where({ user_id: userId, status: 'REQUESTED' }).first('id')) blockedReason = 'आपका पैसा बैंक में भेजा जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।';
-    else if (balance > 0) blockedReason = `आपके वॉलेट में ₹${balance.toFixed(2)} बचे हैं। पहले उन्हें किसी ऑर्डर में इस्तेमाल कर लें या बैंक में मंगा लें — खाता बंद होने पर वह पैसा वापस नहीं मिलेगा।`;
+    const holds = await this.openThings(userId, activeOrders, balance);
+    const blockedReason = holds[0]?.reason ?? null;
 
     return {
-      canDelete: blockedReason === null,
+      canDelete: holds.length === 0,
       blockedReason,
+      holds: holds.map((h) => h.code),
       activeOrders,
       walletBalance: balance.toFixed(2),
       orders: Number(total?.n ?? 0),
       addresses: Number(addr?.n ?? 0),
     };
+  }
+
+  /** Whatever still ties a customer to the shop: work in progress and money that is his. An account goes only when this is empty. */
+  private async openThings(userId: number, activeOrders: number, balance: number): Promise<{ code: AccountHold; reason: string }[]> {
+    const holds: { code: AccountHold; reason: string }[] = [];
+    if (activeOrders > 0) holds.push({ code: 'ORDERS', reason: `आपका ${activeOrders} ऑर्डर अभी चल रहा है। वह पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।` });
+    if (await this.db('bulk_requests').where({ customer_id: userId, status: 'PAID' }).first('id')) holds.push({ code: 'BIG_ORDER', reason: 'आपका एक बड़ा ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('bulk_refunds as f').join('bulk_requests as r', 'r.id', 'f.request_id').where('r.customer_id', userId).whereNot('f.status', 'SENT').first('f.id')) holds.push({ code: 'BIG_ORDER_REFUND', reason: 'आपके बड़े ऑर्डर का पैसा अभी आपको लौटाया जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('rides').where({ customer_id: userId }).whereIn('status', ['SEARCHING', 'ACCEPTED', 'ARRIVED', 'STARTED']).first('id')) holds.push({ code: 'RIDE', reason: 'आपकी एक सवारी अभी चल रही है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('med_orders').where({ customer_id: userId }).whereIn('status', ['PLACED', 'ACCEPTED', 'OUT']).first('id')) holds.push({ code: 'MEDICINE', reason: 'दवा का एक ऑर्डर (भुगतान हो चुका) अभी पहुँचना बाकी है। उसके मिलने या रद्द होने के बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('care_bookings').where({ customer_id: userId }).whereIn('status', ['BOOKED', 'ACCEPTED', 'COMING', 'DONE']).first('id')) holds.push({ code: 'TEST', reason: 'जाँच की एक बुकिंग (भुगतान हो चुका) अभी बाकी है। रिपोर्ट मिलने या रद्द होने के बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('deals').where((w) => w.where({ customer_id: userId }).orWhere({ provider_id: userId })).whereIn('status', ['PAID', 'STARTED']).first('id')) holds.push({ code: 'DEAL', reason: 'एक पक्की बुकिंग अभी बाकी है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('consultations').where({ patient_id: userId, status: 'CONFIRMED' }).first('id')) holds.push({ code: 'CONSULTATION', reason: 'डॉक्टर से आपका परामर्श बुक है। उसके पूरा या रद्द होने के बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('subscriptions').where({ user_id: userId }).where((q) => q.where('status', 'ACTIVE').orWhere('refund_status', 'PENDING')).first('id')) holds.push({ code: 'PLAN', reason: 'आपका एक प्लान चल रहा है या उसका पैसा लौटाना बाकी है। उसके बाद खाता बंद कर सकते हैं।' });
+    if (await this.db('wallet_withdrawals').where({ user_id: userId, status: 'REQUESTED' }).first('id')) holds.push({ code: 'WITHDRAWAL', reason: 'आपका पैसा बैंक में भेजा जा रहा है। वह पहुँचने के बाद खाता बंद कर सकते हैं।' });
+    if (balance > 0) holds.push({ code: 'WALLET', reason: `आपके वॉलेट में ₹${balance.toFixed(2)} बचे हैं। पहले उन्हें किसी ऑर्डर में इस्तेमाल कर लें या बैंक में मंगा लें — खाता बंद होने पर वह पैसा वापस नहीं मिलेगा।` });
+    return holds;
   }
 
   /**
@@ -295,8 +304,16 @@ export class UsersService {
       throw new AppError('BUSINESS_RULE', { reason: 'स्टाफ़ खाता यहाँ से बंद नहीं होता — एडमिन से कहें', reasonEn: 'Staff accounts are closed by the admin' });
     }
 
+    await this.erase(userId, reason ?? 'customer requested deletion');
+    Log.warn('user.self_deleted', { userId });
+    return { deleted: true };
+  }
+
+  /** Takes the person out of the account; the caller has made sure nothing is still open. */
+  async erase(userId: number, reason: string, partner?: (trx: Knex.Transaction) => Promise<void>): Promise<void> {
     const files: string[] = [];
     await this.db.transaction(async (trx) => {
+      await partner?.(trx);
       await trx('users').where({ id: userId }).update({
         phone: `DEL${userId}`,
         name: null,
@@ -305,7 +322,8 @@ export class UsersService {
         phone_verified: 0,
         status: 'DELETED',
         disabled_at: trx.fn.now(),
-        disable_reason: (reason ?? 'customer requested deletion').slice(0, 255),
+        disable_reason: reason.slice(0, 255),
+        removal_requested_at: null,
       });
       // Every device loses access immediately — tokens outlive the request otherwise.
       await trx('auth_sessions').where({ user_id: userId }).whereNull('revoked_at').update({ revoked_at: trx.fn.now(), revoke_reason: 'account_deleted' });
@@ -315,7 +333,7 @@ export class UsersService {
       // P11d — open big orders are closed; the place and name go, the money record stays
       await trx('bulk_requests').where({ customer_id: userId }).whereIn('status', ['NEW', 'CONTACTED', 'QUOTED']).update({ status: 'CANCELLED', cancelled_at: trx.fn.now(), cancelled_by_role: 'CUSTOMER', cancel_reason: 'खाता बंद किया' });
       await trx('bulk_requests').where({ customer_id: userId }).update({ ship_name: '-', ship_phone: '-', ship_line1: '-', ship_landmark: null, ship_lat: null, ship_lng: null, note: null });
-      await this.eraseTraces(trx, userId, files);
+      await this.eraseTraces(trx, userId, files, Boolean(partner));
       // Health data goes first and completely; the row stays only so the retention cron can see
       // the file was already dealt with.
       files.push(...((await trx('prescriptions').where({ user_id: userId }).whereNull('purged_at').pluck('file_path')) as string[]));
@@ -336,8 +354,6 @@ export class UsersService {
      * it is the wrong answer for "I pressed delete and it is still logged in".
      */
     this.identity.invalidate(userId);
-    Log.warn('user.self_deleted', { userId });
-    return { deleted: true };
   }
 
   /**
@@ -346,7 +362,7 @@ export class UsersService {
    * orders) stay without the person in them. A doctor's consultation and prescription stay as they are: the doctor has
    * to keep that record. An SOS stays: it is a safety record.
    */
-  private async eraseTraces(trx: Knex.Transaction, userId: number, files: string[]): Promise<void> {
+  private async eraseTraces(trx: Knex.Transaction, userId: number, files: string[], keepPapers: boolean): Promise<void> {
     const own = trx('addresses').where({ user_id: userId }).select('id');
     await trx('address_extras').whereIn('address_id', own.clone()).delete();
     await trx('address_area_flags').whereIn('address_id', own.clone()).delete();
@@ -380,6 +396,8 @@ export class UsersService {
     await trx('enquiries').where({ user_id: userId }).update({ name: null, village: null });
     await trx('service_area_requests').where({ user_id: userId }).update({ phone: null, latitude: null, longitude: null });
 
+    // A partner's papers belong to the business record (tax, food and drug licences) and stay with it.
+    if (keepPapers) return;
     files.push(...((await trx('kyc_documents').where({ user_id: userId }).pluck('file_path')) as string[]));
     await trx('kyc_documents').where({ user_id: userId }).delete();
     await trx('partner_applications').where({ user_id: userId, status: 'PENDING' }).update({ status: 'WITHDRAWN' });

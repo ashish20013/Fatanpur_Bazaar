@@ -1,6 +1,8 @@
 {
   "name": "@fb/web",
   "version": "1.0.0",
+  "license": "UNLICENSED",
+  "author": "Ashish Yadav",
   "private": true,
   "description": "Fatanpur Bazaar website — Next.js 15 App Router (SSR + ISR), one site, role-based dashboards",
   "scripts": {

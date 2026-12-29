@@ -1,7 +1,13 @@
-import type { AuthResponse, MeResponse, OtpSendResponse } from '@fb/shared-types';
+import type { AuthResponse, MeResponse, MfaChallenge, MfaSetup, OtpSendResponse } from '@fb/shared-types';
 import { api, setTokens } from './api';
 import { getOrCreateDeviceId } from './storage';
 import { deactivateDeviceToken } from './fcm';
+
+async function keepSession(res: AuthResponse): Promise<void> {
+  await setTokens({ accessToken: res.accessToken, refreshToken: res.refreshToken ?? '' });
+  // A11 — what he put in the bag before logging in stays in it
+  await api.post('/cart/merge', {}).catch(() => undefined);
+}
 
 /** Thin wrapper over /auth/* — matches apps/api/src/modules/auth/auth.controller.ts exactly. */
 export const AuthApi = {
@@ -9,9 +15,9 @@ export const AuthApi = {
     return api.post<OtpSendResponse>('/auth/otp/send', { phone, purpose });
   },
 
-  async verifyOtp(phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<AuthResponse> {
+  async verifyOtp(phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<AuthResponse | MfaChallenge> {
     const deviceId = await getOrCreateDeviceId();
-    const res = await api.post<AuthResponse>('/auth/otp/verify', {
+    const res = await api.post<AuthResponse | MfaChallenge>('/auth/otp/verify', {
       phone,
       otp,
       name: name || undefined,
@@ -20,13 +26,19 @@ export const AuthApi = {
       deviceId,
       platform: 'ANDROID',
     });
-    await setTokens({ accessToken: res.accessToken, refreshToken: res.refreshToken ?? '' });
-
-    // FIX C2: Merge guest cart into logged-in user's cart (A11)
-    // This ensures items added before login are preserved.
-    await api.post('/cart/merge', {}).catch(() => undefined);
-
+    if (!('mfa' in res)) await keepSession(res);
     return res;
+  },
+
+  /** C268 — second step of a staff login; `confirm` when the lock is being set up in the same breath. */
+  async passLock(ticket: string, code: string, confirm: boolean): Promise<AuthResponse & { backupCodes?: string[] }> {
+    const deviceId = await getOrCreateDeviceId();
+    const res = await api.post<AuthResponse & { backupCodes?: string[] }>(confirm ? '/auth/mfa/setup/confirm' : '/auth/mfa/verify', { ticket, code, deviceId, platform: 'ANDROID' });
+    await keepSession(res);
+    return res;
+  },
+  lockSetup(ticket: string): Promise<MfaSetup> {
+    return api.post<MfaSetup>('/auth/mfa/setup', { ticket });
   },
 
   me(): Promise<MeResponse> {

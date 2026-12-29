@@ -117,6 +117,11 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     return out;
   }
 
+  /** The account was blocked or removed: every open page and app of this person is cut off now, not at the next recheck. */
+  dropUser(userId: number): void {
+    this.server?.in(`user:${userId}`).disconnectSockets(true);
+  }
+
   async handleConnection(socket: Socket): Promise<void> {
     const u = socket.data.user as SocketUser | undefined;
     if (!u) {

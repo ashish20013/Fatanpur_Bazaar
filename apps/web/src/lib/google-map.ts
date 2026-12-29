@@ -26,6 +26,8 @@ function load(key: string): Promise<void> {
     const s = document.createElement('script');
     s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=quarterly&loading=async&callback=fbMapReady&language=${document.documentElement.lang || 'hi'}&region=IN`;
     s.async = true;
+    // Google copies this onto the pieces it adds itself
+    s.nonce = document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce ?? '';
     s.onerror = no;
     document.head.append(s);
     setTimeout(no, WAIT_MS);

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import type { AuthUser, OtpSendResponse } from '@fb/shared-types';
+import type { AuthUser, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { auth as nsAuth } from '@/lib/i18n/ns/auth';
@@ -23,7 +24,9 @@ interface VerifyOut {
   isNewUser: boolean;
 }
 
-async function post<T>(action: string, body: Record<string, unknown>): Promise<T> {
+const LockStep = dynamic(() => import('./LockStep').then((m) => m.LockStep));
+
+export async function post<T>(action: string, body: Record<string, unknown>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api/auth/${action}`, {
@@ -81,6 +84,7 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
    * number for exactly this reason. Once the OTP is verified the person has proved the number is
    * theirs, and the two buttons cost them one tap.
    */
+  const [lock, setLock] = useState<MfaChallenge | null>(null);
   const [choice, setChoice] = useState<{ user: AuthUser; redirect: string } | null>(null);
 
   useEffect(() => {
@@ -117,13 +121,17 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
     setBusy(true);
     setErr(null);
     try {
-      const r = await post<VerifyOut>('otp-verify', {
+      const r = await post<VerifyOut | MfaChallenge>('otp-verify', {
         phone,
         otp,
         name: name.trim() || undefined,
         referralCode: referral.trim() || undefined,
         referralSource: referral.trim() ? (refFromLink ? 'LINK' : 'CODE') : undefined,
       });
+      if ('mfa' in r) {
+        setLock(r);
+        return;
+      }
       // ⚠️ Redirect backend ke role se aata hai — client apna role tay nahi karta.
       // ⚠️ `next` is sanitised: only same-site paths (no //host, no scheme) — no open redirect.
       if (r.user.role === 'CUSTOMER') {
@@ -148,6 +156,8 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
     router.replace(to);
     router.refresh();
   }
+
+  if (lock && !choice) return <LockStep lang={lang} challenge={lock} onDone={(r) => setChoice(r)} onBack={() => { setLock(null); setStep('phone'); setOtp(''); }} />;
 
   if (choice) {
     const isAdmin = choice.user.role === 'ADMIN';

@@ -27,6 +27,7 @@ import { AuditService } from '../audit/audit.service';
 import { AdminService } from './admin.service';
 import { AnalyticsService, BREAKDOWNS, toCsv, type Breakdown } from './analytics.service';
 import { MapsService } from '../location/maps.service';
+import { PeopleService } from '../people/people.service';
 import { NotificationService } from '../notifications/notification.service';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -38,6 +39,7 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly analytics: AnalyticsService,
     private readonly audit: AuditService,
+    private readonly people: PeopleService,
   ) {}
 
   /** P4b — from/to (IST dates), default last 30 days, at most 366 days. */
@@ -144,7 +146,8 @@ export class AdminController {
     @CurrentUser() u: AuthUser,
     @Req() req: AppRequest,
   ): Promise<{ ok: true }> {
-    await this.admin.setCustomerStatus(id, b.status, b.reason, u, clientIp(req));
+    if (b.status === 'DISABLED') await this.people.block(id, b.reason?.trim() || 'बंद किया गया', u, clientIp(req));
+    else await this.people.unblock(id, u, clientIp(req));
     return { ok: true };
   }
 

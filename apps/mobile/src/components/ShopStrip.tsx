@@ -7,7 +7,7 @@ import { useSettings } from '../store/settings';
 import { colors } from '../theme/tokens';
 
 /**
- * v2 P13 (owner 25 Dec) — "हमारी दुकानें", one slim line that stays above the tabs, like the website's. The names move
+ * v2 P13 (owner 25 Dec) — "हमारी दुकानें", one slim line between the bag bar and the tabs, like the website's. The names move
  * right→left on the native driver as soon as they are wider than the line (C228: half as tall as before), stop while a finger is on them, and stand still for "reduce motion".
  */
 export function ShopStrip({ onShop }: { onShop: (s: ShopCard) => void }): React.JSX.Element | null {
@@ -109,7 +109,7 @@ function Patti({ shops, onShop, label }: { shops: ShopCard[]; onShop: (s: ShopCa
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', height: 26, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.card },
+  bar: { flexDirection: 'row', alignItems: 'center', height: 26, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.warm },
   title: { paddingHorizontal: 10, fontSize: 13, lineHeight: 20, fontWeight: '700', color: colors.em700 },
   chip: { height: 25, justifyContent: 'center', paddingHorizontal: 8 },
   chipText: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: colors.ink },

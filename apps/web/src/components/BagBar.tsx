@@ -52,13 +52,12 @@ export function BagBar({ lang, initial }: { lang: Lang; initial: CartView | null
 
   return (
     <>
-      {/* Sits exactly on top of the call/app strip: its bottom padding is the safe-area inset plus
-          the strip's live height (--fb-strip-h). When the strip is closed that variable is 0 and
-          the bag bar drops to the floor — so the two bars never overlap, on any screen. */}
+      {/* Stands on the call strip and the shops' line. Both publish their height (0 when absent), so the
+          bars never overlap and the bag drops to the floor on a page without them. */}
       <aside
         aria-label={t.bag.title}
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[35] px-3"
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 10px + var(--fb-strip-h, 0px))' }}
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px + var(--fb-strip-h, 0px) + var(--fb-shops-h, 0px))' }}
       >
         <div className="fb-sheet pointer-events-auto mx-auto flex max-w-2xl items-center gap-3 rounded-[20px] bg-em-800 p-2 pl-3 text-white shadow-3 ring-1 ring-au-500/40">
           <button

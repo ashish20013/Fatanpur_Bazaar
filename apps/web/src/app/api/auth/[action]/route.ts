@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { AuthResponse, OtpSendResponse } from '@fb/shared-types';
+import type { AuthResponse, MfaChallenge, MfaSetup, OtpSendResponse } from '@fb/shared-types';
 import { API_INTERNAL_URL } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
 import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE, clearedCookies, sessionCookies } from '@/lib/session';
@@ -11,7 +11,9 @@ import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE, clearedCookies, sessionCookies } fr
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ACTIONS = new Set(['otp-send', 'otp-verify', 'logout']);
+const ACTIONS = new Set(['otp-send', 'otp-verify', 'mfa-setup', 'mfa-verify', 'mfa-confirm', 'logout']);
+/** steps that end in a session, and the API route behind each */
+const LOGIN_STEPS: Record<string, string> = { 'otp-verify': '/auth/otp/verify', 'mfa-verify': '/auth/mfa/verify', 'mfa-confirm': '/auth/mfa/setup/confirm' };
 
 interface ApiEnvelope<T> {
   ok: boolean;
@@ -63,12 +65,20 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
     return NextResponse.json(json, { status });
   }
 
-  if (action === 'otp-verify') {
-    const { status, json } = await callApi<AuthResponse>('/auth/otp/verify', { ...body, platform: 'WEB' }, ip);
+  if (action === 'mfa-setup') {
+    const { status, json } = await callApi<MfaSetup>('/auth/mfa/setup', body, ip);
+    return NextResponse.json(json, { status });
+  }
+
+  const loginPath = LOGIN_STEPS[action];
+  if (loginPath) {
+    const { status, json } = await callApi<(AuthResponse & { backupCodes?: string[] }) | MfaChallenge>(loginPath, { ...body, platform: 'WEB' }, ip);
     if (!json.ok || !json.data) return NextResponse.json(json, { status });
+    // C268 — the OTP was right but this person has a second lock: no cookie yet, only the ticket for the next step
+    if ('mfa' in json.data) return NextResponse.json({ ok: true, data: json.data });
     const auth = json.data;
     // Token cookie me; client ko sirf user + redirect milta hai.
-    const out = NextResponse.json({ ok: true, data: { user: auth.user, redirect: auth.redirect, isNewUser: auth.isNewUser } });
+    const out = NextResponse.json({ ok: true, data: { user: auth.user, redirect: auth.redirect, isNewUser: auth.isNewUser, backupCodes: auth.backupCodes } });
     for (const c of sessionCookies(auth)) out.cookies.set({ name: c.name, value: c.value, ...c.options });
     // A11 — guest cart login ke turant baad merge hota hai.
     const guest = req.cookies.get(GUEST_COOKIE)?.value;

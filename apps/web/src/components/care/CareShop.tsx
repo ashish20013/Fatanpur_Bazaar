@@ -156,7 +156,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
       )}
       {found.items.length < found.total ? <button type="button" disabled={busy} onClick={() => void load(asked, type, Math.floor(found.items.length / 24) + 1)} className={buttonClass('ghost', 'md', true)}>{m.more}</button> : null}
       {bag.length ? (
-        <div className="sticky z-20 flex items-center justify-between gap-3 rounded border border-em-700 bg-em-50 p-3 shadow" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px + var(--fb-strip-h, 0px) + var(--fb-bag-h, 0px))' }}>
+        <div className="sticky z-20 flex items-center justify-between gap-3 rounded border border-em-700 bg-em-50 p-3 shadow" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px + var(--fb-strip-h, 0px) + var(--fb-shops-h, 0px) + var(--fb-bag-h, 0px))' }}>
           <span className="min-w-0 text-base">
             <b className="tabular-nums">{m.bagLine(bag.length, rs(bag.reduce((a, b) => a + Number(b.price), 0)))}</b>
             <span className="block truncate text-sm text-ink-2">{bag[0]!.centre.name}</span>

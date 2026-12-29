@@ -11,12 +11,12 @@ export const CreateStaffSchema = z.object({
   designation: z.string().trim().max(80).optional(),
   vehicleNumber: z.string().trim().max(20).optional(),
   supervisorId: z.number().int().positive().optional(),
-  permissions: z.array(z.enum(ALL_PERMISSIONS as [string, ...string[]])).max(40).optional(),
+  permissions: z.array(z.enum(ALL_PERMISSIONS as [string, ...string[]])).max(ALL_PERMISSIONS.length).optional(),
 });
 export type CreateStaffDto = z.infer<typeof CreateStaffSchema>;
 
 export const DisableSchema = z.object({ reason: z.string().trim().min(3).max(255) });
 export const RoleChangeSchema = z.object({ role: z.enum(['SUPERVISOR', 'DELIVERY_BOY', 'ADMIN', 'CUSTOMER']), reason: z.string().trim().min(3).max(255) });
 export const PermissionsSchema = z.object({
-  grants: z.array(z.object({ code: z.enum(ALL_PERMISSIONS as [string, ...string[]]), granted: z.boolean() })).max(40),
+  grants: z.array(z.object({ code: z.enum(ALL_PERMISSIONS as [string, ...string[]]), granted: z.boolean() })).max(ALL_PERMISSIONS.length),
 });

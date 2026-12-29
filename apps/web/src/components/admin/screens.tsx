@@ -238,49 +238,6 @@ export async function InventoryScreen({ lang }: { lang: Lang }): Promise<ReactNo
   );
 }
 
-interface CustomerRow {
-  id: number;
-  name: string | null;
-  phone: string;
-  status: string;
-  orders: number;
-  lastOrderAt: string | null;
-}
-
-export async function CustomersScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
-  const t = dict(lang);
-  const { items } = await authedPaged<CustomerRow>('/admin/customers');
-  return (
-    <div className="space-y-3">
-      <h1 className="text-xl font-bold">{t.staff.customers}</h1>
-      <TableWrap>
-        <thead>
-          <tr>
-            <Th>{t.auth.name}</Th>
-            <Th>{t.auth.phone}</Th>
-            <Th align="right">{t.staff.orders}</Th>
-            <Th>{t.staff.status}</Th>
-            <Th>{t.order.placedAt}</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((c) => (
-            <tr key={c.id}>
-              <Td>{c.name ?? '—'}</Td>
-              <Td>{c.phone}</Td>
-              <Td align="right">{c.orders}</Td>
-              <Td>
-                <Badge tone={c.status === 'ACTIVE' ? 'ok' : 'danger'}>{c.status}</Badge>
-              </Td>
-              <Td>{c.lastOrderAt ? formatDate(c.lastOrderAt, lang) : '—'}</Td>
-            </tr>
-          ))}
-        </tbody>
-      </TableWrap>
-    </div>
-  );
-}
-
 export function NoPermission({ lang }: { lang: Lang }): ReactNode {
   const t = dict(lang);
   return (

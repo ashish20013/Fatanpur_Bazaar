@@ -1,6 +1,8 @@
 {
   "name": "@fb/api",
   "version": "1.0.0",
+  "license": "UNLICENSED",
+  "author": "Ashish Yadav",
   "private": true,
   "description": "Fatanpur Bazaar API — NestJS 11 modular monolith (REST + Socket.IO)",
   "main": "dist/main.js",

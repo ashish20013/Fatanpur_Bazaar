@@ -422,6 +422,11 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   allow_admin_creation: S('auth', 'bool', 'नया ADMIN बनाने की अनुमति', 'Allow creating new ADMINs', { globalOnly: true, confirm: true }),
 
   // ── security / system ──
+  staff_mfa_required: S('security', 'string', 'दूसरा ताला (ऐप का कोड) किसके लिए ज़रूरी', 'Second lock (app code) is compulsory for', {
+    options: ['OFF', 'ADMIN', 'STAFF'], globalOnly: true, confirm: true,
+    helpHi: 'OFF = जो चाहे वह चालू करे। ADMIN = हर एडमिन के लिए ज़रूरी। STAFF = एडमिन और सुपरवाइज़र दोनों के लिए। अगले लॉगिन पर लगाना पड़ेगा',
+    helpEn: 'OFF = each person may turn it on. ADMIN = compulsory for admins. STAFF = for admins and supervisors. Asked for at the next login',
+  }),
   activity_log_retention_days: S('security', 'int', 'गतिविधि रिकॉर्ड कितने दिन रखें', 'Keep activity records (days)', { min: 30, max: 730, globalOnly: true }),
   maintenance_mode: S('system', 'bool', 'रखरखाव मोड (दुकान बंद)', 'Maintenance mode (shop closed)', { globalOnly: true, confirm: true }),
   push_enabled: S('system', 'bool', 'पुश सूचनाएं', 'Push notifications'),

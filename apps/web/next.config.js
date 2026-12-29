@@ -7,10 +7,9 @@ const isProd = process.env.NODE_ENV === 'production';
 
 /**
  * Security headers (SECURITY_AUDIT §5) on every response.
- * CSP: scripts only from our own origin — Next's App Router needs inline bootstrap scripts, so
- * 'unsafe-inline' stays for script-src (a nonce would force every page dynamic and kill ISR);
- * the real XSS defence is server-side sanitising of all stored HTML. Everything else is locked:
- * no plugins, no framing, no foreign forms, images/tiles/API only from known origins.
+ * CSP: every page is rendered per request (the header shows the visitor's bag), so each one gets its own nonce:
+ * src/proxy.ts puts it in the place of `__NONCE__`, and an inline script without it does not run (C266).
+ * Everything else is locked: no plugins, no framing, no foreign forms, images/tiles/API only from known origins.
  */
 function origin(u) {
   try {
@@ -24,7 +23,7 @@ const wsOrigin = apiOrigin.replace(/^http/, 'ws');
 const csp = [
   "default-src 'self'",
   // P4 — Cashfree's checkout script (loaded only on /pay/s); C253 — Google's map, loaded only where a map is on the page
-  `script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://maps.googleapis.com${isProd ? '' : " 'unsafe-eval'"}`,
+  `script-src 'self' 'nonce-__NONCE__' https://sdk.cashfree.com https://maps.googleapis.com${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   `img-src 'self' data: blob: ${process.env.MAP_TILE_ORIGIN ?? 'https://tile.openstreetmap.org'} https://*.googleapis.com https://*.gstatic.com ${apiOrigin}`.trim(),
   "font-src 'self' https://fonts.gstatic.com",
@@ -41,7 +40,6 @@ const csp = [
   ...(isProd ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 const securityHeaders = [
-  { key: 'Content-Security-Policy', value: csp },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -54,6 +52,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Fixed at build time, like the headers below, and filled in per request by src/proxy.ts.
+  env: { FB_CSP: csp },
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,

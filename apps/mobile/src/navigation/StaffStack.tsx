@@ -15,7 +15,8 @@ import ReportsScreen from '../screens/staff/Reports';
 import MenuScreen from '../screens/staff/Menu';
 
 import AdminPaymentsScreen from '../screens/staff/AdminPayments';
-import AdminCustomersScreen from '../screens/staff/AdminCustomers';
+import AdminPeopleScreen from '../screens/staff/AdminPeople';
+import MyLockScreen from '../screens/staff/MyLock';
 import AdminProductsScreen from '../screens/staff/AdminProducts';
 import AdminCategoriesScreen from '../screens/staff/AdminCategories';
 import AdminInventoryScreen from '../screens/staff/AdminInventory';
@@ -78,7 +79,8 @@ export type StaffStackParamList = {
   StaffTabs: undefined;
   Reports: undefined;
   AdminPayments: undefined;
-  AdminCustomers: undefined;
+  AdminPeople: undefined;
+  MyLock: undefined;
   AdminProducts: undefined;
   AdminCategories: undefined;
   AdminInventory: undefined;
@@ -181,7 +183,8 @@ function StaffTabs(): React.JSX.Element {
 /** The pushed pages, in the website's sidebar order. */
 const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; title: string }[] = [
   { name: 'AdminPayments', component: AdminPaymentsScreen, title: 'Payments & finance' },
-  { name: 'AdminCustomers', component: AdminCustomersScreen, title: 'Customers' },
+  { name: 'AdminPeople', component: AdminPeopleScreen, title: 'People' },
+  { name: 'MyLock', component: MyLockScreen, title: 'Second lock' },
   { name: 'AdminProducts', component: AdminProductsScreen, title: 'Products' },
   { name: 'AdminCategories', component: AdminCategoriesScreen, title: 'Categories' },
   { name: 'AdminInventory', component: AdminInventoryScreen, title: 'Inventory / stock' },

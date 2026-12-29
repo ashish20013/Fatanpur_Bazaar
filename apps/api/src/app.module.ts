@@ -14,6 +14,7 @@ import { StaffModule } from './modules/staff/staff.module';
 import { PartnersModule } from './modules/partners/partners.module';
 import { ServiceAreaModule } from './modules/service-area/service-area.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { PeopleModule } from './modules/people/people.module';
 import { UsersModule } from './modules/users/users.module';
 import { CartModule } from './modules/cart/cart.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
@@ -117,6 +118,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     ContentModule,
     LocationModule,
     AdminModule,
+    PeopleModule,
     HealthModule,
     TasksModule,
   ],

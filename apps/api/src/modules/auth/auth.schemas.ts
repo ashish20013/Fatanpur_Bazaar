@@ -30,6 +30,14 @@ export const OtpVerifySchema = z.object({
 });
 export type OtpVerifyDto = z.infer<typeof OtpVerifySchema>;
 
+/** Six digits from the app, or a paper code (ABCDE-FGHJK). */
+const mfaCode = z.string().trim().min(6).max(16);
+const ticket = z.string().min(20).max(400);
+const device = { deviceId: z.string().max(64).optional(), platform: z.enum(['WEB', 'ANDROID', 'IOS']).default('WEB') };
+export const MfaTicketSchema = z.object({ ticket });
+export const MfaLoginSchema = z.object({ ticket, code: mfaCode, ...device });
+export const MfaCodeSchema = z.object({ code: mfaCode });
+
 export const RefreshSchema = z.object({
   refreshToken: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   deviceId: z.string().max(64).optional(),

@@ -12,13 +12,13 @@ export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,
     readonly params: Record<string, string | number> = {},
-    readonly extra: { field?: string; data?: Record<string, unknown>; status?: number; headers?: Record<string, string>; hi?: string } = {},
+    readonly extra: { field?: string; data?: Record<string, unknown>; status?: number; headers?: Record<string, string>; hi?: string; en?: string } = {},
   ) {
     const entry = ERROR_CATALOG[code];
     super(`${code}: ${formatMessage(entry.en, params)}`);
     this.status = extra.status ?? entry.http;
     this.messageHi = extra.hi ?? formatMessage(entry.hi, params);
-    this.messageEn = formatMessage(entry.en, englishParams(params));
+    this.messageEn = extra.en ?? formatMessage(entry.en, englishParams(params));
   }
 }
 

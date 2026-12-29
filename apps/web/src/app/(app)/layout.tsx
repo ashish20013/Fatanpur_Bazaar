@@ -71,7 +71,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: '/admin/plans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', perm: 'products.manage', adminOnly: true },
     // v2 P6a — every chat with customers, sellers and riders
     { href: `${b}/support`, label: 'Customer care', icon: 'headset', group: 'Sales', perm: 'support.manage' },
-    { href: `${b}/customers`, label: 'Customers', icon: 'users', group: 'Sales', perm: 'customers.view' },
+    { href: `${b}/customers`, label: 'People: block / remove', icon: 'users', group: 'Team', perm: has('customers.view') ? 'customers.view' : 'staff.view' },
     { href: '/admin/products', label: 'Products', icon: 'basket', group: 'Catalog', perm: 'products.view', adminOnly: true },
     { href: '/admin/categories', label: 'Categories', icon: 'category', group: 'Catalog', perm: 'categories.manage', adminOnly: true },
     // v2 P3a — shops and their offers (A33–A35)
@@ -111,6 +111,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: '/admin/doctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
     { href: '/admin/consultations', label: 'Doctor consultations', icon: 'calendar', group: 'Sales', perm: 'doctors.verify' },
     { href: `${b}/reports`, label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
+    { href: `${b}/lock`, label: 'My second lock', icon: 'lock', group: 'System' },
     { href: '/admin/audit', label: 'Security / activity log', icon: 'shield-check', group: 'System', perm: 'audit.view', adminOnly: true },
     { href: '/admin/settings', label: 'Settings', icon: 'settings', group: 'System', perm: 'settings.manage', adminOnly: true },
     // v2 P2.2 — the owner's switchboard. Only the global admin sees it; the API enforces the same.

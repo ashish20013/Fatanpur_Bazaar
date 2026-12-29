@@ -37,6 +37,16 @@ export interface CallOptions {
 
 /** `path` = API ka path (e.g. "/cart/items"); BFF usi ko forward karta hai. */
 export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> {
+  return (await request<T>(path, opts)).data;
+}
+
+/** A list endpoint: the rows and whether there are more. */
+export async function callPaged<T>(path: string): Promise<{ items: T[]; hasMore: boolean }> {
+  const r = await request<T[]>(path);
+  return { items: r.data, hasMore: Boolean(r.meta?.hasMore) };
+}
+
+async function request<T>(path: string, opts: CallOptions = {}): Promise<{ data: T; meta?: { hasMore?: boolean } }> {
   const headers: Record<string, string> = { 'content-type': 'application/json', 'x-requested-with': 'fb-web', ...opts.headers };
   if (opts.idempotencyKey) headers['x-idempotency-key'] = opts.idempotencyKey;
   const res = await fetch(`/api/bff${path.startsWith('/') ? path : `/${path}`}`, {
@@ -50,7 +60,7 @@ export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> 
     const err = json && json.ok === false ? json.error : null;
     throw new ClientError(err?.code ?? 'INTERNAL', err?.message ?? 'कुछ गड़बड़ हो गई', res.status, err?.data, err?.messageEn, err?.field);
   }
-  return json.data;
+  return json as { data: T; meta?: { hasMore?: boolean } };
 }
 
 /** Idempotency key — ek hi order do baar na bane (A14 §3). crypto.randomUUID har browser me hai. */

@@ -186,17 +186,20 @@
   .fb-scroll-x::-webkit-scrollbar {
     display: none;
   }
-  /* v2 P13 — the shops' line: at the bottom of the screen until the footer arrives, above the bag bar */
+  /* C264 — the shops' line is the lowest thing on the screen until the footer arrives; the bag bar stands on it.
+     Warm white and slightly see-through, with dark names: goods passing underneath must not make them hard to read. */
+  body:has(.fb-shops) { --fb-shops-h: 26px; }
+  body:has([data-bottom-bar]) { --fb-shops-h: 0px; }
   .fb-shops {
     position: sticky;
-    bottom: calc(env(safe-area-inset-bottom) + var(--fb-strip-h, 0px) + var(--fb-bag-h, 0px));
+    bottom: calc(env(safe-area-inset-bottom) + var(--fb-strip-h, 0px));
     z-index: 30;
     border-block: 1px solid var(--line);
-    background: var(--card);
+    background: rgb(251 248 241 / 0.94);
   }
   body:has([data-bottom-bar]) .fb-shops { position: static; }
 
-  /* C232 — the customer care button: above the shops' line, the bag bar and a page's own pay bar; not on a chat screen */
+  /* C232 — the customer care button: above the bag bar, the shops' line and a page's own pay bar; not on a chat screen */
   .fb-care {
     position: fixed;
     right: 12px;

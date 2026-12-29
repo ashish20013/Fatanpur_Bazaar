@@ -82,6 +82,23 @@ export interface AuthResponse {
   redirect: string;
   isNewUser: boolean;
 }
+/** Staff with the second lock (C268): the OTP was right, but no session is given until the app's code is. */
+export interface MfaChallenge {
+  mfa: 'CODE' | 'SETUP';
+  ticket: string;
+  expiresIn: number;
+}
+export interface MfaSetup {
+  secret: string;
+  uri: string;
+  qrSvg: string;
+}
+export interface MfaStatus {
+  available: boolean;
+  enabled: boolean;
+  backupLeft: number;
+  compulsory: boolean;
+}
 export interface MeResponse extends AuthUser {
   permissions: Permission[];
   referralCode: string | null;

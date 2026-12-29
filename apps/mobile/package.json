@@ -1,6 +1,8 @@
 {
   "name": "@fb/mobile",
   "version": "1.0.0",
+  "license": "UNLICENSED",
+  "author": "Ashish Yadav",
   "private": true,
   "description": "Fatanpur Bazaar — React Native app (customer + delivery + staff, role-based navigation)",
   "engines": {
@@ -52,6 +54,8 @@
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7",
+    "css-select": "^7.0.0",
+    "domutils": "^4.1.2",
     "engine.io-client": {
       "ws": "^8.23.2"
     }

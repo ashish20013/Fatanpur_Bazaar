@@ -36,6 +36,7 @@ export const colors = {
   paper: c.paper,
   paper2: c.paper2,
   card: c.card,
+  warm: c.warm,
   line: c.line,
   line2: c.line2,
   ink: c.ink,

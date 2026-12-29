@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { CurrentUser, RequireAnyPermission, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
+import { PeopleService } from '../people/people.service';
 import { StaffService } from './staff.service';
 import { CreateStaffSchema, DisableSchema, PermissionsSchema, RoleChangeSchema, type CreateStaffDto } from './staff.schemas';
 
@@ -14,7 +15,10 @@ import { CreateStaffSchema, DisableSchema, PermissionsSchema, RoleChangeSchema, 
 @Controller('admin/staff')
 @Roles('ADMIN', 'SUPERVISOR')
 export class StaffController {
-  constructor(private readonly staff: StaffService) {}
+  constructor(
+    private readonly staff: StaffService,
+    private readonly people: PeopleService,
+  ) {}
 
   @Get()
   @RequirePermission('staff.view')
@@ -38,14 +42,14 @@ export class StaffController {
   @Patch(':id/disable')
   @RequireAnyPermission('staff.manage', 'staff.manage_riders')
   async disable(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(DisableSchema)) b: z.infer<typeof DisableSchema>, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
-    await this.staff.disable(id, b.reason, actor, clientIp(req));
+    await this.people.block(id, b.reason, actor, clientIp(req));
     return { ok: true };
   }
 
   @Patch(':id/enable')
   @RequireAnyPermission('staff.manage', 'staff.manage_riders')
   async enable(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
-    await this.staff.enable(id, actor, clientIp(req));
+    await this.people.unblock(id, actor, clientIp(req));
     return { ok: true };
   }
 
@@ -70,6 +74,13 @@ export class StaffController {
   @RequireAnyPermission('permissions.manage', 'staff.manage_riders')
   async permissions(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(PermissionsSchema)) b: z.infer<typeof PermissionsSchema>, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
     await this.staff.setPermissions(id, b.grants, actor, clientIp(req));
+    return { ok: true };
+  }
+
+  @Post(':id/mfa-reset')
+  @RequirePermission('staff.manage')
+  async mfaReset(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.staff.clearMfa(id, actor, clientIp(req));
     return { ok: true };
   }
 
