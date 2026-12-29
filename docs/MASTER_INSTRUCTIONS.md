@@ -104,7 +104,7 @@ coordinates, policies) — **Global Admin panel me field banao**; owner wahan bh
 | Payments | COD + Cashfree (saare online option; order, webhook, refund) — `IPaymentProvider`. **Payout manual** (admin bank transfer, §8) | COD + UPI direct | P4 |
 | Email | Domain mailbox SMTP (panel se) | — | P6 |
 | Call/Chat | WebRTC in-app + apna TURN (coturn): **short-lived credentials, open/anonymous relay bilkul nahi**, connection + bandwidth limits, call ki max lambai (support 5 min, doctor 10 min — panel se) | — | P6 |
-| Maps | MapLibre + OpenStreetMap (UP extract), self-host tiles + routing (OSRM) — `IMapProvider` + `IRoutingProvider`; Google sirf GLOBAL_ADMIN approval se. **Android app me Google ka naksha (Maps SDK, bina shulk) owner ne 29 Dec ko manzoor kiya (C249)**; rasta aur geocoding Google se nahi. Poora niyam §11 | OSM tiles + Android par Google | P2.5/P5 |
+| Maps | **Google pehla, apna setup doosra (owner 29 Dec, C253):** Google sirf muft hisse ke 90% tak (naksha + saadharan rasta), uske baad ek saath sab kuch OpenStreetMap + apna Valhalla. Dono ek saath kabhi nahi. Ginti saare project ki ek (`mapswitch`). Geocoding aur Places Google se nahi. Poora niyam §11 | C253 | P2.5/P5 |
 | Voice / OCR | Device ka free speech recognition / on-device ML Kit + hamara parser | — | P11 |
 | Recommendations | In-house algorithm (paid AI nahi) | — | P11 |
 | Queue / cron | `jobs` table + `worker` container (❌ Redis/BullMQ bina naap + approval) | ✓ | — |
@@ -396,7 +396,7 @@ ke liye `toFixed()`/integer/formatting se coordinate mat banao; API se screen ta
 road-snap; approach point alag marker.
 
 **11.8 Rural routing (self-host, free):** OSM data, **UP extract**, self-hosted OSRM (ya doosra open-source engine), motorcycle profile
-jahan ho, local verified road corrections. Paid routing/geocoding/maps (Google Directions aadi) nahi bina GLOBAL_ADMIN approval.
+jahan ho, local verified road corrections. Google ka rasta sirf muft hisse me aur sirf Google ke nakshe par (C253); geocoding aur koi bhi paid seva nahi bina GLOBAL_ADMIN approval.
 VPS chhota hai → poora UP graph load karne se pehle RAM/CPU naapo; zaroorat ho to service area + buffer ka chhota extract.
 Road candidates: paas ki sadak, access, connectivity, vehicle profile jaancho; sabse paas ki sadak = motorcycle sadak nahi;
 naya candidate **UNVERIFIED**; rider/admin verify kare tab "verified approach point".
@@ -426,7 +426,7 @@ mock-location pakdo jahan mumkin; "spoofing poori tarah rukti hai" ka vaada nahi
 history surakshit, sensitive access audit.
 
 **11.14 Sirf free tech:** Browser Geolocation, Android Fused/GNSS, iOS Core Location, MapLibre, OSM, self-host routing, apna backend/DB,
-Socket.IO. Paid kuch bhi (tiles, GPS API, routing, geocoding, AI) bina GLOBAL_ADMIN approval nahi; chupa paid fallback nahi. Android par Google Maps SDK (sirf naksha, bina shulk) manzoor hai: C249.
+Socket.IO. Paid kuch bhi (tiles, GPS API, routing, geocoding, AI) bina GLOBAL_ADMIN approval nahi; chupa paid fallback nahi. Google Maps ka muft hissa manzoor hai (C249, C253): 90% par apne aap band, bill nahi.
 
 **11.15 Zaroori tests:** acchi GPS · >500 m · permission denied · approximate permission · desktop bina GPS · manual pin · customer +
 seller pin · galat India coordinates · India me par zone ke bahar · ulta `[lat,lng]` · malformed GeoJSON · open ring · galat Polygon/

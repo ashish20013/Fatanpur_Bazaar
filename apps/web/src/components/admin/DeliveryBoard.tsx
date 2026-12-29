@@ -14,6 +14,7 @@ import { order as nsOrder } from '@/lib/i18n/ns/order';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
+import { PlaceLink } from '../map/PlaceLink';
 
 export interface BoardData {
   riders: { id: number; name: string | null; phone: string; onDuty: 0 | 1; codInHand: string; deliveries: number; activeJobs: number }[];
@@ -233,11 +234,7 @@ export function DeliveryBoard({ lang, board, now }: { lang: Lang; board: BoardDa
                     <Td>{a.orderStatus}</Td>
                     <Td>
                       {stale ? <Badge tone="muted">{mins !== null ? t.order.stale(mins) : '—'}</Badge> : <Badge tone="ok">● {t.order.live}</Badge>}
-                      {a.lat && a.lng ? (
-                        <a className="ml-2 text-sm text-g-700 underline" href={`https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lng}`} target="_blank" rel="noopener noreferrer">
-                          {t.staff.navigate}
-                        </a>
-                      ) : null}
+                      <PlaceLink to={a} className="ml-2 text-sm text-g-700 underline">{t.staff.navigate}</PlaceLink>
                     </Td>
                   </tr>
                 );

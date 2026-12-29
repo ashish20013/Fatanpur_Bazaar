@@ -22,6 +22,36 @@ services:
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
+
+  # C253 — which map is on (Google or this setup) and how much of Google's free share all projects have used together.
+  # http://mapswitch:8010, same internal network, no internet, no key: it only counts. Same image as the projects' API.
+  # Off or slow → every project shows OpenStreetMap; nothing is charged.
+  mapswitch:
+    image: node:26-bookworm-slim
+    restart: unless-stopped
+    user: "1000:1000"
+    command: ["node", "--max-old-space-size=48", "/app/switch.mjs"]
+    environment: { SWITCH_DB: /state/usage.db }
+    volumes:
+      - ./bin/switch.mjs:/app/switch.mjs:ro
+      - ./switch-state:/state            # the count; keep it (a lost file counts the days gone by as fully used)
+    mem_limit: ${SWITCH_MEM:-128m}
+    cpus: 0.25
+    pids_limit: 50
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [georoute]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8010/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: "2m", max-file: "2" }
 networks:
   georoute:
     external: true   # created by georoute.sh / vps-setup: `docker network create --internal georoute`

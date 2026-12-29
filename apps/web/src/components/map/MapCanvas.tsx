@@ -2,13 +2,18 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_TILE_URL, panBy, tilesOf, zoomTo, type MapViewState } from '@fb/shared-types/dist/map-view';
+import { useGoogleMap } from '@/lib/google-map';
+import { useMapMode } from '@/lib/map-mode';
 import { Icon } from '../icons';
 
-export type MapWords = { zoomIn: string; zoomOut: string };
+export type MapWords = { zoomIn: string; zoomOut: string; satellite: string; plain: string };
+/** his choice holds for the next map too */
+let lastSatellite = false;
 
 /**
- * The one map of the website: tiles, drag with one finger, pinch with two, wheel, double tap. No map library.
- * Whoever uses it owns the view; `overlay` draws on top of the tiles. Without `onView` the map stands still and lets the
+ * The one map of the website: drag with one finger, pinch with two, wheel, double tap. The picture under it is Google's or
+ * OpenStreetMap's (C253), never both; fingers, buttons and pins are the same on either.
+ * Whoever uses it owns the view; `overlay` draws on top of the picture, with the view that is really shown. Without `onView` the map stands still and lets the
  * page scroll under the finger.
  */
 export function MapCanvas({
@@ -25,7 +30,7 @@ export function MapCanvas({
 }: {
   view: MapViewState;
   onView?: (v: MapViewState) => void;
-  overlay?: (w: number, h: number) => ReactNode;
+  overlay?: (w: number, h: number, shown: MapViewState) => ReactNode;
   buttons?: ReactNode;
   words?: MapWords;
   tileUrl?: string;
@@ -41,9 +46,18 @@ export function MapCanvas({
   const sized = useRef(onSize);
   sized.current = onSize;
   const fingers = useRef(new Map<number, { x: number; y: number }>());
-  const now = useRef(view);
+  const mode = useMapMode();
+  const google = mode === 'GOOGLE';
+  // Google's picture is exact to the pixel at whole zoom levels; in between only while two fingers are on it
+  const x = view.x;
+  const y = view.y;
+  const z = google && fingers.current.size < 2 ? Math.floor(view.z + 1e-6) : view.z;
+  const shown = { x, y, z };
+  const now = useRef(shown);
+  const [satellite, setSatellite] = useState(lastSatellite);
+  const ready = useGoogleMap(box, google, shown, satellite);
   // while a finger is on the map its own count is ahead of what has been drawn
-  if (!fingers.current.size) now.current = view;
+  if (!fingers.current.size) now.current = shown;
   const live = Boolean(onView);
 
   useEffect(() => {
@@ -72,19 +86,43 @@ export function MapCanvas({
   useEffect(() => {
     const el = box.current;
     if (!el || !live) return;
+    let turned = 0;
     const wheel = (e: WheelEvent): void => {
       e.preventDefault(); // needs a listener of our own: the page must not scroll as well
-      set(zoomTo(now.current, now.current.z - Math.sign(e.deltaY) * 0.5, ...from(e.clientX, e.clientY)));
+      // a touch pad sends dozens of small steps
+      if (google && e.timeStamp - turned < 180) return;
+      turned = e.timeStamp;
+      set(zoomTo(now.current, now.current.z - Math.sign(e.deltaY) * (google ? 1 : 0.5), ...from(e.clientX, e.clientY)));
     };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
-  }, [live]);
+  }, [live, google]);
 
   const spread = (): { d: number; x: number; y: number } => {
     const [a, b] = [...fingers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
     return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   };
-  const up = (e: React.PointerEvent): void => void fingers.current.delete(e.pointerId);
+  // a quick push lets the map glide on a little, as on a phone's own map
+  const glide = useRef(0);
+  const speed = useRef({ x: 0, y: 0, at: 0 });
+  useEffect(() => () => cancelAnimationFrame(glide.current), []);
+  const up = (e: React.PointerEvent): void => {
+    const two = fingers.current.size === 2;
+    if (!fingers.current.delete(e.pointerId) || !live) return;
+    if (two) return google ? set({ ...now.current, z: Math.round(now.current.z) }) : undefined;
+    const cap = Math.min(1, 1.6 / Math.max(0.01, Math.hypot(speed.current.x, speed.current.y)));
+    let v = { x: speed.current.x * cap, y: speed.current.y * cap, at: speed.current.at };
+    if (e.type !== 'pointerup' || e.timeStamp - v.at > 60 || Math.hypot(v.x, v.y) < 0.25 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let t = performance.now();
+    const step = (at: number): void => {
+      const dt = Math.min(40, at - t);
+      t = at;
+      set(panBy(now.current, v.x * dt, v.y * dt));
+      v = { ...v, x: v.x * 0.994 ** dt, y: v.y * 0.994 ** dt };
+      if (Math.hypot(v.x, v.y) > 0.03) glide.current = requestAnimationFrame(step);
+    };
+    glide.current = requestAnimationFrame(step);
+  };
 
   return (
     <div className={`relative overflow-hidden bg-[#e8e4da] ${className}`}>
@@ -92,10 +130,14 @@ export function MapCanvas({
         ref={box}
         role={live ? 'application' : 'img'}
         aria-label={label}
+        data-map={ready ? 'GOOGLE' : (mode ?? '')}
         className={`absolute inset-0 select-none ${live ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
         onPointerDown={
           live
             ? (e) => {
+                if ((e.target as Element).closest('a')) return; // Google's own "Terms" line
+                cancelAnimationFrame(glide.current);
+                speed.current = { x: 0, y: 0, at: 0 };
                 e.currentTarget.setPointerCapture(e.pointerId);
                 fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
               }
@@ -114,6 +156,8 @@ export function MapCanvas({
                   return;
                 }
                 fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                const dt = Math.max(1, e.timeStamp - (speed.current.at || e.timeStamp - 16));
+                speed.current = { x: speed.current.x * 0.5 + ((e.clientX - old.x) / dt) * 0.5, y: speed.current.y * 0.5 + ((e.clientY - old.y) / dt) * 0.5, at: e.timeStamp };
                 if (fingers.current.size === 1) set(panBy(now.current, e.clientX - old.x, e.clientY - old.y));
               }
             : undefined
@@ -122,11 +166,11 @@ export function MapCanvas({
         onPointerCancel={up}
         onDoubleClick={live ? (e) => set(zoomTo(now.current, Math.round(now.current.z) + 1, ...from(e.clientX, e.clientY))) : undefined}
       >
-        {tilesOf(view, size.w, size.h, tileUrl).map((t) => (
+        {mode === 'OSM' && tilesOf(shown, size.w, size.h, tileUrl).map((t) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={t.key} src={t.src} alt="" draggable={false} className="pointer-events-none absolute max-w-none" style={{ left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }} />
         ))}
-        {overlay?.(size.w, size.h)}
+        {overlay?.(size.w, size.h, shown)}
       </div>
       {live && words ? (
         <div className="absolute right-2 top-2 flex flex-col gap-2">
@@ -138,12 +182,18 @@ export function MapCanvas({
               <Icon name="minus" size={22} />
             </button>
           </div>
+          {ready ? (
+            <button type="button" aria-pressed={satellite} onClick={() => setSatellite((lastSatellite = !satellite))} className="min-h-12 max-w-24 rounded-lg bg-card px-2 text-sm font-semibold text-ink shadow-2 ring-1 ring-line">
+              {satellite ? words.plain : words.satellite}
+            </button>
+          ) : null}
         </div>
       ) : null}
-      {buttons}
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="absolute bottom-1 right-1 rounded bg-white/85 px-1.5 text-[10px] text-ink-2 no-underline">
+      {/* Google's name and terms stand at the bottom edge and must stay readable */}
+      {buttons ? <div className={`absolute left-3 ${google ? 'bottom-9' : 'bottom-3'}`}>{buttons}</div> : null}
+      {mode === 'OSM' ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="absolute bottom-1 right-1 rounded bg-white/85 px-1.5 text-[10px] text-ink-2 no-underline">
         {attribution}
-      </a>
+      </a> : null}
     </div>
   );
 }

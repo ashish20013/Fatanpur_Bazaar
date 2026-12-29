@@ -6,6 +6,7 @@ import { fit, toScreen, viewAt, type MapPoint, type MapViewState } from '@fb/sha
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { loc as nsLoc } from '@/lib/i18n/ns/loc';
+import { useLiveRoad, type Trip } from '@/lib/live-road';
 import { Icon } from '../icons';
 import { MapCanvas } from './MapCanvas';
 
@@ -19,7 +20,7 @@ const at = (m: { lat: number | string; lng: number | string }): MapPoint => ({ l
  * Pins, the road and whoever is moving. On the page it is small and keeps everything in sight by itself; "बड़ा करें" opens it over
  * the whole screen, where it can be dragged and pinched. Every pin stands at exactly the coordinate the server sent (§11.7).
  */
-export function LiveMap({ lang, markers, line, straight, label, height = 220, map }: { lang: Lang; markers: MapMarker[]; line?: [number, number][] | null; straight?: boolean; label: string; height?: number; map?: Tiles }): React.ReactNode {
+export function LiveMap({ lang, markers, line: given, straight, label, height = 220, map, trip }: { lang: Lang; markers: MapMarker[]; line?: [number, number][] | null; straight?: boolean; label: string; height?: number; map?: Tiles; /** a job that is on: the road ahead of the rider is drawn, with minutes and km */ trip?: Trip }): React.ReactNode {
   const t = pickNs(lang, { loc: nsLoc }).loc;
   const [big, setBig] = useState(false);
   const [size, setSize] = useState({ w: 360, h: height });
@@ -42,13 +43,18 @@ export function LiveMap({ lang, markers, line, straight, label, height = 220, ma
     };
   }, [big]);
 
-  const points = [...markers.map(at), ...(line ?? []).map(([lng, lat]) => ({ lat, lng }))];
+  const rider = markers.find((m) => m.kind === 'rider');
+  const road = useLiveRoad(trip, rider ? { ...at(rider), stale: rider.stale } : null);
+  const line = road?.line ?? given;
+  if (road) straight = false;
+  // while he drives only his road is kept in sight: the rest of the trip would make it tiny
+  const points = [...(road && rider ? [at(rider)] : markers.map(at)), ...(line ?? []).map(([lng, lat]) => ({ lat, lng }))];
   if (!points.length) return null;
   const all = points.length === 1 ? viewAt(points[0]!, 17) : fit(points, size.w, size.h);
   const view = big && own ? own : all;
 
-  const overlay = (w: number, h: number): React.ReactNode => {
-    const path = (line ?? []).map(([lng, lat]) => toScreen(view, { lat, lng }, w, h));
+  const overlay = (w: number, h: number, shown: MapViewState): React.ReactNode => {
+    const path = (line ?? []).map(([lng, lat]) => toScreen(shown, { lat, lng }, w, h));
     return (
       <>
         <svg className="pointer-events-none absolute inset-0" width={w} height={h} aria-hidden="true">
@@ -57,7 +63,7 @@ export function LiveMap({ lang, markers, line, straight, label, height = 220, ma
           ) : null}
         </svg>
         {markers.map((m, i) => {
-          const p = toScreen(view, at(m), w, h);
+          const p = toScreen(shown, at(m), w, h);
           return (
             <span key={`${m.kind}${i}`} data-pin={m.kind} data-lat={m.lat} data-lng={m.lng} title={m.label} className={`pointer-events-none absolute left-0 top-0 ${m.kind === 'rider' && !own ? 'transition-transform duration-1000 ease-linear motion-reduce:transition-none' : ''}`} style={{ transform: `translate(${p.x}px, ${p.y}px)`, zIndex: m.kind === 'rider' ? 2 : 1 }}>
               <Mark kind={m.kind} stale={m.stale} />
@@ -80,7 +86,7 @@ export function LiveMap({ lang, markers, line, straight, label, height = 220, ma
       className={big ? 'flex-1' : 'rounded-xl ring-1 ring-line h-full'}
       buttons={
         big && own ? (
-          <button type="button" onClick={() => setOwn(null)} className="absolute bottom-3 left-3 flex h-12 items-center gap-2 rounded-lg bg-card px-4 text-base font-semibold text-ink shadow-2 ring-1 ring-line">
+          <button type="button" onClick={() => setOwn(null)} className="flex h-12 items-center gap-2 rounded-lg bg-card px-4 text-base font-semibold text-ink shadow-2 ring-1 ring-line">
             <Icon name="current-location" size={18} /> {t.showAll}
           </button>
         ) : null
@@ -90,6 +96,7 @@ export function LiveMap({ lang, markers, line, straight, label, height = 220, ma
   return (
     <div className="space-y-1">
       <div style={{ height }}>{big ? null : canvas}</div>
+      {road ? <p data-eta className="pt-1 text-base font-semibold text-em-800">{t.eta(road.min, road.km.toFixed(1))}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
           {markers.length > 1
@@ -109,7 +116,7 @@ export function LiveMap({ lang, markers, line, straight, label, height = 220, ma
         ? createPortal(
             <div role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-[70] flex flex-col bg-card">
               <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line px-4">
-                <p className="min-w-0 truncate text-lg font-semibold">{label}</p>
+                <p className="min-w-0 truncate text-lg font-semibold">{road ? t.eta(road.min, road.km.toFixed(1)) : label}</p>
                 <button ref={shut} type="button" onClick={() => setBig(false)} className="min-h-12 shrink-0 px-2 text-base font-semibold text-em-700">{t.smaller}</button>
               </div>
               {canvas}

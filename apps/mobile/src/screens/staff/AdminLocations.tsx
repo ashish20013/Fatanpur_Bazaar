@@ -6,6 +6,7 @@ import { AdminScreen, Btn, Card, Empty, Row } from '../../components/admin/Admin
 import { LiveMap } from '../../components/map/LiveMap';
 import { MapPin } from '../../components/MapPin';
 import { colors, space } from '../../theme/tokens';
+import { openPlace } from '../../store/mapMode';
 
 /**
  * A52 / §11.12 — the shop's pickup pin and road approach points, on the phone.
@@ -31,7 +32,6 @@ interface Approach {
   villageName: string | null;
 }
 
-const gmaps = (lat: string, lng: string): string => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
 export default function AdminLocationsScreen(): React.JSX.Element {
   const [store, setStore] = useState<Store | null>(null);
@@ -74,8 +74,8 @@ export default function AdminLocationsScreen(): React.JSX.Element {
           <Row label="Where" value={`${a.villageName ?? (a.ownerType === 'STORE' ? 'Shop' : '—')}${a.addressLine ? ` · ${a.addressLine}` : ''}`} />
           {a.note ? <Row label="Note" value={a.note} /> : null}
           <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
-            {a.pinLat && a.pinLng ? <Btn label="Real pin" tone="secondary" icon="map-pin" onPress={() => void Linking.openURL(gmaps(a.pinLat as string, a.pinLng as string))} /> : null}
-            <Btn label="Approach point" tone="secondary" icon="map-2" onPress={() => void Linking.openURL(gmaps(a.lat, a.lng))} />
+            {a.pinLat && a.pinLng ? <Btn label="Real pin" tone="secondary" icon="map-pin" onPress={() => openPlace({ lat: a.pinLat as string, lng: a.pinLng as string })} /> : null}
+            <Btn label="Approach point" tone="secondary" icon="map-2" onPress={() => openPlace(a)} />
           </View>
           {a.status === 'UNVERIFIED' ? (
             <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[2] }}>

@@ -352,12 +352,36 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
     helpEn: 'An https URL with {z}/{x}/{y}. A new host also needs MAP_TILE_ORIGIN in the website build',
     confirm: true,
   }),
-  app_map_provider: S('integrations', 'string', 'Android ऐप का नक्शा', 'Map in the Android app', {
-    options: ['GOOGLE', 'OSM'], globalOnly: true,
-    helpHi: 'GOOGLE = ऐप में Google का असली नक्शा (बिना शुल्क; ऐप बनाते समय .env में GOOGLE_MAPS_KEY चाहिए, नहीं तो अपने आप OSM)। वेबसाइट पर हमेशा OSM',
-    helpEn: 'GOOGLE = Google\'s own map in the app (free; the build needs GOOGLE_MAPS_KEY in .env, else OSM is used). The website always uses OSM',
+  // C253 — Google first, our own setup when its free share is nearly used; never both at once
+  map_mode: S('integrations', 'string', 'नक्शा: Google या अपना', 'Map: Google or our own', {
+    options: ['AUTO', 'OSM'], globalOnly: true,
+    helpHi: 'AUTO = Google, और मुफ़्त सीमा पास आते ही सब कुछ अपने-आप OpenStreetMap पर। OSM = Google बंद',
+    helpEn: 'AUTO = Google, and everything moves to OpenStreetMap by itself before the free share ends. OSM = Google off',
   }),
-  routing_provider: S('integrations', 'string', 'सड़क का रास्ता (राइडर का नक्शा)', 'Road routing (rider map)', {
+  google_maps_web_key: S('integrations', 'string', 'Google Maps key: वेबसाइट', 'Google Maps key: website', {
+    pattern: '^(|[A-Za-z0-9_.-]{30,100})$', globalOnly: true, confirm: true,
+    helpHi: 'Google Cloud में सिर्फ़ Maps JavaScript API और सिर्फ़ अपनी वेबसाइट के पते पर बंद करें',
+    helpEn: 'In Google Cloud lock it to Maps JavaScript API and to the address of this website',
+  }),
+  google_maps_android_key: S('integrations', 'string', 'Google Maps key: Android ऐप', 'Google Maps key: Android app', {
+    pattern: '^(|[A-Za-z0-9_.-]{30,100})$', globalOnly: true, confirm: true,
+    helpHi: 'सिर्फ़ Maps SDK for Android, और ऐप के package नाम + SHA-1 पर बंद। अगला APK बनाते समय अपने-आप लग जाती है',
+    helpEn: 'Lock it to Maps SDK for Android and to the app package + SHA-1. The next APK build picks it up by itself',
+  }),
+  google_maps_server_key: S('integrations', 'string', 'Google Maps key: सर्वर (रास्ता)', 'Google Maps key: server (routes)', {
+    secret: true, globalOnly: true, confirm: true,
+    helpHi: 'सिर्फ़ Routes API, और सर्वर के IP पर बंद करें', helpEn: 'Lock it to Routes API and to the IP of the server',
+  }),
+  map_switch_percent: S('integrations', 'int', 'मुफ़्त सीमा के कितने % पर बदलें', 'Switch at this % of the free share', {
+    min: 10, max: 90, globalOnly: true, helpHi: '90 से ऊपर नहीं, ताकि बिल न बने। सब प्रोजेक्ट में सबसे कम वाला लागू', helpEn: 'Never above 90, so there is no bill. The lowest of all projects counts',
+  }),
+  map_day_limit: S('integrations', 'int', 'Google: एक दिन की सीमा', 'Google: limit for one day', {
+    min: 10, max: 2000, globalOnly: true, helpHi: 'Google Cloud में रोज़ का quota 2000 रखें, यहाँ उससे कम', helpEn: 'Keep the daily quota in Google Cloud at 2000 and this one below it',
+  }),
+  map_switch_url: S('integrations', 'string', 'नक्शा गिनती सेवा का अंदरूनी लिंक', 'Map counter internal URL', {
+    pattern: '^https?://[a-z0-9.-]+(:\\d+)?$', globalOnly: true, confirm: true, helpHi: 'साझा सेवा: http://mapswitch:8010', helpEn: 'Shared service: http://mapswitch:8010',
+  }),
+  routing_provider: S('integrations', 'string', 'सड़क का रास्ता (जब Google न हो)', 'Road routing (when Google is off)', {
     options: ['STRAIGHT', 'VALHALLA'], globalOnly: true, confirm: true,
     helpHi: 'STRAIGHT = सीधी रेखा का अनुमान (कोई सर्वर नहीं)। VALHALLA = VPS की साझा सड़क-रास्ता सेवा (पूरा भारत) — georoute.sh install के बाद चुनें',
     helpEn: 'STRAIGHT = straight-line estimate (no server). VALHALLA = the VPS-wide road routing service (all India) — pick it after georoute.sh install',
@@ -428,3 +452,6 @@ export function checkSettingValue(key: string, value: string): { hi: string; en:
   }
   return null;
 }
+
+/** Rows that older versions wrote and nothing reads any more (a live row is never deleted). C253: map_mode took over. */
+export const RETIRED_SETTINGS: readonly string[] = ['app_map_provider'];

@@ -205,7 +205,7 @@ function TripCard({ lang, v, busy, onChat }: { lang: L; v: MedOrderView; busy: b
       {at ? (
         <>
           <Text style={at.stale ? styles.help : styles.ok}>{at.stale ? w.old : `● ${w.live}`}</Text>
-          <LiveMap label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} />
+          <LiveMap label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} trip={v.side === 'CUSTOMER' ? { kind: 'MED', no: v.medNumber, leg: t.status } : undefined} />
         </>
       ) : null}
       {onChat ? <Button label={w.talkRider} variant="secondary" disabled={busy} onPress={onChat} /> : null}

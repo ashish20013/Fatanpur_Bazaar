@@ -24,6 +24,7 @@ import AdminServiceAreaScreen from '../screens/staff/AdminServiceArea';
 import AdminLocationsScreen from '../screens/staff/AdminLocations';
 import AdminAreaRequestsScreen from '../screens/staff/AdminAreaRequests';
 import AdminPartnersScreen from '../screens/staff/AdminPartners';
+import AdminMapsScreen from '../screens/staff/AdminMaps';
 import AdminFeaturesScreen from '../screens/staff/AdminFeatures';
 import AdminTextsScreen from '../screens/staff/AdminTexts';
 import AdminShelfScreen from '../screens/staff/AdminShelf';
@@ -95,6 +96,7 @@ export type StaffStackParamList = {
   AdminAlerts: undefined;
   AdminPartners: undefined;
   AdminFeatures: undefined;
+  AdminMaps: undefined;
   AdminTexts: undefined;
   AdminCodWindows: undefined;
   AdminShelf: undefined;
@@ -188,6 +190,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminLocations', component: AdminLocationsScreen, title: 'Locations' },
   { name: 'AdminAreaRequests', component: AdminAreaRequestsScreen, title: 'Area requests' },
   { name: 'AdminPartners', component: AdminPartnersScreen, title: 'Partner applications' },
+  { name: 'AdminMaps', component: AdminMapsScreen, title: 'Maps' },
   { name: 'AdminFeatures', component: AdminFeaturesScreen, title: 'Features' },
   { name: 'AdminTexts', component: AdminTextsScreen, title: 'Text / शब्द' },
   { name: 'AdminShelf', component: AdminShelfScreen, title: 'For you row' },

@@ -3526,8 +3526,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Spot confirmed"
   },
   "loc.openMaps": {
-    "hi": "Google Maps में देखें",
-    "en": "View in Google Maps"
+    "hi": "नक्शे में देखें",
+    "en": "See on a map"
   },
   "loc.need": {
     "hi": "लोकेशन ज़रूरी है — लोकेशन लें, नक्शे पर पिन लगाएं, या रास्ता लिखें",
@@ -3564,6 +3564,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "loc.zoomOut": {
     "hi": "दूर करें",
     "en": "Zoom out"
+  },
+  "loc.satellite": {
+    "hi": "सैटेलाइट",
+    "en": "Satellite"
+  },
+  "loc.plain": {
+    "hi": "सादा नक्शा",
+    "en": "Plain map"
   },
   "loc.attribution": {
     "hi": "© OpenStreetMap",

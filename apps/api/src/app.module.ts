@@ -43,6 +43,7 @@ import { ShelfModule } from './modules/shelf/shelf.module';
 import { RidesModule } from './modules/rides/rides.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { WorkModule } from './modules/work/work.module';
+import { MapsModule } from './modules/maps/maps.module';
 import { MedicalModule } from './modules/medical/medical.module';
 import { RiderPositionModule } from './modules/rider-position/rider-position.module';
 import { CareModule } from './modules/care/care.module';
@@ -106,6 +107,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     FeedbackModule,
     WorkModule,
     MedicalModule,
+    MapsModule,
     RiderPositionModule,
     CareModule,
     DealsModule,

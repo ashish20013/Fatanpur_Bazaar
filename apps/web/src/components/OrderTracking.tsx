@@ -94,6 +94,7 @@ export function OrderTracking({ lang, orderNumber, initial, map }: { lang: Lang;
           map={map}
           label={t.order.track}
           height={260}
+          trip={{ kind: 'ORDER', no: orderNumber, leg: live.status }}
           markers={[
             ...(live.to.lat !== null && live.to.lng !== null ? [{ lat: live.to.lat, lng: live.to.lng, kind: 'pin' as const, label: t.order.yourPlace }] : []),
             { lat: live.lat, lng: live.lng, kind: 'rider', label: live.rider.name ?? t.order.rider, stale },

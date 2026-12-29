@@ -10,6 +10,7 @@ import { authed } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { staffLang } from '@/lib/session';
+import { PlaceLink } from '@/components/map/PlaceLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,19 +55,15 @@ export default async function Page({ params }: { params: Promise<{ orderNumber: 
           ) : null}
           {order.ship.originLat !== null && order.ship.originLng !== null ? (
             <><dt className="text-ink-3">Phone position</dt><dd>
-              <a className="font-semibold text-em-700 underline" href={`https://www.google.com/maps/search/?api=1&query=${order.ship.originLat},${order.ship.originLng}`} target="_blank" rel="noopener noreferrer">
+              <PlaceLink to={{ lat: order.ship.originLat, lng: order.ship.originLng }} className="font-semibold text-em-700 underline">
                 {order.ship.originLat.toFixed(5)}, {order.ship.originLng.toFixed(5)}
-              </a>
+              </PlaceLink>
               {order.ship.originAccuracyM !== null ? ` (±${order.ship.originAccuracyM} m)` : ''}
             </dd></>
           ) : null}
           {order.ship.locationMethod ? (<><dt className="text-ink-3">Location</dt><dd>{order.ship.locationMethod === 'GPS' ? 'Phone GPS at the address' : order.ship.locationMethod === 'MAP_PIN' ? 'Pinned on map' : 'Described route only'}</dd></>) : null}
         </dl>
-        {order.ship.mapsUrl ? (
-          <a className="mt-2 inline-block text-base font-semibold text-em-700 underline" href={order.ship.mapsUrl} target="_blank" rel="noopener noreferrer">
-            {t.staff.navigate} (Google Maps)
-          </a>
-        ) : null}
+        <PlaceLink to={order.ship} className="mt-2 inline-block text-base font-semibold text-em-700 underline">{t.staff.navigate}</PlaceLink>
       </section>
 
       <section className="fb-card p-3">

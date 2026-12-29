@@ -1,29 +1,25 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
+import type { RoadRoute } from '@fb/shared-types';
+import { onGoogleMap } from '../../common/client';
 import { SettingsService } from '../settings/settings.service';
+import { MapsService } from './maps.service';
 
 /** A point exactly as stored (DECIMAL strings from the DB); routing never changes or rounds it (MASTER §11.7). */
 export type GeoPoint = { lat: string; lng: string };
 
-export type RouteResult = {
-  /** ROAD = a real road route; STRAIGHT = the straight-line estimate shown with its label (§11.8). */
-  kind: 'ROAD' | 'STRAIGHT';
-  /** Straight-line distance between the two points (always), metres. */
-  straightM: number;
-  /** Road distance (ROAD only), metres. */
-  roadM: number | null;
-  /** Road time (ROAD only), seconds. No time is guessed for a straight line. */
-  durationS: number | null;
-  /** [lng, lat] pairs (GeoJSON order) for drawing. STRAIGHT = just the two ends. */
-  line: [number, number][];
-};
+export type RouteResult = RoadRoute;
+/** One person's view of a trip that is on: is he the rider, where is the rider, where is he going (null = nowhere right now). */
+export type Leg = { rider: boolean; at: GeoPoint | null; to: 'PICKUP' | 'DROP' | null; target: GeoPoint | null };
 
 /**
  * v2 P5b — one routing contract for the rider's maps (MASTER §11.8, C118).
  *
- * Provider is chosen in the Global Admin panel (`routing_provider`): STRAIGHT (default — no server needed)
- * or VALHALLA (the shared `geo` service on the internal network, `routing_url`). Any failure, timeout or
- * an unknown answer falls back to the straight line with its label — a route is never invented.
+ * C253 — a screen that shows Google's map gets Google's road while Google is on; it is never stored or cached (their terms).
+ * Every other screen, and everybody once Google rests, gets our own setup, chosen in the Global Admin panel
+ * (`routing_provider`): STRAIGHT (default — no server needed) or VALHALLA (the shared `geo` service on the internal
+ * network, `routing_url`). Any failure, timeout or an unknown answer falls back to the straight line with its label —
+ * a route is never invented.
  */
 @Injectable()
 export class RoutingService {
@@ -31,13 +27,19 @@ export class RoutingService {
 
   constructor(
     private readonly settings: SettingsService,
+    private readonly maps: MapsService,
     @Inject(CACHE) private readonly cache: ICacheProvider,
   ) {}
 
   async route(from: GeoPoint, to: GeoPoint): Promise<RouteResult> {
     const a = { lat: Number(from.lat), lng: Number(from.lng) };
     const b = { lat: Number(to.lat), lng: Number(to.lng) };
-    const straight: RouteResult = { kind: 'STRAIGHT', straightM: Math.round(haversineM(a, b)), roadM: null, durationS: null, line: [[a.lng, a.lat], [b.lng, b.lat]] };
+    const straight: RouteResult = { kind: 'STRAIGHT', by: null, straightM: Math.round(haversineM(a, b)), roadM: null, durationS: null, line: [[a.lng, a.lat], [b.lng, b.lat]] };
+    if (onGoogleMap()) {
+      const g = await this.maps.road(a, b);
+      if (g === 'NONE') return straight;
+      if (g) return { ...straight, kind: 'ROAD', by: 'GOOGLE', roadM: g.m, durationS: g.s, line: g.line };
+    }
     const [provider, url, timeoutMs, cacheSec] = await Promise.all([
       this.settings.str('routing_provider', 'STRAIGHT'),
       this.settings.str('routing_url', ''),
@@ -50,7 +52,7 @@ export class RoutingService {
     if (hit) return hit;
     try {
       const road = await this.valhalla(url.replace(/\/$/, ''), a, b, Math.min(Math.max(timeoutMs, 300), 10_000));
-      const out: RouteResult = { ...straight, kind: 'ROAD', roadM: road.m, durationS: road.s, line: road.line };
+      const out: RouteResult = { ...straight, kind: 'ROAD', by: 'OSM', roadM: road.m, durationS: road.s, line: road.line };
       this.cache.set(key, out, Math.max(cacheSec, 0) * 1000);
       return out;
     } catch (e) {

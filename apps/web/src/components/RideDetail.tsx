@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RideView } from '@fb/shared-types';
+import { rideKm } from '@fb/shared-types/dist/map-mode';
 import { metresApart } from '@fb/shared-types/dist/map-view';
 import { call, errText } from '@/lib/client';
 import { useLive } from '@/lib/use-live';
@@ -73,7 +74,7 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
       {v.status === 'COMPLETED' ? <RateService lang={lang} refNo={v.rideNumber} /> : null}
       <section className="space-y-1 rounded border border-line bg-card p-4 text-base">
         <p>
-          <b>{r.kind[v.kind]}</b> · {(v.distanceM / 1000).toFixed(1)} km · <b className="tabular-nums">₹{v.fare}</b>
+          <b>{r.kind[v.kind]}</b> · {rideKm(v)} km · <b className="tabular-nums">₹{v.fare}</b>
         </p>
         <p>
           {r.pickup}: {v.pickup.label}
@@ -81,7 +82,6 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
         <p>
           {r.drop}: {v.drop.label}
         </p>
-        {v.distanceKind === 'STRAIGHT' ? <p className="text-sm text-ink-3">{r.straight}</p> : null}
         {Number(v.amountPaid) > 0 ? <p className="text-ink-2">{r.paid(v.amountPaid)}</p> : null}
         {Number(v.refunded) > 0 ? <p className="font-semibold text-em-700">{r.refunded(v.refunded)}</p> : null}
         {v.cancelReason ? <p className="text-ink-2">{v.cancelReason}</p> : null}
@@ -116,7 +116,7 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
           ) : (
             <p className="text-base text-ink-2">{r.whereNone}</p>
           )}
-          <LiveMap lang={lang} map={map} label={r.where} height={260} markers={marks} />
+          <LiveMap lang={lang} map={map} label={r.where} height={260} markers={marks} trip={{ kind: 'RIDE', no: v.rideNumber, leg: v.status }} />
           {chatOn ? <OpenOrderChat lang={lang} orderNumber={v.rideNumber} endpoint={`/chats/ride/${v.rideNumber}`} base="/mera/chats" label={r.talkRider} /> : null}
         </section>
       ) : null}

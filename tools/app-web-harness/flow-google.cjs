@@ -1,6 +1,7 @@
 // App flow (customer, C249): a build with a Google Maps key. The pin he confirms is what stands in the middle of Google's map, to the
 // last digit the database keeps, whether he left it alone, dragged, double tapped or asked for his own place; and if Google stays
-// silent, or the panel says OSM, the app draws its own map. Run with FB_GOOGLE=1. Sandbox only.
+// silent, or the free share is nearly used, the app draws its own map. Run with FB_GOOGLE=1, the three keys filled in (any text)
+// and the counter (infra/shared/georoute/switch.mjs) on port 8010. Sandbox only.
 const { execSync } = require('node:child_process');
 const { openApp, shot } = require('./lib.cjs');
 const dir = process.argv[2];
@@ -10,7 +11,7 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
   let fail = 0;
   const check = (ok, m) => { console.log(ok ? '  ✓' : '  ✗', m); if (!ok) fail++; };
   const cid = sql(`SELECT id FROM users WHERE phone LIKE '%${cus}' LIMIT 1`);
-  sql(`UPDATE settings SET value='GOOGLE' WHERE \`key\`='app_map_provider'; DELETE FROM otp_requests; DELETE FROM rate_limits; DELETE FROM addresses WHERE user_id=${cid} AND line1 LIKE 'गूगल%'`);
+  sql(`DELETE FROM otp_requests; DELETE FROM rate_limits; DELETE FROM addresses WHERE user_id=${cid} AND line1 LIKE 'गूगल%'`);
   const { browser, page, errors } = await openApp();
   const vis = (re, ms = 9000) => page.getByText(re).filter({ visible: true }).first().waitFor({ timeout: ms }).then(() => true, () => false);
   const tap = (t) => page.getByText(t, typeof t === 'string' ? { exact: true } : undefined).filter({ visible: true }).last().click();
@@ -40,6 +41,14 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
     const b = await add('गूगल दो टैप', async () => { const r = await map.boundingBox(); await page.mouse.dblclick(r.x + 60, r.y + 300); }); check(Math.abs(b[1] - here[1]) > 1e-4, 'a double tap moves the middle too');
     await add('गूगल मेरी जगह', async () => { await drag(); await tap(/मेरी जगह/); await page.waitForTimeout(3500); }, here);
     await add('गूगल बटन', async () => { const z = Number(await map.getAttribute('data-zoom')); await page.getByLabel(/बड़ा करें|पास/).last().click(); await page.waitForTimeout(300); check(Number(await map.getAttribute('data-zoom')) > z, 'the + button works'); }, here);
+    // the free share is nearly used while his map is open: it changes under his eyes, the pin does not
+    await tap(/नया पता/); await vis(/अपने-आप ली गई/); await tap(/जगह बदलें/); await map.waitFor(); check(await vis(/Google Maps का लिंक है/), 'a pasted Google link is taken while Google is on');
+    await tap('सैटेलाइट'); check(await vis('सादा नक्शा'), 'satellite and back'); await shot(page, dir, 'google-satellite'); await tap('सादा नक्शा');
+    await fetch('http://127.0.0.1:8010/v1/fail', { method: 'POST', body: JSON.stringify({ project: 'localhost', sku: 'routes', kind: 'DOWN' }) });
+    check(await page.waitForFunction(() => !document.querySelector('[data-testid=google-map]'), null, { timeout: 55000 }).then(() => true, () => false), 'the server says OSM: the open map changes by itself'); check(await vis(/OpenStreetMap/), 'with its credit line'); check(!(await page.getByText(/Google Maps का लिंक है/).filter({ visible: true }).count()), 'and nothing of Google is offered'); await shot(page, dir, 'google-to-osm');
+    await tap('यही सही जगह है'); await vis('जगह पक्की हो गई');
+    await fetch('http://127.0.0.1:8010/v1/resume', { method: 'POST', body: JSON.stringify({ project: 'localhost' }) });
+    check(await page.waitForFunction(() => document.querySelector('[data-testid=google-map]'), null, { timeout: 55000 }).then(() => true, () => false), 'and back to Google when it is allowed again'); await tap('रद्द करें'); await page.waitForTimeout(800);
     // Google silent: the app's own map after a while, pin still right
     await page.evaluate(() => { window.__noGoogle = true; }); await tap(/नया पता/); await vis(/अपने-आप ली गई/); await tap(/जगह बदलें/); await map.waitFor();
     check(await page.waitForFunction(() => !document.querySelector('[data-testid=google-map]'), null, { timeout: 20000 }).then(() => true, () => false), 'no picture from Google: our own map comes'); check(await vis(/OpenStreetMap/), 'with its credit line'); await shot(page, dir, 'google-silent');

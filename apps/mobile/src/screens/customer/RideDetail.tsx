@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { metresApart, type RideView } from '@fb/shared-types';
+import { rideKm, metresApart, type RideView } from '@fb/shared-types';
 import { RateService } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
@@ -83,7 +83,7 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
           {v.status === 'COMPLETED' ? <RateService lang={lang === 'en' ? 'en' : 'hi'} refNo={v.rideNumber} /> : null}
           <View style={styles.card}>
             <Text style={styles.body}>
-              {r.kind[v.kind]} · {(v.distanceM / 1000).toFixed(1)} km · ₹{v.fare}
+              {r.kind[v.kind]} · {rideKm(v)} km · ₹{v.fare}
             </Text>
             <Text style={styles.body}>
               {r.pickup}: {v.pickup.label}
@@ -128,6 +128,7 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
               <LiveMap
                 label={r.where}
                 height={260}
+                trip={{ kind: 'RIDE', no: v.rideNumber, leg: v.status }}
                 markers={[
                   ...(v.status === 'STARTED' ? [] : [{ ...v.pickup, kind: 'pickup' as const, label: r.pickup }]),
                   { ...v.drop, kind: 'pin', label: r.drop },

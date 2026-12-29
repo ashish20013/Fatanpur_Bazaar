@@ -16,6 +16,7 @@ import { Icon } from '../icons';
 import { DoorReturn } from './DoorReturn';
 import { RiderMaps } from './RiderMaps';
 import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { PlaceLink } from '../map/PlaceLink';
 
 /**
  * Rider ka poora kaam ek screen me — broadcast model (Option A).
@@ -232,7 +233,6 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
         {assignments.length === 0 ? <EmptyState icon="scooter" title={t.staff.noRows} /> : null}
 
         {assignments.map((a) => {
-          const maps = a.customer.mapsUrl ?? (a.customer.lat && a.customer.lng ? `https://www.google.com/maps/dir/?api=1&destination=${a.customer.lat},${a.customer.lng}` : null);
           const c = a.customer;
           const isDelivery = a.jobType !== 'SERVICE_VISIT';
           return (
@@ -281,16 +281,14 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
               )}
               <p className="text-sm text-ink-3">{t.staff.earningLabel}: {rupees(a.earning)}</p>
 
-              {isDelivery && ['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status) ? <RiderMaps lang={lang} assignmentId={a.id} map={map} /> : null}
+              {isDelivery && ['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status) ? <RiderMaps lang={lang} assignmentId={a.id} status={a.status} map={map} /> : null}
               {/* v2 P6a-2 — rider ↔ customer only while this delivery is on; no phone numbers */}
               {chatOn && ['ACCEPTED', 'PICKED_UP'].includes(a.status) ? <OpenOrderChat lang={lang} orderNumber={a.orderNumber} base="/delivery/chat" label={lang === 'en' ? 'Talk to the customer' : 'ग्राहक से बात करें'} /> : null}
 
               <div className="flex flex-wrap gap-2">
-                {maps ? (
-                  <a href={maps} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'sm')}>
-                    <Icon name="navigation" size={16} className="mr-1 inline" /> {t.staff.navigate}
-                  </a>
-                ) : null}
+                <PlaceLink way to={c} className={buttonClass('secondary', 'sm')}>
+                  <Icon name="navigation" size={16} className="mr-1 inline" /> {t.staff.navigate}
+                </PlaceLink>
 
                 {a.status === 'OFFERED' ? (
                   <>

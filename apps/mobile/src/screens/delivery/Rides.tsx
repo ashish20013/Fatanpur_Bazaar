@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RideVehicleKind, RiderRideView } from '@fb/shared-types';
+import { rideKm, type RideVehicleKind, type RiderRideView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
 import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
@@ -15,11 +15,10 @@ import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
 import { ridesDict } from '../../i18n/rides';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { openWay } from '../../store/mapMode';
 
 type Props = NativeStackScreenProps<DeliveryStackParamList, 'Rides'>;
 type Board = { offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
-/** the exact DB value goes into the link (§11.7) */
-const way = (p: { lat: string; lng: string }): string => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
 /** v2 P10b (C163) — the rider's ride board, same steps as the website (/delivery/rides). */
 export default function RidesScreen({ navigation }: Props): React.JSX.Element {
@@ -98,22 +97,22 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
             {r.current} · {r.status[a.status]}
           </Text>
           <Text style={styles.body}>
-            {r.kind[a.kind]} · {(a.distanceM / 1000).toFixed(1)} km · {r.earn(a.earning)}
+            {r.kind[a.kind]} · {rideKm(a)} km · {r.earn(a.earning)}
           </Text>
           {a.customerName ? (
             <Text style={styles.body}>
               {r.customer}: {a.customerName}
             </Text>
           ) : null}
-          <LiveMap label={r.mapTitle} height={240} markers={[{ ...a.pickup, kind: 'pickup', label: r.pickup }, { ...a.drop, kind: 'pin', label: r.drop }, ...(here ? [{ ...here, kind: 'rider' as const, label: r.you }] : [])]} />
+          <LiveMap label={r.mapTitle} height={240} trip={{ kind: 'RIDE', no: a.rideNumber, leg: a.status, me: true }} markers={[{ ...a.pickup, kind: 'pickup', label: r.pickup }, { ...a.drop, kind: 'pin', label: r.drop }, ...(here ? [{ ...here, kind: 'rider' as const, label: r.you }] : [])]} />
           <Text style={styles.body}>
             {r.pickup}: {a.pickup.label}
           </Text>
-          <Button label={`${r.openMap} — ${r.pickup}`} variant="secondary" onPress={() => void Linking.openURL(way(a.pickup)).catch(() => undefined)} />
+          <Button label={`${r.openMap} — ${r.pickup}`} variant="secondary" onPress={() => openWay(a.pickup)} />
           <Text style={styles.body}>
             {r.drop}: {a.drop.label}
           </Text>
-          <Button label={`${r.openMap} — ${r.drop}`} variant="secondary" onPress={() => void Linking.openURL(way(a.drop)).catch(() => undefined)} />
+          <Button label={`${r.openMap} — ${r.drop}`} variant="secondary" onPress={() => openWay(a.drop)} />
           {a.note ? <Text style={styles.help}>“{a.note}”</Text> : null}
           {settings.supportChatOn ? (
             <Button
@@ -154,7 +153,7 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
           {(b?.offers ?? []).map((o) => (
             <View key={o.rideNumber} style={styles.card}>
               <Text style={styles.body}>
-                {r.kind[o.kind]} · {(o.distanceM / 1000).toFixed(1)} km · {r.earn(o.earning)}
+                {r.kind[o.kind]} · {rideKm(o)} km · {r.earn(o.earning)}
               </Text>
               <Text style={styles.body}>
                 {o.pickup.label} → {o.drop.label}

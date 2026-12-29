@@ -98,6 +98,7 @@ const LINKS: StaffLink[] = [
   { route: 'Reports', label: 'Reports & analytics', icon: 'chart-bar', group: 'System', perm: 'reports.view' },
   { route: 'AdminAudit', label: 'Records', icon: 'shield-check', group: 'System', adminOnly: true, perm: 'audit.view' },
   { route: 'AdminSettings', label: 'Settings', icon: 'settings', group: 'System', adminOnly: true, perm: 'settings.manage' },
+  { route: 'AdminMaps', label: 'Maps (owner)', icon: 'map-2', group: 'System', adminOnly: true, globalOnly: true },
   { route: 'AdminFeatures', label: 'Features (owner)', icon: 'bolt', group: 'System', adminOnly: true, globalOnly: true },
   // v2 P2.4 (A32) — change any UI wording, Hindi or English.
   { route: 'AdminTexts', label: 'Text / शब्द (owner)', icon: 'language', group: 'System', adminOnly: true, globalOnly: true },

@@ -1783,13 +1783,23 @@ slot(product, din): worker category → pool = ACTIVE workers jinke paas hunar (
 worker accept: worker_profiles FOR UPDATE · uska ACTIVE kaam jiska samay takraaye → 409
 ```
 
+### A72 — Kaun sa naksha: Google pehle, apna baad me (C253–C257)
 
-
-
-
-
-
-
+```
+mapswitch.take(project, sku): seema = min(sab project ki seema), kabhi 90% / 2000 se upar nahi
+  mahina[sku] ≥ 90% × 70,000 → sab band, mahine ke ant tak · din[sku] ≥ seema → sab band, din ke ant tak (din, mahina = California)
+  band hai → {ok:false} · warna ginti += 1 (pehle), phir {ok:true}
+  ghadi peeche jaaye → purana din hi · seva beech mahine shuru → beete din = istemal ho chuke
+naksha(): map_mode ≠ AUTO → OSM · teeno key nahi → OSM · switch chup → OSM · warna jo switch kahe
+rasta(a, b, screen): screen Google par nahi → Valhalla / seedhi rekha
+  take(routes) → Google(DRIVE, TRAFFIC_UNAWARE; sirf doori, samay, rekha)
+  429 → sab band aaj · 400/401/403 → yeh project 30 min · 5xx/chup → ek baar phir, dobara chup → 5 min · khaali jawab → seedhi rekha
+kiraya: quote → {doori, dono bindu, 10 min} par hamare dastakhat · book(parchi) → wahi doori → wahi kiraya
+  Google se napa ho to table me doori = seedhi × detour (≈), Google ka number kabhi nahi
+live(kaam, kaun): grahak | us kaam ka rider, warna 404 · rider → rasta ka agla bindu (pickup, phir drop)
+  phone: rider ka bindu rekha par utaro → bachi doori, minute = kul samay × bachi / kul
+  naya sawaal ⇔ naya kadam ∨ naya naksha ∨ (rekha se > 150 m ∧ pichhle se ≥ 90 s) ∨ (rasta nahi mila ∧ ≥ 5 min)
+```
 
 ### A58 — Platform upgrade P2.0 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.x)
 

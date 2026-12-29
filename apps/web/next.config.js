@@ -23,12 +23,12 @@ const apiOrigin = origin(process.env.NEXT_PUBLIC_API_URL || '');
 const wsOrigin = apiOrigin.replace(/^http/, 'ws');
 const csp = [
   "default-src 'self'",
-  // P4 — Cashfree's checkout script (loaded only on /pay/s)
-  `script-src 'self' 'unsafe-inline' https://sdk.cashfree.com${isProd ? '' : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${process.env.MAP_TILE_ORIGIN ?? 'https://tile.openstreetmap.org'} ${apiOrigin}`.trim(),
-  "font-src 'self'",
-  `connect-src 'self' ${apiOrigin} ${wsOrigin} https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
+  // P4 — Cashfree's checkout script (loaded only on /pay/s); C253 — Google's map, loaded only where a map is on the page
+  `script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://maps.googleapis.com${isProd ? '' : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  `img-src 'self' data: blob: ${process.env.MAP_TILE_ORIGIN ?? 'https://tile.openstreetmap.org'} https://*.googleapis.com https://*.gstatic.com ${apiOrigin}`.trim(),
+  "font-src 'self' https://fonts.gstatic.com",
+  `connect-src 'self' ${apiOrigin} ${wsOrigin} https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://maps.googleapis.com${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
   "media-src 'self'",
   // P3c — a shop's video, loaded only when the customer taps it
   'frame-src https://www.youtube-nocookie.com https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com',

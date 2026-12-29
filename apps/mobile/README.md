@@ -74,7 +74,7 @@ src/components/        + AddressForm, UpiPayment (shared between Checkout and Pr
 Design notes worth knowing before you touch this code:
 
 - **No map SDK is bundled.** `Navigate.tsx` hands off to whatever maps app is already on the
-  phone (`Linking.openURL` to a Google Maps universal link); `LiveLocation.tsx` and
+  phone (`Linking.openURL` through `store/mapMode.ts`: Google Maps while Google is on, else `geo:`); `LiveLocation.tsx` and
   `OrderTracking.tsx` show status text/dots, not a map view. This was a deliberate call for
   §3/§9 of `docs/BUILD_PROMPT.md` — `react-native-maps` plus tile rendering is real weight on
   a 2–4 GB Android phone for very little gain when the rider is a phone call away. If the

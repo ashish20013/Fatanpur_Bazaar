@@ -2,12 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { conflict, notFound } from '../../common/errors';
-import { RoutingService, type GeoPoint, type RouteResult } from '../location/routing.service';
+import { RoutingService, type GeoPoint, type Leg, type RouteResult } from '../location/routing.service';
+import { TrackingService } from '../tracking/tracking.service';
+import type { AuthUser } from '../../common/types';
 
 type Pin = GeoPoint & { name: string };
 
 export type RiderMaps = {
   orderNumber: string;
+  status: string;
   /** Map 1 — where to pick up. One pin per shop in the order (default shop = the store pin snapshot). */
   pickups: (Pin & { address: string | null })[];
   /** Map 2 — the customer's confirmed handover pin, exactly as snapshotted at checkout (§11.10). */
@@ -28,9 +31,33 @@ export class RiderMapsService {
   constructor(
     @Inject(KNEX) private readonly db: Knex,
     private readonly routing: RoutingService,
+    private readonly tracking: TrackingService,
   ) {}
 
   async forAssignment(a: { id: number; status: string; order_id: number }): Promise<RiderMaps> {
+    const { target, ...p } = await this.places(a);
+    return { ...p, route: p.pickups[0] && target ? await this.routing.route(p.pickups[0], target) : null };
+  }
+
+  /** The part of the delivery that is on now, for its rider or for the person who ordered (C253). */
+  async leg(u: AuthUser, orderNumber: string): Promise<Leg> {
+    const a = (await this.db('orders as o')
+      .join('delivery_assignments as d', 'd.order_id', 'o.id')
+      .where('o.order_number', orderNumber)
+      .where((w) => w.where('o.customer_id', u.id).orWhere('d.rider_id', u.id))
+      .orderBy('d.id', 'desc')
+      .first('d.id', 'd.status', 'd.order_id', 'd.rider_id')) as { id: number; status: string; order_id: number; rider_id: number } | undefined;
+    if (!a) throw notFound();
+    const rider = Number(a.rider_id) === u.id;
+    if (!['ACCEPTED', 'PICKED_UP'].includes(a.status)) return { rider, at: null, to: null, target: null };
+    const [{ pickups, target }, s] = await Promise.all([this.places(a), this.tracking.snapshot(orderNumber)]);
+    const at = s && s.isLive && s.lat !== null && s.lng !== null ? { lat: String(s.lat), lng: String(s.lng) } : null;
+    // the way to the shop is the rider's business; the customer sees the road to his own door
+    if (a.status === 'PICKED_UP') return { rider, at, to: 'DROP', target };
+    return { rider, at, to: rider ? 'PICKUP' : null, target: rider ? (pickups[0] ?? null) : null };
+  }
+
+  private async places(a: { status: string; order_id: number }): Promise<Omit<RiderMaps, 'route'> & { target: GeoPoint | null }> {
     if (!['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status)) {
       throw conflict('यह डिलीवरी अब चालू नहीं है।', undefined, 'This delivery is no longer active.');
     }
@@ -78,7 +105,6 @@ export class RiderMapsService {
     }
 
     const target = approach?.status === 'VERIFIED' ? approach : drop;
-    const route = pickups[0] && target ? await this.routing.route(pickups[0], target) : null;
-    return { orderNumber: String(o.order_number), pickups, drop, approach, route };
+    return { orderNumber: String(o.order_number), status: a.status, pickups, drop, approach, target };
   }
 }

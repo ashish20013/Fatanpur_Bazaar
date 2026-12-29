@@ -23,6 +23,25 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+/**
+ * C253 — Google's map key for the app. A line in .env wins; otherwise the key the owner typed into the panel (Maps) is taken from
+ * this API's public settings, so nobody has to copy it by hand. It is not a secret: every APK carries it, and Google accepts it
+ * only from this package with this signature. Without one the app uses OpenStreetMap.
+ */
+def mapsKey = (project.env.get("GOOGLE_MAPS_KEY") ?: "").trim()
+if (!mapsKey && gradle.startParameter.taskNames.any { it =~ /(?i)assemble|bundle|install/ }) {
+    try {
+        def conn = new URL("${project.env.get("API_BASE_URL") ?: "https://api.fatanpurbazaar.com"}/v1/content/settings").openConnection()
+        conn.connectTimeout = 8000
+        conn.readTimeout = 8000
+        def found = new groovy.json.JsonSlurper().parse(conn.inputStream, "UTF-8").data?.google_maps_android_key
+        if (found instanceof String && found ==~ /[A-Za-z0-9_.-]{30,100}/) mapsKey = found
+    } catch (Exception e) {
+        logger.warn("Google Maps key: the panel could not be asked (${e.class.simpleName})")
+    }
+    logger.lifecycle(mapsKey ? "Google Maps key: taken from the panel" : "Google Maps key: none, this APK will show OpenStreetMap only")
+}
+
 react {
     // RN 0.76+ — Hermes is always on via the react plugin.
     // No manual hermesEnabled flag needed.
@@ -47,7 +66,8 @@ android {
         versionName "2.0"
 
         // react-native-config: makes .env vars available in BuildConfig
-        manifestPlaceholders = [googleMapsKey: project.env.get("GOOGLE_MAPS_KEY") ?: ""]
+        manifestPlaceholders = [googleMapsKey: mapsKey]
+        buildConfigField "String", "GOOGLE_MAPS_KEY", "\"${mapsKey}\""
         resValue "string", "build_config_package", "com.fatanpurbazaar.app"
     }
 

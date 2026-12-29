@@ -12,6 +12,7 @@ import { colors, font, radius, space, type as t } from '../theme/tokens';
 import { Icon } from './Icon';
 import { Input } from './Input';
 import { MapCanvas } from './map/MapCanvas';
+import { useMapMode } from '../store/mapMode';
 
 /**
  * A52 / MASTER §11.3 — the person moves the map until the fixed middle pin sits on the exact spot, then presses
@@ -25,6 +26,7 @@ export function MapPin({ visible, start, note, onClose, onPick }: { visible: boo
   const [v, setV] = useState<MapViewState>(() => viewAt(start, 17));
   // the point the view stands on exactly; null once a finger has moved the map
   const exact = useRef<{ lat: number; lng: number; moved: boolean } | null>(null);
+  const mode = useMapMode();
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function MapPin({ visible, start, note, onClose, onPick }: { visible: boo
         <View style={styles.top}>
           {note ? <Text style={styles.note}>{note}</Text> : null}
           <Text style={styles.hint}>{site.loc.mapHint}</Text>
-          {linkOpen ? (
+          {linkOpen && mode === 'GOOGLE' ? (
             <View style={styles.linkRow}>
               <View style={{ flex: 1 }}>
                 <Input label={site.loc.link} value={link} onChangeText={setLink} maxLength={2500} />
@@ -87,11 +89,11 @@ export function MapPin({ visible, start, note, onClose, onPick }: { visible: boo
                 <Text style={styles.linkText}>{site.loc.linkGo}</Text>
               </Pressable>
             </View>
-          ) : (
+          ) : mode === 'GOOGLE' ? (
             <Pressable onPress={() => setLinkOpen(true)} accessibilityRole="button" style={styles.ask}>
               <Text style={styles.linkText}>{site.loc.haveLink}</Text>
             </Pressable>
-          )}
+          ) : null}
           {err ? <Text style={styles.err} accessibilityRole="alert">{err}</Text> : null}
         </View>
         <View style={{ flex: 1 }}>

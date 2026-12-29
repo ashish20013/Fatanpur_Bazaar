@@ -10,6 +10,7 @@ import { MapPicker } from '../MapPicker';
 import { LiveMap } from '../map/LiveMap';
 import { Badge, buttonClass } from '../ui';
 import { Icon } from '../icons';
+import { PlaceLink } from '../map/PlaceLink';
 
 interface Store {
   lat: string;
@@ -43,8 +44,6 @@ interface Approach {
   villageName: string | null;
 }
 type MapFor = { kind: 'STORE' } | { kind: 'APPROACH'; addressId: number; start: { lat: number; lng: number } } | null;
-
-const gmaps = (lat: string, lng: string): string => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
 /**
  * A52 / §11.12 — admin location tools. Coordinates are shown and linked exactly as the API sends them
@@ -123,9 +122,9 @@ export function LocationsAdmin({ lang, map }: { lang: Lang; map: { tileUrl: stri
               <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                 <Badge tone="warn">{p.pinSource ?? 'OLD'}</Badge>
                 {p.zoneId === null ? <Badge tone="danger">ZONE ✕</Badge> : null}
-                <a href={gmaps(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" className="break-all font-mono">
+                <PlaceLink to={{ lat: p.lat, lng: p.lng }} className="break-all font-mono">
                   {p.lat}, {p.lng}
-                </a>
+                </PlaceLink>
               </p>
               <button type="button" onClick={() => setMapFor({ kind: 'APPROACH', addressId: p.id, start: { lat: Number(p.lat), lng: Number(p.lng) } })} className={`${buttonClass('ghost', 'sm')} mt-1`}>
                 <Icon name="plus" size={16} /> {t.staff.addApproach}
@@ -149,13 +148,13 @@ export function LocationsAdmin({ lang, map }: { lang: Lang; map: { tileUrl: stri
               {a.note ? <p className="text-sm text-ink-2">{a.note}</p> : null}
               <p className="space-x-3 text-sm">
                 {a.pinLat && a.pinLng ? (
-                  <a href={gmaps(a.pinLat, a.pinLng)} target="_blank" rel="noopener noreferrer">
+                  <PlaceLink to={{ lat: a.pinLat, lng: a.pinLng }}>
                     {t.staff.pinLabel}
-                  </a>
+                  </PlaceLink>
                 ) : null}
-                <a href={gmaps(a.lat, a.lng)} target="_blank" rel="noopener noreferrer">
+                <PlaceLink to={{ lat: a.lat, lng: a.lng }}>
                   {t.staff.approachLabel}
-                </a>
+                </PlaceLink>
               </p>
               {a.status === 'UNVERIFIED' ? (
                 <div className="mt-2 flex gap-2">

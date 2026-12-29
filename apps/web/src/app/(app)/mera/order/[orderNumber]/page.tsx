@@ -22,6 +22,7 @@ import { support as nsSupport } from '@/lib/i18n/ns/support';
 import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
+import { PlaceLink } from '@/components/map/PlaceLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -234,11 +235,9 @@ export default async function OrderDetailPage({
             <p className="text-base text-ink-2">{[ship.line1, ship.landmark, ship.village, ship.district, ship.pincode].filter(Boolean).join(', ')}</p>
             {ship.directions ? <p className="mt-1 text-base text-ink-2">{t.addr2.directions}: {ship.directions}</p> : null}
             {ship.altPhone ? <p className="text-base text-ink-2">{t.addr2.altPhone}: <span className="tabular-nums">{ship.altPhone}</span></p> : null}
-            {ship.mapsUrl ? (
-              <a href={ship.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-base font-semibold text-em-700">
+            <PlaceLink to={ship} className="mt-2 inline-flex items-center gap-1.5 text-base font-semibold text-em-700">
                 <Icon name="external-link" size={16} /> {t.order.openMap}
-              </a>
-            ) : null}
+              </PlaceLink>
           </section>
 
           <section className="fb-card p-4">

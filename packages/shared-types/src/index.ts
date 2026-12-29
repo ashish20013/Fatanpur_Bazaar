@@ -21,4 +21,6 @@ export * from './when';
 export * from './medical';
 export * from './med-trip-words';
 export * from './map-view';
+export * from './map-mode';
+export * from './map-admin-words';
 export * from './care';

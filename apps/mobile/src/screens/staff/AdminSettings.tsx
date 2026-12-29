@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type GatewayTest, type SettingGroup } from '@fb/shared-types';
+import { isMapSetting, SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type GatewayTest, type SettingGroup } from '@fb/shared-types';
 import { useAuth } from '../../store/auth';
 import { api, ApiError, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
@@ -47,6 +47,11 @@ const INT_NAMES: Record<string, string> = { otp: 'OTP / SMS', cashfree: 'Cashfre
  * website and the API use). Owner-only rows (privacy numbers, login lifetimes, maintenance…) show to the owner.
  */
 export default function AdminSettingsScreen(): React.JSX.Element {
+  return <SettingRows title="Settings" keep={(k) => !isMapSetting(k)} />;
+}
+
+/** `head` = another screen that holds some of the settings (C253: Maps) stands above them; then the list of integrations is left out. */
+export function SettingRows({ title, keep, head }: { title: string; keep: (key: string) => boolean; head?: React.ReactNode }): React.JSX.Element {
   const { user } = useAuth();
   const owner = user?.role === 'ADMIN' && user.isGlobalAdmin === true;
   const [ints, setInts] = useState<Integration[] | null>(null);
@@ -82,7 +87,7 @@ export default function AdminSettingsScreen(): React.JSX.Element {
   // Feature flags and vertical switches live on the owner's Features screen, not here; other owner-only
   // rows (privacy numbers, login lifetimes…) show to the owner.
   const groupOf = (r: SettingRow): string => settingSpec(r.key)?.group ?? r.groupName ?? r.group_name ?? 'other';
-  const shown = (rows ?? []).filter((r) => !r.globalOnly || (owner && !/^(feature|vertical)_/.test(r.key)));
+  const shown = (rows ?? []).filter((r) => keep(r.key)).filter((r) => !r.globalOnly || (owner && !/^(feature|vertical)_/.test(r.key)));
   const order = (g: string): number => {
     const i = (SETTING_GROUPS as readonly string[]).indexOf(g);
     return i < 0 ? 99 : i;
@@ -90,8 +95,8 @@ export default function AdminSettingsScreen(): React.JSX.Element {
   const groups = [...new Set(shown.map(groupOf))].sort((a, b) => order(a) - order(b));
 
   return (
-    <AdminScreen title="Settings" err={err} ok={ok} loading={rows === null}>
-      <Card>
+    <AdminScreen title={title} err={err} ok={ok} loading={rows === null}>
+      {head ?? (<Card>
         <Text style={{ fontWeight: '700', fontSize: 16, color: colors.ink }}>Integrations</Text>
         <Text style={{ color: colors.ink2, marginBottom: space[2] }}>Only whether each is set and where from — a key is never shown.</Text>
         {(ints ?? []).map((i) => (
@@ -114,7 +119,7 @@ export default function AdminSettingsScreen(): React.JSX.Element {
             {cf.lastWebhookAt ? `Last message from Cashfree: ${new Date(cf.lastWebhookAt).toLocaleString('en-IN')}` : 'No message from Cashfree has arrived yet.'}
           </Text>
         ) : null}
-      </Card>
+      </Card>)}
       {groups.map((g) => (
         <View key={g} style={{ gap: space[2] }}>
           <Text style={{ fontWeight: '700', fontSize: 17, color: colors.ink, marginTop: space[2] }}>{SETTING_GROUP_LABELS[g as SettingGroup]?.en ?? g}</Text>

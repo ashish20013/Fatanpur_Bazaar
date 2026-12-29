@@ -19,7 +19,7 @@ const hi = {
   mapDone: 'यही सही जगह है',
   mapChosen: 'जगह पक्की हो गई',
   gpsSuggest: (m: number): string => `फ़ोन की GPS से (±${m} मीटर) — पिन सही जगह पर है तो नीचे दबाएं, वरना नक्शा खिसकाएं`,
-  openMaps: 'Google Maps में देखें',
+  openMaps: 'नक्शे में देखें',
   need: 'लोकेशन ज़रूरी है — लोकेशन लें, नक्शे पर पिन लगाएं, या रास्ता लिखें',
   bigger: 'बड़ा नक्शा',
   smaller: 'छोटा करें',
@@ -29,6 +29,9 @@ const hi = {
   haveLink: 'Google Maps का लिंक है?',
   zoomIn: 'पास करें',
   zoomOut: 'दूर करें',
+  satellite: 'सैटेलाइट',
+  plain: 'सादा नक्शा',
+  eta: (min: number, km: string): string => `लगभग ${min} मिनट · ${km} km बाकी`,
   attribution: '© OpenStreetMap',
 };
 
@@ -51,7 +54,7 @@ const en: Widen<typeof hi> = {
   mapDone: 'This is the right spot',
   mapChosen: 'Spot confirmed',
   gpsSuggest: (m: number): string => `From the phone's GPS (±${m} m) — if the pin is right press below, else drag the map`,
-  openMaps: 'View in Google Maps',
+  openMaps: 'See on a map',
   need: 'Location is required — use your location, drop a pin, or write the route',
   bigger: 'Bigger map',
   smaller: 'Make smaller',
@@ -61,6 +64,9 @@ const en: Widen<typeof hi> = {
   haveLink: 'Have a Google Maps link?',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
+  satellite: 'Satellite',
+  plain: 'Plain map',
+  eta: (min: number, km: string): string => `About ${min} min · ${km} km to go`,
   attribution: '© OpenStreetMap',
 };
 

@@ -133,7 +133,7 @@ const rideNo = (s: string): string => {
   return s;
 };
 const Point = z.object({ lat: z.number().finite(), lng: z.number().finite(), label: z.string().trim().min(2).max(200) }).strict();
-const QuoteSchema = z.object({ kind: z.enum(RIDE_VEHICLE_KINDS), pickup: Point.extend({ villageId: z.number().int().positive().nullable().optional() }).strict(), drop: Point }).strict();
+const QuoteSchema = z.object({ kind: z.enum(RIDE_VEHICLE_KINDS), pickup: Point.extend({ villageId: z.number().int().positive().nullable().optional() }).strict(), drop: Point, routeToken: z.string().max(600).optional() }).strict();
 const BookSchema = QuoteSchema.extend({
   pickupFixId: z.number().int().positive().nullable().optional(),
   payMethod: z.enum(['WALLET', 'ONLINE']),

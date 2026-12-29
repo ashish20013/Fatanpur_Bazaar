@@ -68,7 +68,7 @@ copy .env.example .env
 ```
 API_BASE_URL=https://your-api-domain.com
 SOCKET_PATH=/socket
-GOOGLE_MAPS_KEY=        # खाली = OpenStreetMap; चाबी कैसे बनती है: docs/guides/01-GLOBAL-ADMIN.md
+GOOGLE_MAPS_KEY=        # खाली छोड़ें: build पैनल (Maps) से key खुद लेता है और log में बताता है
 ```
 
 ---

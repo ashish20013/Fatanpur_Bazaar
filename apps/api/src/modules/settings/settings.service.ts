@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { ALL_VERTICALS, FEATURES, appTwin, SETTINGS_REGISTRY, VERTICAL_SETTING_KEY, checkSettingValue, featureSettingKey, isGlobalOnlySetting, settingSpec, type FeatureKey, type Vertical } from '@fb/shared-types';
+import { RETIRED_SETTINGS, ALL_VERTICALS, FEATURES, appTwin, SETTINGS_REGISTRY, VERTICAL_SETTING_KEY, checkSettingValue, featureSettingKey, isGlobalOnlySetting, settingSpec, type FeatureKey, type Vertical } from '@fb/shared-types';
 import { AppError } from '../../common/errors';
 import { fromApp } from '../../common/client';
 import { KNEX } from '../../database/knex.provider';
@@ -96,7 +96,7 @@ export class SettingsService {
 
   async all(): Promise<Map<string, SettingRow>> {
     return this.cache.wrap(KEY, TTL, async () => {
-      const rows = (await this.db('settings').select('key', 'value', 'type', 'group_name', 'label', 'is_public')) as SettingRow[];
+      const rows = (await this.db('settings').select('key', 'value', 'type', 'group_name', 'label', 'is_public').whereNotIn('key', RETIRED_SETTINGS)) as SettingRow[];
       return new Map(rows.map((r) => [r.key, r]));
     });
   }

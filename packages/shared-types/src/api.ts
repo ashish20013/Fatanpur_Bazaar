@@ -1,3 +1,4 @@
+import type { RoadRoute } from './map-mode';
 import type { DoorKey, JoinRole } from './doors';
 import type {
   AssignmentStatus,
@@ -639,10 +640,12 @@ export interface RiderMapPoint {
 }
 export interface RiderMaps {
   orderNumber: string;
+  /** the assignment's step: the road ahead goes to the shop, then to the customer */
+  status: string;
   pickups: (RiderMapPoint & { name: string; address: string | null })[];
   drop: (RiderMapPoint & { source: string | null; address: string | null; landmark: string | null; village: string | null; note: string | null; name: string | null }) | null;
   approach: (RiderMapPoint & { status: 'UNVERIFIED' | 'VERIFIED' | 'REJECTED' | string; note: string | null }) | null;
-  route: { kind: 'ROAD' | 'STRAIGHT'; straightM: number; roadM: number | null; durationS: number | null; line: [number, number][] } | null;
+  route: RoadRoute | null;
 }
 
 /** v2 P5d — weekly / monthly plans. */
@@ -1209,6 +1212,8 @@ export interface RideQuote {
   ratePerKm: string;
   minFare: string;
   fare: string;
+  /** the way it was measured, signed, good for 10 minutes: booking (or another vehicle) then keeps the same km */
+  routeToken: string;
   /** on-duty riders with a ready vehicle of this kind right now */
   ridersOnline: number;
 }

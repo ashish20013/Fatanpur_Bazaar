@@ -9,6 +9,7 @@ import type { AuthUser } from '../../common/types';
 import { DEFAULT_TRACK_CONFIG, evaluatePing, newTrackState, type TrackState } from '../../domain/tracking-filter';
 import { AuditService } from '../audit/audit.service';
 import { EscalationsService } from '../escalations/escalations.service';
+import type { Leg } from '../location/routing.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
@@ -238,6 +239,19 @@ export class MedTripsService {
     if (t.last_lat === null || !t.last_at) return null;
     const at = new Date(t.last_at as string);
     return { lat: String(t.last_lat), lng: String(t.last_lng), at: at.toISOString(), accuracyM: t.last_accuracy_m === null ? null : Number(t.last_accuracy_m), stale: Date.now() - at.getTime() > (await this.settings.int('tracking_stale_seconds', 90)) * 1000 };
+  }
+
+  /** The part of the trip that is on now, for its rider or for the person who ordered (C253). */
+  async leg(u: AuthUser, medNumber: string): Promise<Leg> {
+    const t = (await this.base().where({ 'o.med_number': medNumber }).orderBy('t.id', 'desc').first()) as Row | undefined;
+    const rider = Number(t?.rider_id) === u.id;
+    if (!t || (!rider && Number(t.customer_id) !== u.id)) throw notFound();
+    const to = t.status === 'TAKEN' ? 'PICKUP' : t.status === 'PICKED' ? 'DROP' : null;
+    // a return is fetched at the customer's door and brought to the store
+    const store = (to === 'PICKUP') === (t.kind === 'DELIVER');
+    const [lat, lng] = store ? [t.store_lat, t.store_lng] : [t.ship_lat, t.ship_lng];
+    const at = await this.riderAt(t);
+    return { rider, at: at && !at.stale ? at : null, to, target: to && lat !== null && lng !== null ? { lat: String(lat), lng: String(lng) } : null };
   }
 
   // ── telling ──

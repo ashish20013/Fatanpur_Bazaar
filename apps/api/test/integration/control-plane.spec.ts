@@ -1,6 +1,6 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SETTINGS_REGISTRY } from '@fb/shared-types';
+import { RETIRED_SETTINGS, SETTINGS_REGISTRY } from '@fb/shared-types';
 import { get, idemKey, post, put, type TestApp, createTestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken } from '../helpers/fixtures';
@@ -27,7 +27,7 @@ describe('control plane (settings registry, secrets, number privacy)', () => {
   };
 
   test('SET-01 every settings row has a registry entry (name hi/en) and every registry key exists', async () => {
-    const keys = ((await t.db('settings').select('key')) as { key: string }[]).map((r) => r.key).filter((k) => !/^(feature|vertical)_/.test(k));
+    const keys = ((await t.db('settings').select('key')) as { key: string }[]).map((r) => r.key).filter((k) => !/^(feature|vertical)_/.test(k) && !RETIRED_SETTINGS.includes(k));
     const missing = keys.filter((k) => !SETTINGS_REGISTRY[k]);
     assert.deepEqual(missing, [], `no registry entry: ${missing.join(', ')}`);
     const extra = Object.keys(SETTINGS_REGISTRY).filter((k) => !keys.includes(k));

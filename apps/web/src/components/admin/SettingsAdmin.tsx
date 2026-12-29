@@ -43,7 +43,7 @@ export interface SettingRow {
  * delivery fee, store ka samay, UPI details, aur allow_admin_creation.
  * ⚠️ Sirf badle hue fields bheje jaate hain, aur har badlaav audit log me jaata hai.
  */
-export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows: SettingRow[]; owner?: boolean }): React.ReactNode {
+export function SettingsAdmin({ lang, rows, owner = false, part = false }: { lang: Lang; rows: SettingRow[]; owner?: boolean; /** some settings inside another screen */ part?: boolean }): React.ReactNode {
   const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [changes, setChanges] = useState<Record<string, string>>({});
@@ -56,10 +56,11 @@ export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows:
   const [ints, setInts] = useState<Integration[] | null>(null);
   const [confirming, setConfirming] = useState<string[] | null>(null);
   useEffect(() => {
+    if (part) return;
     call<Integration[]>('/admin/settings/integrations')
       .then(setInts)
       .catch(() => setInts([]));
-  }, []);
+  }, [part]);
 
   const groups = new Map<string, SettingRow[]>();
   // Feature flags and vertical switches have their own owner-only screen (/admin/features); showing
@@ -106,7 +107,7 @@ export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows:
 
   return (
     <div className="space-y-4">
-      <section className="fb-card p-3">
+      {part ? null : <section className="fb-card p-3">
         <h2 className="text-lg">{t.staff.integrations}</h2>
         <p className="mb-2 text-sm text-ink-2">{t.staff.integrationsHelp}</p>
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -121,10 +122,10 @@ export function SettingsAdmin({ lang, rows, owner = false }: { lang: Lang; rows:
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
       {[...groups.entries()].sort((a, b) => order(a[0]) - order(b[0])).map(([group, list]) => (
         <section key={group} className="fb-card p-3">
-          <h2 className="mb-2 text-lg">{groupTitle(group)}</h2>
+          {part ? null : <h2 className="mb-2 text-lg">{groupTitle(group)}</h2>}
           <div className="space-y-3">
             {list.map((s) => {
               const current = changes[s.key] ?? s.value ?? '';

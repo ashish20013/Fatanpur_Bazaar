@@ -233,7 +233,7 @@ system.bootstrap (pehla admin)
 | `FIREBASE_SERVICE_ACCOUNT` (JSON path) | server file, chmod 600 | ❌ |
 | FCM **client** config (apiKey, projectId) | mobile app bundle | ✅ ye public hai, theek hai |
 | `UPI_VPA` | DB settings | ✅ customer ko dikhana hi hai |
-| Map API key (agar Google) | server env; client ke liye **restricted** key (domain/package restriction) | ⚠️ restricted ho tabhi |
+| Map API key (Google, C253) | panel: server key encrypted, wapas nahi dikhti; website aur Android key **restricted** (domain / package + SHA-1) | website aur Android key haan, sirf restricted; server key kabhi nahi |
 
 **Boot pe env validation** — koi secret missing ya default value ho to app **start hi na ho**
 (chup-chaap default se chalne se accha hai saaf fail hona).

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isMapSetting } from '@fb/shared-types/dist/map-admin-words';
 import { SettingsAdmin, type SettingRow } from '@/components/admin/SettingsAdmin';
 import { ApiError } from '@/lib/api';
 import { authed, getMe } from '@/lib/data';
@@ -29,7 +30,8 @@ export default async function Page(): Promise<ReactNode> {
       </div>
     );
   }
-  const rows = res.rows;
+  // the map has its own screen (C253); its settings are the owner's
+  const rows = res.rows.filter((r) => !isMapSetting(r.key));
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.staff.settings}</h1>

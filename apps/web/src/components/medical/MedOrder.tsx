@@ -196,7 +196,7 @@ function TripCard({ lang, v, map, chatOn }: { lang: Lang; v: MedOrderView; map?:
       {at ? (
         <>
           <p className={at.stale ? 'font-semibold text-ink-3' : 'text-em-700'}>{at.stale ? w.old : `● ${w.live}`}</p>
-          <LiveMap lang={lang} map={map} label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} />
+          <LiveMap lang={lang} map={map} label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} trip={v.side === 'CUSTOMER' ? { kind: 'MED', no: v.medNumber, leg: t.status } : undefined} />
         </>
       ) : null}
       {v.side === 'CUSTOMER' && chatOn ? <OpenOrderChat lang={lang} orderNumber={v.medNumber} endpoint={`/chats/med-rider/${v.medNumber}`} base="/mera/chats" label={w.talkRider} /> : null}

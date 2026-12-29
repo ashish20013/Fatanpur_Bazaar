@@ -870,3 +870,13 @@ The same `/care` routes; a list without `kind` means test centres only.
 - `MedOrderView.byRider`, `.trip` `{ kind, status, riderName, escalated, riderAt }`; socket `med.location`, `med.update`. `POST /chats/med-rider/:medNumber` while a rider has the job.
 - Admin (`medstore.manage`): `GET /admin/med/riders` · `POST /admin/med/trips/:id/assign {riderId}` · `POST /admin/med/orders/:no/store-brings`.
 - `PUT /users/me/addresses/:id/pin {lat, lng, deviceFixId?}` → the address with only its spot changed.
+
+## Which map (C253–C257, migration 084)
+- `GET /maps/state` (public) → `{mode: 'GOOGLE' | 'OSM'}`. Costs nothing.
+- `POST /maps/open` (public, 300/h per IP) → `{mode, key?}`. Counts one website map. Call it only right before a new Google map is made.
+- `POST /maps/fail` `{what: 'KEY' | 'LOAD'}` (public, 10/h per IP) — tells the owner; changes nothing for others.
+- `POST /maps/live` `{kind: 'ORDER' | 'RIDE' | 'MED', no, at?: {lat, lng}}` (login, 60/h) → `{to: 'PICKUP' | 'DROP', route: RoadRoute} | null`. The customer or the rider of that job, others 404. `at` counts only from the rider. `null` = nobody is on the way, or no fresh position.
+- Header `x-map: google` on `/rides/quote`, `/delivery/assignments/:id/maps`, `/maps/live`: this screen shows Google's map. Without it the answer never holds Google's road.
+- `RoadRoute.by` `'GOOGLE' | 'OSM' | null`. `RideQuote.routeToken` → send it back in `/rides/quote` (another vehicle) and `POST /rides`; good for 10 minutes and for the same two points. `GET /delivery/assignments/:id/maps` has `status`.
+- Owner: `GET /admin/maps` (settings.manage) → `MapAdminStatus` · `POST /admin/maps/test` (one counted question) · `/resume` · `/raise` `{sku: 'web_map' | 'routes', used}`.
+- Settings: `map_mode` AUTO/OSM, `google_maps_web_key`, `google_maps_android_key` (public), `google_maps_server_key` (secret), `map_switch_percent` ≤ 90, `map_day_limit` ≤ 2000, `map_switch_url`. `app_map_provider` is no longer read.

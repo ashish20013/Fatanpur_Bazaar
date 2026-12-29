@@ -258,6 +258,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
         <LiveMap
           label={hi.tracking.rider}
           height={260}
+          trip={{ kind: 'ORDER', no: tracking.orderNumber, leg: tracking.status }}
           markers={[
             ...(tracking.destination.lat !== null && tracking.destination.lng !== null ? [{ lat: tracking.destination.lat, lng: tracking.destination.lng, kind: 'pin' as const, label: hi.tracking.yourPlace }] : []),
             { lat: tracking.lat, lng: tracking.lng, kind: 'rider', label: tracking.rider?.name ?? hi.tracking.rider, stale: isStale },

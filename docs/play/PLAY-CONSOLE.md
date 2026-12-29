@@ -71,7 +71,7 @@ Encrypted in transit: **Haan** · Delete ka rasta: **Haan** · Sab data "Collect
 | Files and docs (KYC PDF) | Haan | Optional | App functionality |
 | Audio / video | **Nahi**: call record nahi hoti, bolna phone khud shabd me badalta hai | — | — |
 | App interactions, in-app search history | Haan | Required | App functionality, fraud prevention, analytics |
-| Diagnostics (Google ML Kit; naksha Google ka ho to Maps SDK bhi: naksha khiskana, IP, crash) | Haan | Required | Analytics |
+| Diagnostics (Google ML Kit; naksha Google ka ho (C253) to Maps SDK bhi: naksha khiskana, IP, crash) | Haan | Required | Analytics |
 | Device or other IDs (FCM token, device ID) | Haan | Required | App functionality, fraud prevention |
 
 ## 5. Permission — kaun si kyun

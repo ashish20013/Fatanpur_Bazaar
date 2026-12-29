@@ -5,6 +5,7 @@ import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
 import { fromPaise, percentOf, toPaise } from '../../common/utils/money';
+import { signToken, verifyToken } from '../../common/utils/hash';
 import { fourDigitCode } from '../../common/utils/ids';
 import { istDate, istYmd } from '../../common/utils/time';
 import type { AuthUser } from '../../common/types';
@@ -13,7 +14,7 @@ import { AuditService } from '../audit/audit.service';
 import { CronService } from '../jobs/cron.service';
 import { EscalationsService } from '../escalations/escalations.service';
 import { LocationService, assertPointInIndia } from '../location/location.service';
-import { RoutingService, haversineM } from '../location/routing.service';
+import { RoutingService, haversineM, type Leg, type RouteResult } from '../location/routing.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PaymentsService } from '../payments/payments.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
@@ -31,7 +32,9 @@ const rule = (hi: string, en: string, field?: string): AppError => new AppError(
 const iso = (v: unknown): string | null => (v ? new Date(v as string).toISOString() : null);
 
 export type PointIn = { lat: number; lng: number; label: string };
-export type QuoteInput = { kind: RideVehicleKind; pickup: PointIn & { villageId?: number | null }; drop: PointIn };
+/** what the fare needs of a route */
+type Way = Pick<RouteResult, 'kind' | 'by' | 'straightM' | 'roadM'>;
+export type QuoteInput = { kind: RideVehicleKind; pickup: PointIn & { villageId?: number | null }; drop: PointIn; routeToken?: string };
 export type BookInput = QuoteInput & { pickupFixId?: number | null; payMethod: 'WALLET' | 'ONLINE'; quotedFare: string; note?: string };
 
 /**
@@ -123,6 +126,24 @@ export class RidesService implements OnModuleInit {
     return ready.filter((x) => !busy.has(x.riderId) && x.riderId !== customerId);
   }
 
+  /** Our own estimate of the road from the straight line. */
+  private async detour(): Promise<number> {
+    return Math.min(3, Math.max(1, Number(await this.settings.str('ride_detour_factor', '1.3')) || 1.3));
+  }
+
+  /**
+   * C253 — the way is measured once: another vehicle for the same trip and the booking itself come back with our signed
+   * note of it, so the fare he saw is the fare he pays even if the map behind it has changed in between.
+   */
+  private async way(p: { lat: number; lng: number }, d: { lat: number; lng: number }, token?: string): Promise<{ r: Way; token: string }> {
+    const ends = `${p.lat},${p.lng}>${d.lat},${d.lng}`;
+    const old = token ? verifyToken<Way & { ends: string; till: number }>(token, this.env.APP_SECRET) : null;
+    if (old && old.ends === ends && old.till > Date.now()) return { r: old, token: token! };
+    const x = await this.routing.route({ lat: String(p.lat), lng: String(p.lng) }, { lat: String(d.lat), lng: String(d.lng) });
+    const r: Way = { kind: x.kind, by: x.by, straightM: x.straightM, roadM: x.roadM };
+    return { r, token: signToken({ ...r, ends, till: Date.now() + 10 * 60_000 }, this.env.APP_SECRET) };
+  }
+
   async quote(b: QuoteInput, customerId: number | null = null): Promise<RideQuote> {
     await this.gate();
     const k = await this.kindOn(b.kind);
@@ -130,10 +151,9 @@ export class RidesService implements OnModuleInit {
     const p = assertPointInIndia(b.pickup, 'pickup');
     const d = assertPointInIndia(b.drop, 'drop');
     if (!(await this.pickupServed(p, b.pickup.villageId ?? null))) throw rule('यहाँ से अभी सवारी नहीं मिलती — पिकअप हमारे गाँवों में होना चाहिए', 'Rides are not available from here — the pickup must be in our villages', 'pickup');
-    const r = await this.routing.route({ lat: String(p.lat), lng: String(p.lng) }, { lat: String(d.lat), lng: String(d.lng) });
+    const { r, token } = await this.way(p, d, b.routeToken);
     if (r.straightM < 200) throw rule('पिकअप और छोड़ने की जगह बहुत पास है', 'Pickup and drop are too close', 'drop');
-    const detour = Math.min(3, Math.max(1, Number(await this.settings.str('ride_detour_factor', '1.3')) || 1.3));
-    const distanceM = r.kind === 'ROAD' && r.roadM !== null ? r.roadM : Math.round(r.straightM * detour);
+    const distanceM = r.kind === 'ROAD' && r.roadM !== null ? r.roadM : Math.round(r.straightM * (await this.detour()));
     const maxKm = await this.settings.int('ride_max_km', 40);
     if (distanceM > maxKm * 1000) throw rule(`${maxKm} km से लंबी सवारी नहीं`, `No rides longer than ${maxKm} km`, 'drop');
     const minFare = toPaise(Number(await this.settings.str('ride_min_fare', '20')).toFixed(2));
@@ -148,6 +168,7 @@ export class RidesService implements OnModuleInit {
       ratePerKm: k.rate,
       minFare: fromPaise(minFare),
       fare: fromPaise(fare),
+      routeToken: token,
       ridersOnline: (await this.freeRiders(b.kind, customerId)).length,
     };
   }
@@ -160,6 +181,9 @@ export class RidesService implements OnModuleInit {
     const pct = Math.min(50, Math.max(0, Number(await this.settings.str('ride_commission_pct', '0')) || 0));
     const fare = toPaise(q.fare);
     const share = fare - percentOf(fare, pct);
+    // C253 — Google's distance is not ours to store: such a ride keeps its fare and our own estimate of the way
+    const google = verifyToken<Way>(q.routeToken, this.env.APP_SECRET)?.by === 'GOOGLE';
+    const kept = google ? { m: Math.round(q.straightM * (await this.detour())), kind: 'STRAIGHT' } : { m: q.distanceM, kind: q.distanceKind };
     const no = await this.db.transaction(async (trx) => {
       // C165 — one booking at a time per person: lock the person first, then look (a double tap waits here and is refused)
       await trx('users').where({ id: u.id }).forUpdate().first('id');
@@ -183,9 +207,9 @@ export class RidesService implements OnModuleInit {
         drop_lat: b.drop.lat,
         drop_lng: b.drop.lng,
         drop_label: b.drop.label.trim(),
-        distance_m: q.distanceM,
+        distance_m: kept.m,
         straight_m: q.straightM,
-        distance_kind: q.distanceKind,
+        distance_kind: kept.kind,
         rate_per_km: q.ratePerKm,
         min_fare: q.minFare,
         fare: q.fare,
@@ -322,6 +346,16 @@ export class RidesService implements OnModuleInit {
 
   async one(u: AuthUser, no: string): Promise<RideView> {
     return this.customerView(await this.own(u, no));
+  }
+
+  /** The part of the ride that is on now, for the person who rides or drives it (C253). */
+  async leg(u: AuthUser, no: string): Promise<Leg> {
+    const r = (await this.db('rides').where({ ride_number: no }).first()) as Row | undefined;
+    const rider = Number(r?.rider_id) === u.id;
+    if (!r || (!rider && Number(r.customer_id) !== u.id)) throw notFound();
+    const to = r.status === 'ACCEPTED' ? 'PICKUP' : r.status === 'STARTED' ? 'DROP' : null;
+    const at = r.last_lat !== null && r.last_at ? await this.livePoint(r) : null;
+    return { rider, at: at && !at.stale ? at : null, to, target: to === 'PICKUP' ? { lat: String(r.pickup_lat), lng: String(r.pickup_lng) } : { lat: String(r.drop_lat), lng: String(r.drop_lng) } };
   }
 
   async cancelByCustomer(u: AuthUser, no: string, reason: string | undefined, ip: string): Promise<RideView> {

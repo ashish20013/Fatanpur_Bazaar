@@ -118,6 +118,12 @@ export class NotificationService implements OnModuleInit {
     }
   }
 
+  /** What only the owner can act on. */
+  async sendToOwner(n: Omit<NotifyInput, 'userId'>): Promise<void> {
+    const ids = (await this.db('users').where({ role: 'ADMIN', is_global_admin: 1, status: 'ACTIVE' }).pluck('id')) as number[];
+    for (const id of ids) await this.send({ ...n, userId: id });
+  }
+
   async sendToRole(role: 'ADMIN', n: Omit<NotifyInput, 'userId'>, trx?: Knex.Transaction): Promise<void> {
     const ids = (await (trx ?? this.db)('users').where({ role, status: 'ACTIVE' }).pluck('id')) as number[];
     for (const id of ids) await this.send({ ...n, userId: id }, trx);

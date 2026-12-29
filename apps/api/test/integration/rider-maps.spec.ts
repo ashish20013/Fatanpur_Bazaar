@@ -141,4 +141,25 @@ describe('rider maps + routing (P5b)', () => {
     t.cache.delPrefix('');
     assert.equal((await get(t, `/delivery/assignments/${aId}/maps`, { token: riderTok })).status, 409);
   });
+
+  test('MAP-04 the live road: rider → shop → customer; the customer sees only the way to his own door; nobody else', async () => {
+    const { riderTok, otherTok, custTok, aId, no } = await assigned();
+    await setS('routing_provider', 'VALHALLA');
+    await setS('routing_url', fakeUrl);
+    const live = (token: string, at?: object) => post<{ to: string; route: { by: string } } | null>(t, '/maps/live', { token, body: { kind: 'ORDER', no, ...(at ? { at } : {}) } });
+    const here = { lat: 25.75, lng: 81.96 };
+    assert.equal((await live(riderTok, here)).body.data, null, 'offered is not accepted yet');
+    assert.equal((await post(t, `/delivery/assignments/${aId}/accept`, { token: riderTok })).status, 200);
+    assert.deepEqual([(await live(riderTok, here)).body.data!.to, (await live(riderTok, here)).body.data!.route.by], ['PICKUP', 'OSM']);
+    assert.equal((await live(custTok)).body.data, null);
+    await t.db('delivery_assignments').where({ id: aId }).update({ status: 'PICKED_UP' });
+    assert.equal((await live(custTok)).body.data, null, 'no position yet');
+    await t.db('tracking_sessions').where({ assignment_id: aId }).del();
+    await t.db('tracking_sessions').insert({ assignment_id: aId, rider_id: (await t.db('delivery_assignments').where({ id: aId }).first('rider_id')).rider_id, is_live: 1, last_lat: '25.7500001', last_lng: '81.9600001', last_ping_at: t.db.fn.now() });
+    assert.equal((await live(custTok)).body.data!.to, 'DROP');
+    assert.equal((await live(otherTok, here)).status, 404);
+    await t.db('delivery_assignments').where({ id: aId }).update({ status: 'DELIVERED' });
+    assert.deepEqual([(await live(custTok)).body.data, (await live(riderTok, here)).body.data], [null, null], 'over: nobody is followed');
+    assert.equal((await live(otherTok, here)).status, 404);
+  });
 });

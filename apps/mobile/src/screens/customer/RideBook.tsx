@@ -17,6 +17,7 @@ import { ridesDict } from '../../i18n/rides';
 import { RideLater } from '../../components/deals';
 import { JoinButton } from '../../components/JoinButton';
 import { colors, font, layout, radius, space, type as t } from '../../theme/tokens';
+import { mapPost } from '../../store/mapMode';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RideBook'>;
 type Addr = { id: number; label: string; line1: string; villageId: number | null; villageName: string | null; villageNameHi: string | null; lat: number | null; lng: number | null; isServiceable: boolean; isDefault: boolean };
@@ -45,6 +46,8 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
   const located = useRef(false);
   const touched = useRef(false); // he has chosen himself: the phone no longer decides
   const [quote, setQuote] = useState<RideQuote | null>(null);
+  /** the same trip with another vehicle needs no new measuring */
+  const way = useRef<string | undefined>(undefined);
   const [pay, setPay] = useState<'WALLET' | 'ONLINE'>('WALLET');
   const [wallet, setWallet] = useState('0.00');
   const [online, setOnline] = useState(false);
@@ -125,7 +128,9 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
     setErr(null);
     setBusy(true);
     try {
-      setQuote(await api.post<RideQuote>('/rides/quote', b));
+      const q = await mapPost<RideQuote>('/rides/quote', { ...b, routeToken: way.current });
+      way.current = q.routeToken;
+      setQuote(q);
     } catch (e) {
       setErr(errText(e));
     } finally {
@@ -141,7 +146,7 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
     setBusy(true);
     try {
       const p = thePickup();
-      const v = await api.post<RideView>('/rides', { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, note: note.trim() || undefined });
+      const v = await api.post<RideView>('/rides', { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, routeToken: quote.routeToken, note: note.trim() || undefined });
       if (v.status === 'PENDING_PAYMENT') await openRidePayment(v.rideNumber);
       navigation.replace('RideDetail', { number: v.rideNumber });
     } catch (e) {

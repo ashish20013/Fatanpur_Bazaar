@@ -26,6 +26,7 @@ import { SettingError, SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { AdminService } from './admin.service';
 import { AnalyticsService, BREAKDOWNS, toCsv, type Breakdown } from './analytics.service';
+import { MapsService } from '../location/maps.service';
 import { NotificationService } from '../notifications/notification.service';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -197,6 +198,7 @@ export class AdminSettingsController {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly maps: MapsService,
   ) {}
 
   /**
@@ -208,6 +210,7 @@ export class AdminSettingsController {
     const s = this.settings;
     const push = await this.notify.pushConfig();
     const tile = await s.str('map_tile_url', '');
+    const map = await this.maps.now();
     const host = (() => {
       try {
         return new URL(tile.replace(/\{[xyz]\}/g, '0')).host;
@@ -227,7 +230,7 @@ export class AdminSettingsController {
       },
       { key: 'fcm', status: push.fcm ? 'SET' : 'NOT_SET', source: push.source.fcm, detail: null, editable: true },
       { key: 'webpush', status: push.vapidPublic && push.vapidPrivate ? 'SET' : 'NOT_SET', source: push.source.webpush, detail: null, editable: true },
-      { key: 'maps', status: tile ? 'SET' : 'NOT_SET', source: 'panel', detail: host || null, editable: true },
+      { key: 'maps', status: map.mode === 'GOOGLE' ? 'ON' : tile ? 'SET' : 'NOT_SET', source: 'panel', detail: map.mode === 'GOOGLE' ? 'Google' : host || null, editable: true },
       { key: 'smtp', status: (await s.str('smtp_host', '')) && (await s.hasSecret('smtp_password')) ? 'SET' : 'NOT_SET', source: 'panel', detail: 'P6', editable: true },
       { key: 'turn', status: (await s.str('turn_url', '')) && (await s.hasSecret('turn_secret')) ? 'SET' : 'NOT_SET', source: 'panel', detail: 'P6', editable: true },
       { key: 'settings_key', status: process.env.SETTINGS_ENC_KEY ? 'SET' : 'NOT_SET', source: 'env', detail: process.env.SETTINGS_ENC_KEY ? 'v2' : 'v1 (APP_SECRET)', editable: false },

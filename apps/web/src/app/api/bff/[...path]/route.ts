@@ -96,6 +96,7 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
   if (guest) headers['x-guest-key'] = guest;
   const idem = req.headers.get('x-idempotency-key');
   if (idem) headers['x-idempotency-key'] = idem;
+  if (req.headers.get('x-map') === 'google') headers['x-map'] = 'google'; // C253
 
   // Multipart (prescription/product image upload) ko byte-for-byte aage bhejna hai;
   // JSON ke liye text hi kaafi hai.

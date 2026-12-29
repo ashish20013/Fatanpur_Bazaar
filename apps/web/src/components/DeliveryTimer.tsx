@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { OrderDetail, OrderStatus } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import { formatDate } from '@/lib/format';
+import { useLive } from '@/lib/use-live';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { order as nsOrder } from '@/lib/i18n/ns/order';
@@ -22,7 +23,7 @@ const DEAD: OrderStatus[] = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVER
  * YELLOW; the moment the delivery partner marks it delivered → "सफलतापूर्वक डिलीवर हो गया".
  * Time comes from the SERVER (clockStartAt + serverNow) — many village phones have a wrong clock,
  * so we only use the phone to count seconds, never to know what time it is.
- * Status is re-checked every 20 s (and instantly via the tracking socket when a rider is live).
+ * Status is re-checked every 20 s and at once over the live connection.
  */
 export function DeliveryTimer({
   lang,
@@ -54,6 +55,18 @@ export function DeliveryTimer({
   const [status, setStatus] = useState(initialStatus);
 
   useEffect(() => setStatus(initialStatus), [initialStatus]);
+  // a rider has taken it: his place on the map appears at once, not with the next question
+  useLive(
+    {
+      'order.status.updated': (p) => {
+        const e = p as { orderNumber: string; status: OrderStatus };
+        if (e.orderNumber !== orderNumber || e.status === status) return;
+        setStatus(e.status);
+        router.refresh();
+      },
+    },
+    () => undefined,
+  );
   useEffect(() => {
     if (DONE.includes(status) || DEAD.includes(status)) return;
     const tick = setInterval(() => setNow(Date.now() + offset.current), 1000);

@@ -5,7 +5,16 @@ import { colors, radius } from '../../theme/tokens';
 import { Icon } from '../Icon';
 
 export type MarkerKind = 'pickup' | 'pin' | 'approach' | 'rider';
-export type MapMarker = { lat: number | string; lng: number | string; kind: MarkerKind; label: string; /** an old position is never shown as if it were live */ stale?: boolean };
+export type MapMarker = {
+  lat: number | string;
+  lng: number | string;
+  kind: MarkerKind;
+  label: string;
+  /** an old position is never shown as if it were live */
+  stale?: boolean;
+  /** where the mark is on its way to that point (useGlide) */
+  drawn?: { lat: number; lng: number };
+};
 
 /** The rider is drawn last, above the pins. */
 export const onTop = (m: MapMarker[]): MapMarker[] => [...m].sort((a, b) => Number(a.kind === 'rider') - Number(b.kind === 'rider'));

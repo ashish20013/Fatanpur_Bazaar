@@ -9,12 +9,11 @@ import { colors, font, radius, space, type as t } from '../theme/tokens';
 import { Button } from './Button';
 import { LiveMap } from './map/LiveMap';
 import type { MapMarker } from './map/marks';
+import { openWay } from '../store/mapMode';
 
 type Board = { offers: MedTripView[]; active: MedTripView[] };
 type Act = (id: number, what: string, body: Record<string, unknown>, ok?: string) => Promise<void>;
 type Words = (typeof medTripWords)['hi'];
-/** the exact DB value goes into the link (§11.7) */
-const way = (p: { lat?: string | null; lng?: string | null }): void => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`).catch(() => undefined);
 const place = (...x: (string | null | undefined)[]): string => x.filter(Boolean).join(', ');
 
 /** C245 — medicine parcels for the rider (same as the website's /delivery): what waits, and what he carries, step by step. */
@@ -99,14 +98,14 @@ function Trip({ x, m, busy, act, onChat, onErr }: { x: MedTripView; m: Words; bu
         <Text style={styles.text}>{label}: <Text style={styles.strong}>{name}</Text></Text>
         <Text style={styles.help}>{text}</Text>
       </View>
-      {p.lat && p.lng ? <Button label={m.way} variant="secondary" onPress={() => way(p)} /> : null}
+      {p.lat && p.lng ? <Button label={m.way} variant="secondary" onPress={() => openWay({ lat: p.lat!, lng: p.lng! })} /> : null}
     </View>
   );
   return (
     <View style={styles.card}>
       <Head x={x} m={m} />
       <Text style={styles.help}>{x.medNumber}</Text>
-      <LiveMap markers={marks} label={m.map} height={230} />
+      <LiveMap markers={marks} label={m.map} height={230} trip={{ kind: 'MED', no: x.medNumber, leg: x.status, me: true }} />
       {stop(m.from, x.store.name, x.store.address ?? '', x.store)}
       {stop(m.to, x.drop.name, place(x.drop.line1, x.drop.landmark, x.drop.village), x.drop)}
       <Text style={styles.paid}>{m.noCash}</Text>

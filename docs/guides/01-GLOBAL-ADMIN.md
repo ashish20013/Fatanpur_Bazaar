@@ -41,8 +41,29 @@
 | ऐप की सूचना और घंटी | Firebase में प्रोजेक्ट, Android ऐप `com.fatanpurbazaar.app` जोड़ें। `google-services.json` अपने PC पर `apps/mobile/android/app/` में रखें। Project settings → Service accounts → **Generate new private key** वाली JSON यहाँ **Firebase** में चिपकाएँ | ऐप बंद हो तो फ़ोन नहीं बजेगा |
 | वेबसाइट की सूचना | सर्वर पर `docker compose exec api node dist/cli.js vapid` चलाएँ, दोनों चाबियाँ **Web Push** में भरें | ब्राउज़र बंद हो तो सूचना नहीं |
 | कॉल | सर्वर पर `callrelay.sh` (check, install, add-tenant), फिर **TURN** के तीन खाने भरें और **Test the call relay** दबाएँ | मोबाइल नेटवर्क पर कई कॉल नहीं जुड़ेंगी |
-| ऐप में Google नक्शा (बिना शुल्क) | Google Cloud में billing खाता → **Maps SDK for Android** चालू → API key → Application restriction में Android ऐप `com.fatanpurbazaar.app` और SHA-1 (Play वाला और अपना), API restriction में सिर्फ़ Maps SDK for Android। चाबी PC पर `apps/mobile/.env` में `GOOGLE_MAPS_KEY=`, फिर नया APK | ऐप OpenStreetMap दिखाता रहेगा |
+| Google नक्शा (वेबसाइट और ऐप) | नीचे **नक्शा** वाला हिस्सा देखें | सब जगह OpenStreetMap दिखता रहेगा |
 | राइडर के लिए सड़क का रास्ता | सर्वर पर `georoute.sh install`, फिर **Road routing** में VALHALLA | सीधी रेखा का अनुमान दिखेगा |
+
+## नक्शा: Google पहले, अपना नक्शा बाद में
+
+**System → Maps** में दिखता है कि अभी कौन सा नक्शा चालू है, इस महीने कितना इस्तेमाल हुआ और Google कब लौटेगा। Google का मुफ़्त हिस्सा 90% होते ही वेबसाइट, ऐप, रास्ता और बटन सब एक साथ OpenStreetMap पर चले जाते हैं। नए महीने में Google अपने-आप लौटता है। आपको 80% पर और हर बदलाव पर सूचना मिलती है।
+
+**एक बार का काम**
+1. सर्वर पर `bash /srv/fbstaging/src/infra/shared/georoute/georoute.sh switch` (गिनती सेवा), फिर `/srv/georoute/bin/georoute.sh attach fbstaging`। असली साइट बाद में, अलग से।
+2. Google Cloud में एक project और एक billing खाता। चालू करें: **Maps JavaScript API**, **Maps SDK for Android**, **Routes API**। कोई और API नहीं।
+3. तीन key बनाएँ और हर एक को बंद (restrict) करें:
+   - वेबसाइट: HTTP referrer `https://fatanpurbazaar.com/*` और `https://staging.fatanpurbazaar.com/*`, सिर्फ़ Maps JavaScript API
+   - Android: package `com.fatanpurbazaar.app` और SHA-1 (Play वाला और अपना), सिर्फ़ Maps SDK for Android
+   - सर्वर: सर्वर का IP, सिर्फ़ Routes API
+4. **Quotas** में *Map loads per day* और *Compute Routes requests per day* दोनों 2,000 करें। हमारी गिनती कभी चूके तो यह दूसरा ताला है।
+5. Billing में ₹1 का budget alert। वह रोकता नहीं, सिर्फ़ बताता है।
+6. तीनों key **Maps** पन्ने पर भरें, सहेजें, **Test the server key** दबाएँ। नीचे "What a customer sees" में असली नक्शा दिखना चाहिए।
+7. नया APK बनाएँ। Android वाली key वह पैनल से खुद ले लेता है।
+
+**ध्यान रखें**
+- उसी billing खाते पर कोई और साइट Google Maps चलाए और इस गिनती सेवा से न पूछे, तो वह हिस्सा यहाँ नहीं दिखेगा। Google Cloud का आँकड़ा ज़्यादा हो तो **Google Cloud shows a higher count?** में लिख दें।
+- सेवा महीने के बीच में शुरू हो तो बीते दिन पूरे इस्तेमाल माने जाते हैं। इसलिए पहले महीने Google जल्दी रुक सकता है।
+- **Switch Google off** से Google तुरंत बंद हो जाता है।
 
 ## हर रोल का टेस्ट लॉगिन (सिर्फ़ staging)
 

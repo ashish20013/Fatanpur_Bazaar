@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { RideVehicleKind, RiderRideView } from '@fb/shared-types';
+import { rideKm } from '@fb/shared-types/dist/map-mode';
 import { bell } from '@/lib/bell';
 import { call, errText } from '@/lib/client';
 import { useLive } from '@/lib/use-live';
@@ -13,11 +14,10 @@ import { buttonClass } from '../ui';
 import { OpenOrderChat } from '../chat/OpenOrderChat';
 import { jobChanged, useMyPlace } from '@/lib/my-place';
 import { LiveMap, type Tiles } from '../map/LiveMap';
+import { PlaceLink } from '../map/PlaceLink';
 import { RideSos } from '../RideSos';
 
 export type RiderBoard = { offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
-/** the exact DB value goes into the link (§11.7: never rounded) */
-const nav = (p: { lat: string; lng: string }): string => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 
 /** v2 P10b (C163) — the rider's ride board: offers (first to take wins), the current ride step by step, history. */
 export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang; initial: RiderBoard; chatOn?: boolean; map?: Tiles }): React.ReactNode {
@@ -106,7 +106,7 @@ export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang;
             {r.current} · {r.status[a.status]}
           </h2>
           <p className="text-base">
-            {r.kind[a.kind]} · {(a.distanceM / 1000).toFixed(1)} km · <b>{r.earn(a.earning)}</b>
+            {r.kind[a.kind]} · {rideKm(a)} km · <b>{r.earn(a.earning)}</b>
           </p>
           {a.customerName ? (
             <p className="text-base">
@@ -118,19 +118,20 @@ export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang;
             map={map}
             label={r.mapTitle}
             height={240}
+            trip={{ kind: 'RIDE', no: a.rideNumber, leg: a.status, me: true }}
             markers={[{ ...a.pickup, kind: 'pickup', label: r.pickup }, { ...a.drop, kind: 'pin', label: r.drop }, ...(here ? [{ lat: here.lat, lng: here.lng, kind: 'rider' as const, label: r.you }] : [])]}
           />
           <p className="text-base">
             {r.pickup}: {a.pickup.label}{' '}
-            <a href={nav(a.pickup)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-em-700">
+            <PlaceLink way to={a.pickup} className="inline-flex min-h-12 items-center font-semibold text-em-700">
               {r.openMap}
-            </a>
+            </PlaceLink>
           </p>
           <p className="text-base">
             {r.drop}: {a.drop.label}{' '}
-            <a href={nav(a.drop)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold text-em-700">
+            <PlaceLink way to={a.drop} className="inline-flex min-h-12 items-center font-semibold text-em-700">
               {r.openMap}
-            </a>
+            </PlaceLink>
           </p>
           {a.note ? <p className="text-base text-ink-2">“{a.note}”</p> : null}
           {chatOn ? <OpenOrderChat lang={lang} orderNumber={a.rideNumber} endpoint={`/chats/ride/${a.rideNumber}`} base="/delivery/chat" label={r.talkCustomer} /> : null}
@@ -181,7 +182,7 @@ export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang;
           {b.offers.map((o) => (
             <div key={o.rideNumber} className="space-y-2 rounded border border-line bg-card p-4">
               <p className="text-base">
-                <b>{r.kind[o.kind]}</b> · {(o.distanceM / 1000).toFixed(1)} km · <b className="text-em-700">{r.earn(o.earning)}</b>
+                <b>{r.kind[o.kind]}</b> · {rideKm(o)} km · <b className="text-em-700">{r.earn(o.earning)}</b>
               </p>
               <p className="text-base">
                 {o.pickup.label} → {o.drop.label}

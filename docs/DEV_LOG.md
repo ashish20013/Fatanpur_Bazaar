@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-29 08:23 IST — Naksha: Google pehle (muft hisse tak), apna OpenStreetMap baad me; rasta aur minute live
+Kya maanga gaya: Google Maps pehla, par bill kabhi nahi; 90% muft hissa hote hi sab kuch apne aap doosre setup par, dono ek saath kabhi nahi; ek hi setup saare project ke liye; key Global Admin panel se; Rapido/Zomato jaisi safai. Permission mili "ok ab karo", sirf sandbox + `v2-p2`.
+Kya kiya: C253–C257, A72. (1) `mapswitch`: georoute ke andar chhota container jo saare project ki ek ginti rakhta hai. (2) API: panel ki key, Google ka rasta, har screen ko ek hi jawab, 80% aur badalne par maalik ko khabar, roz OSM ki jaanch. (3) Website aur app: Google ka naksha + satellite, khuli screen apne aap badalti hai, rider ka rasta, bache minute aur km. (4) Maalik ka **Maps** panna dono me. (5) Android key APK banate samay panel se.
+Raaste me mila aur theek kiya: naya order rakhte hi rider ke lene par grahak ka naksha 20 second baad aata tha, ab turant.
+Files: `infra/shared/georoute/*`, api `modules/maps`, `location/maps.service.ts`, `routing.service.ts`, `rides.service.ts`; shared `map-mode.ts`, `map-admin-words.ts`; web `lib/map-mode.ts`, `google-map.ts`, `live-road.ts`, `components/map/*`, `admin/MapsAdmin.tsx`; app `store/mapMode.ts`, `hooks/useLiveRoad.ts`, `useGlide.ts`, `AdminMaps.tsx`, `build.gradle`.
+DB: migration 084 (sirf 7 nayi setting, kuch hataya nahi). Bina key ke sab kuch pehle jaisa: OSM.
+Test: ginti 12/12 · shared 105 · unit 224 · integration 379 · E2E 26 · website ki kahani Google ki asli library ke saath · app do phone, dono naksho par · 14 login · APK bana. Poora: TEST_REPORT.
+Nahi jaancha: asli key, asli Google rasta, asli phone, gaon ki sadak, staging. Kahan hai: v2-p2. VPS/staging/live me kuch nahi badla.
+Owner ko karna hai: guides/01 "नक्शा" (georoute.sh switch, Google Cloud, teen key, quota, naya APK); Google se likhit sawaal, live se pehle.
+
 ## 2026-12-29 04:53 IST — Product card 30% chhota, website aur app
 Kya maanga gaya: poore project me product card ki unchai 30% kam.
 Kya kiya: C252. Website 360 px par 200 → 139, computer par 283 → 193, category 324 → 217. App 320 px par 204 → 145, category 250 → 176. Photo ke neeche 9 px ki faltu jagah bhi hati. Category panne ke upar ke button ("आटा-दाल") do line me kat rahe the, theek.

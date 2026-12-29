@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, StyleSheet, Text, View, type NativeTouchEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { panBy, tilesOf, toScreen, zoomTo, type MapViewState } from '@fb/shared-types';
 import Svg, { Polyline } from 'react-native-svg';
+import { googleSilent, useMapMode } from '../../store/mapMode';
 import { useSettings } from '../../store/settings';
 import { colors } from '../../theme/tokens';
 import { GoogleMap } from './GoogleMap';
@@ -11,9 +12,6 @@ import { Mark, MARK, onTop, type MapMarker } from './marks';
 /** OpenStreetMap's tile policy asks every app to identify itself. */
 const TILE_HEADERS = { 'User-Agent': 'FatanpurBazaar/2 (+https://fatanpurbazaar.com)' };
 type P = { x: number; y: number };
-
-/** Google's map said nothing: no Play services or a wrong key. For the rest of this run the app draws its own. */
-let googleSilent = false;
 
 export type MapProps = {
   view: MapViewState;
@@ -31,22 +29,13 @@ export type MapProps = {
 
 /**
  * The one map of the app: drag with one finger, pinch with two, double tap (the same maths as the website, shared-types map-view).
- * Whoever uses it owns the view. Without `onView` it stands still and the page scrolls. The picture is Google's own map when the
- * build has a key and the panel says so (C249), else OpenStreetMap tiles; pins and points are the same either way.
+ * Whoever uses it owns the view. Without `onView` it stands still and the page scrolls. The picture is Google's own map while
+ * the server says so (C249, C253), else OpenStreetMap tiles, never both; pins and points are the same either way.
  */
 export function MapCanvas(p: MapProps): React.JSX.Element {
-  const { map } = useSettings();
-  const [silent, setSilent] = useState(googleSilent);
-  if (!map.google || silent) return <TileMap {...p} />;
-  return (
-    <GoogleMap
-      {...p}
-      onSilent={() => {
-        googleSilent = true;
-        setSilent(true);
-      }}
-    />
-  );
+  const mode = useMapMode();
+  if (!mode) return <View style={[styles.box, p.style]} testID="map-wait" />;
+  return mode === 'GOOGLE' ? <GoogleMap {...p} onSilent={googleSilent} /> : <TileMap {...p} />;
 }
 
 function TileMap({ view, onView, markers = [], line, straight, centre, label, style, onSize }: MapProps): React.JSX.Element {
@@ -135,7 +124,7 @@ function TileMap({ view, onView, markers = [], line, straight, centre, label, st
           </Svg>
         ) : null}
         {onTop(markers).map((m, i) => {
-          const q = toScreen(view, { lat: Number(m.lat), lng: Number(m.lng) }, size.w, size.h);
+          const q = toScreen(view, m.drawn ?? { lat: Number(m.lat), lng: Number(m.lng) }, size.w, size.h);
           return (
             <View key={`${m.kind}${i}`} testID={`pin-${m.kind}-${m.lat}-${m.lng}`} style={{ position: 'absolute', left: q.x - MARK[m.kind].ax, top: q.y - MARK[m.kind].ay }}>
               <Mark kind={m.kind} stale={m.stale} />

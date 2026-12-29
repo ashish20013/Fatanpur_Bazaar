@@ -10,6 +10,9 @@ import { ZoomButtons } from './ZoomButtons';
 /** No picture at all after this long: the key is wrong or the phone has no Play services. */
 const SILENT_MS = 15_000;
 
+/** his choice holds for the next map too */
+let lastSatellite = false;
+
 const cameraOf = (v: MapViewState): Camera => {
   const p = fromWorld(v);
   return { center: { latitude: p.lat, longitude: p.lng }, zoom: v.z, heading: 0, pitch: 0 };
@@ -28,6 +31,7 @@ export function GoogleMap({ view, onView, markers = [], line, straight, centre, 
   const silent = useRef(onSilent);
   silent.current = onSilent;
   const drawn = useRef(false);
+  const [satellite, setSatellite] = useState(lastSatellite);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -69,6 +73,7 @@ export function GoogleMap({ view, onView, markers = [], line, straight, centre, 
         <MapView
           ref={ref}
           provider={PROVIDER_GOOGLE}
+          mapType={satellite ? 'hybrid' : 'standard'}
           style={StyleSheet.absoluteFill}
           initialCamera={first}
           scrollEnabled={live}
@@ -99,7 +104,7 @@ export function GoogleMap({ view, onView, markers = [], line, straight, centre, 
           {centre(size.w, size.h)}
         </View>
       ) : null}
-      {live ? <ZoomButtons step={(dz) => onView?.(zoomTo(shown.current, Math.round(shown.current.z) + dz))} /> : null}
+      {live ? <ZoomButtons step={(dz) => onView?.(zoomTo(shown.current, Math.round(shown.current.z) + dz))} satellite={satellite} onSatellite={() => setSatellite((lastSatellite = !satellite))} /> : null}
     </View>
   );
 }
@@ -114,7 +119,7 @@ function Pin({ m }: { m: MapMarker }): React.JSX.Element {
   }, [m.kind, m.stale]);
   const { w, h, ax, ay } = MARK[m.kind];
   return (
-    <Marker identifier={`pin-${m.kind}-${m.lat}-${m.lng}`} coordinate={{ latitude: Number(m.lat), longitude: Number(m.lng) }} anchor={{ x: ax / w, y: ay / h }} tracksViewChanges={fresh} zIndex={m.kind === 'rider' ? 2 : 1} tappable={false}>
+    <Marker identifier={`pin-${m.kind}-${m.lat}-${m.lng}`} coordinate={{ latitude: m.drawn?.lat ?? Number(m.lat), longitude: m.drawn?.lng ?? Number(m.lng) }} anchor={{ x: ax / w, y: ay / h }} tracksViewChanges={fresh} zIndex={m.kind === 'rider' ? 2 : 1} tappable={false}>
       <Mark kind={m.kind} stale={m.stale} />
     </Marker>
   );

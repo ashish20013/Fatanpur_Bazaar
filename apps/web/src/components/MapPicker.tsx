@@ -6,6 +6,7 @@ import { fromWorld, viewAt, type MapViewState } from '@fb/shared-types/dist/map-
 import { googleMapsUrl } from '@fb/shared-types/dist/google-link';
 import { call, errText } from '@/lib/client';
 import { acquireFix } from '@/lib/gps';
+import { useMapMode } from '@/lib/map-mode';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
@@ -39,6 +40,7 @@ export function MapPicker({
   attribution?: string;
 }): React.ReactNode {
   const t = pickNs(lang, { common: nsCommon, loc: nsLoc });
+  const mode = useMapMode();
   const [v, setV] = useState<MapViewState>(() => viewAt(start, 17));
   // the point the view stands on exactly; null once a finger has moved the map
   const exact = useRef<{ lat: number; lng: number; moved: boolean } | null>(null);
@@ -106,7 +108,7 @@ export function MapPicker({
       <div className="space-y-1 px-4 py-2 text-base">
         {note ? <p className="font-semibold text-ink">{note}</p> : null}
         <p className="text-ink-2">{t.loc.mapHint}</p>
-        {linkOpen ? (
+        {linkOpen && mode === 'GOOGLE' ? (
           <form
             className="flex items-end gap-2"
             onSubmit={(e) => {
@@ -121,9 +123,9 @@ export function MapPicker({
             </label>
             <button type="submit" disabled={!link.trim()} className="h-12 shrink-0 rounded border border-em-700 px-4 text-base font-semibold text-em-800 disabled:opacity-50">{t.loc.linkGo}</button>
           </form>
-        ) : (
+        ) : mode === 'GOOGLE' ? (
           <button type="button" onClick={() => setLinkOpen(true)} className="min-h-11 text-base font-semibold text-em-700">{t.loc.haveLink}</button>
-        )}
+        ) : null}
         {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
       </div>
       <MapCanvas
@@ -147,7 +149,7 @@ export function MapPicker({
           </div>
         )}
         buttons={
-          <button type="button" disabled={finding} onClick={() => void mine()} className="absolute bottom-3 left-3 flex h-12 items-center gap-2 rounded-lg bg-card px-4 text-base font-semibold text-ink shadow-2 ring-1 ring-line disabled:opacity-60">
+          <button type="button" disabled={finding} onClick={() => void mine()} className="flex h-12 items-center gap-2 rounded-lg bg-card px-4 text-base font-semibold text-ink shadow-2 ring-1 ring-line disabled:opacity-60">
             <Icon name="current-location" size={18} /> {finding ? t.loc.taking : t.loc.mine}
           </button>
         }

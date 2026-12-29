@@ -116,6 +116,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     ...(me.isGlobalAdmin
       ? [
           { href: '/admin/features', label: 'Features (owner)', icon: 'bolt', group: 'System' },
+          { href: '/admin/maps', label: 'Maps (owner)', icon: 'map-2', group: 'System' },
           // v2 P2.4 (A32) — change any UI wording, Hindi or English.
           { href: '/admin/texts', label: 'Text / शब्द (owner)', icon: 'language', group: 'System' },
         ]

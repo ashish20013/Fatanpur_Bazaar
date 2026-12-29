@@ -46,6 +46,7 @@ const otpFor = (p) => {
     await shot(page, dir, 'addr_auto');
     await page.getByText(/जगह बदलें/).first().click();
     await page.waitForTimeout(1200);
+    if (process.env.FB_GOOGLE) { // C253: a Google link is only offered while Google's map is on
     await page.getByText('Google Maps का लिंक है?', { exact: true }).click();
     const link = page.getByLabel(/Google Maps का लिंक चिपकाएँ/);
     await link.fill('https://mappls.com/abc');
@@ -54,9 +55,10 @@ const otpFor = (p) => {
     await link.fill('https://www.google.com/maps/place/X/@25.7,81.9,17z/data=!3d25.7431111!4d81.9552222');
     await page.getByText('लगाएँ', { exact: true }).click();
     await page.waitForTimeout(1500);
+    } else check(!(await page.getByText(/Google Maps का लिंक/).filter({ visible: true }).count()), 'our own map: nothing of Google is offered');
     await shot(page, dir, 'addr_map');
     await page.getByText('यही सही जगह है', { exact: true }).first().click();
-    check(await vis('जगह पक्की हो गई'), 'the linked spot is taken');
+    if (process.env.FB_GOOGLE) check(await vis('जगह पक्की हो गई'), 'the linked spot is taken');
     const inputs = page.locator('input:visible');
     await inputs.nth(0).fill('राम'); await inputs.nth(1).fill('जाँच ऐप'); await inputs.nth(2).fill(phone);
     const ov1 = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

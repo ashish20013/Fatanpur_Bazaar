@@ -6,6 +6,7 @@ import type { AddressView, RideOptionsView, RideQuote, RideVehicleKind, RideView
 import { acquireFix, registerFix } from '@/lib/gps';
 import { BRAND } from '@/lib/env';
 import { call, errText } from '@/lib/client';
+import { mapCall } from '@/lib/map-mode';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { loc as nsLoc } from '@/lib/i18n/ns/loc';
@@ -40,6 +41,8 @@ export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: La
   const [mapFor, setMapFor] = useState<'pickup' | 'drop' | null>(null);
   const [mapStart, setMapStart] = useState<{ lat: number; lng: number }>({ lat: BRAND.lat, lng: BRAND.lng });
   const [quote, setQuote] = useState<RideQuote | null>(null);
+  /** the same trip with another vehicle needs no new measuring */
+  const way = useRef<string | undefined>(undefined);
   const [pay, setPay] = useState<'WALLET' | 'ONLINE'>('WALLET');
   const [wallet, setWallet] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
@@ -105,7 +108,9 @@ export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: La
     setErr(null);
     setBusy(true);
     try {
-      setQuote(await call<RideQuote>('/rides/quote', { method: 'POST', body: b }));
+      const q = await mapCall<RideQuote>('/rides/quote', { method: 'POST', body: { ...b, routeToken: way.current } });
+      way.current = q.routeToken;
+      setQuote(q);
     } catch (e) {
       setErr(errText(e, lang));
     } finally {
@@ -121,7 +126,7 @@ export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: La
     setBusy(true);
     try {
       const p = thePickup();
-      const v = await call<RideView>('/rides', { method: 'POST', body: { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, note: note.trim() || undefined } });
+      const v = await call<RideView>('/rides', { method: 'POST', body: { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, routeToken: quote.routeToken, note: note.trim() || undefined } });
       if (v.status === 'PENDING_PAYMENT') {
         const s = await call<{ paymentSessionId: string; mode: string }>(`/rides/${v.rideNumber}/pay`, { method: 'POST', body: {} });
         router.push(`/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(v.rideNumber)}`);

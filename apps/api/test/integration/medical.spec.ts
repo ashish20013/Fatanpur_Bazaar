@@ -389,6 +389,8 @@ describe('medical stores (P14g)', () => {
     assert.equal((await position(won, 25.7418888, 81.9539999)).body.data!.active, 1);
     v = (await see(no, c)).body.data!;
     assert.deepEqual([v.trip!.riderAt!.lat, v.trip!.riderAt!.lng, v.trip!.riderAt!.stale], ['25.7418888', '81.9539999', false]);
+    const road = await post<{ to: string; route: { line: [number, number][] } }>(t, '/maps/live', { token: c.token, body: { kind: 'MED', no: v.medNumber } });
+    assert.deepEqual([road.status, road.body.data!.to, road.body.data!.route.line[0]], [200, v.trip!.status === 'PICKED' ? 'DROP' : 'PICKUP', [81.9539999, 25.7418888]]);
     assert.equal(v.otp, undefined, 'no code before it has left the store');
     const chat = await post<ChatView>(t, `/chats/med-rider/${no}`, { token: c.token });
     assert.equal(chat.body.data!.kind, 'MED_RIDER');

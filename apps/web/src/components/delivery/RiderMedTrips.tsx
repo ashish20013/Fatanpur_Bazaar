@@ -10,11 +10,10 @@ import { jobChanged, useMyPlace } from '@/lib/my-place';
 import { useLive } from '@/lib/use-live';
 import { OpenOrderChat } from '../chat/OpenOrderChat';
 import { LiveMap, type MapMarker, type Tiles } from '../map/LiveMap';
+import { PlaceLink } from '../map/PlaceLink';
 import { buttonClass } from '../ui';
 
 export type MedBoard = { offers: MedTripView[]; active: MedTripView[] };
-/** the exact DB value goes into the link (§11.7: never rounded) */
-const way = (p: { lat?: string | null; lng?: string | null }): string => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 const place = (...x: (string | null | undefined)[]): string => x.filter(Boolean).join(', ');
 
 /** C245 — medicine parcels for the rider: the ones waiting (first to take wins) and the ones he carries, step by step. */
@@ -87,14 +86,14 @@ function Trip({ t, m, lang, map, busy, chatOn, here, act }: { t: MedTripView; m:
   const stop = (label: string, name: string | undefined, text: string, p: { lat?: string | null; lng?: string | null }): React.ReactNode => (
     <div className="flex items-center justify-between gap-3">
       <p className="min-w-0"><span className="text-ink-3">{label}: </span><b>{name}</b><span className="block text-ink-2">{text}</span></p>
-      {p.lat && p.lng ? <a href={way(p)} target="_blank" rel="noopener noreferrer" className={`${buttonClass('secondary', 'sm')} shrink-0`}>{m.way}</a> : null}
+      <PlaceLink way to={p} className={`${buttonClass('secondary', 'sm')} shrink-0`}>{m.way}</PlaceLink>
     </div>
   );
   return (
     <article className="fb-card space-y-3 border-em-600 p-4 text-base" data-trip={t.medNumber}>
       <p className="flex justify-between gap-2"><b>{m.kind[t.kind]}</b><b className="shrink-0 text-em-700">{m.earn(String(Number(t.earning)))}</b></p>
       <p className="text-sm tabular-nums text-ink-3">{t.medNumber}</p>
-      <LiveMap lang={lang} map={map} markers={marks} label={m.map} height={230} />
+      <LiveMap lang={lang} map={map} markers={marks} label={m.map} height={230} trip={{ kind: 'MED', no: t.medNumber, leg: t.status, me: true }} />
       {stop(m.from, t.store.name, t.store.address ?? '', t.store)}
       {stop(m.to, t.drop.name, place(t.drop.line1, t.drop.landmark, t.drop.village), t.drop)}
       <p className="rounded bg-g-100 px-3 py-2">{m.noCash}</p>

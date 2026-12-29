@@ -5,6 +5,8 @@
 #
 #   georoute.sh install [geo-<ver> | file.tar.gz]   → download the release built by GitHub Actions (latest if none),
 #                                                      check SHA256, unpack, switch `current`, start, test route
+#   georoute.sh switch                               → install/update only the map switcher (Google ↔ this setup, C253);
+#                                                      the road service is not touched
 #   georoute.sh status                               → version, RAM/CPU, disk, test route
 #   georoute.sh test                                 → one route near Fatanpur (motorcycle) — must give road km
 #   georoute.sh set GEO_MEM 768m | GEO_CPUS 1.5 | GEO_THREADS 3   → change a limit + restart
@@ -32,11 +34,13 @@ probe() { # Fatanpur store centre → ~2 km east, from inside the network (no ho
     -d '{"locations":[{"lat":25.742,"lon":81.954},{"lat":25.742,"lon":81.974}],"costing":"motorcycle","directions_type":"none"}' \
     | grep -o '"length":[0-9.]*' | head -1 || true
 }
+sw_ok() { dc exec -T mapswitch node -e "fetch('http://127.0.0.1:8010/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; }
 self_copy() {
   install -d -m 750 "$DIR" "$DIR/bin" "$DIR/releases"
-  if [[ $SRC != "$DIR/bin" ]]; then install -m 750 "$SRC/georoute.sh" "$DIR/bin/"; install -m 644 "$SRC/compose.yaml" "$DIR/bin/"; fi
+  if [[ $SRC != "$DIR/bin" ]]; then install -m 750 "$SRC/georoute.sh" "$DIR/bin/"; install -m 644 "$SRC/compose.yaml" "$SRC/switch.mjs" "$DIR/bin/"; fi
   install -m 644 "$DIR/bin/compose.yaml" "$DIR/compose.yaml"
   [[ -f $DIR/.env ]] || printf 'GEO_MEM=512m\nGEO_CPUS=1.0\nGEO_THREADS=2\n' > "$DIR/.env"
+  install -d -m 700 -o 1000 -g 1000 "$DIR/switch-state"
   printf '#!/bin/sh\nexec %s/bin/georoute.sh health-check\n' "$DIR" > "$DIR/health-check"; chmod 750 "$DIR/health-check"
 }
 
@@ -73,6 +77,12 @@ case "${1:-}" in
     for d in "$DIR"/releases/*; do n=$(basename "$d"); [[ releases/$n == "$(readlink "$DIR/current")" || releases/$n == "$(readlink "$DIR/previous" 2>/dev/null)" ]] || rm -rf "$d"; done
     say "Har project ke Global Admin → Integrations: routing provider = VALHALLA, routing URL = http://georoute:8002" ;;
 
+  switch)
+    self_copy; net
+    set -a; . "$DIR/.env"; set +a
+    dc up -d --no-deps --force-recreate mapswitch; sleep 4
+    sw_ok && say "map switcher chalu ✓  (panel me link: http://mapswitch:8010)" || { dc logs --tail=20 mapswitch; die "map switcher nahi chala. Hataane ke liye: docker compose -f $DIR/compose.yaml rm -sf mapswitch"; } ;;
+
   attach|detach)
     p=${2:?project}; [[ $p =~ ^[a-z0-9_-]+$ && -f /srv/$p/compose.yaml ]] || die "/srv/$p/compose.yaml nahi mila"
     o=/srv/$p/compose.override.yaml
@@ -93,6 +103,7 @@ YML
     (cd "/srv/$p" && docker compose --profile app up -d --no-deps api) && sleep 5
     (cd "/srv/$p" && docker compose ps api --format '{{.Name}} {{.Status}}')
     if [[ $1 == attach ]]; then
+      docker exec "$(cd "/srv/$p" && docker compose ps -q api)" node -e "fetch('http://mapswitch:8010/health').then(r=>console.log('API → mapswitch:', r.status)).catch(e=>console.log('API → mapswitch band (georoute.sh switch):', e.message))"
       api=$(cd "/srv/$p" && docker compose ps -q api)
       docker exec "$api" node -e "fetch('http://georoute:8002/status').then(r=>console.log('API → georoute:', r.status)).catch(e=>console.log('API → georoute FAILED', e.message))"
     fi ;;
@@ -104,28 +115,31 @@ YML
     dc ps --format '{{.Name}} {{.Status}}' 2>/dev/null || true
     id=$(dc ps -q georoute 2>/dev/null); [[ -n $id ]] && docker stats --no-stream --format 'RAM={{.MemUsage}} CPU={{.CPUPerc}}' "$id"
     du -sh "$DIR/releases" 2>/dev/null; df -h "$DIR" | tail -1
-    r=$(probe); echo "test route: ${r:-FAILED}" ;;
+    r=$(probe); echo "test route: ${r:-FAILED}"
+    sw_ok && dc exec -T mapswitch node -e "fetch('http://127.0.0.1:8010/v1/state?project=status').then(r=>r.json()).then(s=>console.log('map:', s.mode, s.reason??'', s.usage.map(u=>u.sku+' '+u.month+'/'+u.monthLimit+' (aaj '+u.day+')').join(' · ')))" || echo "map switcher: band" ;;
 
   set)
     k=${2:?KEY}; v=${3:?value}
-    [[ $k =~ ^GEO_(MEM|CPUS|THREADS)$ && $v =~ ^[0-9.]+[mgMG]?$ ]] || die "sirf GEO_MEM / GEO_CPUS / GEO_THREADS"
+    [[ $k =~ ^(GEO_(MEM|CPUS|THREADS)|SWITCH_MEM)$ && $v =~ ^[0-9.]+[mgMG]?$ ]] || die "sirf GEO_MEM / GEO_CPUS / GEO_THREADS / SWITCH_MEM"
     grep -q "^$k=" "$DIR/.env" && sed -i "s|^$k=.*|$k=$v|" "$DIR/.env" || echo "$k=$v" >> "$DIR/.env"
-    set -a; . "$DIR/.env"; set +a; dc up -d --force-recreate; sleep 8; "$0" test ;;
+    set -a; . "$DIR/.env"; set +a; dc up -d; sleep 8; "$0" test ;;
 
   rollback)
     [[ -L $DIR/previous ]] || die "pichhla version nahi hai"
     cur=$(readlink "$DIR/current"); ln -sfn "$(readlink "$DIR/previous")" "$DIR/current"; ln -sfn "$cur" "$DIR/previous"
-    set -a; . "$DIR/.env"; set +a; dc up -d --force-recreate; sleep 10; "$0" test ;;
+    set -a; . "$DIR/.env"; set +a; dc up -d --force-recreate georoute; sleep 10; "$0" test ;;
 
   health-check)
     id=$(dc ps -q georoute 2>/dev/null); [[ -n $id ]] || { echo "georoute band hai"; exit 1; }
     [[ $(docker inspect -f '{{.State.Running}} {{.State.OOMKilled}}' "$id") == "true false" ]] || { echo "georoute: running/OOM problem"; exit 1; }
-    r=$(probe); [[ -n $r ]] && echo "georoute OK ($(readlink "$DIR/current"))" || { echo "georoute: test route fail"; exit 1; } ;;
+    r=$(probe); [[ -n $r ]] && echo "georoute OK ($(readlink "$DIR/current"))" || { echo "georoute: test route fail"; exit 1; }
+    # only where it was installed
+    if [[ -f $DIR/switch-state/usage.db ]]; then sw_ok || { echo "mapswitch band hai — sab project OSM par"; exit 1; }; fi ;;
 
   uninstall)
     dc down 2>/dev/null || true; rm -f "$DIR/health-check"
     [[ ${2:-} == --purge ]] && rm -rf "$DIR/releases" "$DIR/current" "$DIR/previous" && say "tiles bhi hataye"
     say "georoute band. Projects ab seedhi rekha dikhayenge (routing provider = STRAIGHT kar dein)" ;;
 
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  *) sed -n '2,20p' "$0"; exit 2 ;;
 esac

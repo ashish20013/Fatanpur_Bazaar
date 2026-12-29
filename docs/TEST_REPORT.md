@@ -836,3 +836,19 @@ Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud ra
 | App, 320 px (home / category) | 204 / 250 | 145 / 176 |
 
 E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
+
+## Google pehla naksha, apna doosra — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| ginti seva (`switch.test.mjs`) | 12/12: 90%, din ki seema, mahina badalna, ghadi peeche, do project, galat sawaal |
+| shared / unit / integration | 105/105 · 224/224 · 379/379 (naye: GM-01…08, MAP-04) |
+| Website E2E | 26/26 · home JS 159.9 KB (badha nahi) |
+| Website, Google ki **asli library** (bina key, development mode) | chhota → bada → pin wala naksha: 4 dikhe, 1 gina · pin Google ke apne hisaab se 0.00 px door (poore zoom par) · satellite · asli "Google" naam aur shartein dikhti hain |
+| Website, poori kahani | sawari Google ke raste se: "लगभग 2 मिनट · 0.9 km बाकी" dono ko; rider chala → "0.4 km" bina naye sawaal; ginti 63,000 → dono khule panne 9 s me OSM par (45 s tak lag sakta hai); uske baad Google ko 0 request; kiraya wahi |
+| Website, OSM par | pata, checkout, order, sawari, dawai: pass |
+| Website, har role (14 login) | har panna khula, 0 galat |
+| App (harness, nakli Google naksha) | Google 17/17 (khule nakshe ka badalna aur lautna bhi) · do phone wali kahani Google aur OSM dono par pass |
+| Release APK | bana, 39 MB; Android key panel se khud aayi, manifest me hai |
+
+**Nahi jaancha:** asli Google key aur asli Google rasta (nakli server se jaancha), asli phone par Google naksha, gaon ki sadak par, staging, server par `mapswitch`.

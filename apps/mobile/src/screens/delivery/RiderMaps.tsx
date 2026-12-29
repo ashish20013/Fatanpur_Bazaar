@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RiderMaps } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
-import { api, errText } from '../../services/api';
+import { errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
@@ -12,10 +12,9 @@ import type { MapMarker } from '../../components/map/marks';
 import { useTracker } from '../../services/location';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useRiderDict } from '../../store/lang';
+import { mapGet, openWay, useMapMode } from '../../store/mapMode';
 
 const km = (m: number): string => (m / 1000).toFixed(1);
-/** Hands the exact DB coordinates to the rider's own maps app (no SDK in the app — §3, light for 2–4 GB phones). */
-const openNav = (p: { lat: string; lng: string }): void => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`);
 
 /** v2 P5b — the rider's two maps (MASTER §8, §11.9): pickup pin(s), then the customer's exact pin + approach point. */
 export default function RiderMapsScreen({ route }: NativeStackScreenProps<DeliveryStackParamList, 'RiderMaps'>): React.JSX.Element {
@@ -28,20 +27,23 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
   const load = useCallback(async () => {
     setError(null);
     try {
-      setData(await api.get<RiderMaps>(`/delivery/assignments/${assignmentId}/maps`));
+      setData(await mapGet<RiderMaps>(`/delivery/assignments/${assignmentId}/maps`));
     } catch (e) {
       setError(errText(e));
     }
   }, [assignmentId]);
+  // the road belongs to the map it is drawn on: another map, another road
+  const mode = useMapMode();
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (mode) void load();
+  }, [load, mode]);
 
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;
   if (!data) return <View style={styles.screen}><Skeleton height={180} /><View style={{ height: space[4] }} /><Skeleton height={220} /></View>;
 
   const d = en.delivery;
-  const r = data.route;
+  const r = data.route && (!data.route.by || data.route.by === mode) ? data.route : null;
+  const trip = { kind: 'ORDER' as const, no: data.orderNumber, leg: data.status, me: true };
   const target = data.approach?.status === 'VERIFIED' ? data.approach : data.drop;
   const me: MapMarker[] = here ? [{ ...here, kind: 'rider', label: d.mapMe }] : [];
   const drop: MapMarker[] = [];
@@ -51,16 +53,16 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: space[8] }}>
       <Text style={styles.h}>{d.mapPickup}</Text>
-      {data.pickups.length ? <LiveMap markers={[...data.pickups.map((p) => ({ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: p.name })), ...me]} label={d.mapPickup} height={220} /> : null}
+      {data.pickups.length ? <LiveMap markers={[...data.pickups.map((p) => ({ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: p.name })), ...me]} label={d.mapPickup} height={220} trip={data.status === 'ACCEPTED' ? trip : undefined} /> : null}
       {data.pickups.map((p) => (
         <View key={`${p.lat},${p.lng}`} style={styles.row}>
           <Text style={styles.shop}>{p.name}{p.address ? ` · ${p.address}` : ''}</Text>
-          <Button label={d.mapNavTo} variant="secondary" onPress={() => openNav(p)} />
+          <Button label={d.mapNavTo} variant="secondary" onPress={() => openWay(p)} />
         </View>
       ))}
 
       <Text style={[styles.h, { marginTop: space[6] }]}>{d.mapDrop}</Text>
-      {data.drop ? <LiveMap markers={[...drop, ...me]} height={260} line={r?.line} straight={r?.kind !== 'ROAD'} label={d.mapDrop} /> : <Text style={styles.warn}>{d.mapNoPin}</Text>}
+      {data.drop ? <LiveMap markers={[...drop, ...me]} height={260} line={r?.line} straight={r?.kind !== 'ROAD'} label={d.mapDrop} trip={data.status === 'PICKED_UP' ? trip : undefined} /> : <Text style={styles.warn}>{d.mapNoPin}</Text>}
       {r ? (
         r.kind === 'ROAD' && r.roadM !== null && r.durationS !== null ? (
           <Text style={styles.road}>{d.mapRoad(km(r.roadM), Math.max(1, Math.round(r.durationS / 60)))}</Text>
@@ -73,7 +75,7 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
       {data.drop?.address ? <Text style={styles.body}>{data.drop.address}{data.drop.village && !data.drop.address.includes(data.drop.village) ? `, ${data.drop.village}` : ''}</Text> : null}
       {data.drop?.landmark ? <Text style={styles.body}>{d.mapLandmark}: {data.drop.landmark}</Text> : null}
       {data.drop?.note ? <Text style={styles.body}>{d.mapNote}: {data.drop.note}</Text> : null}
-      {target ? <View style={{ marginTop: space[4] }}><Button label={d.mapNavTo} onPress={() => openNav(target)} /></View> : null}
+      {target ? <View style={{ marginTop: space[4] }}><Button label={d.mapNavTo} onPress={() => openWay(target)} /></View> : null}
     </ScrollView>
   );
 }

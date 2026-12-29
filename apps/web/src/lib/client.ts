@@ -32,11 +32,12 @@ export interface CallOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   idempotencyKey?: string;
+  headers?: Record<string, string>;
 }
 
 /** `path` = API ka path (e.g. "/cart/items"); BFF usi ko forward karta hai. */
 export async function call<T>(path: string, opts: CallOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { 'content-type': 'application/json', 'x-requested-with': 'fb-web' };
+  const headers: Record<string, string> = { 'content-type': 'application/json', 'x-requested-with': 'fb-web', ...opts.headers };
   if (opts.idempotencyKey) headers['x-idempotency-key'] = opts.idempotencyKey;
   const res = await fetch(`/api/bff${path.startsWith('/') ? path : `/${path}`}`, {
     method: opts.method ?? 'GET',

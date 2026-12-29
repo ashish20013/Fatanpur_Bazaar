@@ -230,6 +230,9 @@ interface IMapProvider {
 }
 ```
 
+> **29 Dec 2026 (C253):** Google pehle, muft hisse ke 90% tak; phir sab kuch OSM par. Neeche ki table purani yojna hai.
+> Rider raste par ho to grahak aur rider ko rasta, minute aur bachi doori dikhti hai (`POST /maps/live`); 90 second se purani jagah par na rasta, na minute.
+
 | Provider | Kab | Note |
 |---|---|---|
 | **OsmMapProvider** (default) | Day 1 | MapLibre GL + OSM tiles. Free, koi API key nahi. Attribution zaroori |
