@@ -239,8 +239,10 @@ describe('voice call (P6b)', () => {
         const r = await post<CallSession>(t, `/admin/support/users/${p.custId}/call`, { token: p.adminTok });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         await wait(150);
-        assert.deepEqual([sent.length, sent[0]!.data.kind, sent[0]!.data.callId], [1, 'call', r.body.data!.callId]);
-        return { id: r.body.data!.callId, key: sent[0]!.data.declineKey! };
+        // a slow machine may still be sending the end of the call before this one
+        const rung = sent.filter((x) => x.data.kind === 'call' && x.data.callId === r.body.data!.callId);
+        assert.equal(rung.length, 1, JSON.stringify(sent.map((x) => x.data.kind)));
+        return { id: r.body.data!.callId, key: rung[0]!.data.declineKey! };
       };
       const a = await ring();
       await post(t, `/calls/${a.id}/end`, { token: p.adminTok, body: { reason: 'HANGUP' } });

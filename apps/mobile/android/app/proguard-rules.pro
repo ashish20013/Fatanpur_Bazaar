@@ -1,5 +1,5 @@
 # ============================================================
-# Fatanpur Bazaar — React Native 0.76.5 ProGuard/R8 Rules
+# Fatanpur Bazaar — R8 rules for the release build
 # ============================================================
 
 # --- React Native core ---
@@ -101,6 +101,11 @@
 # which is why it went unnoticed.
 -keep class com.fatanpurbazaar.app.BuildConfig { *; }
 -keep class com.lugg.RNCConfig.** { *; }
+
+# --- WorkManager's database (Room 2.5) ---
+# Room makes `WorkDatabase_Impl` by reflection. Its own rule keeps the class but not the constructor, and R8 now drops a
+# constructor nobody calls: the release app then stopped at every start, before the first screen.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
 
 # --- OkHttp / Okio ---
 -dontwarn okhttp3.**
