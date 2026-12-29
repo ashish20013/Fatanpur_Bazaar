@@ -2,8 +2,24 @@
 export * from 'react-native-web/dist/index.js';
 import { NativeModules as WebNativeModules } from 'react-native-web/dist/index.js';
 // The phone's speech recognition: a flow sets globalThis.__FB_SPEECH__ to the words, or to { code } for a problem.
+type Phone = { status: Record<string, unknown>; launch: unknown; calls: unknown[][] };
+/** C258 — the phone's own ringing: a flow sets what the phone allows and what was tapped, and reads what the app asked for. */
+const phone = (): Phone => ((globalThis as { __FB_PHONE__?: Phone }).__FB_PHONE__ ??= { status: { allowed: true, calls: true, orders: true, fullScreen: true, battery: true, silent: false, maker: 'Google', android: 34 }, launch: null, calls: [] });
+const asked = (name: string) => async (...a: unknown[]): Promise<boolean> => {
+  phone().calls.push([name, ...a]);
+  return true;
+};
 export const NativeModules = {
   ...WebNativeModules,
+  OrderAlert: {
+    ...Object.fromEntries(['createChannels', 'openSettings', 'showIncoming', 'showCall', 'endCall', 'cancel', 'cancelOne', 'testHere', 'startRinging', 'stopRinging'].map((n) => [n, asked(n)])),
+    status: async (): Promise<unknown> => phone().status,
+    takeLaunch: async (): Promise<unknown> => {
+      const l = phone().launch;
+      phone().launch = null;
+      return l;
+    },
+  },
   // v2 P11c — what the app says is kept in __FB_SAID__; __FB_VOICE__ = 'NONE' plays a phone without a Hindi voice
   FbVoice: {
     say: async (text: string): Promise<string> => {

@@ -47,7 +47,7 @@ class MainApplication : Application(), ReactApplication {
         super.onCreate()
         // Order-alert channels exist from the first launch: a push that arrives while the app
         // is dead must find the channel it names, or Android drops it onto the default one.
-        OrderAlertModule.createChannels(this)
+        PhoneAlerts.createChannels(this)
         /*
          * `loadReactNative` = RN ka entry point (New Architecture load + SoLoader).
          * (Upar attachBaseContext ka SoLoader.init jaan-boojhkar waisa hi rakha gaya hai —

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { PushCard } from '@/components/PushCard';
 import { EmptyState } from '@/components/ui';
 import { apiPaged } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -21,10 +22,17 @@ export default async function NotificationsPage(): Promise<ReactNode> {
   const [lang, token] = await Promise.all([currentLang(), accessToken()]);
   const t = dict(lang);
   const { items } = await apiPaged<Note>('/users/me/notifications', { token });
-  if (!items.length) return <EmptyState icon="bell" title={t.account.notifications} />;
+  if (!items.length)
+    return (
+      <>
+        <PushCard lang={lang} />
+        <EmptyState icon="bell" title={t.account.notifications} />
+      </>
+    );
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.account.notifications}</h1>
+      <PushCard lang={lang} />
       <ul className="divide-y divide-line rounded border border-line bg-card">
         {items.map((n) => (
           <li key={n.id} className={n.isRead ? 'p-3' : 'bg-g-50 p-3'}>

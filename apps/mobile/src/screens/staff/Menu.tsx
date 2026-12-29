@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSettings } from '../../store/settings';
 import { linkShown } from '../../components/AppGate';
+import { RingSetupLink } from '../../components/RingSetup';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Permission } from '@fb/shared-types';
 import type { StaffStackParamList } from '../../navigation/StaffStack';
@@ -147,6 +148,8 @@ export default function StaffMenuScreen(): React.JSX.Element {
           </View>
         </View>
       ))}
+
+      <RingSetupLink />
 
       {/* The website's sidebar foot has a "Store" link beside Log out — the shopkeeper buys
           his own groceries with the same account. */}

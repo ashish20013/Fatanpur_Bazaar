@@ -14,6 +14,7 @@ import { NetworkBanner } from './components/NetworkBanner';
 import { NotificationBanner } from './components/NotificationBanner';
 import { OrderAlerts } from './components/OrderAlerts';
 import { CallOverlay } from './components/CallOverlay';
+import { RingSetup } from './components/RingSetup';
 import { applyGlobalFont } from './theme/applyFont';
 
 // Before the first render, so nothing paints in the system font and then reflows into Mukta.
@@ -54,6 +55,7 @@ export default function App(): React.JSX.Element {
                     <NotificationBanner />
                     <RootNavigator />
                     <OrderAlerts />
+                    <RingSetup />
                     <CallOverlay />
                   </AlertProvider>
                 </TrackingProvider>

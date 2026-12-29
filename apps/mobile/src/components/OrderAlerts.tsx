@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errText } from '../services/api';
-import { useAlerts, type Escalation, type IncomingOrder } from '../store/alerts';
+import { useAlerts, type Escalation, type IncomingOrder, type WorkAlert } from '../store/alerts';
+import { useRingWords } from '../i18n/ringing';
+import { openLink } from '../navigation/openLink';
 import { navigationRef } from '../navigation/ref';
 import { Icon } from './Icon';
 import { colors, font, radius, shadow2, space, type as t } from '../theme/tokens';
@@ -263,12 +265,52 @@ function EscalationCard({ e }: { e: Escalation }): React.JSX.Element {
   );
 }
 
+/** A shop's order, work, a ride: rings, says what it is, and opens the page where it is answered. */
+function WorkCard({ w }: { w: WorkAlert }): React.JSX.Element {
+  const { dismissWork } = useAlerts();
+  const insets = useSafeAreaInsets();
+  const d = useRingWords();
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={dismissWork}>
+      <View style={styles.backdrop}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + space[4] }]} accessibilityRole="alert">
+          <View style={styles.headRow}>
+            <View style={[styles.pulse, w.quiet && styles.pulseWarn]}>
+              <Icon name={w.quiet ? 'alert-triangle' : 'bell'} size={22} color={w.quiet ? colors.white : colors.em900} />
+            </View>
+            <Text style={[styles.headTitle, { flex: 1 }]}>{w.title}</Text>
+          </View>
+          <Text style={styles.workBody}>{w.body}</Text>
+          <View style={styles.actions}>
+            <Pressable style={[styles.btn, styles.rejectBtn]} onPress={dismissWork} accessibilityRole="button">
+              <Text style={styles.rejectText}>{w.quiet ? d.ok : d.later}</Text>
+            </Pressable>
+            {w.link ? (
+              <Pressable
+                style={[styles.btn, styles.acceptBtn]}
+                onPress={() => {
+                  dismissWork();
+                  openLink(w.link);
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.acceptText}>{d.see}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 /** Mounted once, above the navigator. */
 export function OrderAlerts(): React.JSX.Element | null {
-  const { incoming, escalation } = useAlerts();
+  const { incoming, escalation, work } = useAlerts();
   // One at a time, loudest first: a rider's ringing card outranks everything, and an escalation
   // outranks the quiet banner because somebody is waiting for their shopping.
   if (incoming) return <IncomingCard order={incoming} />;
+  if (work) return <WorkCard w={work} />;
   if (escalation) return <EscalationCard e={escalation} />;
   return <InfoBanner />;
 }
@@ -299,6 +341,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.line },
   rowLabel: { width: 96, fontSize: t.base, color: colors.ink3 },
   rowValue: { flex: 1, minWidth: 0, fontSize: t.body, color: colors.ink, fontFamily: font.bodySemi },
+  workBody: { fontSize: t.body, color: colors.ink, lineHeight: 22 },
   warnLine: { fontSize: t.base, fontFamily: font.bodySemi, color: colors.danger, lineHeight: 19 },
   note: { fontSize: t.base, color: colors.em700, fontFamily: font.bodySemi },
   error: { fontSize: t.base, color: colors.danger },

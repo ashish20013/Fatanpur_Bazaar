@@ -1,4 +1,5 @@
 import { ContactButtons } from '../../components/ContactButtons';
+import { RingSetupLink } from '../../components/RingSetup';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -531,6 +532,8 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           <Icon name="chevron-right" size={16} color={colors.ink3} />
         </Pressable>
       ))}
+
+      <RingSetupLink />
 
       {/* A staff member shopping on their own account gets back to their panel from here —
           the website says exactly this: "ऊपर प्रोफ़ाइल आइकन से कभी भी बदल सकते हैं". */}

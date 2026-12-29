@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import type { IceServer } from '@fb/shared-types';
-import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
+import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { notFound } from '../../common/errors';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -23,6 +23,7 @@ const Who = z.object({ device: CallDevice }).nullish();
 const Sigs = z.object({ items: z.array(Sig).min(1).max(20), device: CallDevice });
 const End = z.object({ reason: z.enum(['HANGUP', 'REJECTED', 'FAILED']).default('HANGUP'), device: CallDevice });
 const Connected = z.object({ device: CallDevice, via: z.enum(['DIRECT', 'RELAY']).nullable() });
+const Decline = z.object({ key: z.string().min(20).max(400) }).strict();
 const NowQuery = z.object({ device: CallDevice, after: z.coerce.number().int().min(0).default(0) });
 
 /** v2 P6b — in-app voice call (rules in CallService / ChatService). */
@@ -35,6 +36,15 @@ export class CallController {
   @RateLimit({ bucket: 'call_start', by: 'user', limit: 10, windowSec: 600 })
   start(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(Who)) b: z.infer<typeof Who>, @CurrentUser() u: AuthUser): Promise<unknown> {
     return this.calls.start(id, u, b?.device ?? null);
+  }
+
+  @Public()
+  @Post('calls/decline')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'call_decline', by: 'ip', limit: 60, windowSec: 600 })
+  async decline(@Body(new ZodPipe(Decline)) b: z.infer<typeof Decline>): Promise<{ ok: true }> {
+    await this.calls.decline(b.key);
+    return { ok: true };
   }
 
   @Post('admin/support/users/:userId/call')

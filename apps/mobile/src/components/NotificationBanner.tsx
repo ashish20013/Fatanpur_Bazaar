@@ -3,6 +3,8 @@ import { Animated, Pressable, StyleSheet, Text, Vibration, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onForegroundMessage } from '../services/fcm';
 import { openLink } from '../navigation/openLink';
+import { callClient } from '../services/callClient';
+import { useAlerts } from '../store/alerts';
 import { useAuth } from '../store/auth';
 import { colors, radius, shadow2, space, type as t } from '../theme/tokens';
 
@@ -27,6 +29,7 @@ let nextId = 0;
  */
 export function NotificationBanner(): React.JSX.Element | null {
   const { status, user } = useAuth();
+  const { fromPush } = useAlerts();
   const [item, setItem] = useState<BannerItem | null>(null);
   const slideAnim = useRef(new Animated.Value(-120)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,7 +56,10 @@ export function NotificationBanner(): React.JSX.Element | null {
   useEffect(() => {
     if (status !== 'authenticated') return;
 
-    const unsub = onForegroundMessage((title, body, linkUrl) => {
+    const unsub = onForegroundMessage(({ title, body, link: linkUrl, data }) => {
+      // a call rings on its own page; the push only makes sure we look now
+      if (data.kind === 'call' || data.kind === 'call_end') return callClient.resync();
+      if (fromPush(data, title, body) || !(title || body)) return;
       const role = user?.role;
       // Staff and delivery roles get a strong vibration pattern (ringing alert)
       if (role === 'ADMIN' || role === 'SUPERVISOR' || role === 'DELIVERY_BOY') {
@@ -66,11 +72,8 @@ export function NotificationBanner(): React.JSX.Element | null {
       show({ id: ++nextId, title, body, linkUrl });
     });
 
-    return () => {
-      unsub();
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [status, user?.role, show]);
+    return unsub;
+  }, [status, user?.role, show, fromPush]);
 
   if (!item) return null;
 

@@ -852,3 +852,16 @@ E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
 | Release APK | bana, 39 MB; Android key panel se khud aayi, manifest me hai |
 
 **Nahi jaancha:** asli Google key aur asli Google rasta (nakli server se jaancha), asli phone par Google naksha, gaon ki sadak par, staging, server par `mapswitch`.
+
+## Ghanti: lock screen, band app, call — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 105/105 · 224/224 · 380/380 (naya: CALL-20; push-loud dobara likha) |
+| Website E2E · home JS | 26/26 · 159.9 KB (badha nahi) |
+| Website ki soochna, asli browser me worker ko asli push event | 8/8: chalu karna, ek order ki ek entry, bahar ka pata nahi khulta, logout par band. Google ka jawab nakli |
+| App `flow-ring` (phone ka native hissa nakli) | 22/22: kami khud batana, sahi setting kholna, khuli/peeche app me order, lock screen se lena, der ho gayi, sawari card, call uthana aur kaatna |
+| App purani kahaniyan | call 12, live 25, notify 5, seller 14, worker 11, video doctor 7, admin/manager menu: pass |
+| Release APK (Kotlin sach me compile) | bana; ek hi messaging service |
+
+**Nahi jaancha:** asli phone par awaaz, lock screen aur Xiaomi/Vivo ki rok; asli Firebase; staging. Iske liye guides/09 ka hissa ङ aur च.

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { forgetBrowser } from '@/lib/webPush';
 import { Icon } from '../icons';
 import { SafeImg } from '../SafeImg';
 import { Sheet } from '../Sheet';
@@ -67,6 +68,7 @@ export function StaffNav({
   const [open, setOpen] = useState(false);
   const router = useRouter();
   async function logout(): Promise<void> {
+    await forgetBrowser();
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'fb-web' }, body: '{}', credentials: 'same-origin' });
     router.replace('/login');
     router.refresh();

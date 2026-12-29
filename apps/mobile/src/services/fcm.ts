@@ -9,35 +9,37 @@ import {
   onTokenRefresh,
   requestPermission,
 } from '@react-native-firebase/messaging';
-import { Platform, Vibration } from 'react-native';
+import { Platform } from 'react-native';
 import { api } from './api';
-import { getOrCreateDeviceId } from './storage';
-
-/*
- * ⚠️ Loud new-order channel (broadcast model).
- *
- * The backend tags a fresh pool order's push with android.notification.channel_id = 'urgent_orders'
- * and data.kind = 'pool'. For Android to show it as a heads-up banner with a custom ring even on
- * silent, the app must REGISTER a channel of that exact id with IMPORTANCE_HIGH and a sound — do
- * this once at startup with a channel library (e.g. notifee: `notifee.createChannel({ id:
- * 'urgent_orders', name: 'नए ऑर्डर', importance: AndroidImportance.HIGH, sound: 'order_alert' })`,
- * and drop android/app/src/main/res/raw/order_alert.mp3). Until that channel exists the push still
- * arrives, just on the default channel. (Left as a launch step — see NEXT-STEPS — because it needs
- * a native build this sandbox cannot produce.)
- */
-export const URGENT_CHANNEL_ID = 'urgent_orders';
+import { getOrCreateDeviceId, markNotificationAsked, shouldAskNotificationPermission } from './storage';
 
 let lastKnownToken: string | null = null;
 let unsubscribeRefresh: (() => void) | null = null;
 
+let asking = false;
 /**
- * A25 permission flow: called once, after the FIRST successful order — never on cold start.
- * Returns whether the user granted it, so the caller can decide whether to show the soft-ask
- * again later (it should not — a decline here is respected).
+ * A25, C258 — from Android 13 nothing is shown until he says yes to the phone's own question. Asked when it means something
+ * to him: a partner or staff member in his panel, a customer once he has an order, a ride or a visit to wait for. Android
+ * shows the question twice at most; after that only the settings page helps (screen "सूचना और घंटी").
+ * @param again he pressed the button himself
  */
-export async function requestNotificationPermission(): Promise<boolean> {
-  const status = await requestPermission(getMessaging());
-  return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
+export async function askForNotifications(again = false): Promise<boolean> {
+  if (Platform.OS !== 'android' || asking) return false;
+  asking = true;
+  try {
+    if (!(await hasNotificationPermission())) {
+      if (!again && !(await shouldAskNotificationPermission())) return false;
+      await markNotificationAsked();
+      const status = await requestPermission(getMessaging());
+      if (status !== AuthorizationStatus.AUTHORIZED && status !== AuthorizationStatus.PROVISIONAL) return false;
+    }
+    await registerDeviceToken();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    asking = false;
+  }
 }
 
 export async function hasNotificationPermission(): Promise<boolean> {
@@ -80,9 +82,6 @@ export async function deactivateDeviceToken(): Promise<void> {
   }
 }
 
-/** Work somebody loses if he does not notice it (same list as the server's LOUD_KINDS). */
-const LOUD = new Set(['pool', 'seller_order', 'worker_offer', 'ride_offer']);
-
 /** The server sends the website path as data.link. */
 const linkOf = (data?: Record<string, unknown>): string | undefined => (typeof data?.link === 'string' ? data.link : undefined);
 
@@ -96,15 +95,17 @@ export function onPushOpened(cb: (link: string) => void): () => void {
   return onNotificationOpenedApp(getMessaging(), go);
 }
 
-/** Foreground pushes: OS does not show a banner automatically — surface it as an in-app toast. */
-export function onForegroundMessage(cb: (title: string, body: string, linkUrl?: string) => void): () => void {
+export interface ForegroundPush {
+  title: string;
+  body: string;
+  link?: string;
+  data: Record<string, unknown>;
+}
+/** The app is open: Android shows nothing. What must ring carries its words in `data` (C258), the rest in `notification`. */
+export function onForegroundMessage(cb: (p: ForegroundPush) => void): () => void {
   return onMessage(getMessaging(), async (msg) => {
-    const title = msg.notification?.title ?? '';
-    const body = msg.notification?.body ?? '';
-    const linkUrl = linkOf(msg.data);
-    // A pool order in the foreground: the OS shows no banner, so buzz the phone and surface the toast
-    // loudly — a rider staring at the app should still feel a new order land.
-    if (LOUD.has(String(msg.data?.kind ?? ''))) Vibration.vibrate([0, 300, 150, 300]);
-    if (title || body) cb(title, body, linkUrl);
+    const data = msg.data ?? {};
+    const text = (k: string): string => (typeof data[k] === 'string' ? data[k] : '');
+    cb({ title: msg.notification?.title ?? text('title'), body: msg.notification?.body ?? text('body'), link: linkOf(data), data });
   });
 }

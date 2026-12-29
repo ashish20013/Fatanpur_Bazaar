@@ -29,7 +29,7 @@ import { unitLabel } from '../catalog/product-mapper';
 const ACTIVE = ['OFFERED', 'ACCEPTED', 'PICKED_UP'];
 const MAX_OTP_ATTEMPTS = 3;
 /** Louder FCM channel + sound for a fresh pool order (the mobile app registers this id). */
-const POOL_PUSH_DATA = { channelId: 'urgent_orders', sound: 'order_alert', kind: 'pool' } as const;
+const POOL_PUSH_DATA = { channelId: 'urgent_orders', sound: 'order_alert', kind: 'pool', actions: 'ACCEPT,REJECT' } as const;
 
 function actorOf(u: AuthUser): Actor {
   return { id: u.id, kind: u.role, permissions: u.permissions, isGlobalAdmin: u.isGlobalAdmin };

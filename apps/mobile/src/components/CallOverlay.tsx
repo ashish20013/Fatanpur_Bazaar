@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RTCView } from 'react-native-webrtc';
 import type { CallState } from '@fb/shared-types/dist/call/client';
 import { errText } from '../services/api';
+import { Icon } from './Icon';
 import { callAudio } from '../services/callAudio';
 import { callClient, setSpeaker, speakerOn, watchCall } from '../services/callClient';
 import { onCallRequest, type CallTarget } from '../services/callBus';
@@ -20,7 +21,7 @@ const urlOf = (st: unknown): string | null => (st as { toURL?: () => string } | 
 /**
  * v2 P6b, P12b — in-app call: a bar on top of every screen (voice) or the whole screen (a doctor's video). Everything that
  * decides anything is in the shared engine (services/callClient.ts); this shows it and passes on the buttons. Nobody's
- * number; the server ends the call at the limit. Rings only while the app is open — the same "online" rule as chat.
+ * number; the server ends the call at the limit. With the app closed the phone rings by itself (PhoneAlerts.kt, C258).
  */
 export function CallOverlay(): React.JSX.Element | null {
   const { status, user } = useAuth();
@@ -65,7 +66,28 @@ export function CallOverlay(): React.JSX.Element | null {
       {button(w.hangUp, () => callClient.hangUp('HANGUP'), 'danger')}
     </View>
   );
-  if (s.video && s.phase !== 'in' && s.phase !== 'over') {
+  if (s.phase === 'in')
+    return (
+      <View style={[styles.full, styles.ringing, { paddingTop: insets.top + space[8], paddingBottom: insets.bottom + space[6] }]} accessibilityViewIsModal accessibilityRole="alert">
+        <View style={styles.caller}>
+          <View style={styles.face}>
+            <Icon name={s.video ? 'video' : 'phone'} size={44} color={colors.em900} />
+          </View>
+          <Text style={[styles.name, styles.white]} numberOfLines={2}>{s.video ? w.videoIncoming(s.peerName) : w.incoming(s.peerName)}</Text>
+          <Text style={[styles.sub, styles.white]}>{line}</Text>
+          {problem ? <Text style={[styles.sub, styles.white]}>{problem}</Text> : null}
+        </View>
+        <View style={styles.answer}>
+          <Pressable accessibilityRole="button" style={[styles.big, styles.danger]} onPress={() => callClient.hangUp('REJECTED')}>
+            <Text style={styles.bigText}>{w.reject}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={[styles.big, styles.bright]} onPress={() => void callClient.accept()}>
+            <Text style={[styles.bigText, { color: colors.em900 }]}>{w.accept}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  if (s.video && s.phase !== 'over') {
     const remote = urlOf(s.remote);
     const local = urlOf(s.local);
     return (
@@ -86,17 +108,10 @@ export function CallOverlay(): React.JSX.Element | null {
         <Text style={styles.title}>{problem ?? (s.message ? errText(s.message, en) : (w.ends[s.reason ?? ''] ?? w.ended))}</Text>
       ) : (
         <>
-          <Text style={styles.title} numberOfLines={1}>{s.phase === 'in' ? (s.video ? w.videoIncoming(s.peerName) : w.incoming(s.peerName)) : s.phase === 'out' ? w.calling(s.peerName) : s.peerName || w.call}</Text>
+          <Text style={styles.title} numberOfLines={1}>{s.phase === 'out' ? w.calling(s.peerName) : s.peerName || w.call}</Text>
           <Text style={[styles.sub, s.phase === 'live' && styles.liveText]}>{line}</Text>
           {problem ? <Text style={styles.problem}>{problem}</Text> : null}
-          {s.phase === 'in' ? (
-            <View style={styles.row}>
-              {button(w.reject, () => callClient.hangUp('REJECTED'), 'secondary')}
-              {button(w.accept, () => void callClient.accept(), 'primary')}
-            </View>
-          ) : (
-            controls
-          )}
+          {controls}
         </>
       )}
     </View>
@@ -119,6 +134,14 @@ const styles = StyleSheet.create({
   primaryText: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.white },
   secondaryText: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
   full: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 24, backgroundColor: '#000' },
+  ringing: { backgroundColor: colors.em800, justifyContent: 'space-between', paddingHorizontal: space[5] },
+  caller: { alignItems: 'center', gap: space[3] },
+  face: { height: 104, width: 104, borderRadius: radius.full, backgroundColor: colors.au200, alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: font.display, fontSize: t.xxl, textAlign: 'center' },
+  answer: { flexDirection: 'row', gap: space[4] },
+  big: { flex: 1, minHeight: 68, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
+  bright: { backgroundColor: colors.au200 },
+  bigText: { fontFamily: font.bodySemi, fontSize: t.lg, color: colors.white, textAlign: 'center' },
   self: { position: 'absolute', right: space[3], width: 112, height: 150, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: '#ffffff66' },
   videoBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[4], paddingTop: space[3], backgroundColor: '#000000cc', gap: space[1] },
   white: { color: colors.white },

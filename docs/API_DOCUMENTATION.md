@@ -880,3 +880,9 @@ The same `/care` routes; a list without `kind` means test centres only.
 - `RoadRoute.by` `'GOOGLE' | 'OSM' | null`. `RideQuote.routeToken` → send it back in `/rides/quote` (another vehicle) and `POST /rides`; good for 10 minutes and for the same two points. `GET /delivery/assignments/:id/maps` has `status`.
 - Owner: `GET /admin/maps` (settings.manage) → `MapAdminStatus` · `POST /admin/maps/test` (one counted question) · `/resume` · `/raise` `{sku: 'web_map' | 'routes', used}`.
 - Settings: `map_mode` AUTO/OSM, `google_maps_web_key`, `google_maps_android_key` (public), `google_maps_server_key` (secret), `map_switch_percent` ≤ 90, `map_day_limit` ≤ 2000, `map_switch_url`. `app_map_provider` is no longer read.
+
+## Ringing (C258–C262)
+- `POST /notifications/test` `{what: 'ORDER' | 'CALL'}` (login, 15/h) → `{setUp, phones, browsers, error, delaySec}`. Checks the key and the phone's address at once; the ring comes after `delaySec`. `error` is Google's own text for the owner, `'SERVER'` for others.
+- `POST /calls/decline` `{key}` (public, 60 per 10 min per IP) → `{ok: true}` always. `key` came with the ring; it works for that call and person while it rings.
+- `POST /notifications/web-push`: the endpoint must be a browser push service (Google, Mozilla, Microsoft, Apple), else 400.
+- FCM data of a ring: `kind, title, body, link, ringSec`, plus `callId, declineKey` (call) or `orderNumber, actions` and the order's fields (job). `call_end` `{callId}` = stop ringing.

@@ -1814,3 +1814,17 @@ live(kaam, kaun): grahak | us kaam ka rider, warna 404 · rider → rasta ka agl
 5 Socket.IO server + clients 4.8.x latest patch (npm se version pakka)
 6 Poora regression + harness + Playwright + APK build + owner emulator test + staging; rollback = purana image tag
 ```
+
+### A73 — Phone kab aur kaise bajta hai (C258–C262)
+
+```
+bhejo(kind): kind ∈ {pool, incoming_order, seller_order, worker_offer, ride_offer, call, call_end} → sirf data, HIGH · warna notification + data
+call shuru → turant push {callId, ringSec, declineKey}, ttl = ringSec · uthi / kati / samay khatam → call_end push
+phone par (PhoneAlerts.kt): app saamne khuli → native chup, app khud bajati hai
+  warna: wahi tag pehle se dikh raha → kuch nahi · channel ki ghanti baar-baar (INSISTENT) + full screen intent, ringSec tak
+  samay khatam (order) → chup entry list me rehti hai
+kholna: note me is install ka raaz nahi → anjaan app, chhod do
+  SHOW (Android ne khud khola) → card, ghanti jaari · OPEN → uska panna · ACCEPT → claim · ANSWER → call pakki hote hi uthao (45 s tak)
+app judi par peeche: socket se order / call → wahi native entry (push se pehle ya baad, ek hi baar bajta hai)
+jaanch(kaun, kya): pehle Google se "sirf dekho" (validate_only) → kya kami hai turant · sab theek → 8 s baad asli
+```

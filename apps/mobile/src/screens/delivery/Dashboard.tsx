@@ -8,6 +8,7 @@ import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigat
 import { api, ApiError, errText } from '../../services/api';
 import { LocationTracker } from '../../services/location';
 import { RiderBeacon } from '../../components/RiderBeacon';
+import { RingSetupLink } from '../../components/RingSetup';
 import { RiderMedTrips } from '../../components/RiderMedTrips';
 import { onSocketEvent } from '../../services/socket';
 import { Money } from '../../components/Money';
@@ -225,6 +226,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       <View style={styles.account}>
         <Text style={styles.who}>{user?.name || user?.phone}</Text>
         <Text style={styles.whoRole}>{user?.role === 'DELIVERY_BOY' ? en.delivery.roleRider : user?.role}</Text>
+        <RingSetupLink />
         {canSwitch ? (
           <Pressable style={styles.accountBtn} onPress={() => switchTo('customer')}>
             <Icon name="building-store" size={16} color={colors.em700} />

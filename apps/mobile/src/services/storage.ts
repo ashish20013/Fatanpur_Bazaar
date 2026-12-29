@@ -56,6 +56,7 @@ const KEYS = {
   deviceId: 'fb.deviceId',
   village: 'fb.village', // last picked village (mirrors web's fb_village cookie)
   notifAskedAt: 'fb.notifAskedAt',
+  ringCheckAt: 'fb.ringCheckAt', // when the "this phone will not ring" page last opened by itself
   locationQueue: 'fb.locationQueue', // offline rider pings, capped at 20 (A19)
   staffMode: 'fb.staffMode', // 'customer' | 'staff' — which side a staff member last used
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
@@ -169,6 +170,14 @@ export async function shouldAskNotificationPermission(): Promise<boolean> {
 }
 export async function markNotificationAsked(): Promise<void> {
   await AsyncStorage.setItem(KEYS.notifAskedAt, String(Date.now()));
+}
+
+/** At most once a day by itself: the fourth time in one morning he would only learn to close it. */
+export async function ringCheckDue(): Promise<boolean> {
+  const at = Number(await AsyncStorage.getItem(KEYS.ringCheckAt));
+  if (Date.now() - at < 86_400_000) return false;
+  await AsyncStorage.setItem(KEYS.ringCheckAt, String(Date.now()));
+  return true;
 }
 
 export interface QueuedPing {

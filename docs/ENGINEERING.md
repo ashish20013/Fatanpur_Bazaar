@@ -707,3 +707,13 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 **App.** `store/mapMode.ts`, `hooks/useLiveRoad.ts`, `hooks/useGlide.ts` (the rider drives to his next point), `openWay` / `openPlace` for the phone's own map app. The Android key comes from the panel while Gradle builds (`android/app/build.gradle`), or from `.env` if it is filled in.
 **Shared.** `map-mode.ts` (`onRoad`, `etaOf`, `askRoad`, `navLink`), `map-admin-words.ts`.
 **Trying it without keys.** Set `GOOGLE_ROUTES_URL` (ignored in production) to a stand-in, run `switch.mjs` with `SWITCH_DB=…`, put any 39 letters in the three fields. Google's own library also runs without a key, with "for development purposes only" on the picture.
+
+## A phone that rings (C258–C263)
+- **Server.** `modules/notifications/providers.ts`: `LOUD_KINDS` go to FCM as data only; put the words in `title`/`body`, the page in `linkUrl`. `NotificationService.pushNow` = now, no row, no queue (calls). `.test` = the self-test behind `POST /notifications/test`.
+- **Phone, app closed or behind.** `FbMessagingService.kt` (extends the push library's service and replaces it in the manifest) → `PhoneAlerts.kt`: channels `calls`, `urgent_orders`; one entry per tag; buttons without a screen go to `AlertButtons`. A channel's sound is frozen once created: to change it, make a new channel id.
+- **Phone, app open.** `store/alerts.tsx` (`fromPush`, `showIncoming`, `work` card) and `services/callClient.ts` ring. Both ask `AppState` first and hand over to the native entry when the app is not in front.
+- **Opened from a notification.** `takeLaunch()` once per tap; carries a per-install secret because MainActivity is exported.
+- **"सूचना और घंटी"** = `components/RingSetup.tsx`, one sheet over the whole app (`openRingSetup()`); opens by itself for partners and staff, once a day at most, while something is wrong.
+- **Website.** `public/sw.js` only shows notifications, it caches nothing. `lib/webPush.ts`, `components/PushCard.tsx`; logout unsubscribes.
+- A new kind of work that must ring: add it to `LOUD_KINDS`, to the `when` in `FbMessagingService.kt`, to `JOB_KINDS` in `store/alerts.tsx`, and its link to `openLink.ts`.
+- Tests: `test/unit/push-loud.spec.ts`, `call.spec.ts` CALL-20, harness `flow-ring.cjs`. The sound itself needs a real phone.

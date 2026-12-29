@@ -318,6 +318,12 @@
 | C255 | Rasta ek baar, ginti kam | Rider ke raste par rehte phone khud bachi doori aur minute nikalta hai; naya sawaal sirf naya kadam (pickup → drop) ya 150 m se zyada bhatakne par, 90 second me ek se zyada nahi. Grahak ko sirf apne ghar tak ka rasta dikhta hai, rider ka dukaan tak ka nahi. |
 | C256 | Browser ki shikayat se naksha band nahi hota | Kisi ek browser me web key na chale to wahi browser OSM par jaata hai aur maalik ko khabar milti hai. Agar isse sabka Google band hota to koi bhi bahar wala ek link se band kar deta. |
 | C257 | "Google Maps ka link" sirf Google ke samay (C188 ka hissa badla) | Owner ka niyam: OSM chalte samay Google ka kuch nahi. Isliye link chipkane ka khaana, "रास्ता" button aur admin ke link us samay Google par nahi jaate; Android par phone ka apna naksha app khulta hai. |
+| C258 | Bajne wali soochna ab sirf DATA hai (pehle `notification` ke saath thi) | Android `notification` wala sandesh khud dikhata hai: ek chhoti awaaz, lock screen par kuch nahi, hamara code chalta hi nahi. Ab order, kaam, sawari aur call hamare native code (`PhoneAlerts.kt`) se bajte hain. Baaki soochna pehle jaisi, par "ऑर्डर अपडेट" channel se: screen par upar se girti hai. |
+| C259 | Call ka push hamesha jaata hai, chahe app judi dikhe; jawab, kaatna ya thak kar rakhna → `call_end` push | Peeche padi app "judi hui" dikhti hai par baja nahi sakti. Queue me nahi jaata (der se ghanti bekaar), aur "कॉल आ रही है" ki line list me nahi bachti; missed call ki bachti hai. |
+| C260 | Lock screen ka "काटें" bina login ke ek raste par: `POST /calls/decline` | App band ho to token nahi hota. Ghanti ke saath ek hastakshar wali parchi jaati hai: usi call, usi aadmi, sirf bajte samay. |
+| C261 | "मैं ले रहा हूँ" lock screen par sirf rider ke pool order me | Dukaan, mistri, sawari, dawai ke kaam apne panne par sweekaar hote hain (samay, code, daam dekhna hota hai). |
+| C262 | Soochna ki ijaazat: partner/staff se panel khulte hi, grahak se order/sawari/booking ke panne par | A25 "pehle order ke baad" tha, par app me kabhi poocha hi nahi jaata tha. |
+| C263 | MainActivity lock screen ke upar dikh sakti hai (pehle se `showWhenLocked`) | Iske bina full-screen ghanti nahi khulti. Nuksaan: app khuli chhodkar phone lock karein to app upar dikh sakti hai. Alag call-activity baad me, agar owner chahe. |
 
 ## G. Khule sawaal (10 Dec)
 

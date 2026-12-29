@@ -5,7 +5,7 @@ import { setStaffMode } from '../services/storage';
 import { AuthApi } from '../services/auth';
 import { api, onUnauthorized, restoreTokens } from '../services/api';
 import { connectSocket, disconnectSocket } from '../services/socket';
-import { registerDeviceToken } from '../services/fcm';
+import { deactivateDeviceToken, registerDeviceToken } from '../services/fcm';
 
 type Status = 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -152,6 +152,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
   }, []);
 
   const logout = useCallback(async () => {
+    // first, while the session still counts: this phone must not ring for him any more
+    await deactivateDeviceToken().catch(() => undefined);
     await AuthApi.logout();
     setUser(null);
     setStatus('unauthenticated');

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoPick } from '../../components/ServiceFeedback';
+import { RingSetupLink } from '../../components/RingSetup';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -119,6 +120,7 @@ export default function DoctorProfileScreen(): React.JSX.Element {
             <Text style={styles.meta}>{d.soon}</Text>
           </>
         ) : null}
+        <RingSetupLink />
         <Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />
       </ScrollView>
     </SafeAreaView>

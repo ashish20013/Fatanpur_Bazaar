@@ -13,6 +13,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/icons';
 import { getMeOrFail, getSettings } from '@/lib/data';
+import { PushCard } from '@/components/PushCard';
 import { PresencePing } from '@/components/PresencePing';
 import { RiderBeacon } from '@/components/delivery/RiderBeacon';
 import { CallSlot } from '@/components/call/CallSlot';
@@ -183,6 +184,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         <main id="main" className="min-w-0 flex-1 px-3 py-5 pb-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1180px]">
             {me.role === 'DELIVERY_BOY' ? <RiderBeacon lang={slang} /> : null}
+            <PushCard lang={slang} quiet />
             {children}
           </div>
         </main>
@@ -226,7 +228,11 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
             ))}
           </ul>
         </nav>
-        <main id="main">{children}</main>
+        <main id="main">
+          {/* a shop, a worker, a doctor in his own panel: he loses work he does not hear of */}
+          {me.role !== 'CUSTOMER' && !inCustomerArea ? <PushCard lang={s.lang} quiet /> : null}
+          {children}
+        </main>
       </div>
       <Footer lang={s.lang} credit={s.settings.credit} joins={joins} />
       <ErrorReporter />

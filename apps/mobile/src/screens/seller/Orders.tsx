@@ -6,6 +6,7 @@ import { sayStamp } from '@fb/shared-types';
 import { api, ApiError, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
 import { Button } from '../../components/Button';
+import { RingSetupLink } from '../../components/RingSetup';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
@@ -193,7 +194,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
         ListEmptyComponent={tab === 'money' || tab === 'items' ? undefined : rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : tab === 'open' && home?.listed === 0 && !home.medical && !home.care ? <EmptyState title={d.addFirst} actionLabel={d.addBtn} onAction={() => setTab('items')} /> : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
-        ListFooterComponent={<Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />}
+        ListFooterComponent={<View style={{ gap: space[4], marginTop: space[4] }}><RingSetupLink /><Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} /></View>}
         contentContainerStyle={styles.list}
         renderItem={({ item: r }) => (
           <View style={[styles.card, r.status === 'NEW' && styles.cardNew]}>

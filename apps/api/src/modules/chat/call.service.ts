@@ -7,6 +7,8 @@ import { KNEX } from '../../database/knex.provider';
 import { conflict, notFound, rule } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { Log } from '../../common/logger';
+import { signToken, verifyToken } from '../../common/utils/hash';
+import { ENV, type Env } from '../../config/config.module';
 import { SettingsService } from '../settings/settings.service';
 import { NotificationService } from '../notifications/notification.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
@@ -64,6 +66,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     private readonly settings: SettingsService,
     private readonly gateway: TrackingGateway,
     private readonly notify: NotificationService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   /** A restart drops every call in flight — close their rows so the log never shows a call as still going. */
@@ -174,11 +177,12 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     this.busy.set(u.id, uuid);
     this.busy.set(calleeId, uuid);
     this.gateway.emitChat(calleeId, 'call.ring', { callId: uuid, conversationId: c.id, fromName: callerName, ringSec, maxSec, video });
-    if (away) {
-      await this.notify
-        .send({ userId: calleeId, type: 'call.ring', title: `📞 ${callerName}`, body: 'कॉल आ रही है — उठाने के लिए दबाएँ', linkUrl: '/', channels: ['PUSH'], data: { kind: 'call', callId: uuid }, dedupeKey: `call:${uuid}` })
-        .catch((e: unknown) => Log.warn('call.push_failed', { callId: l.id, err: String(e) }));
-    }
+    // his phone rings like for any call, also when the app is closed or only seems connected; a browser only if nothing else hears it
+    void this.notify.pushNow(
+      calleeId,
+      { title: `📞 ${callerName}`, body: video ? 'वीडियो कॉल आ रही है' : 'कॉल आ रही है', linkUrl: '/', data: { kind: 'call', callId: uuid, ringSec: String(ringSec), declineKey: signToken({ c: uuid, u: calleeId }, this.env.APP_SECRET) }, ttlSec: ringSec },
+      { web: away },
+    );
     return { callId: uuid, conversationId: c.id, peerName, ice: await this.iceFor(u.id, maxSec + ringSec + 60), maxSec, ringSec, endsAt: null, video };
   }
 
@@ -209,6 +213,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     l.watch = setInterval(() => this.lookForGone(l), 5000);
     l.watch.unref();
     await this.db('calls').where({ id: l.id }).update({ status: 'ACTIVE', answered_at: this.db.fn.now() });
+    this.hush(l);
     // his own other tabs and phones stop ringing (the page that answered is past ringing)
     if (device !== null) this.gateway.emitChat(u.id, 'call.end', { callId: uuid, reason: 'TAKEN', device });
     if (l.conv.kind === 'SUPPORT') await this.chat.callDone(l.conv.id);
@@ -287,6 +292,19 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** The phones that ring by push fall silent. */
+  private hush(l: Live): void {
+    void this.notify.pushNow(l.calleeId, { title: '', body: '', data: { kind: 'call_end', callId: l.uuid }, ttlSec: 60 }, { web: false });
+  }
+
+  /** "Decline" on the lock screen: the app is not running, so the phone sends back the note that came with the ring. */
+  async decline(key: string): Promise<void> {
+    const k = verifyToken<{ c: string; u: number }>(key, this.env.APP_SECRET);
+    const l = k ? this.live.get(k.c) : undefined;
+    if (!k || !l || l.calleeId !== k.u || l.status !== 'RINGING') return;
+    await this.finish(k.c, 'REJECTED', null);
+  }
+
   async end(uuid: string, u: AuthUser, why: 'HANGUP' | 'REJECTED' | 'FAILED', device: string | null = null): Promise<void> {
     const l = this.find(uuid, u);
     if (this.foreign(l, u, device)) return;
@@ -309,6 +327,7 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
       .where({ id: l.id })
       .update({ status, ended_at: this.db.fn.now(), duration_sec: duration, end_reason: reason })
       .catch((e: unknown) => Log.warn('call.log_failed', { callId: l.id, err: String(e) }));
+    if (l.status === 'RINGING') this.hush(l);
     const payload = { callId: uuid, reason };
     for (const id of [l.callerId, l.calleeId]) if (id !== by) this.gateway.emitChat(id, 'call.end', payload);
     // he never heard it, or was too late: say who it was

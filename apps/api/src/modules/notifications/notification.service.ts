@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { Permission, Role } from '@fb/shared-types';
@@ -7,7 +8,7 @@ import { ENV, type Env } from '../../config/config.module';
 import { QueueService } from '../jobs/queue.service';
 import { isDuplicateKey } from '../../common/errors';
 import { Log } from '../../common/logger';
-import { FcmProvider, WebPushProvider } from './providers';
+import { FcmProvider, WebPushProvider, type PushMessage } from './providers';
 import { sha256 } from '../../common/utils/hash';
 import { SettingsService } from '../settings/settings.service';
 
@@ -151,34 +152,62 @@ export class NotificationService implements OnModuleInit {
     let extra: Record<string, string> = {};
     if (n.data_json) try { extra = JSON.parse(n.data_json as string) as Record<string, string>; } catch { extra = {}; }
     const msg = { title: n.title as string, body: n.body as string, linkUrl: n.link_url as string | null, data: { ...extra, type: n.type as string, id: String(n.id) } };
-    let retry = false;
+    const { retry } = await this.fanOut(Number(n.user_id), msg);
+    await this.db('notifications').where({ id: n.id }).update({ pushed_at: this.db.fn.now() });
+    if (retry) throw new Error('some push targets failed — retry with backoff');
+  }
+
+  /** To every phone and browser of one person. */
+  private async fanOut(userId: number, msg: PushMessage, opts: { web?: boolean; dry?: boolean } = {}): Promise<{ retry: boolean; phones: number; browsers: number; error: string | null }> {
+    let [phones, browsers] = [0, 0];
+    let error: string | null = null;
     const { fcm, webpush } = await this.providers();
     if (fcm.enabled) {
-      const tokens = (await this.db('device_tokens').where({ user_id: n.user_id, is_active: 1 }).select('id', 'token')) as { id: number; token: string }[];
+      const tokens = (await this.db('device_tokens').where({ user_id: userId, is_active: 1 }).select('id', 'token')) as { id: number; token: string }[];
       for (const t of tokens) {
         try {
-          const r = await fcm.send(t.token, msg);
+          const r = await fcm.send(t.token, msg, opts.dry);
+          if (r === 'SENT') phones++;
           if (r === 'INVALID_TOKEN') await this.db('device_tokens').where({ id: t.id }).update({ is_active: 0 });
         } catch (e) {
-          retry = true;
+          error = String((e as Error).message);
           Log.warn('push.fcm_failed', { err: String(e) });
         }
       }
     }
-    if (webpush.enabled) {
-      const subs = (await this.db('push_subscriptions').where({ user_id: n.user_id }).select('id', 'endpoint', 'p256dh', 'auth_key')) as { id: number; endpoint: string; p256dh: string; auth_key: string }[];
-      for (const s of subs) {
-        try {
-          const r = await webpush.send(JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }), msg);
-          if (r === 'INVALID_TOKEN') await this.db('push_subscriptions').where({ id: s.id }).delete();
-        } catch (e) {
-          retry = true;
-          Log.warn('push.webpush_failed', { err: String(e) });
+    if (webpush.enabled && opts.web !== false) {
+      const subs = (await this.db('push_subscriptions').where({ user_id: userId }).select('id', 'endpoint', 'p256dh', 'auth_key')) as { id: number; endpoint: string; p256dh: string; auth_key: string }[];
+      if (opts.dry) browsers = subs.length;
+      else
+        for (const s of subs) {
+          try {
+            const r = await webpush.send(JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }), msg);
+            if (r === 'SENT') browsers++;
+            if (r === 'INVALID_TOKEN') await this.db('push_subscriptions').where({ id: s.id }).delete();
+          } catch (e) {
+            error = String((e as Error).message);
+            Log.warn('push.webpush_failed', { err: String(e) });
+          }
         }
-      }
     }
-    await this.db('notifications').where({ id: n.id }).update({ pushed_at: this.db.fn.now() });
-    if (retry) throw new Error('some push targets failed — retry with backoff');
+    return { retry: error !== null, phones, browsers, error };
+  }
+
+  /** C258 — a ring cannot wait for the queue and is worth nothing afterwards: sent now, once, no line in his list. */
+  async pushNow(userId: number, msg: PushMessage, opts: { web?: boolean } = {}): Promise<void> {
+    await this.fanOut(userId, msg, opts).catch((e: unknown) => Log.warn('push.now_failed', { err: String(e) }));
+  }
+
+  /** "Does my phone ring?" — says at once what is missing; if nothing is, the real thing comes after the delay (time to lock the phone). */
+  async test(userId: number, what: 'ORDER' | 'CALL', delaySec: number): Promise<{ setUp: boolean; phones: number; browsers: number; error: string | null; delaySec: number }> {
+    const { fcm, webpush } = await this.providers();
+    const msg: PushMessage =
+      what === 'CALL'
+        ? { title: '📞 जाँच की कॉल', body: 'घंटी ठीक बज रही है', data: { kind: 'call', callId: `test-${randomUUID()}`, ringSec: '20' }, ttlSec: 30 }
+        : { title: '🔔 जाँच: नया ऑर्डर', body: 'घंटी ठीक बज रही है', linkUrl: '/mera/notifications', data: { kind: 'seller_order', orderNumber: `test-${randomUUID().slice(0, 8)}`, ringSec: '20' }, ttlSec: 30 };
+    const { phones, browsers, error } = await this.fanOut(userId, msg, { dry: true });
+    if (phones || browsers) setTimeout(() => void this.pushNow(userId, msg), delaySec * 1000).unref();
+    return { setUp: fcm.enabled || webpush.enabled, phones, browsers, error, delaySec };
   }
 
   // ── device registration ──

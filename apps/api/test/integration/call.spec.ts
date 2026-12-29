@@ -1,8 +1,8 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHmac, generateKeyPairSync } from 'node:crypto';
 import type { CallSession, ChatView, SupportThreadRow } from '@fb/shared-types';
-import { get, post, type TestApp, createTestApp, idemKey, toReadyForPickup } from '../helpers/app';
+import { get, post, put, type TestApp, createTestApp, idemKey, toReadyForPickup } from '../helpers/app';
 import { resetDb } from '../helpers/db';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, issueToken, setSetting } from '../helpers/fixtures';
 import { PresenceService } from '../../src/modules/chat/presence.service';
@@ -213,5 +213,66 @@ describe('voice call (P6b)', () => {
     assert.equal((await t.db('calls').where({ call_uuid: c.callId }).first('end_reason')).end_reason, 'FAILED');
     assert.equal(await now(p.custTok, 'phone-cust-1'), null);
     assert.equal((await post(t, `/admin/support/users/${p.custId}/call`, { token: p.adminTok, body: { device: 'tab-admin-1' } })).status, 200);
+  });
+
+  test('CALL-20 C258: the phone rings by push also when the app seems connected, falls silent with the call, and can decline while closed', async () => {
+    const p = await people();
+    await setS('feature_support_chat_enabled', '1');
+    await setS('feature_voice_call_enabled', '1');
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const sa = JSON.stringify({ project_id: 'p', client_email: 'x@p.test', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) });
+    assert.equal((await put(t, '/admin/settings', { token: p.adminTok, body: { confirm: true, changes: { fcm_service_account: sa } } })).status, 200);
+    await post(t, '/notifications/device-token', { token: p.custTok, body: { token: 'phone-of-the-customer-1', platform: 'ANDROID' } });
+    const sent: { to: string; dry: boolean; data: Record<string, string> }[] = [];
+    let answer = 200;
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      if (String(url).includes('oauth2.googleapis')) return new Response(JSON.stringify({ access_token: 't', expires_in: 3600 }));
+      if (!String(url).includes('fcm.googleapis')) return real(url, init);
+      const b = JSON.parse(String(init.body)) as { validate_only?: boolean; message: { token: string; data: Record<string, string> } };
+      sent.push({ to: b.message.token, dry: Boolean(b.validate_only), data: b.message.data });
+      return new Response('{}', { status: answer });
+    }) as typeof fetch;
+    try {
+      const ring = async (): Promise<{ id: string; key: string }> => {
+        sent.length = 0;
+        const r = await post<CallSession>(t, `/admin/support/users/${p.custId}/call`, { token: p.adminTok });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        await wait(150);
+        assert.deepEqual([sent.length, sent[0]!.data.kind, sent[0]!.data.callId], [1, 'call', r.body.data!.callId]);
+        return { id: r.body.data!.callId, key: sent[0]!.data.declineKey! };
+      };
+      const a = await ring();
+      await post(t, `/calls/${a.id}/end`, { token: p.adminTok, body: { reason: 'HANGUP' } });
+      await wait(150);
+      assert.ok(sent.some((x) => x.data.kind === 'call_end' && x.data.callId === a.id), 'he gave up: the phone falls silent');
+      const b = await ring();
+      assert.equal((await post(t, '/calls/decline', { body: { key: a.key } })).status, 200);
+      assert.equal((await post(t, '/calls/decline', { body: { key: `${b.key}x` } })).status, 200);
+      assert.equal((await t.db('calls').where({ call_uuid: b.id }).first('status')).status, 'RINGING', 'an old or a changed note does nothing');
+      await post(t, '/calls/decline', { body: { key: b.key } });
+      assert.equal((await t.db('calls').where({ call_uuid: b.id }).first('status')).status, 'REJECTED');
+      const c = await ring();
+      assert.equal((await post(t, `/calls/${c.id}/answer`, { token: p.custTok, body: {} })).status, 200);
+      await wait(150);
+      assert.ok(sent.some((x) => x.data.kind === 'call_end' && x.data.callId === c.id), 'answered: his other phones fall silent');
+      await post(t, '/calls/decline', { body: { key: c.key } });
+      assert.equal((await t.db('calls').where({ call_uuid: c.id }).first('status')).status, 'ACTIVE', 'an answered call cannot be declined');
+      assert.equal(Number((await t.db('notifications').where({ user_id: p.custId, type: 'call.ring' }).count({ n: '*' }))[0]!.n), 0, 'no "call is coming" line left in his list');
+
+      // his own test: says what is missing before anything rings
+      type R = { setUp: boolean; phones: number; error: string | null };
+      sent.length = 0;
+      const ok = (await post<R>(t, '/notifications/test', { token: p.custTok, body: { what: 'CALL' } })).body.data!;
+      assert.deepEqual([ok.setUp, ok.phones, ok.error, sent[0]!.dry], [true, 1, null, true]);
+      assert.equal((await post<R>(t, '/notifications/test', { token: p.otherTok, body: { what: 'ORDER' } })).body.data!.phones, 0, 'this account has no phone yet');
+      const sub = (endpoint: string): Promise<{ status: number }> => post(t, '/notifications/web-push', { token: p.custTok, body: { endpoint, keys: { p256dh: 'k', auth: 'a' } } });
+      for (const bad of ['http://127.0.0.1:3306/', 'https://10.0.0.5/x', 'https://fcm.googleapis.com.evil.test/x', 'https://fcm.googleapis.com:8443/x']) assert.equal((await sub(bad)).status, 400, bad);
+      assert.ok((await sub('https://fcm.googleapis.com/fcm/send/abc')).status < 300);
+      answer = 403;
+      assert.equal((await post<R>(t, '/notifications/test', { token: p.custTok, body: { what: 'ORDER' } })).body.data!.error, 'SERVER');
+    } finally {
+      globalThis.fetch = real;
+    }
   });
 });

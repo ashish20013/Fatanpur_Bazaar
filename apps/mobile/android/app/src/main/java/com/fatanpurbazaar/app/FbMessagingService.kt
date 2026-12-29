@@ -1,37 +1,43 @@
 package com.fatanpurbazaar.app
 
-import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import io.invertase.firebase.messaging.ReactNativeFirebaseMessagingService
+import org.json.JSONObject
 
 /**
  * The only thing that works when the app is not running.
  *
- * ⚠️ A notification-type FCM message is drawn by the system and cannot ring the way a job alert
- * has to, so the server sends the order alert as DATA and this service turns it into the
- * notification — which is why the alert still arrives when the app has been swiped away. React
- * Native's own messaging library only gets a look in once JavaScript is alive; by then the
- * delivery partner has already missed the order.
+ * ⚠️ Android asks this class only for DATA messages while the app is in the background; one with a `notification` part is
+ * drawn by the system with one short sound. So the server sends everything that must ring as data only (C258, providers.ts).
  *
- * It does the least possible work: read the fields, post the notification, return. No network,
- * no database, no JS bridge — Android gives a woken-up process a few seconds and takes a dim view
- * of apps that overstay.
+ * It extends the push library's own service and takes its place in the manifest: with two services for the same event Android
+ * picks one, and the other (a changed push address, or the ringing) would silently stop working.
+ *
+ * It does the least possible: read the fields, post the notification, return.
  */
-class FbMessagingService : FirebaseMessagingService() {
+class FbMessagingService : ReactNativeFirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
-        val data = message.data
-        val kind = data["kind"] ?: ""
-        // Only the loud kinds are handled here. Everything else is an ordinary notification that
-        // the system or the JS layer can show whenever the app next runs.
-        // "seller_order" (v2 P7a): a shop's new order rings like a rider's. "worker_offer" (v2 P9c-2): a new job for a worker.
-        // "ride_offer" (v2 P10b, C165): a new ride for a rider.
-        if (kind != "incoming_order" && kind != "pool" && kind != "order_unassigned" && kind != "seller_order" && kind != "worker_offer" && kind != "ride_offer") return
-        val urgent = kind != "order_unassigned" && (data["priority"] ?: "HIGH") == "HIGH"
-        OrderAlertModule.postIncoming(
-            applicationContext,
-            data["orderNumber"] ?: "",
-            message.notification?.title ?: data["title"] ?: "नया ऑर्डर",
-            message.notification?.body ?: data["body"] ?: "",
-            urgent,
-        )
+        val d = message.data
+        val kind = d["kind"] ?: ""
+        val front = PhoneAlerts.inFront()
+        val ringSec = (d["ringSec"]?.toIntOrNull() ?: 45).coerceIn(5, 120)
+        when (kind) {
+            "call" -> {
+                val id = d["callId"] ?: return
+                // with the app open the call screen rings by itself; a test must ring anywhere
+                if (front && !id.startsWith("test-")) return
+                PhoneAlerts.showCall(applicationContext, PhoneAlerts.Call(id, (d["title"] ?: "").removePrefix("📞").trim(), d["body"] ?: "", ringSec, d["declineKey"] ?: ""))
+            }
+            "call_end" -> PhoneAlerts.endCall(applicationContext, d["callId"])
+            // seller_order: a shop's new order · worker_offer: a job for a worker · ride_offer: a ride for a rider
+            "pool", "incoming_order", "seller_order", "worker_offer", "ride_offer" -> {
+                val tag = d["orderNumber"] ?: d["rideNumber"] ?: d["link"] ?: kind
+                // with the app open its own card rings (store/alerts.tsx)
+                if (front && !tag.startsWith("test-")) return
+                val loud = d["ringtone"] != "0" && (d["priority"] ?: "HIGH") == "HIGH"
+                val takeable = (d["actions"] ?: "").contains("ACCEPT")
+                PhoneAlerts.showJob(applicationContext, PhoneAlerts.Job(tag, d["title"] ?: "नया ऑर्डर", d["body"] ?: "", ringSec, loud, takeable, JSONObject(d as Map<*, *>).toString()))
+            }
+        }
     }
 }

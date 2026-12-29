@@ -11,3 +11,5 @@ WhatsApp par bhejne layak PDF: `python3 tools/guides/make-pdf.py <folder>`.
 - [डिलीवरी बॉय / राइडर गाइड](06-RIDER.md)
 - [कारीगर / मज़दूर गाइड](07-WORKER.md)
 - [डॉक्टर गाइड](08-DOCTOR.md)
+
+- [घंटी, कॉल और Google नक्शा का सेटअप](09-GHANTI-CALL-NAKSHA-SETUP.md) (मालिक)

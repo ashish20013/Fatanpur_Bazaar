@@ -43,7 +43,7 @@ Delivery partners only. When a partner starts a delivery, the app shares his liv
 ```
 Video (30–60 s, YouTube unlisted): rider login → order → "डिलीवरी शुरू करें" → notification → grahak ke phone par chalta nishaan → "डिलीवरी पूरी करें" → notification band. Test order par banao.
 
-**Full-screen intent.** App ka mukhya kaam call ya alarm: **Nahi**. Google apne aap permission nahi dega; app bina uske heads-up notification dikhata hai.
+**Full-screen intent.** App ka mukhya kaam call ya alarm: **Nahi**. Google apne aap permission nahi dega; app bina uske heads-up notification dikhata hai, ghanti tab bhi bajti hai. Play se daale app me partner ko "सूचना और घंटी" panne se yeh ijaazat haath se deni hogi (Android 14+).
 ```
 Used only for delivery partners and shops who are on duty, to show a new order that must be accepted within minutes. The user can allow it in system settings; without it the app shows a normal heads-up notification.
 ```

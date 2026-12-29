@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { JoinRole, MenuDoor } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
+import { forgetBrowser } from '@/lib/webPush';
 import { join as nsJoin } from '@/lib/i18n/ns/join';
 import { pickNs } from '@/lib/i18n/pick';
 import { auth as nsAuth } from '@/lib/i18n/ns/auth';
@@ -84,6 +85,7 @@ export default function ProfileSheet({
   ];
 
   async function logout(): Promise<void> {
+    await forgetBrowser();
     await fetch('/api/auth/logout', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-requested-with': 'fb-web' },

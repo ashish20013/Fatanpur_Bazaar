@@ -67,6 +67,8 @@ android {
 
         // react-native-config: makes .env vars available in BuildConfig
         manifestPlaceholders = [googleMapsKey: mapsKey]
+        // for the "decline" button of a call while no JavaScript runs (same default as src/config.ts)
+        buildConfigField "String", "FB_API", "\"${(project.env.get("API_BASE_URL") ?: "https://api.fatanpurbazaar.com").replaceAll('/+$', '')}\""
         buildConfigField "String", "GOOGLE_MAPS_KEY", "\"${mapsKey}\""
         resValue "string", "build_config_package", "com.fatanpurbazaar.app"
     }

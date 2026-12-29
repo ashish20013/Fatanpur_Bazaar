@@ -1,22 +1,23 @@
 package com.fatanpurbazaar.app
 
-import android.app.KeyguardManager
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import androidx.core.app.NotificationCompat
+import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -24,131 +25,22 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 
 /**
- * The ringing part of an incoming order.
- *
- * ⚠️ A React Native screen is not enough and was never going to be. When the phone is locked, or
- * the app has been swiped away, or Android has frozen it to save battery, there is no JavaScript
- * running to render anything — so the alert has to exist as an Android notification with its own
- * channel, its own sound and its own full-screen intent, posted by native code. That is what this
- * module is: the JS side decides WHAT to say, this decides HOW the phone behaves.
- *
- * What it deliberately does NOT do:
- *  • no background service to keep the app alive — Android 12+ forbids starting one from the
- *    background anyway, and a shop does not need one: a high-priority FCM message wakes the app
- *    for long enough to post a notification, which is exactly the budget Google intends.
- *  • no bypassing of permissions. POST_NOTIFICATIONS is asked for on Android 13+, and
- *    USE_FULL_SCREEN_INTENT is declared but reported honestly: from Android 14 the system grants
- *    it only to calling and alarm apps, so `canFullScreen()` tells the truth and the JS side falls
- *    back to a heads-up notification plus the in-app screen.
+ * The app's side of PhoneAlerts: while JavaScript runs it can ring with a player of its own, ask what the phone allows,
+ * open the right settings page, and learn which notification the person tapped.
  */
 class OrderAlertModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
 
+    init {
+        current = ctx
+    }
+
     companion object {
-        const val CHANNEL_URGENT = "urgent_orders"
-        const val CHANNEL_NORMAL = "orders"
-        const val NOTIFICATION_ID = 7301
-
-        /** Extras the activity reads to know it was opened by an order alert. */
-        const val EXTRA_ORDER = "fb_order_number"
-        const val EXTRA_ACTION = "fb_alert_action"
-
         private var player: MediaPlayer? = null
+        private var current: ReactApplicationContext? = null
 
-        /**
-         * Channels must exist before the first notification lands, and a channel's importance and
-         * sound are frozen at creation — changing them later needs a different id. Called from
-         * MainApplication.onCreate so a push that arrives while the app is dead still finds them.
-         */
-        @JvmStatic
-        fun createChannels(context: Context) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-            if (nm.getNotificationChannel(CHANNEL_URGENT) == null) {
-                val sound = soundUri(context)
-                val urgent = NotificationChannel(CHANNEL_URGENT, "नए ऑर्डर", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "नया ऑर्डर आने पर बजने वाली सूचना"
-                    enableVibration(true)
-                    vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
-                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                    setBypassDnd(true)
-                    setSound(
-                        sound,
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build(),
-                    )
-                }
-                nm.createNotificationChannel(urgent)
-            }
-            if (nm.getNotificationChannel(CHANNEL_NORMAL) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL_NORMAL, "ऑर्डर की जानकारी", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                        description = "ऑर्डर से जुड़ी सामान्य सूचनाएं"
-                    },
-                )
-            }
-        }
-
-        /** res/raw/order_alert if the owner has dropped one in, otherwise the system ringtone. */
-        private fun soundUri(context: Context): Uri {
-            val id = context.resources.getIdentifier("order_alert", "raw", context.packageName)
-            return if (id != 0) Uri.parse("android.resource://${context.packageName}/$id")
-            else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        }
-
-        /**
-         * Posts the alert. Static so the FCM service can call it with no React context alive.
-         *
-         * The full-screen intent is what turns a notification into a ride-hailing-style card over
-         * the lock screen. Android only honours it when the screen is off or locked and the app is
-         * eligible; when it is not honoured the same notification still shows as a heads-up banner
-         * with both action buttons, which is the honest fallback rather than a silent failure.
-         */
-        @JvmStatic
-        fun postIncoming(context: Context, orderNumber: String, title: String, body: String, urgent: Boolean) {
-            createChannels(context)
-            val open = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(EXTRA_ORDER, orderNumber)
-                putExtra(EXTRA_ACTION, "OPEN")
-            }
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            // ⚠️ IMMUTABLE: nothing outside the app may rewrite these extras and make the app act
-            // on an order the sender chose. Required from Android 12 and correct before it.
-            val openPi = PendingIntent.getActivity(context, 1, open, flags)
-            val acceptPi = PendingIntent.getActivity(
-                context, 2,
-                Intent(open).apply { putExtra(EXTRA_ACTION, "ACCEPT") }, flags,
-            )
-            val rejectPi = PendingIntent.getActivity(
-                context, 3,
-                Intent(open).apply { putExtra(EXTRA_ACTION, "REJECT") }, flags,
-            )
-
-            val builder = NotificationCompat.Builder(context, if (urgent) CHANNEL_URGENT else CHANNEL_NORMAL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setPriority(if (urgent) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
-                .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setAutoCancel(true)
-                .setOngoing(urgent)
-                .setContentIntent(openPi)
-            if (urgent) {
-                builder.setFullScreenIntent(openPi, true)
-                    .addAction(0, "स्वीकार करें", acceptPi)
-                    .addAction(0, "मना करें", rejectPi)
-            }
-            try {
-                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
-            } catch (_: SecurityException) {
-                // POST_NOTIFICATIONS refused. Nothing to do here — the in-app screen is the
-                // fallback, and pretending otherwise would hide a real problem from the rider.
-            }
+        /** Something happened on a notification while the app is alive. */
+        fun emit(event: String, value: String) {
+            current?.takeIf { it.hasActiveReactInstance() }?.emitDeviceEvent(event, value)
         }
     }
 
@@ -157,67 +49,115 @@ class OrderAlertModule(private val ctx: ReactApplicationContext) : ReactContextB
     @ReactMethod
     fun createChannels(promise: Promise) {
         try {
-            createChannels(ctx)
+            PhoneAlerts.createChannels(ctx)
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("CHANNEL_ERROR", e.message, e)
         }
     }
 
-    /**
-     * Whether a full-screen alert will actually be shown.
-     *
-     * Android 14 turned USE_FULL_SCREEN_INTENT into a permission granted by default only to
-     * calling and alarm apps. Reporting this lets the rider's screen say "आपके फ़ोन पर पूरा
-     * अलर्ट बंद है" instead of silently never appearing.
-     */
+    /** Everything on this phone that can keep it from ringing (screen "सूचना और घंटी"). */
     @ReactMethod
-    fun canFullScreen(promise: Promise) {
-        try {
-            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val allowed = if (Build.VERSION.SDK_INT >= 34) nm.canUseFullScreenIntent() else true
-            promise.resolve(allowed)
-        } catch (e: Exception) {
-            promise.resolve(false)
+    fun status(promise: Promise) {
+        val nm = PhoneAlerts.manager(ctx)
+        fun loud(id: String): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+            val c = nm.getNotificationChannel(id) ?: return false
+            return c.importance >= NotificationManager.IMPORTANCE_HIGH && c.sound != null
         }
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+        promise.resolve(
+            Arguments.createMap().apply {
+                putBoolean("allowed", NotificationManagerCompat.from(ctx).areNotificationsEnabled())
+                putBoolean("calls", loud(PhoneAlerts.CHANNEL_CALLS))
+                putBoolean("orders", loud(PhoneAlerts.CHANNEL_URGENT))
+                putBoolean("fullScreen", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
+                putBoolean("battery", pm.isIgnoringBatteryOptimizations(ctx.packageName))
+                putBoolean("silent", am.ringerMode != AudioManager.RINGER_MODE_NORMAL || am.getStreamVolume(AudioManager.STREAM_RING) == 0)
+                putString("maker", Build.MANUFACTURER)
+                putInt("android", Build.VERSION.SDK_INT)
+            },
+        )
     }
 
-    /** Is the phone locked right now? The JS side uses it to decide notification vs in-app card. */
+    /** The phone's own settings page for one line of that screen; the app's page where a maker has removed it. */
     @ReactMethod
-    fun isLocked(promise: Promise) {
-        try {
-            val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-            val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
-            promise.resolve(km.isKeyguardLocked || !pm.isInteractive)
-        } catch (e: Exception) {
-            promise.resolve(false)
+    fun openSettings(what: String, promise: Promise) {
+        val app = Uri.parse("package:${ctx.packageName}")
+        fun page(action: String) = Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
+        val wanted = when {
+            what == "fullScreen" && Build.VERSION.SDK_INT >= 34 -> Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app)
+            what == "battery" -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            what == "silent" -> Intent(Settings.ACTION_SOUND_SETTINGS)
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O || what == "app" -> details
+            what == "calls" -> page(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, PhoneAlerts.CHANNEL_CALLS)
+            what == "orders" -> page(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, PhoneAlerts.CHANNEL_URGENT)
+            else -> page(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         }
+        for (i in listOf(wanted, details)) {
+            try {
+                ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                promise.resolve(true)
+                return
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
+        }
+        promise.resolve(false)
     }
 
+    /** What the person tapped to get here; null when he simply opened the app. */
+    @ReactMethod
+    fun takeLaunch(promise: Promise) {
+        val note = PhoneAlerts.take(ctx, ctx.currentActivity?.intent)
+        promise.resolve(note?.let { n -> Arguments.createMap().apply { for (k in listOf("action", "callId", "tag", "title", "body", "data")) putString(k, n.getString(k)) } })
+    }
+
+    /** The live connection told us and the app is not in front: the same ringing entry the push would have made. */
     @ReactMethod
     fun showIncoming(payload: ReadableMap, promise: Promise) {
-        try {
-            postIncoming(
-                ctx,
-                if (payload.hasKey("orderNumber")) payload.getString("orderNumber") ?: "" else "",
-                if (payload.hasKey("title")) payload.getString("title") ?: "नया ऑर्डर" else "नया ऑर्डर",
-                if (payload.hasKey("body")) payload.getString("body") ?: "" else "",
-                !payload.hasKey("urgent") || payload.getBoolean("urgent"),
-            )
-            promise.resolve(true)
-        } catch (e: Exception) {
-            promise.reject("NOTIFY_ERROR", e.message, e)
-        }
+        fun text(k: String) = if (payload.hasKey(k)) payload.getString(k).orEmpty() else ""
+        PhoneAlerts.showJob(ctx, PhoneAlerts.Job(text("tag"), text("title"), text("body"), payload.getInt("ringSec"), payload.getBoolean("sound"), payload.getBoolean("takeable"), text("data")))
+        promise.resolve(true)
+    }
+
+    @ReactMethod
+    fun showCall(id: String, name: String, body: String, ringSec: Int, promise: Promise) {
+        // the push's entry can decline without us: leave it
+        if (!PhoneAlerts.callShown(ctx, id)) PhoneAlerts.showCall(ctx, PhoneAlerts.Call(id, name, body, ringSec, ""))
+        promise.resolve(true)
+    }
+
+    @ReactMethod
+    fun endCall(promise: Promise) {
+        PhoneAlerts.endCall(ctx, null)
+        promise.resolve(true)
     }
 
     @ReactMethod
     fun cancel(promise: Promise) {
-        try {
-            NotificationManagerCompat.from(ctx).cancel(NOTIFICATION_ID)
-            promise.resolve(true)
-        } catch (e: Exception) {
-            promise.resolve(false)
-        }
+        PhoneAlerts.stopJobs(ctx)
+        promise.resolve(true)
+    }
+
+    /** Somebody else took this one. */
+    @ReactMethod
+    fun cancelOne(tag: String, promise: Promise) {
+        PhoneAlerts.stopJob(ctx, tag)
+        promise.resolve(true)
+    }
+
+    /** Rings this phone without any server, after a few seconds (time to lock it): tells a phone problem from a server problem. */
+    @ReactMethod
+    fun testHere(what: String, delaySec: Int, promise: Promise) {
+        val id = "test-${System.currentTimeMillis()}"
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (what == "CALL") PhoneAlerts.showCall(ctx, PhoneAlerts.Call(id, "जाँच की कॉल", "घंटी ठीक बज रही है", 20, ""))
+            else PhoneAlerts.showJob(ctx, PhoneAlerts.Job(id, "जाँच: नया ऑर्डर", "घंटी ठीक बज रही है", 20, true, false, "{}"))
+        }, delaySec * 1000L)
+        promise.resolve(true)
     }
 
     /**
@@ -247,7 +187,7 @@ class OrderAlertModule(private val ctx: ReactApplicationContext) : ReactContextB
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 )
-                setDataSource(ctx, soundUri(ctx))
+                setDataSource(ctx, PhoneAlerts.jobSound(ctx))
                 isLooping = loop
                 setOnErrorListener { _, _, _ -> true }
                 prepare()

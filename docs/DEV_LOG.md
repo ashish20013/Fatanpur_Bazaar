@@ -17,6 +17,15 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-29 15:26 IST — Ghanti: lock screen, doosri app ke upar aur band app par bhi; call bhi bajti hai
+Kya maanga gaya: lock screen aur home screen par soochna, call ki ghanti, poora setup ek-ek line me ("abhi tak mai kar nahi paya hu"), saath me naksha ke bache kadam.
+Kya nikla: galti setup ki nahi, code ki thi. App ne Android 13+ ki ijaazat kabhi maangi hi nahi (isliye phone server par darj hi nahi hota tha); ghanti wala push `notification` ke saath jaata tha to hamara code chalta hi nahi tha; call ka native hissa tha hi nahi; button ke extras koi padhta nahi tha; logout ke baad bhi purane aadmi ki soochna aati; website me service worker nahi tha.
+Kya kiya: C258–C263, A73. Server data-only push, call ka turant push aur "chup ho jao" push, lock screen se "kaatein", khud ki jaanch. App `PhoneAlerts.kt`, poori screen wali call, kaam ka bajne wala card, "सूचना और घंटी" panna (har role), ijaazat sahi samay par. Website `sw.js` + chalu karne ka card. Web push ka pata ab sirf asli push seva ka hi liya jaata hai.
+Files: api `notifications/*`, `chat/call.*`, `delivery.service.ts`; app `PhoneAlerts.kt`, `FbMessagingService.kt`, `OrderAlertModule.kt`, `store/alerts.tsx`, `callClient.ts`, `fcm.ts`, `phoneAlerts.ts`, `RingSetup.tsx`, `CallOverlay.tsx`; web `sw.js`, `webPush.ts`, `PushCard.tsx`; harness `flow-ring.cjs`. DB: kuch nahi.
+Test: unit 224 · integration 380 · E2E 26 · website push 8/8 · app ghanti 22/22 + purani kahaniyan · APK bana. Poora: TEST_REPORT.
+Nahi jaancha: asli phone ki awaaz, asli Firebase, staging. Kahan hai: v2-p2. Staging/live/VPS me maine kuch nahi badla.
+Owner ko karna hai: `docs/guides/09-GHANTI-CALL-NAKSHA-SETUP.md`, ka se chha tak. Purana app hata kar naya APK.
+
 ## 2026-12-29 08:23 IST — Naksha: Google pehle (muft hisse tak), apna OpenStreetMap baad me; rasta aur minute live
 Kya maanga gaya: Google Maps pehla, par bill kabhi nahi; 90% muft hissa hote hi sab kuch apne aap doosre setup par, dono ek saath kabhi nahi; ek hi setup saare project ke liye; key Global Admin panel se; Rapido/Zomato jaisi safai. Permission mili "ok ab karo", sirf sandbox + `v2-p2`.
 Kya kiya: C253–C257, A72. (1) `mapswitch`: georoute ke andar chhota container jo saare project ki ek ginti rakhta hai. (2) API: panel ki key, Google ka rasta, har screen ko ek hi jawab, 80% aur badalne par maalik ko khabar, roz OSM ki jaanch. (3) Website aur app: Google ka naksha + satellite, khuli screen apne aap badalti hai, rider ka rasta, bache minute aur km. (4) Maalik ka **Maps** panna dono me. (5) Android key APK banate samay panel se.

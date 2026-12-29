@@ -6,6 +6,7 @@ import type { WorkerStackParamList } from '../../navigation/WorkerStack';
 import { api, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
 import { Button } from '../../components/Button';
+import { RingSetupLink } from '../../components/RingSetup';
 import { Input } from '../../components/Input';
 import { DealList } from '../../components/deals';
 import { WorkerAds } from '../../components/WorkerAds';
@@ -178,6 +179,7 @@ export default function WorkerJobsScreen({ navigation }: NativeStackScreenProps<
             )}
           </View>
         ))}
+        <RingSetupLink />
         <Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />
       </ScrollView>
     </SafeAreaView>
