@@ -70,6 +70,8 @@ jobs:
       JWT_SECRET: scan-jwt-secret-0123456789abcdef0123456789abcdef
       JWT_REFRESH_SECRET: scan-refresh-secret-0123456789abcdef0123456789ab
       APP_SECRET: scan-app-secret-0123456789abcdef0123456789abcdef
+      APP_URL: http://127.0.0.1:3001
+      API_URL: http://127.0.0.1:3100
       ALLOWED_ORIGINS: http://127.0.0.1:3001
       STORAGE_PATH: /tmp/fb-storage
       PUBLIC_UPLOAD_URL: http://127.0.0.1:3100/uploads
