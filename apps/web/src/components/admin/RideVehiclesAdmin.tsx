@@ -1,5 +1,6 @@
 'use client';
 
+import { plainCode } from '@fb/shared-types/dist/plain-code';
 import { useState } from 'react';
 import type { RideLegalCheck, RideVehicle } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
@@ -73,7 +74,7 @@ export function RideVehiclesAdmin({ rows: initial, legal: initialLegal, isOwner 
               {v.kind} · <span className="tabular-nums">{v.regNo}</span> · {v.model}
               {v.colour ? ` · ${v.colour}` : ''} · {v.seats} seat{v.seats > 1 ? 's' : ''}
             </h2>
-            <span className="text-base">{v.status}</span>
+            <span className="text-base">{plainCode(v.status)}</span>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-base text-ink-2">
             <span>Rider: {v.riderName ?? `#${v.riderId}`}</span>
@@ -94,9 +95,9 @@ export function RideVehiclesAdmin({ rows: initial, legal: initialLegal, isOwner 
             {v.docs.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-2 py-2 text-base">
                 <span className="min-w-40 flex-1">
-                  <b>{d.kind}</b>
+                  <b>{plainCode(d.kind)}</b>
                   {d.docNo ? ` · ${d.docNo}` : ''}
-                  {d.expiresOn ? ` · until ${formatDate(d.expiresOn)}` : ''} · {d.status}
+                  {d.expiresOn ? ` · until ${formatDate(d.expiresOn)}` : ''} · {plainCode(d.status)}
                   {d.reviewNote ? <span className="block text-ink-2">Note: {d.reviewNote}</span> : null}
                 </span>
                 <a href={bffFile(d.fileUrl)} className="inline-flex min-h-11 items-center font-semibold text-em-700">

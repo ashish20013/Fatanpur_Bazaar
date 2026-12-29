@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ORDER_STATUS_LABEL_HI, type OrderStatus } from '@fb/shared-types';
 import { api, errText } from '../services/api';
 import { useAlerts, type Escalation, type IncomingOrder, type WorkAlert } from '../store/alerts';
 import { useRingWords } from '../i18n/ringing';
@@ -181,6 +182,14 @@ function InfoBanner(): React.JSX.Element | null {
   );
 }
 
+const CAUSE: Record<string, string> = {
+  TIMEOUT: 'समय निकल गया, किसी ने नहीं लिया',
+  REJECTED: 'डिलीवरी बॉय ने मना किया',
+  ALL_DECLINED: 'सबने मना कर दिया',
+  NO_RIDER: 'ड्यूटी पर कोई नहीं है',
+  EXPIRED: 'लेने का समय ख़त्म हुआ',
+};
+
 /** An order nobody has taken, with the two things a supervisor can actually do about it. */
 function EscalationCard({ e }: { e: Escalation }): React.JSX.Element {
   const { dismissEscalation } = useAlerts();
@@ -222,15 +231,15 @@ function EscalationCard({ e }: { e: Escalation }): React.JSX.Element {
             </Pressable>
           </View>
 
-          <Text style={styles.warnLine}>THIS ORDER HAS NOT BEEN ASSIGNED TO ANY DELIVERY BOY YET.</Text>
+          <Text style={styles.warnLine}>This order has not been assigned to any delivery boy yet.</Text>
 
           <ScrollView style={{ maxHeight: 240 }}>
             <Row label="ग्राहक" value={e.customer ?? ''} />
             <Row label="पता" value={e.address ?? ''} />
             <Row label="रकम" value={money(e.amount)} />
-            <Row label="स्थिति" value={e.status ?? ''} />
+            <Row label="स्थिति" value={ORDER_STATUS_LABEL_HI[e.status as OrderStatus] ?? ''} />
             <Row label="कितनी देर से" value={e.placedAt ? `${Math.max(1, Math.round((Date.now() - new Date(e.placedAt).getTime()) / 60000))} मिनट` : ''} />
-            <Row label="कारण" value={e.cause ?? ''} />
+            <Row label="कारण" value={CAUSE[e.cause ?? ''] ?? ''} />
           </ScrollView>
 
           {note ? <Text style={styles.note}>{note}</Text> : null}

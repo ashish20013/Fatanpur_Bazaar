@@ -1,3 +1,4 @@
+import { plainCode } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RideLegalCheck, RideVehicle } from '@fb/shared-types';
@@ -71,7 +72,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
               <Text style={styles.docText}>
                 {d.kind}
                 {d.docNo ? ` · ${d.docNo}` : ''}
-                {d.expiresOn ? ` · until ${d.expiresOn}` : ''} · {d.status}
+                {d.expiresOn ? ` · until ${d.expiresOn}` : ''} · {plainCode(d.status)}
               </Text>
               {seen.includes(d.id) ? <PaperPhoto url={d.fileUrl} label={`${d.kind} photo`} /> : <Btn label={`See ${d.kind}`} tone="secondary" onPress={() => setSeen((x) => [...x, d.id])} />}
               {d.status !== 'ACCEPTED' ? <Btn label="Accept" tone="secondary" busy={busy === `d${d.id}a`} onPress={() => act(`d${d.id}a`, `/admin/ride-vehicles/docs/${d.id}/review`, { status: 'ACCEPTED' }, `${d.kind} accepted`)} /> : null}

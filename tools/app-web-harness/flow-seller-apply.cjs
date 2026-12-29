@@ -65,7 +65,7 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.getByText('यही सही जगह है', { exact: true }).last().click();
     await page.waitForTimeout(800);
     body = await texts();
-    check(/जगह चुनी गई ✓/.test(body), 'pin chosen');
+    check(/जगह चुनी गई \(/.test(body), 'pin chosen');
     await page.getByText('आवेदन भेजें', { exact: true }).last().click();
     await page.waitForTimeout(3000);
     await shot(page, dir, 'seller-apply-2-sent');

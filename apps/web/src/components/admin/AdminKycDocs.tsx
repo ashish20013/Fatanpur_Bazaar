@@ -1,5 +1,6 @@
 'use client';
 
+import { plainCode } from '@fb/shared-types/dist/plain-code';
 import { useState } from 'react';
 import type { KycDocument } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
@@ -52,7 +53,7 @@ export function AdminKycDocs({ path }: { path: string }): React.ReactNode {
             {KIND[d.kind]} ({d.mime === 'application/pdf' ? 'PDF' : 'photo'})
           </a>
           <b className="tabular-nums">{d.kind === 'AADHAAR' ? `ends ${d.docNo ?? '—'}` : d.docNo}</b>
-          <span className={d.status === 'REJECTED' ? 'text-danger' : d.status === 'ACCEPTED' ? 'text-em-700' : 'text-ink-3'}>{d.status}</span>
+          <span className={d.status === 'REJECTED' ? 'text-danger' : d.status === 'ACCEPTED' ? 'text-em-700' : 'text-ink-3'}>{plainCode(d.status)}</span>
           {d.status === 'PENDING' ? (
             <>
               <input aria-label="Reason (to reject)" placeholder="Reason (to reject)" maxLength={255} className="h-10 w-44 rounded border border-line-2 bg-card px-2" value={notes[d.id] ?? ''} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} />

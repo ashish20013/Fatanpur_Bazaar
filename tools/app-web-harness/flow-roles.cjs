@@ -26,6 +26,8 @@ const WRONG = /अनुमति नहीं|कुछ गड़बड़|क�
       if (k === '13' || k === '1') {
         const menu = async () => { await page.getByRole('tab', { name: /Menu|मेनू/ }).or(page.getByLabel(/^(Menu|मेनू)/)).filter({ visible: true }).last().click(); await page.waitForTimeout(700); };
         await menu(); await shot(page, dir, `role-${name}-menu`);
+        // a real alert ("nobody has taken this order") may cover the menu
+        await page.addLocatorHandler(page.getByText('किसी डिलीवरी बॉय को नहीं दिया गया'), async () => { await page.getByLabel('बंद करें').filter({ visible: true }).last().click(); });
         const labels = (await page.locator('[data-testid^="menu-"]').evaluateAll((a) => a.map((x) => x.getAttribute('data-testid')))); const bad = [];
         for (const id of labels) { errors.length = 0; await page.locator(`[data-testid="${id}"]`).filter({ visible: true }).last().click(); await page.waitForTimeout(1300); const b = await text(); const e = errors.filter((x) => /40[03]|50\d|page/i.test(x) && !/404/.test(x)); if (WRONG.test(b) || e.length) bad.push(`${id} ${WRONG.exec(b)?.[0] ?? ''} ${e[0] ?? ''}`); await page.goBack(); await page.waitForTimeout(500); if (!(await page.locator(`[data-testid="${id}"]`).filter({ visible: true }).count())) await menu(); }
         check(labels.length > 10 && !bad.length, `${name}: ${labels.length} menu pages open ${bad.join(' ; ')}`);

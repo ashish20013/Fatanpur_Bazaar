@@ -875,7 +875,9 @@ E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
 | Website E2E · home | 26/26 · HTML 28.3 KB, JS 159.9 KB (seema 160) |
 | Website ki 54 tasveer (mehmaan, grahak, admin, rider; 360 aur 1280) | kuch bahar nahi nikla |
 | `site-check` · secret · licence | kuch nahi mila · saaf · theek |
-| Asli Android 13 emulator (GitHub, commit e8162ed) | app khuli, login, rider panel, 0 crash. GPS wala kadam purane button ko dhoondh raha tha; kadam badla, naya run baaki |
+| Asli Android 13 emulator (GitHub, commit 5f0155c) | sab pass: khulna, login, asli GPS se pata, rider panel, 0 crash |
+| GitHub suraksha jaanch (42f4d0f) | pass. OWASP ZAP: 0 FAIL; WARN sirf soochna (style `unsafe-inline`, redirect) |
+| App ki 64 kahaniyan (harness, 360 px; Google wali nakli Google ke saath) | pass, `care` ka ek kadam chhodkar: sandbox me bachi doosri lab par charge save hua, hamari par nahi. `partner` sirf panne kholta hai, kuch jaanchta nahi |
 
 **Nikla aur theek hua:** 24 Dec ke baad ki har release APK khulte hi band ho jaati thi (R8 ne WorkManager ka hissa hata diya tha); ijaazat 40 se zyada ho to save nahi hoti thi.
 **Nahi jaancha:** asli phone, staging.

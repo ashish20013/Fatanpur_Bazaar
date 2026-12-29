@@ -1,3 +1,4 @@
+import { plainCode } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errText } from '../../services/api';
@@ -292,7 +293,7 @@ export default function AdminSellersScreen(): React.JSX.Element {
           </View>
           {po.offers.map((o) => (
             <View key={o.id} style={styles.offer}>
-              <Text style={styles.bold}>{o.seller.nameHi ?? o.seller.name} <Text style={styles.meta}>· {o.status}</Text></Text>
+              <Text style={styles.bold}>{o.seller.nameHi ?? o.seller.name} <Text style={styles.meta}>· {plainCode(o.status)}</Text></Text>
               <Text style={styles.meta}>₹{o.price} · stock {o.stockQty} · {o.codEnabled ? 'COD' : 'no COD'}{o.reason ? ` · ${o.reason}` : ''}</Text>
               {o.status !== 'REMOVED' ? (
                 <View style={styles.row}>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import type { KycDocument } from '@fb/shared-types';
+import { plainCode, type KycDocument } from '@fb/shared-types';
 import { CONFIG } from '../../config';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { accessTokenValue, api } from '../../services/api';
@@ -39,7 +39,7 @@ export function KycReview({ path, onReviewed }: { path: string; onReviewed?: () 
       {docs?.map((d) => (
         <View key={d.id} style={styles.part}>
           <Text style={styles.text}>
-            {KIND[d.kind]} · {d.kind === 'AADHAAR' ? `ends ${d.docNo ?? '—'}` : (d.docNo ?? '—')} · {d.status}
+            {KIND[d.kind]} · {d.kind === 'AADHAAR' ? `ends ${d.docNo ?? '—'}` : (d.docNo ?? '—')} · {plainCode(d.status)}
           </Text>
           {d.reviewNote ? <Text style={styles.muted}>{d.reviewNote}</Text> : null}
           {d.mime.startsWith('image/') ? <PaperPhoto url={d.fileUrl} label={`${KIND[d.kind]} photo`} /> : <Text style={styles.muted}>PDF — open it on the website.</Text>}

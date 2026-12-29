@@ -17,6 +17,15 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-29 21:22 IST — Suraksha, kisi ko bhi band/hatana, saaf dikhawat, soochna ki pasand
+Kya maanga gaya: owner ki lambi list (cart patti, copyright, suraksha, system, design, SEO, admin control) aur 18:20 ka "step by step implement karo"; saath me "global admin aur admin kisi bhi grahak ya staff ko kabhi bhi band, block, delete kar sake".
+Kya kiya: C264–C271. Teeno patti ka kram. LICENSE aur doosron ke licence ki suchi, malik Ashish Yadav. Naam me tag mana, CSP nonce, log se phone/key saaf. Band / hatana / number rokna (server, website, app). Staff ka doosra taala. 45 ijaazat ke har switch ki jaanch. Database ruke to catalog ki aakhri copy, adhoore webhook dobara. Dikhawat website aur app: ek list, ek icon, gradient aur emoji nahi, code ki jagah shabd. Soochna ki pasand. Chhoote breadcrumb, `llms.txt`, keyboard khulne par patti hatna. GitHub par har hafte suraksha jaanch.
+Sudhaar: 24 Dec se release APK khulte hi band hoti thi (R8 + WorkManager), 17:45 wali APK bhi; ab emulator par khulti hai. Ijaazat 40 se zyada save nahi hoti thi. Maps ka "key did not work" tab bhi aata tha jab Google se poocha hi nahi gaya.
+DB: 085, 086, 087 — teeno sirf naya jodte hain. Khaali database par poori 087 migration chal kar dekhi.
+Test: shared 108 · unit 232 · integration 396 · E2E 26 · site-check saaf · GitHub: build, suraksha (ZAP 0 fail), asli Android 13 emulator sab pass. App ki kahaniyan: TEST_REPORT.
+Nahi jaancha: asli phone, staging. Kahan hai: v2-p2. Staging, live, VPS me maine kuch nahi badla.
+Owner ko karna hai: staging deploy, naya APK, apna doosra taala. Baaki: `docs/design/SERVER-SURAKSHA.md` par faisla.
+
 ## 2026-12-29 15:26 IST — Ghanti: lock screen, doosri app ke upar aur band app par bhi; call bhi bajti hai
 Kya maanga gaya: lock screen aur home screen par soochna, call ki ghanti, poora setup ek-ek line me ("abhi tak mai kar nahi paya hu"), saath me naksha ke bache kadam.
 Kya nikla: galti setup ki nahi, code ki thi. App ne Android 13+ ki ijaazat kabhi maangi hi nahi (isliye phone server par darj hi nahi hota tha); ghanti wala push `notification` ke saath jaata tha to hamara code chalta hi nahi tha; call ka native hissa tha hi nahi; button ke extras koi padhta nahi tha; logout ke baad bhi purane aadmi ki soochna aati; website me service worker nahi tha.
