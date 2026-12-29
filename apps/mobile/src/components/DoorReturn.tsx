@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   qty: { fontSize: t.lg, fontFamily: font.bodySemi, minWidth: 32, textAlign: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  pill: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.full, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  pill: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   pillOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   pillText: { fontSize: t.sm, color: colors.ink2 },
   pillTextOn: { color: '#FFFFFF', fontFamily: font.bodySemi },

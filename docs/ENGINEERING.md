@@ -717,3 +717,12 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - **Website.** `public/sw.js` only shows notifications, it caches nothing. `lib/webPush.ts`, `components/PushCard.tsx`; logout unsubscribes.
 - A new kind of work that must ring: add it to `LOUD_KINDS`, to the `when` in `FbMessagingService.kt`, to `JOB_KINDS` in `store/alerts.tsx`, and its link to `openLink.ts`.
 - Tests: `test/unit/push-loud.spec.ts`, `call.spec.ts` CALL-20, harness `flow-ring.cjs`. The sound itself needs a real phone.
+
+## Blocking people, the second lock, choices (C267–C271)
+- `modules/people`: the only place that blocks or removes. `PeopleService.block` ends sessions, sockets and push, gives un-started work back and shuts his shop. `blocked-number.ts` keeps a keyed hash, never the number.
+- `modules/auth/mfa.service.ts` + `common/utils/totp.ts`: secret encrypted with the settings key; a code works once (`last_step`). Locked out for good: `node dist/cli.js mfa-reset --phone …` on the server.
+- New notification: if somebody waits for it, do nothing. If not, add its type to `TOPIC_OF` in shared `notify-topics.ts`.
+- `common/cache/cache.provider.ts`: one question at a time per key, and the last good copy for `catalog|content|sa|settings` while the database is away.
+- Look: `.fb-card` for one thing that stands alone, `.fb-list` + `.fb-row` for rows that belong together. In staff panels `EmptyState` is one line (`data-staff` on the layout). Codes reach a person only through `plainCode()` or a word list.
+- Pages outside the category tree: `<Trail lang at={[…]} />` = breadcrumb line + the same for search engines. A new door for customers also gets a line in `app/llms.txt/route.ts`.
+- `.github/workflows/security.yml`: packages, secrets, licences, SBOM, own site check, OWASP ZAP; weekly and when a lockfile or the CSP changes. `tools/site-check.mjs` refuses every address except this machine and staging.

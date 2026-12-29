@@ -159,7 +159,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
           {only ? (
             <div className="space-y-1">
               <h2 className="text-lg font-bold">{medical && only === 'SELLER' ? md.join : lab && only === 'SELLER' ? (hospital ? cd.hJoin : cd.join) : j.role[only]}</h2>
-              {category ? <p className="inline-block rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{j.forCategory(category.name)}</p> : null}
+              {category ? <p className="inline-block rounded bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{j.forCategory(category.name)}</p> : null}
               <p>
                 <Link href="/judein" prefetch={false} className="inline-flex min-h-11 items-center text-base font-semibold text-em-700">{j.otherWork}</Link>
               </p>
@@ -205,7 +205,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
             <label htmlFor="pa-village" className="mb-1 block text-base font-semibold">{t.village} *</label>
             <input id="pa-village" required minLength={2} maxLength={120} value={village} onChange={(e) => setVillage(e.target.value)} className={field} />
           </div>
-          {!only && role === 'SELLER' && category ? <p className="rounded-full bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{t.forCategory(category.name)}</p> : null}
+          {!only && role === 'SELLER' && category ? <p className="rounded bg-em-50 px-3 py-1 text-base font-semibold text-em-700">{t.forCategory(category.name)}</p> : null}
           {role === 'SELLER' && medical ? (
             <fieldset className="space-y-3 rounded border border-line p-3">
               <legend className="px-1 text-base font-semibold">{md.kycTitle}</legend>
@@ -229,7 +229,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
                 <div className="flex flex-wrap gap-2">
                   {(hospital ? HOSPITAL_TYPES : LAB_TYPES).map((x) => {
                     const on = care.types.includes(x);
-                    return <button key={x} type="button" aria-pressed={on} onClick={() => setCare({ ...care, types: on ? care.types.filter((y) => y !== x) : [...care.types, x] })} className={`min-h-11 rounded-full border px-4 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}>{on ? '✓ ' : ''}{cd.types[x]}</button>;
+                    return <button key={x} type="button" aria-pressed={on} onClick={() => setCare({ ...care, types: on ? care.types.filter((y) => y !== x) : [...care.types, x] })} className={`min-h-11 rounded border px-4 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}>{on ? '✓ ' : ''}{cd.types[x]}</button>;
                   })}
                 </div>
               </div>

@@ -1,8 +1,9 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CareFab } from '../components/CareFab';
+import { Icon } from '../components/Icon';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
 import { useLang, useRiderDict } from '../store/lang';
@@ -48,8 +49,8 @@ export type DeliveryTabParamList = {
 const Tab = createBottomTabNavigator<DeliveryTabParamList>();
 const Stack = createNativeStackNavigator<DeliveryStackParamList>();
 
-function icon(emoji: string) {
-  return ({ focused }: { focused: boolean }): React.JSX.Element => <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>;
+function icon(name: string) {
+  return ({ color }: { color: string }): React.JSX.Element => <Icon name={name} size={22} color={color} />;
 }
 
 function Tabs(): React.JSX.Element {
@@ -65,10 +66,10 @@ function Tabs(): React.JSX.Element {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: en.nav.dashboard, tabBarIcon: icon('🏍️') }} />
-      <Tab.Screen name="Assigned" component={AssignedOrdersScreen} options={{ title: en.nav.assigned, tabBarIcon: icon('📦') }} />
-      <Tab.Screen name="History" component={HistoryScreen} options={{ title: en.nav.history, tabBarIcon: icon('🕒') }} />
-      <Tab.Screen name="Earnings" component={EarningsScreen} options={{ title: en.nav.earnings, tabBarIcon: icon('💰') }} />
+      <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: en.nav.dashboard, tabBarIcon: icon('motorbike') }} />
+      <Tab.Screen name="Assigned" component={AssignedOrdersScreen} options={{ title: en.nav.assigned, tabBarIcon: icon('package') }} />
+      <Tab.Screen name="History" component={HistoryScreen} options={{ title: en.nav.history, tabBarIcon: icon('history') }} />
+      <Tab.Screen name="Earnings" component={EarningsScreen} options={{ title: en.nav.earnings, tabBarIcon: icon('wallet') }} />
     </Tab.Navigator>
   );
 }

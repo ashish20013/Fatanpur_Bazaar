@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { rideKm, type RideVehicleKind, type RiderRideView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';

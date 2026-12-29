@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   pad: { padding: space[4], gap: space[3], paddingBottom: space[8] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   h1: { fontSize: t.lg, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'] },
-  pill: { fontSize: t.sm, fontWeight: '700', paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.full, overflow: 'hidden' },
+  pill: { fontSize: t.sm, fontWeight: '700', paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.sm, overflow: 'hidden' },
   ok: { backgroundColor: colors.em50, color: colors.em700 },
   wait: { backgroundColor: colors.au50, color: colors.au700 },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space[4], gap: space[1], borderWidth: 1, borderColor: colors.line },

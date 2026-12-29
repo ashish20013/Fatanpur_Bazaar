@@ -50,7 +50,7 @@ export function PackPicker({
             role="radio"
             aria-checked={i === sel}
             onClick={() => setSel(i)}
-            className={`min-h-12 rounded-xl border px-3 py-1.5 text-left ${i === sel ? 'border-em-700 bg-em-50 ring-1 ring-em-700' : 'border-line bg-card'} ${v.inStock ? '' : 'opacity-60'}`}
+            className={`min-h-12 rounded-lg border px-3 py-1.5 text-left ${i === sel ? 'border-em-700 bg-em-50 ring-1 ring-em-700' : 'border-line bg-card'} ${v.inStock ? '' : 'opacity-60'}`}
           >
             <span className="block text-base font-semibold">{label(v)}</span>
             <span className="fb-price block text-sm">{rupees(v.price)}</span>

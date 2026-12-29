@@ -21,7 +21,6 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { openCategory } from '../../services/rail';
 import { JoinLinks } from '../../components/JoinLinks';
-import { joinDict } from '../../i18n/join';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useSite, useT, useStamp } from '../../store/lang';
 import { useSettings } from '../../store/settings';
@@ -447,11 +446,11 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       ) : orders.length === 0 ? (
         <Text style={styles.empty}>{site.order.none}</Text>
       ) : (
-        <View style={{ gap: space[2] }}>
-          {orders.map((o) => (
+        <View style={styles.list}>
+          {orders.map((o, i) => (
             <Pressable
               key={o.orderNumber}
-              style={styles.orderRow}
+              style={[styles.orderRow, i > 0 && styles.nextRow]}
               onPress={() => navigation.navigate('OrderTracking', { orderNumber: o.orderNumber })}
             >
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -615,12 +614,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
     padding: space[3],
   },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
+  nextRow: { borderTopWidth: 1, borderTopColor: colors.line },
   orderNo: { fontSize: t.body, fontFamily: font.bodySemi, color: colors.ink },
   orderDate: { fontSize: t.sm, color: colors.ink3, marginTop: 2 },
   addrRow: {
@@ -653,7 +650,7 @@ const styles = StyleSheet.create({
   langChip: {
     height: 44,
     paddingHorizontal: space[4],
-    borderRadius: radius.full,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line2,
     backgroundColor: colors.card,

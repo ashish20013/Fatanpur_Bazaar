@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   price: { fontFamily: font.bodySemi, fontSize: 28, color: colors.ink },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   between: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: 22, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   chipText: { color: colors.white, fontFamily: font.bodySemi },
   card: { gap: space[2], borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space[3], backgroundColor: colors.card },

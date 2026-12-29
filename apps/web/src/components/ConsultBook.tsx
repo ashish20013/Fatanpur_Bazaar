@@ -28,7 +28,7 @@ export function ConsultBook({ lang, doctorId, fee, slots, signedIn, defaultName 
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const field = 'h-12 w-full rounded-xl border border-line bg-white px-3 text-base';
+  const field = 'h-12 w-full rounded-lg border border-line bg-white px-3 text-base';
 
   useEffect(() => {
     if (!signedIn) return;
@@ -66,14 +66,14 @@ export function ConsultBook({ lang, doctorId, fee, slots, signedIn, defaultName 
         <h2 className="text-lg font-bold">{t.slots}</h2>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {days.map((d) => (
-            <button key={d} type="button" onClick={() => { setDay(d); setSlot(null); }} aria-pressed={day === d} className={`min-h-12 shrink-0 rounded-full border px-4 text-base font-semibold ${day === d ? 'border-em-700 bg-em-700 text-white' : 'border-line bg-card text-ink-2'}`}>
+            <button key={d} type="button" onClick={() => { setDay(d); setSlot(null); }} aria-pressed={day === d} className={`min-h-12 shrink-0 rounded border px-4 text-base font-semibold ${day === d ? 'border-em-700 bg-em-700 text-white' : 'border-line bg-card text-ink-2'}`}>
               {d}
             </button>
           ))}
         </div>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {slots.filter((s) => s.date === day).map((s) => (
-            <label key={s.id} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border text-base tabular-nums ${slot === s.id ? 'border-em-700 bg-em-50 font-bold text-em-700' : 'border-line'}`}>
+            <label key={s.id} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border text-base tabular-nums ${slot === s.id ? 'border-em-700 bg-em-50 font-bold text-em-700' : 'border-line'}`}>
               <input type="radio" name="slot" className="sr-only" checked={slot === s.id} onChange={() => setSlot(s.id)} />
               {sayTime(s.start, lang)}
             </label>
@@ -100,7 +100,7 @@ export function ConsultBook({ lang, doctorId, fee, slots, signedIn, defaultName 
               <legend className="mb-1 text-base font-semibold">{t.gender} *</legend>
               <div className="flex gap-1">
                 {(['F', 'M', 'O'] as const).map((g) => (
-                  <label key={g} className={`flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border text-sm ${gender === g ? 'border-em-700 bg-em-50 font-bold text-em-700' : 'border-line'}`}>
+                  <label key={g} className={`flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-lg border text-sm ${gender === g ? 'border-em-700 bg-em-50 font-bold text-em-700' : 'border-line'}`}>
                     <input type="radio" name="gender" className="sr-only" required checked={gender === g} onChange={() => setGender(g)} />
                     {t[g]}
                   </label>
@@ -110,19 +110,19 @@ export function ConsultBook({ lang, doctorId, fee, slots, signedIn, defaultName 
           </div>
           <div>
             <label htmlFor="cb-problem" className="mb-1 block text-base font-semibold">{t.problem} *</label>
-            <textarea id="cb-problem" required minLength={5} maxLength={1000} rows={3} value={problem} onChange={(e) => setProblem(e.target.value)} className="w-full rounded-xl border border-line bg-white px-3 py-2 text-base" />
+            <textarea id="cb-problem" required minLength={5} maxLength={1000} rows={3} value={problem} onChange={(e) => setProblem(e.target.value)} className="w-full rounded-lg border border-line bg-white px-3 py-2 text-base" />
           </div>
           <label className="flex items-start gap-3 text-sm text-ink-2">
             <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>{t.consent}</span>
           </label>
           <fieldset className="space-y-2">
-            <label className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${pay === 'WALLET' ? 'border-em-700 bg-em-50' : 'border-line'}`}>
+            <label className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 ${pay === 'WALLET' ? 'border-em-700 bg-em-50' : 'border-line'}`}>
               <input type="radio" name="pay" checked={pay === 'WALLET'} onChange={() => setPay('WALLET')} />
               <span className="text-base">{t.payWallet(wallet ?? '0.00')}</span>
             </label>
             {online ? (
-              <label className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 ${pay === 'ONLINE' ? 'border-em-700 bg-em-50' : 'border-line'}`}>
+              <label className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 ${pay === 'ONLINE' ? 'border-em-700 bg-em-50' : 'border-line'}`}>
                 <input type="radio" name="pay" checked={pay === 'ONLINE'} onChange={() => setPay('ONLINE')} />
                 <span className="text-base">{t.payOnline}</span>
               </label>

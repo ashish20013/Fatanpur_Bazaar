@@ -886,3 +886,9 @@ The same `/care` routes; a list without `kind` means test centres only.
 - `POST /calls/decline` `{key}` (public, 60 per 10 min per IP) → `{ok: true}` always. `key` came with the ring; it works for that call and person while it rings.
 - `POST /notifications/web-push`: the endpoint must be a browser push service (Google, Mozilla, Microsoft, Apple), else 400.
 - FCM data of a ring: `kind, title, body, link, ringSec`, plus `callId, declineKey` (call) or `orderNumber, actions` and the order's fields (job). `call_end` `{callId}` = stop ringing.
+
+## People, second lock, notification choices (C267, C268, C271 — migrations 085–087)
+- `GET /admin/people?q&role&status&page` (`customers.view`; staff rows need `staff.view`) · `POST /admin/people/:id/block {reason}` · `/unblock` · `/remove {reason, blockNumber?, confirm: 'REMOVE'}` (`accounts.remove`, 30/h) · `GET | DELETE /admin/people/blocked-numbers[/:id]`. Each answers `{status, handedBack, holds}`; `holds` = what still stands in the way of removing; the hourly job `accounts:remove-waiting` finishes the waiting ones. The older `/admin/staff/:id/disable|enable` and `/admin/customers/:id/status` do the same work.
+- A blocked person gets `ACCOUNT_DISABLED` on the next request; the app then forgets the login.
+- After `POST /auth/otp/verify` a staff login with a second lock answers `{mfa: 'CODE' | 'SETUP', ticket, expiresIn}` instead of tokens. Then `POST /auth/mfa/verify {ticket, code}`, or `/auth/mfa/setup {ticket}` → `/setup/confirm {ticket, code}`. Own lock: `GET /auth/mfa` · `POST /auth/mfa/start | enable | backup-codes | disable`. Owner: `POST /admin/staff/:id/mfa-reset`.
+- `GET /users/me/notification-choices` → `[{topic, on}]` for the caller's role · `PATCH` the same path `{topic, on}`. Topics: shared `NOTIFY_TOPICS`; anything else is 400.

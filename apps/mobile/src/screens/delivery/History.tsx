@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, type Paged, errText } from '../../services/api';
+import { api, type Paged, errText } from '../../services/api';
 import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
@@ -68,13 +68,13 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
 
   if (error && rows === null) return <ErrorState message={error} onRetry={() => void load()} />;
   if (rows === null) return <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />;
-  if (rows.length === 0) return <EmptyState icon="🕒" title={en.delivery.historyEmpty} />;
+  if (rows.length === 0) return <EmptyState icon="history" title={en.delivery.historyEmpty} />;
 
   return (
     <FlatList
       data={rows}
       keyExtractor={(r) => String(r.id)}
-      contentContainerStyle={{ padding: space[4], gap: space[2], paddingBottom: bottomPad }}
+      contentContainerStyle={{ paddingHorizontal: space[4], paddingVertical: space[2], paddingBottom: bottomPad }}
       onEndReachedThreshold={0.4}
       onEndReached={() => void loadMore()}
       renderItem={({ item }) => (
@@ -94,7 +94,7 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: space[3] },
   orderNo: { fontSize: t.base, fontWeight: '700', color: colors.ink },
   meta: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
   date: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },

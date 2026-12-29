@@ -74,7 +74,7 @@ export function GuestChat({ lang, welcome, hours, initialText = '' }: { lang: La
         {hours ? <p className="text-sm text-ink-3">{t.hours(hours)}</p> : null}
       </header>
       <div className="max-h-[55dvh] min-h-[200px] space-y-2 overflow-y-auto rounded-lg bg-paper p-3" aria-live="polite">
-        {welcome ? <p className="mr-auto w-fit max-w-[85%] rounded-xl rounded-tl-sm bg-card px-3 py-2 text-base ring-1 ring-line">{welcome}</p> : null}
+        {welcome ? <p className="mr-auto w-fit max-w-[85%] rounded-lg rounded-tl-sm bg-card px-3 py-2 text-base ring-1 ring-line">{welcome}</p> : null}
         {v ? <ChatLog messages={v.messages} lang={lang} right={(m) => m.mine === true} ticks={t} /> : null}
         <div ref={end} />
       </div>

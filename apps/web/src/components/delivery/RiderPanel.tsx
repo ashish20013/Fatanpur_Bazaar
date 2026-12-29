@@ -175,7 +175,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
       <section className={`space-y-2 ${assignments.length ? 'order-last' : ''}`}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">
-            {t.staff.pool} {pool.length ? <span className="ml-1 rounded-full bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
+            {t.staff.pool} {pool.length ? <span className="ml-1 rounded bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
           </h2>
         </div>
 

@@ -324,6 +324,14 @@
 | C261 | "मैं ले रहा हूँ" lock screen par sirf rider ke pool order me | Dukaan, mistri, sawari, dawai ke kaam apne panne par sweekaar hote hain (samay, code, daam dekhna hota hai). |
 | C262 | Soochna ki ijaazat: partner/staff se panel khulte hi, grahak se order/sawari/booking ke panne par | A25 "pehle order ke baad" tha, par app me kabhi poocha hi nahi jaata tha. |
 | C263 | MainActivity lock screen ke upar dikh sakti hai (pehle se `showWhenLocked`) | Iske bina full-screen ghanti nahi khulti. Nuksaan: app khuli chhodkar phone lock karein to app upar dikh sakti hai. Alag call-activity baad me, agar owner chahe. |
+| C264 | Neeche ki teen patti ka kram: tab, dukaan patti sabse neeche, cart ki patti uske upar | Owner 29 Dec. Dukaan patti ka rang page se milta hai, alag pata chalta hai. |
+| C265 | Naam, title aur label me tag ya chhupe akshar aayen to server mana karta hai | Dikhane par pehle bhi khatra nahi tha (React bachata hai); ab gandagi database me jaati hi nahi. |
+| C266 | Website par sirf hamare script chalte hain: har panne ka apna `nonce`, `unsafe-inline` script se hata | Style me `unsafe-inline` abhi hai (React ke `style=` ke liye). |
+| C267 | Kisi ko bhi band ya hamesha ke liye hatana: owner sabko, admin jise owner ne ijaazat di | Band = usi samay bahar (session, socket, push). Hatana = khaata benaam, par order, paise aur KYC ka kanooni record rehta hai (MASTER §5.3). Khula order ya bacha paisa ho to pehle band, kaam nipatte hi server khud hatata hai. Owner ko koi nahi, khud ko koi nahi; admin ko sirf owner; supervisor sirf rider ko. Number bhi roka ja sakta hai. |
+| C268 | Staff ka doosra taala: OTP ke baad authenticator app ka code | OTP ka hissa jaisa tha waisa (niyam 6). `staff_mfa_required` OFF se shuru; pehle owner apna chalu kare, phir sabke liye. Phone khoye to kaagaz wale code, ya owner hata de, ya server command `mfa-reset`. |
+| C269 | Database ruk jaye to catalog ki aakhri sahi copy; Cashfree ka webhook adhoora rahe to dobara | Ek hi cheez ke sau sawaal ek saath aayen to database se ek hi baar poochna pehle se tha. Kafka/CDC aur poora saga nahi: ek database me transaction kaafi hai. |
+| C270 | Dikhawat: ek kism ke kone (8/12), ek icon ka parivaar, gradient nahi, emoji button par nahi, ek jaisi lines ek list me, code ki jagah shabd (`REFUND_PENDING` → Refund pending) | Owner 29 Dec ki design list. Rang aur font wahi. |
+| C271 | Soochna ki pasand: sirf wahi band ho sakti hai jiska koi intezaar nahi karta | Order, paisa, call, chat, suraksha hamesha aati hai. Band = phone par nahi, list me dikhti hai. |
 
 ## G. Khule sawaal (10 Dec)
 

@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   face: { height: 104, width: 104, borderRadius: radius.full, backgroundColor: colors.au200, alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: font.display, fontSize: t.xxl, textAlign: 'center' },
   answer: { flexDirection: 'row', gap: space[4] },
-  big: { flex: 1, minHeight: 68, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
+  big: { flex: 1, minHeight: 68, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
   bright: { backgroundColor: colors.au200 },
   bigText: { fontFamily: font.bodySemi, fontSize: t.lg, color: colors.white, textAlign: 'center' },
   self: { position: 'absolute', right: space[3], width: 112, height: 150, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: '#ffffff66' },

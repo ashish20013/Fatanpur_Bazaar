@@ -34,10 +34,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.order.myOrders}</h1>
-      <ul id="rows" className="space-y-2">
+      <ul id="rows" className="fb-list">
         {items.map((o) => (
           <li key={o.orderNumber}>
-            <Link href={`/mera/order/${o.orderNumber}`} className="fb-card flex items-center justify-between gap-3 p-3 no-underline">
+            <Link href={`/mera/order/${o.orderNumber}`} className="fb-row justify-between">
               <span className="min-w-0">
                 <span className="block text-body font-semibold text-ink">{o.orderNumber}</span>
                 <span className="block text-sm text-ink-3">
@@ -53,7 +53,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           </li>
         ))}
       </ul>
-      <MoreRows id="rows" href={'/mera/orders'} page={meta.page} pages={Math.ceil(meta.total / meta.perPage)} className="space-y-2" />
+      <MoreRows id="rows" href={'/mera/orders'} page={meta.page} pages={Math.ceil(meta.total / meta.perPage)} className="fb-list" />
       <noscript><Pagination lang={lang} basePath="/mera/orders" meta={meta} /></noscript>
     </div>
   );

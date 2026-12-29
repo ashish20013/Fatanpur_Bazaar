@@ -28,7 +28,7 @@ export function ProductArt({ name, nameHi, icon, family, lang, size = 'md' }: Pr
   return (
     <div
       className="fb-tile aspect-square h-full w-full"
-      style={{ '--tile-bg': tone.bg, '--tile-fg': tone.fg, backgroundImage: tone.gradient } as React.CSSProperties}
+      style={{ '--tile-bg': tone.bg, '--tile-fg': tone.fg } as React.CSSProperties}
       role="img"
       aria-label={title}
     >

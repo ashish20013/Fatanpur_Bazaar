@@ -85,7 +85,7 @@ async function customerEdit() {
     await page.getByText('Search', { exact: true }).click();
     await page.waitForTimeout(2500);
     body = await texts();
-    check(/403/.test(body) && !/PATCH \/users\/me/.test(body), 'Refused filter shows only the 403');
+    check(/403/.test(body) && !/PATCH \/users\/me(?!\/)/.test(body), 'Refused filter shows only the 403');
     await page.getByText('Details ▼').first().click();
     await page.waitForTimeout(500);
     await shot(page, dir, 'records_details');

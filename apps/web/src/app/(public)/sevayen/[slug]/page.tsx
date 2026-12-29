@@ -1,15 +1,15 @@
+import { Trail } from '@/components/Trail';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { AddressView, WorkAdCard, WorkType } from '@fb/shared-types';
 import { JoinButton } from '@/components/JoinButton';
-import { JsonLd } from '@/components/JsonLd';
 import { WorkList } from '@/components/work/WorkList';
 import { ApiError, api } from '@/lib/api';
 import { authed, getMe } from '@/lib/data';
 import { pickNs } from '@/lib/i18n/pick';
 import { work as nsWork } from '@/lib/i18n/ns/work';
-import { breadcrumbLd, buildMetadata } from '@/lib/seo';
+import { buildMetadata } from '@/lib/seo';
 import { currentLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const addresses = me ? await authed<AddressView[]>('/users/me/addresses').catch(() => [] as AddressView[]) : [];
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
-      <JsonLd data={breadcrumbLd([{ name: lang === 'hi' ? 'होम' : 'Home', path: '/' }, { name: w.title, path: '/sevayen' }, { name, path: `/sevayen/${data.type.slug}` }])} />
+      <Trail lang={lang} at={[{ name: w.title, path: '/sevayen' }, { name, path: `/sevayen/${data.type.slug}` }]} />
       <div className="flex items-center gap-3">
         <h1 className="text-xl font-bold">{name}</h1>
         <JoinButton lang={lang} role="WORKER" slug="sevayen" />

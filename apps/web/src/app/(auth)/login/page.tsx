@@ -84,13 +84,13 @@ export default async function LoginPage({
             <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} />
           </div>
           {settings.supportPhone ? (
-            <p className="text-center text-base text-ink-2">
+            <p className="text-base text-ink-2">
               {/* <a href={`tel:+91${settings.supportPhone}`} className="inline-flex items-center gap-1.5 font-semibold text-em-700 no-underline">
                 <Icon name="phone" size={16} /> +91 {settings.supportPhone}
               </a> */}
             </p>
           ) : null}
-          <p className="text-center">
+          <p>
             <Link href="/" className="inline-flex items-center gap-1 text-base text-ink-2">
               <Icon name="arrow-left" size={16} /> {t.nav.home}
             </Link>

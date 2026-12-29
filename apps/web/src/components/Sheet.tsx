@@ -48,7 +48,7 @@ export function Sheet({
       <div
         ref={panel}
         tabIndex={-1}
-        className={`fb-sheet relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[22px] bg-card shadow-3 outline-none sm:rounded-[22px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
+        className={`fb-sheet relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-lg bg-card shadow-3 outline-none sm:rounded-lg ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-line-2 sm:hidden" aria-hidden="true" />

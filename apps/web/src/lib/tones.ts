@@ -48,26 +48,15 @@ function hash(s: string): number {
 /**
  * The same tone, nudged a little, chosen from the product's own name.
  *
- * Sixteen vegetables sharing one family colour and one line icon made the grid read as a single
- * stamp repeated sixteen times — the surest way to make a shop look machine-made. Shifting each
- * tile's shade and the angle its light falls from breaks that up while keeping the family
- * recognisable. The shift is tiny (a few percent of lightness) and it is DERIVED from the name,
- * so a product's tile looks the same on every screen and after every deploy.
+ * Sixteen vegetables sharing one family colour and one line icon read as a single stamp repeated sixteen
+ * times, so each tile's shade is shifted by a few percent of lightness. The shift is derived from the
+ * name: a product's tile looks the same on every screen and after every deploy.
  */
-export interface TileLook extends Tone {
-  /** CSS background-image for the tile: a soft highlight offset per product. */
-  gradient: string;
-}
-
-export function tileLook(family: string | null | undefined, seed: string): TileLook {
+export function tileLook(family: string | null | undefined, seed: string): Tone {
   const tone = toneFor(family);
   const h = hash(seed);
-  // −4 … +4 percentage points of lightness, and a highlight that moves around the top-left.
-  const lift = ((h >> 3) % 9) - 4;
-  const x = 18 + ((h >> 7) % 5) * 7; // 18–46 %
-  const y = 8 + ((h >> 11) % 4) * 6; // 8–26 %
-  const bg = shiftLightness(tone.bg, lift);
-  return { bg, fg: tone.fg, gradient: `radial-gradient(120% 90% at ${x}% ${y}%, #fffdf8 0%, ${bg} 70%)` };
+  // −4 … +4 percentage points of lightness
+  return { bg: shiftLightness(tone.bg, ((h >> 3) % 9) - 4), fg: tone.fg };
 }
 
 /** #rrggbb → the same hue, `delta` percentage points lighter or darker. Clamped, never clipped. */

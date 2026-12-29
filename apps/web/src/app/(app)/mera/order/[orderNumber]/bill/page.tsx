@@ -41,7 +41,7 @@ export default async function BillPage({ params }: { params: Promise<{ orderNumb
         <PrintButton label={t.order.printBill} />
       </div>
 
-      <article className="fb-print mx-auto max-w-[720px] rounded-xl border border-line bg-white p-5 text-ink sm:p-8">
+      <article className="fb-print mx-auto max-w-[720px] rounded-lg border border-line bg-white p-5 text-ink sm:p-8">
         <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-em-700 pb-4">
           <div>
             <p className="fb-display text-2xl text-em-800">फतनपुर बाज़ार</p>
@@ -91,7 +91,7 @@ export default async function BillPage({ params }: { params: Promise<{ orderNumb
           <div className="flex justify-between text-ink-2"><dt>{t.order.payMode}</dt><dd>{o.paymentMethod === 'COD' ? t.order.cod : t.order.upi} · {o.paymentStatus === 'PAID' ? (lang === 'hi' ? 'भुगतान हो गया' : 'Paid') : lang === 'hi' ? 'बाकी' : 'Due'}</dd></div>
         </dl>
 
-        <p className="mt-6 border-t border-line pt-3 text-center text-xs text-ink-3">{t.timer.deliveredSub}</p>
+        <p className="mt-6 border-t border-line pt-3 text-xs text-ink-3">{t.timer.deliveredSub}</p>
       </article>
     </div>
   );

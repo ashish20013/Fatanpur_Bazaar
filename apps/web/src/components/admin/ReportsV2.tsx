@@ -38,7 +38,7 @@ export async function ReportsV2({ lang, base, sp }: { lang: Lang; base: string; 
   const from = sp.from && DATE.test(sp.from) ? sp.from : ist(new Date(Date.now() - 29 * 86400_000));
   const qs = (extra: Record<string, string>): string => new URLSearchParams({ tab, by, from, to, ...extra }).toString();
   const byLabel: Record<By, string> = { product: s.rByProduct, seller: s.rBySeller, village: s.rByVillage, rider: s.rByRider, customer: s.rByCustomer, hour: s.rByHour, day: s.rByDay };
-  const tabCls = (on: boolean): string => `inline-flex min-h-11 items-center rounded-full border px-4 text-base no-underline ${on ? 'border-g-700 bg-g-700 font-semibold text-white' : 'border-line bg-white text-ink-2'}`;
+  const tabCls = (on: boolean): string => `inline-flex min-h-11 items-center rounded border px-4 text-base no-underline ${on ? 'border-g-700 bg-g-700 font-semibold text-white' : 'border-line bg-white text-ink-2'}`;
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{s.reports}</h1>
@@ -46,7 +46,7 @@ export async function ReportsV2({ lang, base, sp }: { lang: Lang; base: string; 
         <Link href={`${base}/reports?${qs({ tab: 'sales' })}`} className={tabCls(tab === 'sales')}>{s.rTabSales}</Link>
         <Link href={`${base}/reports?${qs({ tab: 'finance' })}`} className={tabCls(tab === 'finance')}>{s.rTabFinance}</Link>
       </nav>
-      <form method="get" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-card p-3">
+      <form method="get" className="flex flex-wrap items-end gap-2 rounded-lg border border-line bg-card p-3">
         <input type="hidden" name="tab" value={tab} />
         <label className="grid gap-1 text-sm">{s.rFrom}<input type="date" name="from" defaultValue={from} className="h-11 rounded border border-line px-2 text-body" /></label>
         <label className="grid gap-1 text-sm">{s.rTo}<input type="date" name="to" defaultValue={to} className="h-11 rounded border border-line px-2 text-body" /></label>

@@ -172,7 +172,7 @@ export function ListShopView({ navigation, bulk, photo }: { navigation: Pick<Nat
         <Text style={styles.muted}>{d.example}</Text>
         {listVoiceOn ? (
           hearing === null ? (
-            <Button label={`🎤 ${text.trim() ? d.speakMore : d.speak}`} variant="secondary" size="lg" onPress={() => void speak()} />
+            <Button label={text.trim() ? d.speakMore : d.speak} variant="secondary" size="lg" onPress={() => void speak()} />
           ) : (
             <View style={styles.hearing} accessibilityLiveRegion="polite">
               <Text style={styles.listening}>{d.listening}</Text>

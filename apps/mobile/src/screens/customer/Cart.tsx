@@ -55,7 +55,7 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
     return (
       <View style={{ flex: 1 }}>
         <GuideBar text={voiceGuideDict[l].cartEmpty} step="empty" style={{ margin: space[4] }} />
-        <EmptyState icon="🛒" title={hi.cart.empty} help={hi.cart.emptyHelp} actionLabel={hi.cart.browse} onAction={() => navigation.navigate('Categories')} />
+        <EmptyState icon="shopping-bag" title={hi.cart.empty} help={hi.cart.emptyHelp} actionLabel={hi.cart.browse} onAction={() => navigation.navigate('Categories')} />
       </View>
     );
   }
@@ -84,7 +84,7 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
               <Money value={item.lineTotal} size={t.md} />
               {itemIssues(item).map((msg) => (
                 <Text key={msg} style={styles.issue}>
-                  ⚠️ {msg}
+                  {msg}
                 </Text>
               ))}
             </View>
@@ -101,7 +101,7 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
             <GuideBar text={voiceGuideDict[l].cart(cart.items.length, spokenMoney(cart.itemsTotal, l))} step="cart" />
             {cart.needsPrescription ? (
               <View style={styles.rxBanner}>
-                <Text style={styles.rxText}>💊 {hi.cart.needsPrescription}</Text>
+                <Text style={styles.rxText}>{hi.cart.needsPrescription}</Text>
               </View>
             ) : null}
           </>

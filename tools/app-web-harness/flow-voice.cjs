@@ -66,7 +66,7 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     check((await said()).some((s) => /आपके कार्ट में 1 सामान/.test(s)), 'cart speaks count and amount');
     await page.getByText(/आगे बढ़ें|ऑर्डर करें|चेकआउट/).filter({ visible: true }).last().click();
     await page.waitForTimeout(3500);
-    const vo = page.getByText('🎤 बोलकर ऑर्डर करें', { exact: true }).filter({ visible: true }).first();
+    const vo = page.getByText('बोलकर ऑर्डर करें', { exact: true }).filter({ visible: true }).first();
     const before = orders();
     await page.getByText(/नकद|कैश ऑन/).filter({ visible: true }).first().click(); // C226: online comes first, a spoken order is for cash
     await page.waitForTimeout(2500);

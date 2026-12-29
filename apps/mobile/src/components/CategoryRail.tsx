@@ -1,12 +1,12 @@
 import { ContactButtons } from './ContactButtons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { RootCategory } from '@fb/shared-types';
-import { assetUrl, CONFIG } from '../config';
+import { assetUrl } from '../config';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
 import { toneFor } from '../theme/tones';
 import { useName, useSite } from '../store/lang';
-import { ColourArt, Icon } from './Icon';
+import { ColourArt } from './Icon';
 import { Sheet } from './Sheet';
 
 /** Pixels per second the rail travels on its own — the site's own figure. */
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 4,
     paddingHorizontal: 6,
-    borderRadius: radius.full,
+    borderRadius: radius.md,
     backgroundColor: colors.au500,
   },
   soonText: { fontSize: 10, lineHeight: 16, fontFamily: font.bodySemi, color: colors.em900 },

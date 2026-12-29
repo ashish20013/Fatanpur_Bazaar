@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { isMapSetting, mapAdminWords, type MapAdminStatus, type MapSku } from '@fb/shared-types';
+import { isMapSetting, mapAdminWords, mapTestNote, type MapAdminStatus, type MapSku } from '@fb/shared-types';
 import { api, errText } from '../../services/api';
 import { askMode } from '../../store/mapMode';
 import { useAdminAction } from '../../hooks/useAdminAction';
@@ -59,7 +59,7 @@ function Status(): React.JSX.Element | null {
           onPress={() =>
             void run('test', async () => {
               const r = await api.post<{ ok: boolean; m: number | null; why: keyof typeof t.why | null }>('/admin/maps/test', {});
-              setSaid(r.ok ? { ok: true, text: t.testOk(((r.m ?? 0) / 1000).toFixed(1)) } : { ok: false, text: t.testNo + (r.why ? (t.why[r.why] ?? r.why) : '') });
+              setSaid(r.ok ? { ok: true, text: t.testOk(((r.m ?? 0) / 1000).toFixed(1)) } : { ok: false, text: mapTestNote('en', r.why) });
             }, 'Tested', after)
           }
         />

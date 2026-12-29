@@ -91,7 +91,7 @@ export default function DoctorsScreen({ navigation, route }: Props): React.JSX.E
         </View>
       }
       ListFooterComponent={few ? tiles : undefined}
-      ListEmptyComponent={rows ? <EmptyState icon="🩺" title={slug ? d.noneInDept : d.empty} /> : undefined}
+      ListEmptyComponent={rows ? <EmptyState icon="stethoscope" title={slug ? d.noneInDept : d.empty} /> : undefined}
       renderItem={({ item }) => (
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('DoctorBook', { id: item.id })} style={styles.card}>
           <View style={{ flexDirection: 'row', gap: space[3] }}>
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   h2: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 22, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
   chipOn: { borderColor: colors.g700, backgroundColor: colors.g700 },
   chipText: { fontSize: t.body, color: colors.ink },
   chipTextOn: { color: colors.white, fontWeight: '700' },

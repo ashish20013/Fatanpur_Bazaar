@@ -7,7 +7,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { sellers as nsSellers } from '@/lib/i18n/ns/sellers';
 import { buttonClass } from './ui';
 
-const field = 'w-full rounded-xl border border-line bg-card px-3 text-body';
+const field = 'w-full rounded-lg border border-line bg-card px-3 text-body';
 
 /** MASTER §6 — "पूछताछ करें": the customer's number comes from their login, never from this form. */
 export function EnquiryForm({ lang, productId, item, name }: { lang: Lang; productId: number | null; item: string; name: string | null }): React.ReactNode {
@@ -16,7 +16,7 @@ export function EnquiryForm({ lang, productId, item, name }: { lang: Lang; produ
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  if (done) return <p role="status" className="rounded-xl bg-em-50 p-4 text-body text-em-800">{t.sellers.askSent}</p>;
+  if (done) return <p role="status" className="rounded-lg bg-em-50 p-4 text-body text-em-800">{t.sellers.askSent}</p>;
   return (
     <form
       className="grid gap-3"

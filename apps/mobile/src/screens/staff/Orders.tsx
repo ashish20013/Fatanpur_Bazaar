@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ORDER_TRANSITIONS, ORDER_STATUS_LABEL_EN, type OrderDetail, type OrderStatus, type OrderSummary } from '@fb/shared-types';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import { StatusBadge } from '../../components/StatusBadge';
 import { OrderTimeline } from '../../components/OrderTimeline';
@@ -255,7 +255,7 @@ export default function StaffOrdersScreen(): React.JSX.Element {
       ) : orders === null ? (
         <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
       ) : orders.length === 0 ? (
-        <EmptyState icon="📦" title={en.orders.empty} />
+        <EmptyState icon="package" title={en.orders.empty} />
       ) : (
         <FlatList
           data={orders}
@@ -282,7 +282,7 @@ export default function StaffOrdersScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   filterRow: { flexDirection: 'row', gap: space[2], padding: space[4], paddingBottom: space[2] },
-  chip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.full, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  chip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   chipActive: { backgroundColor: colors.g700, borderColor: colors.g700 },
   chipText: { fontSize: t.sm, color: colors.ink2, fontWeight: '600' },
   chipTextActive: { color: colors.white },

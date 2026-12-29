@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon } from './Icon';
 import { colors, radius, space, type as t } from '../theme/tokens';
 import { hi } from '../i18n/hi';
 
@@ -12,7 +13,7 @@ interface State {
 }
 
 /**
- * H3: App-wide error boundary — catches JS crashes and shows a Hindi retry screen
+ * App-wide error boundary — catches JS crashes and shows a Hindi retry screen
  * instead of a white screen. Used in App.tsx as the outermost wrapper.
  */
 export class ErrorBoundary extends React.Component<Props, State> {
@@ -33,7 +34,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       return (
         <View style={styles.container}>
-          <Text style={styles.emoji}>⚠️</Text>
+          <Icon name="alert-triangle" size={40} color={colors.ink3} />
           <Text style={styles.title}>{hi.common.somethingWrong}</Text>
           <Text style={styles.detail}>
             {this.state.error?.message ?? ''}

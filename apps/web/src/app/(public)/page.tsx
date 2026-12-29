@@ -64,7 +64,7 @@ export default async function HomePage(): Promise<ReactNode> {
           {/* C184 (owner 26 Dec) — one row, no heading; the rest is behind "सब देखें" */}
           <section aria-label={t.sections.forYou} className="fb-container pt-1">
             <div className="mb-1 flex justify-end">
-              <Link href="/mera/khas" prefetch={false} className="inline-flex items-center gap-1 rounded-full border border-line-2 bg-card px-3 py-1 text-[13px] font-semibold text-em-800 no-underline">
+              <Link href="/mera/khas" prefetch={false} className="inline-flex items-center gap-1 rounded border border-line-2 bg-card px-3 py-1 text-[13px] font-semibold text-em-800 no-underline">
                 {t.sections.all} <Icon name="chevron-right" size={16} />
               </Link>
             </div>
@@ -142,7 +142,7 @@ export default async function HomePage(): Promise<ReactNode> {
               <li key={v.id}>
                 <Link
                   href={`/area/${v.slug}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-2 bg-card px-3.5 text-base text-ink-2 no-underline hover:border-em-300 hover:text-em-800"
+                  className="inline-flex h-10 items-center gap-1.5 rounded border border-line-2 bg-card px-3.5 text-base text-ink-2 no-underline hover:border-em-300 hover:text-em-800"
                 >
                   <Icon name="map-pin" size={15} className="text-au-600" />
                   {lang === 'hi' ? (v.nameHi ?? v.name) : v.name}

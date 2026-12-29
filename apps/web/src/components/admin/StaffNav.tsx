@@ -76,7 +76,7 @@ export function StaffNav({
   const brand = (
     <div className="flex items-center gap-3 px-3">
       <SafeImg src="/brand/wordmark.svg" alt="Fatanpur Bazaar" width={90} height={34} className="h-[34px] w-auto" fallback={<span className="text-sm font-semibold text-au-300">फतनपुर बाज़ार</span>} />
-      <span className="rounded-full border border-au-400/50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-au-200">{title}</span>
+      <span className="rounded-sm border border-au-400/50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-au-200">{title}</span>
     </div>
   );
   const foot = (

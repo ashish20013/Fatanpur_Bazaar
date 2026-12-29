@@ -9,7 +9,7 @@ const hi = {
   backBody: 'अब फतनपुर बाज़ार ऐप पर वापस जाएं — ऑर्डर पेज पर भुगतान की स्थिति दिखेगी।',
   pending: 'ऑनलाइन भुगतान बाकी है',
   checking: 'भुगतान की जाँच हो रही है…',
-  paid: 'भुगतान मिल गया ✓',
+  paid: 'भुगतान मिल गया',
   payAgain: 'फिर से भुगतान करें',
   checkAgain: 'भुगतान दोबारा जाँचें',
 };
@@ -22,7 +22,7 @@ const en: Widen<typeof hi> = {
   backBody: 'Go back to the Fatanpur Bazaar app — the order page will show the payment status.',
   pending: 'Online payment pending',
   checking: 'Checking the payment…',
-  paid: 'Payment received ✓',
+  paid: 'Payment received',
   payAgain: 'Pay again',
   checkAgain: 'Check payment again',
 };

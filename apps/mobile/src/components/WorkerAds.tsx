@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   warn: { fontSize: t.body, color: colors.ink, borderColor: colors.danger },
   card: { gap: space[2], borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space[3], backgroundColor: colors.card },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 22, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   chipText: { color: colors.white, fontFamily: font.bodySemi },
 });

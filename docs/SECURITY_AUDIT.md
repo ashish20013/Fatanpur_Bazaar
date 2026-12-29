@@ -289,3 +289,17 @@ Abhi ye **design audit** hai. Code aane ke baad ye check hone hain:
 - Ek round manual pentest: role escalation, IDOR, socket room jump, upload bypass
 - Secrets ke liye `git log -p | grep -iE "secret|password|key"` scan
 - Production build me source maps public na hon
+
+## 14. 29 Dec 2026 — owner ki 13 suraksha line ke baad kya hai
+
+| Kya | Haal |
+|---|---|
+| Admin/staff ka doosra taala (TOTP, kaagaz wale code) | bana, C268; chalu owner karega |
+| Script injection | naam me tag server par mana (C265); CSP nonce, `unsafe-inline` script me nahi (C266) |
+| Packages | api, web, app: `npm audit` 0. Har hafte GitHub par dobara |
+| Log | phone, token, key likhne se pehle kaate jaate hain (`scrubText`) |
+| Ijaazat ke 45 switch | har ek panel ki asli request se band/khula jaancha: `permission-switches.spec.ts` |
+| Band kiya aadmi | agli request par hi bahar; OTP se wapas nahi (`people.spec.ts`) |
+| Chalti site par jaanch | `tools/site-check.mjs`: kuch nahi mila (sandbox). OWASP ZAP GitHub par |
+
+**Nahi hua:** WAF aur HTTP/3 (server ka kaam, alag plan aur approval) · server ke khule port aur database ki pahunch dekhna (read-only command owner chalayega) · bahar ke kisi visheshagya ka pentest. Style me `unsafe-inline` baaki hai.

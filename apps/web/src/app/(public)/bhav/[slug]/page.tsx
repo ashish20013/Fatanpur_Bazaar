@@ -61,7 +61,7 @@ export default async function Page({ params }: Params): Promise<ReactNode> {
       {boards.length > 1 ? (
         <nav aria-label={name} className="flex gap-2">
           {boards.map((x) => (
-            <a key={x.slug} href={`#${x.slug}`} className="inline-flex h-11 items-center rounded-full border border-em-700 px-4 text-base font-semibold text-em-800 no-underline">
+            <a key={x.slug} href={`#${x.slug}`} className="inline-flex h-11 items-center rounded border border-em-700 px-4 text-base font-semibold text-em-800 no-underline">
               {nm(x)}
             </a>
           ))}

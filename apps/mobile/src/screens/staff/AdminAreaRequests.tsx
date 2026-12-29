@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Row } from '../../components/admin/AdminKit';
 

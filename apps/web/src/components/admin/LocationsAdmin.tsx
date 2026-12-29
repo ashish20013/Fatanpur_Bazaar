@@ -115,7 +115,7 @@ export function LocationsAdmin({ lang, map }: { lang: Lang; map: { tileUrl: stri
         {pins && pins.length === 0 ? <p className="text-base text-ink-3">{t.staff.noneToReview}</p> : null}
         <ul className="space-y-2">
           {pins?.map((p) => (
-            <li key={p.id} className="rounded-xl border border-line p-3">
+            <li key={p.id} className="rounded-lg border border-line p-3">
               <p className="text-body font-semibold">
                 {(lang === 'hi' ? p.villageNameHi : p.villageName) ?? p.villageName ?? '—'} · {p.line1}
               </p>
@@ -140,7 +140,7 @@ export function LocationsAdmin({ lang, map }: { lang: Lang; map: { tileUrl: stri
         {aps && aps.length === 0 ? <p className="text-base text-ink-3">{t.staff.noneToReview}</p> : null}
         <ul className="space-y-2">
           {aps?.map((a) => (
-            <li key={a.id} className="rounded-xl border border-line p-3">
+            <li key={a.id} className="rounded-lg border border-line p-3">
               <p className="flex flex-wrap items-center gap-2 text-body font-semibold">
                 <Badge tone={a.status === 'VERIFIED' ? 'ok' : a.status === 'REJECTED' ? 'danger' : 'warn'}>{a.status}</Badge>
                 {a.villageName ?? (a.ownerType === 'STORE' ? t.staff.storePin : '—')} {a.addressLine ? `· ${a.addressLine}` : ''}

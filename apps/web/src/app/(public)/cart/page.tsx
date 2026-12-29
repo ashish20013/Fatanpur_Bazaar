@@ -67,7 +67,7 @@ export default async function CartPage(): Promise<ReactNode> {
           {cart?.warnings.length ? (
             <ul className="space-y-1">
               {cart.warnings.map((w, i) => (
-                <li key={`${w.productId}-${i}`} className="rounded-xl bg-au-100 px-3 py-2 text-base text-au-800">
+                <li key={`${w.productId}-${i}`} className="rounded-lg bg-au-100 px-3 py-2 text-base text-au-800">
                   {w.message}
                 </li>
               ))}
@@ -76,7 +76,7 @@ export default async function CartPage(): Promise<ReactNode> {
           <ul className="fb-card divide-y divide-line px-4">
             {items.map((i) => (
               <li key={i.id} className="flex gap-3 py-4">
-                <Link href={`/${i.itemType === 'SERVICE' ? 'service' : 'product'}/${i.slug}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-line" tabIndex={-1}>
+                <Link href={`/${i.itemType === 'SERVICE' ? 'service' : 'product'}/${i.slug}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-lg ring-1 ring-line" tabIndex={-1}>
                   <ProductVisual name={i.name} nameHi={i.nameHi} image={i.image} icon={i.icon} family={i.family} lang={lang} size="sm" width={160} />
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">

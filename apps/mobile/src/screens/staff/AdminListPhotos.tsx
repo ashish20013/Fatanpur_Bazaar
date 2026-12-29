@@ -5,7 +5,7 @@ import { CONFIG } from '../../config';
 import { accessTokenValue, api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Pill } from '../../components/admin/AdminKit';
-import { colors, space, type as t } from '../../theme/tokens';
+import { type as t, colors, radius, space } from '../../theme/tokens';
 
 const TABS = { NEW: 'Waiting', READY: 'Answered', CLOSED: 'Closed' } as const;
 
@@ -73,6 +73,6 @@ const styles = StyleSheet.create({
   h: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
   body: { fontSize: t.body, color: colors.ink },
   help: { fontSize: t.sm, color: colors.ink3 },
-  input: { minHeight: 160, borderWidth: 1, borderColor: colors.line2, borderRadius: 8, padding: space[3], fontSize: t.md, color: colors.ink, backgroundColor: colors.card },
-  photo: { width: '100%', height: 420, backgroundColor: colors.paper2, borderRadius: 8 },
+  input: { minHeight: 160, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, padding: space[3], fontSize: t.md, color: colors.ink, backgroundColor: colors.card },
+  photo: { width: '100%', height: 420, backgroundColor: colors.paper2, borderRadius: radius.md },
 });

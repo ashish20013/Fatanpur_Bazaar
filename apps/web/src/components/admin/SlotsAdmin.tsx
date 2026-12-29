@@ -79,7 +79,7 @@ export function SlotsAdmin({ sets, categories }: { sets: SlotSetView[]; categori
         <h2 className="text-lg font-bold">Which categories use which set</h2>
         <ul className="grid gap-2 sm:grid-cols-2">
           {roots.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card p-3">
+            <li key={c.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card p-3">
               <span>{c.nameHi ?? c.name}</span>
               <select
                 aria-label={`Slot set for ${c.name}`}
@@ -130,7 +130,7 @@ function Fields({ d, set }: { d: Draft; set: (d: Draft) => void }): React.ReactN
 function SlotRow({ s, busy, save }: { s: SlotView; busy: boolean; save: (b: Record<string, unknown>) => void }): React.ReactNode {
   const [d, setD] = useState<Draft>(fromView(s));
   return (
-    <li className="grid gap-2 rounded-xl border border-line bg-card p-3">
+    <li className="grid gap-2 rounded-lg border border-line bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{s.labelHi}</span>
         <Badge tone={s.isActive ? 'ok' : 'muted'}>{s.isActive ? 'On' : 'Off'}</Badge>
@@ -147,7 +147,7 @@ function SlotRow({ s, busy, save }: { s: SlotView; busy: boolean; save: (b: Reco
 function AddSlot({ busy, add }: { busy: boolean; add: (b: Record<string, unknown>) => Promise<unknown> }): React.ReactNode {
   const [d, setD] = useState<Draft>(empty);
   return (
-    <details className="rounded-xl border border-dashed border-line p-3">
+    <details className="rounded-lg border border-dashed border-line p-3">
       <summary className="cursor-pointer text-base font-semibold">+ Add a slot</summary>
       <form
         className="mt-2 grid gap-2"

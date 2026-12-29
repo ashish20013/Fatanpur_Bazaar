@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: SP): Promise<ReactNode> {
     { name: t.title, path: '/school' },
   ];
   const chip = (k: string | null, label: string) => (
-    <Link key={label} href={k ? `/school?kind=${k}` : '/school'} aria-current={kind === k ? 'page' : undefined} className={`inline-flex min-h-12 items-center rounded-full border px-4 text-base font-semibold ${kind === k ? 'border-em-700 bg-em-700 text-white' : 'border-line bg-card text-ink-2'}`}>
+    <Link key={label} href={k ? `/school?kind=${k}` : '/school'} aria-current={kind === k ? 'page' : undefined} className={`inline-flex min-h-12 items-center rounded border px-4 text-base font-semibold ${kind === k ? 'border-em-700 bg-em-700 text-white' : 'border-line bg-card text-ink-2'}`}>
       {label}
     </Link>
   );
@@ -67,7 +67,7 @@ export default async function Page({ searchParams }: SP): Promise<ReactNode> {
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="text-base font-semibold text-ink">{l.name}</span>
-                    <span className="rounded-full bg-paper-2 px-2 py-0.5 text-sm text-ink-2">{t[l.kind]}</span>
+                    <span className="rounded-sm bg-paper-2 px-2 py-0.5 text-sm text-ink-2">{t[l.kind]}</span>
                   </span>
                   <span className="block text-sm text-ink-3">
                     {l.villageHi && lang === 'hi' ? l.villageHi : l.villageText} · {t.classes}: {l.classes}

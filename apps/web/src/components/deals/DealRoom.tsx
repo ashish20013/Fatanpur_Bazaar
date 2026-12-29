@@ -172,7 +172,7 @@ export function DealRoom({ lang, initial, addresses = [], chatOn, check = false 
       ) : null}
 
       {v.otp ? (
-        <section className="rounded border border-em-600 bg-em-50 p-4 text-center">
+        <section className="rounded border border-em-600 bg-em-50 p-4">
           <p className="text-base">{v.work ? d.workCode : d.code}</p>
           <p className="mt-1 text-4xl font-bold tabular-nums tracking-[0.3em]">{v.otp}</p>
         </section>

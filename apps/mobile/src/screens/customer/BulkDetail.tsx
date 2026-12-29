@@ -14,7 +14,7 @@ import { useLang } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 
 /** v2 P11d (C169) — one big order: where it stands, the price list, the advance, then the rest at delivery (P11f), cancel before paying. */
-export default function BulkDetailScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'BulkDetail'>): React.JSX.Element {
+export default function BulkDetailScreen({ route }: NativeStackScreenProps<CustomerStackParamList, 'BulkDetail'>): React.JSX.Element {
   const { lang } = useLang();
   const l = lang === 'en' ? 'en' : 'hi';
   const d = bulkDict[l];

@@ -73,7 +73,7 @@ export function VoiceOrder({ lang, ask, disabled, onYes }: { lang: Lang; ask: st
       {note ? <p role="alert" className="mt-2 text-base font-semibold text-ink">{note}</p> : null}
       {phase ? (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0b2618]/70 sm:items-center" role="dialog" aria-modal="true" aria-label={t.voiceOrder}>
-          <div className="fb-sheet w-full max-w-sm space-y-4 rounded-t-[22px] bg-card px-6 pb-8 pt-7 text-center shadow-3 sm:rounded-[22px]">
+          <div className="fb-sheet w-full max-w-sm space-y-4 rounded-t-lg bg-card px-6 pb-8 pt-7 text-center shadow-3 sm:rounded-lg">
             <div className={`mx-auto grid h-20 w-20 place-items-center rounded-full ${phase === 'hearing' ? 'bg-em-700 text-au-200' : 'bg-paper-2 text-em-700'}`}>
               <Icon name={phase === 'hearing' ? 'microphone' : 'speakerphone'} size={34} />
             </div>

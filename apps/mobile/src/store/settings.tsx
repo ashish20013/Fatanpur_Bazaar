@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { CONFIG } from '../config';
 import { api } from '../services/api';
 import { DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
 

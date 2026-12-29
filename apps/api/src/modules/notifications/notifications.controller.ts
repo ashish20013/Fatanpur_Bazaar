@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { NOTIFY_TOPICS, type NotifyChoice } from '@fb/shared-types';
 import { z } from 'zod';
 import { CurrentUser, Public, RateLimit } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
@@ -7,6 +8,7 @@ import { pageArgs, type AppRequest, type AuthUser } from '../../common/types';
 import { NotificationService } from './notification.service';
 
 const DeviceToken = z.object({ token: z.string().min(20).max(255), platform: z.enum(['ANDROID', 'IOS']), deviceId: z.string().max(64).optional() });
+const Choice = z.object({ topic: z.enum(NOTIFY_TOPICS), on: z.boolean() }).strict();
 const Test = z.object({ what: z.enum(['ORDER', 'CALL']) }).strict();
 /** The server posts to this address, so only the browsers' own push services (Chrome, Edge, Firefox, Safari) are taken. */
 const PUSH_HOST = /^(?:fcm\.googleapis\.com|[a-z0-9-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|web\.push\.apple\.com)$/;
@@ -25,6 +27,18 @@ export class NotificationsController {
     const { page, perPage } = pageArgs(q, 20, 50);
     const r = await this.notify.list(u.id, page, perPage);
     return new PagedResult(r.items, page, perPage, r.total);
+  }
+
+  @Get('users/me/notification-choices')
+  async choices(@CurrentUser() u: AuthUser): Promise<NotifyChoice[]> {
+    return this.notify.choices(u.id, u.role);
+  }
+
+  @Patch('users/me/notification-choices')
+  @RateLimit({ bucket: 'notify_choice', by: 'user', limit: 60, windowSec: 3600 })
+  async choose(@CurrentUser() u: AuthUser, @Body(new ZodPipe(Choice)) b: z.infer<typeof Choice>): Promise<NotifyChoice[]> {
+    await this.notify.choose(u.id, b.topic, b.on);
+    return this.notify.choices(u.id, u.role);
   }
 
   @Patch('notifications/:id/read')

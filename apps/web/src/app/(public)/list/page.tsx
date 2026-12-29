@@ -1,3 +1,4 @@
+import { Trail } from '@/components/Trail';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -22,6 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   if (!isFeatureOn(s.raw, 'list_shopping')) notFound();
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 pb-24 pt-4">
+      <Trail lang={lang} at={[{ name: pickNs(lang, { t: nsListShop }).t.title, path: '/list' }]} />
       <h1 className="text-xl font-bold">{pickNs(lang, { t: nsListShop }).t.title}</h1>
       <ListShop lang={lang} voiceOn={s.raw.list_voice_enabled !== '0'} guideOn={isFeatureOn(s.raw, 'voice_guide')} photo={photoMode(s.raw, Boolean(me), (await searchParams).photo)} />
     </div>

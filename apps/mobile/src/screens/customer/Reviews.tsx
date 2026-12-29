@@ -5,7 +5,7 @@ import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { useLang, useSite, useStamp } from '../../store/lang';
-import { colors, space, type as t } from '../../theme/tokens';
+import { type as t, colors, radius, space } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Reviews'>;
 interface Review {
@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
   avg: { fontSize: 36, fontWeight: '700', color: colors.ink },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   barK: { width: 28, fontSize: t.sm, color: colors.ink2 },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.paper2, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.au400 },
+  track: { flex: 1, height: 8, borderRadius: radius.sm, backgroundColor: colors.paper2, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: radius.sm, backgroundColor: colors.au400 },
   barN: { width: 28, fontSize: t.sm, color: colors.ink3, textAlign: 'right' },
   meta: { fontSize: t.md, color: colors.ink3 },
   err: { fontSize: t.md, color: colors.danger },

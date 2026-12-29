@@ -6,6 +6,7 @@ import { openLink } from '../navigation/openLink';
 import { callClient } from '../services/callClient';
 import { useAlerts } from '../store/alerts';
 import { useAuth } from '../store/auth';
+import { Icon } from './Icon';
 import { colors, radius, shadow2, space, type as t } from '../theme/tokens';
 
 interface BannerItem {
@@ -92,7 +93,7 @@ export function NotificationBanner(): React.JSX.Element | null {
           <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
           <Text style={styles.body} numberOfLines={2}>{item.body}</Text>
         </View>
-        <Text style={styles.close}>✕</Text>
+        <Icon name="x" size={18} color={colors.ink3} />
       </Pressable>
     </Animated.View>
   );
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
   indicator: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.sm,
     backgroundColor: colors.g500,
     marginRight: space[2],
   },

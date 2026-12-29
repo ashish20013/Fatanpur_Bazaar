@@ -61,7 +61,7 @@ export default function OrdersScreen({ navigation }: Props): React.JSX.Element {
     return <FlatList data={[1, 2, 3, 4]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} contentContainerStyle={{ paddingTop: space[2] }} />;
   }
   if (orders.length === 0) {
-    return <EmptyState icon="📦" title={hi.orders.empty} help={hi.orders.emptyHelp} actionLabel={hi.cart.browse} onAction={() => navigation.navigate('Categories')} />;
+    return <EmptyState icon="package" title={hi.orders.empty} help={hi.orders.emptyHelp} actionLabel={hi.cart.browse} onAction={() => navigation.navigate('Categories')} />;
   }
 
   return (
@@ -97,7 +97,7 @@ export default function OrdersScreen({ navigation }: Props): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: space[3], gap: space[1] },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space[3], gap: space[1] },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   orderNo: { fontSize: t.base, fontWeight: '700', color: colors.ink },
   meta: { fontSize: t.xs, color: colors.ink3 },

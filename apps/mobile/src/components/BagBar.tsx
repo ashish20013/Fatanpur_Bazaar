@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
     backgroundColor: colors.em800,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: 'rgba(203,169,84,0.4)',
     padding: space[2],

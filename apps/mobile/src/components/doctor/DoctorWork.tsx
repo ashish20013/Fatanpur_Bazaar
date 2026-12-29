@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   checkRow: { flexDirection: 'row', gap: space[2], alignItems: 'flex-start' },
   row: { flexDirection: 'row', gap: space[2] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.full, borderWidth: 1, borderColor: colors.line },
+  chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
   chipOn: { backgroundColor: colors.em50, borderColor: colors.g700 },
   chipText: { fontSize: t.body, color: colors.ink2, fontVariant: ['tabular-nums'] },
   chipTextOn: { color: colors.em700, fontWeight: '700' },

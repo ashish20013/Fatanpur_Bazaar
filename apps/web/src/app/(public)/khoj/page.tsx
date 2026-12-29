@@ -87,7 +87,7 @@ export default async function SearchPage({ searchParams }: Params): Promise<Reac
           defaultValue={q}
           placeholder={t.search.placeholder}
           aria-label={t.search.title}
-          className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-body outline-none focus:border-g-600"
+          className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-body outline-none focus:border-g-600"
         />
         <button type="submit" className={`shrink-0 ${buttonClass('primary', 'md')}`}>
           {t.search.title}

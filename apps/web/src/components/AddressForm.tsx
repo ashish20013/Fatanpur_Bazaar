@@ -179,7 +179,7 @@ export function AddressForm({
     }
   }
 
-  const input = 'h-12 w-full rounded-xl border bg-card px-3.5 text-body text-ink outline-none transition-colors duration-150 placeholder:text-ink-3 focus:border-em-600 focus:shadow-[0_0_0_3px_rgba(28,87,53,0.12)]';
+  const input = 'h-12 w-full rounded-lg border bg-card px-3.5 text-body text-ink outline-none transition-colors duration-150 placeholder:text-ink-3 focus:border-em-600 focus:shadow-[0_0_0_3px_rgba(28,87,53,0.12)]';
   const cls = (k: string): string => `${input} ${errs[k] ? 'border-danger' : 'border-line-2'}`;
   const Label = ({ id, children, req }: { id: string; children: React.ReactNode; req?: boolean }): React.ReactNode => (
     <label htmlFor={id} className="mb-1.5 block text-base font-semibold text-ink">
@@ -251,7 +251,7 @@ export function AddressForm({
       {/* 3 — the spot: by itself, one button to change it */}
       <section>
         <Step n={3} title={t.loc.title} />
-        <div className={`space-y-3 rounded-2xl border p-3 ${errs.loc ? 'border-danger bg-[#fdf3f2]' : 'border-line bg-card'}`}>
+        <div className={`space-y-3 rounded-lg border p-3 ${errs.loc ? 'border-danger bg-[#fdf3f2]' : 'border-line bg-card'}`}>
           {spot ? (
             <>
               <LiveMap lang={lang} markers={[{ lat: spot.lat, lng: spot.lng, kind: 'pin', label: t.loc.title }]} map={mapRules} label={t.loc.title} height={180} />

@@ -105,7 +105,7 @@ export function WorkerPanel({ lang, initial, chatOn = false, mine = null, bookin
         {!skills.length ? <p className="text-sm text-danger">{t.skillsNone}</p> : null}
         <div className="flex flex-wrap gap-2">
           {home.skillChoices.map((c) => (
-            <label key={c.id} className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 ${skills.includes(c.id) ? 'border-em-700 bg-em-50' : 'border-line'}`}>
+            <label key={c.id} className={`inline-flex min-h-12 items-center gap-2 rounded border px-4 ${skills.includes(c.id) ? 'border-em-700 bg-em-50' : 'border-line'}`}>
               <input type="checkbox" checked={skills.includes(c.id)} onChange={(e) => setSkills(e.target.checked ? [...skills, c.id] : skills.filter((x) => x !== c.id))} />
               {name(c.name, c.nameHi)}
             </label>
@@ -170,7 +170,7 @@ export function WorkerPanel({ lang, initial, chatOn = false, mine = null, bookin
                 ) : null}
                 <label className="block text-sm">
                   {t.otp}
-                  <input className="mt-1 h-12 w-28 rounded-xl border border-line bg-white px-3 text-base tabular-nums" inputMode="numeric" maxLength={4} value={otp[j.orderNumber] ?? ''} onChange={(e) => setOtp({ ...otp, [j.orderNumber]: e.target.value.replace(/\D/g, '') })} />
+                  <input className="mt-1 h-12 w-28 rounded-lg border border-line bg-white px-3 text-base tabular-nums" inputMode="numeric" maxLength={4} value={otp[j.orderNumber] ?? ''} onChange={(e) => setOtp({ ...otp, [j.orderNumber]: e.target.value.replace(/\D/g, '') })} />
                 </label>
                 <button
                   type="button"
@@ -184,7 +184,7 @@ export function WorkerPanel({ lang, initial, chatOn = false, mine = null, bookin
                   <>
                     <label className="block min-w-40 flex-1 text-sm">
                       {t.giveBackReason}
-                      <input className="mt-1 h-12 w-full rounded-xl border border-line bg-white px-3 text-base" maxLength={200} value={why[j.orderNumber] ?? ''} onChange={(e) => setWhy({ ...why, [j.orderNumber]: e.target.value })} />
+                      <input className="mt-1 h-12 w-full rounded-lg border border-line bg-white px-3 text-base" maxLength={200} value={why[j.orderNumber] ?? ''} onChange={(e) => setWhy({ ...why, [j.orderNumber]: e.target.value })} />
                     </label>
                     <button
                       type="button"

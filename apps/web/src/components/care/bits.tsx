@@ -100,6 +100,6 @@ export function CarePic({ type, size = 44 }: { type: CareType; size?: number }):
 }
 /** "2026-12-28", counted from today in India */
 export const istDay = (n: number): string => new Date(Date.now() + 330 * 60_000 + n * 86_400_000).toISOString().slice(0, 10);
-export const pill = (on: boolean): string => `min-h-11 rounded-full border px-4 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`;
+export const pill = (on: boolean): string => `min-h-11 rounded border px-4 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`;
 export const choice = (on: boolean): string => `flex min-h-12 items-center gap-3 rounded border px-3 py-2 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`;
 export const input = 'mt-1 h-12 w-full rounded border border-line-2 bg-card px-3 text-body';

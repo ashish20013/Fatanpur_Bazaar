@@ -19,16 +19,16 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
   const vis = (t, ms = 8000) => page.getByText(t, typeof t === 'string' ? { exact: true } : undefined).filter({ visible: true }).first().waitFor({ timeout: ms }).then(() => true, () => false);
   try {
     await page.getByText('लिस्ट ऑर्डर', { exact: true }).filter({ visible: true }).last().click({ timeout: 15000 });
-    await page.getByText(/^🎤 बोलें$/).click();
+    await page.getByText(/^बोलें$/).click();
     check(await vis('इस फ़ोन में बोलकर लिखना नहीं चलता — कृपया लिखें।'), 'phone without speech: told to write');
     await page.evaluate(() => { globalThis.__FB_SPEECH__ = { code: 'NOTHING' }; });
-    await page.getByText(/^🎤 बोलें$/).click();
+    await page.getByText(/^बोलें$/).click();
     check(await vis('कुछ सुनाई नहीं दिया — फिर से बोलें।'), 'nothing heard: told so');
     await page.evaluate(() => { globalThis.__FB_SPEECH__ = 'दो किलो आलू आधा किलो प्याज दाल एक किलो'; });
-    await page.getByText(/^🎤 बोलें$/).click();
-    await page.getByText(/^🎤 और बोलें$/).waitFor({ timeout: 5000 });
+    await page.getByText(/^बोलें$/).click();
+    await page.getByText(/^और बोलें$/).waitFor({ timeout: 5000 });
     await page.evaluate(() => { globalThis.__FB_SPEECH__ = 'ड्रैगनफ्रूट'; });
-    await page.getByText(/^🎤 और बोलें$/).click();
+    await page.getByText(/^और बोलें$/).click();
     await page.waitForTimeout(900);
     check((await page.getByLabel('आपकी लिस्ट').inputValue()) === 'दो किलो आलू आधा किलो प्याज दाल एक किलो\nड्रैगनफ्रूट', 'both sentences are in the box');
     await page.getByText('सामान देखें', { exact: true }).click();

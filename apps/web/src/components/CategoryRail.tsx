@@ -124,8 +124,8 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
     const medal = (
       <>
         <span
-          className={`relative block h-[56px] w-[56px] overflow-hidden rounded-xl transition-transform duration-150 group-hover:-translate-y-0.5 sm:h-[64px] sm:w-[64px] lg:h-[50px] lg:w-[50px] ${isActive ? 'ring-2 ring-au-500 ring-offset-2 ring-offset-paper' : 'ring-1 ring-au-300/70'} ${c.upcoming ? 'opacity-60 grayscale-[35%]' : ''}`}
-          style={photo ? undefined : { background: `radial-gradient(circle at 30% 25%, #fffdf8 0%, ${tone.bg} 62%)`, color: tone.fg }}
+          className={`relative block h-[56px] w-[56px] overflow-hidden rounded-lg transition-transform duration-150 group-hover:-translate-y-0.5 sm:h-[64px] sm:w-[64px] lg:h-[50px] lg:w-[50px] ${isActive ? 'ring-2 ring-au-500 ring-offset-2 ring-offset-paper' : 'ring-1 ring-au-300/70'} ${c.upcoming ? 'opacity-60 grayscale-[35%]' : ''}`}
+          style={photo ? undefined : { background: tone.bg, color: tone.fg }}
         >
           {photo ? (
             <SafeImg
@@ -143,7 +143,7 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
             iconFallback
           )}
           {c.upcoming ? (
-            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-au-500 px-1.5 text-[10px] font-semibold leading-4 text-em-900">{t.rail.upcoming}</span>
+            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-sm bg-au-500 px-1.5 text-[10px] font-semibold leading-4 text-em-900">{t.rail.upcoming}</span>
           ) : null}
         </span>
         <span className={`line-clamp-1 w-[56px] text-center text-[10px] leading-tight sm:w-[64px] sm:text-[11px] lg:w-[50px] lg:text-[10px] ${isActive ? 'font-semibold text-em-800' : 'text-ink-2'}`}>{name(c)}</span>

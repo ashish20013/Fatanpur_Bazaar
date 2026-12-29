@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { JoinRole } from '@fb/shared-types';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -12,6 +12,7 @@ import { useAuth } from '../store/auth';
 import { BagBar } from '../components/BagBar';
 import { CareFab, setBottomBar } from '../components/CareFab';
 
+import { Icon } from '../components/Icon';
 import { ShopStrip } from '../components/ShopStrip';
 import HomeScreen from '../screens/customer/Home';
 import CategoriesScreen from '../screens/customer/Categories';
@@ -26,7 +27,6 @@ import MyShelfScreen from '../screens/customer/MyShelf';
 import WalletScreen from '../screens/customer/Wallet';
 // import PrescriptionsScreen from '../screens/customer/Prescriptions';
 import ProfileScreen from '../screens/customer/Profile';
-// FIX H2: Add Notifications screen
 import NotificationsScreen from '../screens/customer/Notifications';
 import JoinScreen from '../screens/customer/Join';
 import PartnerApplyScreen from '../screens/customer/PartnerApply';
@@ -105,7 +105,6 @@ export type CustomerStackParamList = {
   Wallet: undefined;
   MyShelf: undefined;
   // Prescriptions: undefined;
-  // FIX H2: Notifications route
   Notifications: undefined;
   /** v2 P2.1 — become a seller / worker / rider (same API as the website's /mera/partner). */
   PartnerApply: { category?: { slug: string; name: string }; role?: 'SELLER' | 'DELIVERY_BOY' | 'WORKER' | 'DOCTOR' } | undefined;
@@ -164,18 +163,21 @@ export type CustomerTabParamList = {
 const Tab = createBottomTabNavigator<CustomerTabParamList>();
 const Stack = createNativeStackNavigator<CustomerStackParamList>();
 
-function icon(emoji: string) {
-  return ({ focused }: { focused: boolean }): React.JSX.Element => (
-    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>
-  );
+function icon(name: string) {
+  return ({ color }: { color: string }): React.JSX.Element => <Icon name={name} size={22} color={color} />;
 }
 
-function CartTabIcon({ focused }: { focused: boolean }): React.JSX.Element {
+function CartTabIcon({ color }: { color: string }): React.JSX.Element {
   const { itemCount } = useCart();
   return (
-    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>
-      🛒{itemCount > 0 ? ` ${itemCount}` : ''}
-    </Text>
+    <View>
+      <Icon name="shopping-bag" size={22} color={color} />
+      {itemCount > 0 ? (
+        <View style={styles.count}>
+          <Text style={styles.countText}>{itemCount > 99 ? '99+' : itemCount}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -203,7 +205,7 @@ function Tabs(): React.JSX.Element {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ title: hi.nav.home, tabBarIcon: icon('🏠') }}
+        options={{ title: hi.nav.home, tabBarIcon: icon('home') }}
       />
       <Tab.Screen
         name="Cart"
@@ -213,12 +215,12 @@ function Tabs(): React.JSX.Element {
       <Tab.Screen
         name="Orders"
         component={OrdersScreen}
-        options={{ title: hi.nav.orders, tabBarIcon: icon('📦') }}
+        options={{ title: hi.nav.orders, tabBarIcon: icon('package') }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ title: hi.nav.profile, tabBarIcon: icon('👤') }}
+        options={{ title: hi.nav.profile, tabBarIcon: icon('user') }}
       />
     </Tab.Navigator>
   );
@@ -262,8 +264,6 @@ export function CustomerNavigator(): React.JSX.Element {
         />
         <Stack.Screen name="MyShelf" component={MyShelfScreen} options={{ title: site.sections.forYou }} />
         <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: hi.wallet.title }} />
-
-        {/* FIX H2: Notifications screen added to stack */}
         <Stack.Screen
           name="Notifications"
           component={NotificationsScreen}
@@ -317,3 +317,8 @@ export function CustomerNavigator(): React.JSX.Element {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  count: { position: 'absolute', top: -5, left: 13, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.danger },
+  countText: { color: colors.white, fontSize: 10, lineHeight: 13, fontWeight: '700' },
+});

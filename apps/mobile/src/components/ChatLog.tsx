@@ -57,7 +57,7 @@ export const chatStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  day: { alignSelf: 'center', overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: space[3], paddingVertical: 2, fontSize: t.sm, color: colors.ink3 },
+  day: { alignSelf: 'center', overflow: 'hidden', borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: space[3], paddingVertical: 2, fontSize: t.sm, color: colors.ink3 },
   system: { alignSelf: 'center', maxWidth: '90%', overflow: 'hidden', borderRadius: radius.md, backgroundColor: colors.au100, paddingHorizontal: space[3], paddingVertical: space[1], textAlign: 'center', fontSize: t.sm, color: colors.ink2 },
   bubble: { maxWidth: '85%', borderRadius: radius.lg, paddingHorizontal: space[3], paddingTop: space[2], paddingBottom: space[1] },
   them: { alignSelf: 'flex-start', borderTopLeftRadius: 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },

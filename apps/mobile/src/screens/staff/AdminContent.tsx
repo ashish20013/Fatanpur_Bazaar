@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Pill, Row } from '../../components/admin/AdminKit';
 import { space } from '../../theme/tokens';

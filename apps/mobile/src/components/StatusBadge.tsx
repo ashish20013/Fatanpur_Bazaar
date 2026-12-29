@@ -21,6 +21,6 @@ export function StatusBadge({ status, english }: { status: OrderStatus; english?
 }
 
 const styles = StyleSheet.create({
-  badge: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.full, alignSelf: 'flex-start' },
+  badge: { paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.sm, alignSelf: 'flex-start' },
   text: { fontSize: t.xs, fontWeight: '600' },
 });

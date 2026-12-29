@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Keyboard, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigationRef } from '../navigation/ref';
 import { useSettings } from '../store/settings';
@@ -33,6 +33,11 @@ export function CareFab(): React.JSX.Element | null {
   const insets = useSafeAreaInsets();
   const bar = useSyncExternalStore(subscribe, () => bars);
   const [active, setActive] = useState('Home');
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const seen = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
+    return () => seen.forEach((s) => s.remove());
+  }, []);
   useEffect(() => {
     const read = (): void => {
       if (navigationRef.isReady()) setActive(navigationRef.getCurrentRoute()?.name ?? 'Home');
@@ -40,10 +45,11 @@ export function CareFab(): React.JSX.Element | null {
     read();
     return navigationRef.addListener('state', read);
   }, []);
-  if (!supportChatOn || HIDE_ON.has(active)) return null;
+  // with the keyboard up it would lie on the button the person is typing for
+  if (!supportChatOn || typing || HIDE_ON.has(active)) return null;
   const base = TABS.has(active) ? bar.tabs || layout.bottomNavH + 8 + insets.bottom : bar.page || insets.bottom;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => (navigationRef.navigate as (n: string) => void)('Help')} style={({ pressed }) => [styles.fab, { bottom: base + (OWN_BAR.has(active) ? 84 : 12) }, pressed && { backgroundColor: colors.em800 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => (navigationRef.navigate as (n: string) => void)('Help')} style={({ pressed }) => [styles.fab, { bottom: base + (active === 'Cart' ? 122 : OWN_BAR.has(active) ? 84 : 12) }, pressed && { backgroundColor: colors.em800 }]}>
       <Icon name="headset" size={24} color={colors.white} />
     </Pressable>
   );

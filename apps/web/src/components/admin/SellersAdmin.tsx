@@ -75,7 +75,7 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
     <form
       role="alertdialog"
       aria-label={ask.label}
-      className="grid gap-2 rounded-xl border border-au-300 bg-au-50 p-3"
+      className="grid gap-2 rounded-lg border border-au-300 bg-au-50 p-3"
       onSubmit={(e) => {
         e.preventDefault();
         const r = reason.trim();
@@ -111,7 +111,7 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
         ) : (
           <ul className="grid gap-2">
             {queue.map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3">
+              <li key={o.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-card p-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
                     {o.product ? <Link href={`/admin/products/${o.product.id}`}>{nm(o.product)}</Link> : `#${o.productId}`} · {nm(o.seller)}
@@ -138,7 +138,7 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
         </div>
         {adding ? (
           <form
-            className="grid gap-3 rounded-xl border border-line bg-card p-3 sm:grid-cols-2"
+            className="grid gap-3 rounded-lg border border-line bg-card p-3 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
               void a.run('create', () => call('/admin/sellers', { method: 'POST', body: { name: f.name.trim(), nameHi: nul(f.nameHi), address: nul(f.address), commissionPct: nul(f.commissionPct), codEnabled: f.codEnabled } }), t.staff.saved).then((r) => {

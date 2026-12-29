@@ -19,6 +19,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    accent-color: var(--em-700);
   }
   body {
     background: var(--paper);
@@ -51,6 +52,10 @@
     outline: 2px solid var(--em-600);
     outline-offset: 2px;
     border-radius: var(--r-sm);
+  }
+  /* fields draw their own border, so the keyboard user gets the ring around it */
+  :is(input, select, textarea):not(.bg-transparent, [type='checkbox'], [type='radio'], [type='range']):focus-visible {
+    box-shadow: 0 0 0 2px var(--em-200);
   }
   img {
     max-width: 100%;
@@ -112,7 +117,7 @@
     @apply bg-em-700 text-white shadow-1 hover:bg-em-600 active:bg-em-800 disabled:bg-em-200 disabled:text-ink-3 disabled:shadow-none;
   }
   .fb-btn-gold {
-    @apply bg-[linear-gradient(180deg,theme(colors.au.300)_0%,theme(colors.au.400)_55%,theme(colors.au.500)_100%)] text-em-900 shadow-gold hover:brightness-[1.04] active:brightness-95 disabled:opacity-60;
+    @apply bg-au-300 text-em-900 hover:bg-au-200 active:bg-au-400 disabled:opacity-60;
   }
   .fb-btn-secondary {
     @apply border border-line-2 bg-card text-em-800 hover:border-em-300 hover:bg-em-50 active:bg-em-100 disabled:text-ink-3;
@@ -157,6 +162,32 @@
     border-radius: var(--r-lg);
     box-shadow: var(--sh-1);
   }
+  /* Rows that belong together: one box, lines between them (C270). For things that stand on their own there is .fb-card. */
+  .fb-list {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--card);
+    overflow: hidden;
+  }
+  .fb-list:empty {
+    display: none;
+  }
+  .fb-list > * + * {
+    border-top: 1px solid var(--line);
+  }
+  .fb-row {
+    @apply flex min-h-14 items-center gap-3 px-3 py-2.5 no-underline transition-colors duration-150 hover:bg-em-50 active:bg-em-100;
+  }
+  /* "Nothing here" in the panels is a line in the page, not a picture in the middle of the screen. */
+  [data-staff] .fb-empty {
+    @apply flex-col items-start justify-start gap-1 px-0 py-2 text-left;
+  }
+  [data-staff] .fb-empty-pic {
+    display: none;
+  }
+  [data-staff] .fb-empty-title {
+    @apply font-sans text-base text-ink-2;
+  }
   .fb-display {
     font-family: 'FB Display', 'Mukta', Georgia, serif;
     font-weight: 400;
@@ -171,9 +202,8 @@
     min-width: 48px;
   }
   .fb-skeleton {
-    background: linear-gradient(90deg, var(--paper-2) 25%, #f4efe2 37%, var(--paper-2) 63%);
-    background-size: 400% 100%;
-    animation: fb-shimmer 1.2s ease-in-out infinite;
+    background: var(--paper-2);
+    animation: fb-wait 1.2s ease-in-out infinite alternate;
     border-radius: var(--r-sm);
   }
   .fb-scroll-x {
@@ -377,7 +407,7 @@
     content: '';
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent);
+    background: var(--line);
   }
 
   /* Designed label tile shown when a product has no real photo yet. */
@@ -407,7 +437,7 @@
    * lines go to zero because at this width the lines are already close enough to read as a block.
    */
   .fb-pcard {
-    @apply flex h-full flex-col overflow-hidden rounded-[14px] border border-line bg-card shadow-1 transition-shadow duration-150 hover:shadow-2;
+    @apply flex h-full flex-col overflow-hidden rounded-lg border border-line bg-card shadow-1 transition-shadow duration-150 hover:shadow-2;
     /*
      * The half-pixel of depth that separates "a box" from "an object".
      *
@@ -416,10 +446,10 @@
      * box-shadow rather than a border, so it costs no layout and never shifts anything — which is
      * the only kind of 3D worth having on a ₹6,000 Android phone.
      */
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sh-1);
+    box-shadow: var(--sh-1);
   }
   .fb-pcard:hover {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sh-2);
+    box-shadow: var(--sh-2);
   }
   /*
    * Rows the customer has not scrolled to yet are skipped entirely until they come near the
@@ -433,8 +463,8 @@
   }
   /* The staff "panel or shop?" cards, and anything else offering one big choice. */
   .fb-choice {
-    @apply flex w-full items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3.5 text-left transition-shadow duration-150 hover:shadow-2;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sh-1);
+    @apply flex w-full items-center gap-3 rounded-lg border border-line bg-card px-4 py-3.5 text-left transition-shadow duration-150 hover:shadow-2;
+    box-shadow: var(--sh-1);
   }
   .fb-choice-ico {
     @apply grid h-11 w-11 shrink-0 place-items-center rounded-full bg-au-50 text-em-700 ring-1 ring-au-200;
@@ -510,10 +540,10 @@
     @apply mt-auto pt-0.5 sm:pt-1 lg:pt-0.5;
   }
   .fb-off {
-    @apply absolute left-2 top-2 rounded-full bg-[linear-gradient(180deg,#efdba2,#cba954)] px-2 py-0.5 text-[11px] font-bold text-em-900 shadow-1;
+    @apply absolute left-2 top-2 rounded-sm bg-au-300 px-2 py-0.5 text-[11px] font-bold text-em-900 shadow-1;
   }
   .fb-rx {
-    @apply inline-flex items-center rounded-full bg-[#fdecea] px-2 py-0.5 text-[11px] font-semibold text-danger;
+    @apply inline-flex items-center rounded-sm bg-[#fdecea] px-2 py-0.5 text-[11px] font-semibold text-danger;
   }
   .fb-row-item {
     @apply w-full shrink-0 md:w-auto;
@@ -597,12 +627,9 @@
   }
 }
 
-@keyframes fb-shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0 50%;
+@keyframes fb-wait {
+  to {
+    opacity: 0.55;
   }
 }
 @keyframes fb-rise {
@@ -718,5 +745,14 @@
   }
   .fb-noprint {
     display: none !important;
+  }
+}
+
+/* Phone keyboard open: what is left of the screen belongs to the field, not to the bars. */
+@media (max-width: 640px) and (max-height: 430px) {
+  .fb-shops,
+  .fb-care,
+  .fb-floating {
+    display: none;
   }
 }

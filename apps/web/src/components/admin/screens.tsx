@@ -133,7 +133,7 @@ export async function OrdersScreen({ lang, base, sp }: { lang: Lang; base: strin
       <h1 className="text-xl font-bold">{t.staff.orders}</h1>
       <ul className="fb-scroll-x flex gap-2">
         <li className="shrink-0">
-          <Link href={`${base}/orders`} className={`inline-flex h-9 items-center rounded-full border px-3 text-base no-underline ${!sp.status ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}>
+          <Link href={`${base}/orders`} className={`inline-flex h-9 items-center rounded border px-3 text-base no-underline ${!sp.status ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}>
             {t.common.all}
           </Link>
         </li>
@@ -141,7 +141,7 @@ export async function OrdersScreen({ lang, base, sp }: { lang: Lang; base: strin
           <li key={s} className="shrink-0">
             <Link
               href={`${base}/orders?status=${s}`}
-              className={`inline-flex h-9 items-center rounded-full border px-3 text-base no-underline ${sp.status === s ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}
+              className={`inline-flex h-9 items-center rounded border px-3 text-base no-underline ${sp.status === s ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}
             >
               {s}
             </Link>

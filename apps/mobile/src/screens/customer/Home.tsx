@@ -348,7 +348,7 @@ function Row({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   section: { paddingHorizontal: space[4] },
-  seeAll: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  seeAll: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
   seeAllText: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.em800 },
   rowWrap: { flexDirection: 'row', gap: GAP, marginTop: 4 },
   cell: { flex: 1, minWidth: 0 },
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     gap: 5,
     height: 40,
     paddingHorizontal: 14,
-    borderRadius: radius.full,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line2,
     backgroundColor: colors.card,

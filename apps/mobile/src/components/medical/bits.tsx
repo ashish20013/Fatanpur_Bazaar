@@ -155,7 +155,7 @@ export function RxPhoto({ lang, value, onChange, path = '/med/rx' }: { lang: L; 
   return (
     <View style={{ gap: space[2] }}>
       <Text style={styles.strong}>{m.rxTitle}</Text>
-      {value ? <Text style={styles.ok}>✓ {m.rxOk}</Text> : null}
+      {value ? <Text style={styles.ok}>{m.rxOk}</Text> : null}
       <Button label={m.rxCam} variant="secondary" loading={busy} onPress={() => void take(true)} />
       <Button label={m.rxGallery} variant="secondary" disabled={busy} onPress={() => void take(false)} />
       {err ? <Text style={styles.err}>{err}</Text> : null}

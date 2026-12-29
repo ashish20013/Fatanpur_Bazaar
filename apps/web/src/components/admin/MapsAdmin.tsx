@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { mapAdminWords } from '@fb/shared-types/dist/map-admin-words';
+import { mapAdminWords, mapTestNote } from '@fb/shared-types/dist/map-admin-words';
 import type { MapAdminStatus, MapSku } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { askMode } from '@/lib/map-mode';
@@ -25,14 +25,14 @@ export function MapsAdmin({ lang, store, map }: { lang: Lang; store: { lat: numb
     const i = setInterval(() => void load(), 30_000);
     return () => clearInterval(i);
   }, [load]);
-  const run = async (f: () => Promise<string | void>): Promise<void> => {
+  const run = async (f: () => Promise<string | { bad: string } | void>): Promise<void> => {
     setBusy(true);
     setMsg(null);
     try {
       const text = await f();
-      if (text) setMsg({ ok: true, text });
+      if (text) setMsg(typeof text === 'string' ? { ok: true, text } : { ok: false, text: text.bad });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error && e.message.startsWith(t.testNo) ? e.message : errText(e, lang) });
+      setMsg({ ok: false, text: errText(e, lang) });
     } finally {
       setBusy(false);
       await load();
@@ -42,7 +42,7 @@ export function MapsAdmin({ lang, store, map }: { lang: Lang; store: { lat: numb
   const test = (): Promise<void> =>
     run(async () => {
       const r = await call<{ ok: boolean; m: number | null; why: keyof typeof t.why | null }>('/admin/maps/test', { method: 'POST', body: {} });
-      if (!r.ok) throw new Error(t.testNo + (r.why ? (t.why[r.why] ?? r.why) : ''));
+      if (!r.ok) return { bad: mapTestNote(lang, r.why) };
       return t.testOk(((r.m ?? 0) / 1000).toFixed(1));
     });
   if (!s) return msg ? <p role="alert" className="text-base text-danger">{msg.text}</p> : null;

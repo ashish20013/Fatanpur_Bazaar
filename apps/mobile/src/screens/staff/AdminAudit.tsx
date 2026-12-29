@@ -4,7 +4,7 @@ import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { useAuth } from '../../store/auth';
 import { AdminScreen, Btn, Card, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
-import { colors, font, space, type as t } from '../../theme/tokens';
+import { type as t, colors, font, radius, space } from '../../theme/tokens';
 import { istDateTime } from '../../utils/format';
 
 /** audit_logs — the business record. The server joins the actor's name in as `actor`. */
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   route: { flex: 1, fontFamily: font.bodySemi, fontSize: t.sm, color: colors.ink },
   more: { minHeight: 40, justifyContent: 'center' },
   moreText: { fontFamily: font.bodySemi, fontSize: t.sm, color: colors.em700 },
-  detail: { gap: space[2], backgroundColor: colors.paper2, borderRadius: 8, padding: space[2] },
+  detail: { gap: space[2], backgroundColor: colors.paper2, borderRadius: radius.md, padding: space[2] },
   jsonLabel: { fontFamily: font.bodySemi, fontSize: t.sm, color: colors.ink2 },
   json: { fontSize: 12, color: colors.ink, fontFamily: 'monospace' },
   small: { fontSize: 12, color: colors.ink3 },

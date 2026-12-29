@@ -90,7 +90,7 @@ export default function BuySheet({ lang, product: base, onClose }: { lang: Lang;
     >
       <div className="space-y-5 px-5 py-4">
         <div className="flex items-center gap-4">
-          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-line">
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg ring-1 ring-line">
             <ProductVisual name={product.name} nameHi={product.nameHi} image={product.image} icon={product.icon} family={product.family} lang={lang} size="sm" width={160} />
           </div>
           <div className="min-w-0">
@@ -121,7 +121,7 @@ export default function BuySheet({ lang, product: base, onClose }: { lang: Lang;
                   aria-checked={on}
                   disabled={!v.inStock}
                   onClick={() => setPick(v)}
-                  className={`flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-2 text-left disabled:opacity-50 ${on ? 'border-em-700 bg-em-50 ring-1 ring-em-700' : 'border-line-2 bg-card'}`}
+                  className={`flex min-h-14 w-full items-center gap-3 rounded-lg border px-4 py-2 text-left disabled:opacity-50 ${on ? 'border-em-700 bg-em-50 ring-1 ring-em-700' : 'border-line-2 bg-card'}`}
                 >
                   <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-em-700' : 'border-line-2'}`}>
                     {on ? <span className="h-3 w-3 rounded-full bg-em-700" /> : null}
@@ -179,14 +179,14 @@ export default function BuySheet({ lang, product: base, onClose }: { lang: Lang;
               </div>
             ) : null}
 
-            <div className="flex items-center justify-between rounded-xl bg-au-50 px-4 py-3 ring-1 ring-au-200">
+            <div className="flex items-center justify-between rounded-lg bg-au-50 px-4 py-3 ring-1 ring-au-200">
               <span className="text-base text-ink-2">{t.buy.total}</span>
               <span className="fb-price text-2xl text-ink">₹{lineTotal(product.price, qty)}</span>
             </div>
           </>
         ) : null}
-        {ready && qty >= max ? <p className="text-center text-sm text-ink-3">{t.buy.max(max)}</p> : null}
-        {err ? <p className="text-center text-base font-semibold text-danger">{err}</p> : null}
+        {ready && qty >= max ? <p className="text-sm text-ink-3">{t.buy.max(max)}</p> : null}
+        {err ? <p className="text-base font-semibold text-danger">{err}</p> : null}
       </div>
     </Sheet>
   );

@@ -4,7 +4,7 @@ import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import { KycReview } from '../../components/admin/KycReview';
-import { colors, font, space, type as t } from '../../theme/tokens';
+import { type as t, colors, font, radius, space } from '../../theme/tokens';
 import { istDateTime } from '../../utils/format';
 
 type Status = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     color: colors.ink2,
     backgroundColor: colors.paper2,
     padding: space[2],
-    borderRadius: 8,
+    borderRadius: radius.md,
   },
   warn: { fontSize: t.sm, color: colors.au800 },
 });

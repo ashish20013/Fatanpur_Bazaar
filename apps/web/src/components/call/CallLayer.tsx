@@ -80,7 +80,7 @@ export function CallLayer({ lang }: { lang: Lang }): React.ReactNode {
     return createPortal(
       <div role="dialog" aria-label={s.peerName} className="fixed inset-0 z-[1000] flex flex-col bg-black text-white">
         <video ref={remoteVideo} autoPlay playsInline className="min-h-0 flex-1 bg-black object-contain" />
-        <video ref={localVideo} autoPlay playsInline muted aria-label={t.you} className="absolute right-3 top-[max(12px,env(safe-area-inset-top))] h-36 w-28 rounded-xl border border-white/40 bg-ink object-cover" />
+        <video ref={localVideo} autoPlay playsInline muted aria-label={t.you} className="absolute right-3 top-[max(12px,env(safe-area-inset-top))] h-36 w-28 rounded-lg border border-white/40 bg-ink object-cover" />
         <div className="flex flex-wrap items-center justify-between gap-3 bg-black/80 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           <div className="min-w-0">
             <p className="truncate text-lg font-bold">{s.phase === 'out' ? t.calling(s.peerName) : s.peerName}</p>

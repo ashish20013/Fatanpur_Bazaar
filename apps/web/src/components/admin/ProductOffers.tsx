@@ -53,7 +53,7 @@ export function ProductOffers({ lang, data, sellers, packs }: { lang: Lang; data
     ) : null;
 
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-card p-3">
+    <section className="space-y-3 rounded-lg border border-line bg-card p-3">
       <h2 className="text-lg font-bold">{t.staff.productOffers}</h2>
       <p className="text-sm text-ink-3">{t.staff.productOffersHelp}</p>
       {a.err ? <p role="alert" className="rounded bg-danger-bg p-2 text-base text-danger">{a.err}</p> : null}

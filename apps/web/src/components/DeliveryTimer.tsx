@@ -89,7 +89,7 @@ export function DeliveryTimer({
 
   if (DONE.includes(status)) {
     return (
-      <section className="overflow-hidden rounded-[22px] bg-em-700 text-white shadow-2" aria-live="polite">
+      <section className="overflow-hidden rounded-lg bg-em-700 text-white shadow-2" aria-live="polite">
         <div className="flex items-center gap-4 px-5 py-6">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-au-300 text-em-900">
             <Icon name="circle-check" size={38} />
@@ -104,14 +104,14 @@ export function DeliveryTimer({
   }
   if (DEAD.includes(status)) {
     return (
-      <section className="rounded-[22px] border border-line bg-card p-5 text-center">
+      <section className="rounded-lg border border-line bg-card p-5">
         <p className="text-lg font-semibold text-danger">{t.timer.cancelled}</p>
       </section>
     );
   }
   if (status === 'PENDING_PAYMENT' && paymentMethod !== 'COD') {
     return (
-      <section className="flex items-center gap-3 rounded-[22px] border border-au-300 bg-au-50 p-5">
+      <section className="flex items-center gap-3 rounded-lg border border-au-300 bg-au-50 p-5">
         <Icon name="hourglass" size={28} className="shrink-0 text-au-700" />
         <p className="text-body font-semibold text-au-800">{paymentStatus === 'AWAITING_VERIFICATION' ? t.payment.claimed : t.timer.waitingPay}</p>
       </section>
@@ -121,7 +121,7 @@ export function DeliveryTimer({
   // C238 — ordered while the shop was shut: no countdown before it opens (unless somebody is already on it)
   if (now < new Date(clockStartAt).getTime() && ['PENDING_PAYMENT', 'CONFIRMED', 'PREPARING'].includes(status)) {
     return (
-      <section className="flex items-center gap-3 rounded-[22px] border border-au-300 bg-au-50 p-5" aria-live="polite">
+      <section className="flex items-center gap-3 rounded-lg border border-au-300 bg-au-50 p-5" aria-live="polite">
         <Icon name="clock" size={28} className="shrink-0 text-au-700" />
         <span>
           <span className="block text-lg font-semibold text-au-800">{t.timer.shut}</span>
@@ -143,13 +143,13 @@ export function DeliveryTimer({
   const C = 2 * Math.PI * R;
 
   return (
-    <section className={`rounded-[22px] border p-5 ${phase === 3 ? 'border-au-300 bg-au-50' : `${color.border} ${color.bg}`}`} aria-live="polite">
+    <section className={`rounded-lg border p-5 ${phase === 3 ? 'border-au-300 bg-au-50' : `${color.border} ${color.bg}`}`} aria-live="polite">
       <p className="text-sm font-semibold text-ink-2">{t.timer.title}</p>
       {phase === 3 ? (
         <div className="mt-2 space-y-3">
           <p className="text-body text-au-800">{t.timer.late}</p>
           {supportPhone ? (
-            <a href={`tel:+91${supportPhone}`} className="inline-flex h-11 items-center gap-2 rounded-full bg-em-700 px-5 text-base font-semibold text-white no-underline">
+            <a href={`tel:+91${supportPhone}`} className="inline-flex h-11 items-center gap-2 rounded bg-em-700 px-5 text-base font-semibold text-white no-underline">
               <Icon name="phone" size={18} /> {t.timer.callShop}
             </a>
           ) : (

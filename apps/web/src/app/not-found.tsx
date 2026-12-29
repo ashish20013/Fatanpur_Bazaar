@@ -19,10 +19,10 @@ export default function NotFound(): React.ReactNode {
         <span className="mt-1 block text-sm text-ink-3">This page could not be found.</span>
       </p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Link href="/" className="inline-flex h-11 items-center rounded-full bg-em-700 px-5 text-body font-semibold text-white no-underline">
+        <Link href="/" className="inline-flex h-11 items-center rounded bg-em-700 px-5 text-body font-semibold text-white no-underline">
           सामान देखें
         </Link>
-        <Link href="/khoj" className="inline-flex h-11 items-center rounded-full border border-line-2 bg-card px-5 text-body font-semibold text-em-800 no-underline">
+        <Link href="/khoj" className="inline-flex h-11 items-center rounded border border-line-2 bg-card px-5 text-body font-semibold text-em-800 no-underline">
           खोजें
         </Link>
       </div>

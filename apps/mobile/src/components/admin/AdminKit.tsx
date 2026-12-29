@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { plainCode } from '@fb/shared-types';
 import { colors, font, radius, shadow1, space, type as t } from '../../theme/tokens';
 import { Icon } from '../Icon';
 
@@ -162,7 +163,7 @@ export function Pill({ text, tone = 'muted' }: { text: string; tone?: 'muted' | 
   }[tone];
   return (
     <View style={[styles.pill, { backgroundColor: map.bg }]}>
-      <Text style={[styles.pillText, { color: map.fg }]}>{text}</Text>
+      <Text style={[styles.pillText, { color: map.fg }]}>{plainCode(text)}</Text>
     </View>
   );
 }
@@ -215,7 +216,7 @@ export function AdminScreen({
 }): React.JSX.Element {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.screenPad} keyboardShouldPersistTaps="handled">
-      <PanelTitle action={action}>{title}</PanelTitle>
+      {action ? <View style={styles.titleRow}>{action}</View> : null}
       <Notice err={err} ok={ok} />
       {loading ? <ActivityIndicator color={colors.em700} style={{ marginTop: space[6] }} /> : children}
     </ScrollView>
@@ -232,7 +233,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: space[3],
     justifyContent: 'center',
-    borderRadius: 999,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line2,
     backgroundColor: colors.card,
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
   btnOff: { opacity: 0.55 },
   btnText: { color: colors.white, fontFamily: font.bodySemi, fontSize: t.base },
   btnTextSecondary: { color: colors.em800 },
-  pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.full, alignSelf: 'flex-start' },
+  pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.sm, alignSelf: 'flex-start' },
   pillText: { fontSize: t.xs, fontFamily: font.bodySemi },
   empty: { fontSize: t.base, color: colors.ink3, textAlign: 'center', paddingVertical: space[6] },
 });

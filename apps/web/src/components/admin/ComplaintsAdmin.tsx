@@ -58,7 +58,7 @@ export function ComplaintsAdmin({ rows, status }: { rows: ComplaintView[]; statu
               <span className="text-sm text-ink-3">{new Date(c.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</span>
             </div>
             <p className="text-base text-ink-2">
-              {c.customerName ?? '—'} · {c.monthCount ?? 0} complaint{(c.monthCount ?? 0) === 1 ? '' : 's'} in 30 days{c.flagged ? ' · ⚠ many — check carefully' : ''}
+              {c.customerName ?? '—'} · {c.monthCount ?? 0} complaint{(c.monthCount ?? 0) === 1 ? '' : 's'} in 30 days{c.flagged ? ' · many — check carefully' : ''}
             </p>
             <p className="text-base">{c.items.map((i) => `${i.name} × ${i.quantity} (₹${i.amount})`).join(', ')}</p>
             {c.note ? <p className="rounded bg-paper px-3 py-2 text-base text-ink-2">{c.note}</p> : null}

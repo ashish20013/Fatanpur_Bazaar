@@ -128,7 +128,7 @@ export default function AddressSheet({
                       type="button"
                       disabled={!a.isServiceable}
                       onClick={() => void pickAddress(a)}
-                      className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors duration-150 ${selectedId === a.id ? 'border-em-600 bg-em-50' : 'border-line hover:border-em-300'} disabled:opacity-60`}
+                      className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-150 ${selectedId === a.id ? 'border-em-600 bg-em-50' : 'border-line hover:border-em-300'} disabled:opacity-60`}
                     >
                       <span
                         className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${selectedId === a.id ? 'bg-em-700 text-white' : 'bg-au-50 text-em-700 ring-1 ring-au-200'}`}

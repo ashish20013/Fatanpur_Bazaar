@@ -10,7 +10,7 @@ import { Icon } from './icons';
 export async function JoinButton({ lang, role, slug, label }: { lang: Lang; role: JoinRole; slug?: string; label?: string }): Promise<React.ReactNode> {
   if (!joinOpen(role, (await getSettings()).raw)) return null;
   return (
-    <Link href={joinHref(role, slug)} prefetch={false} className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-em-700 bg-card px-3 text-sm font-semibold text-em-800 no-underline">
+    <Link href={joinHref(role, slug)} prefetch={false} className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-em-700 bg-card px-3 text-sm font-semibold text-em-800 no-underline">
       <Icon name="user-plus" size={15} /> {label ?? pickNs(lang, { j: nsJoin }).j.small[role]}
     </Link>
   );

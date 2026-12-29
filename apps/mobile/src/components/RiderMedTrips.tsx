@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
+import { StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 import { medTripWords, type MedTripView } from '@fb/shared-types';
 import { api, errText } from '../services/api';
 import { LocationTracker, useTracker } from '../services/location';

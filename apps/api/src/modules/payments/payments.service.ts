@@ -17,7 +17,7 @@ import { OrderStateService, SYSTEM_ACTOR, type TransitionCtx } from '../orders/o
 import { PaymentRecordsService } from './payment-records.service';
 import { PaymentMethodsService, type GatewayState } from './payment-methods.service';
 import { CronService } from '../jobs/cron.service';
-import { CashfreeProvider, RazorpayProvider, type IPaymentProvider } from './gateway.provider';
+import { CashfreeProvider, RazorpayProvider, type IPaymentProvider, type WebhookEvent } from './gateway.provider';
 import { excessPaise, heldPaise } from '../../domain/payment-money';
 
 const NEGATIVE: OrderStatus[] = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED'];
@@ -488,18 +488,51 @@ export class PaymentsService implements OnModuleInit {
       if (isDuplicateKey(e)) return { received: true }; // already processed — idempotent
       throw e;
     }
+    await this.processEvent(driver, evt);
+    return { received: true }; // always 200 so the gateway stops retrying; what failed here is taken up again by retryEvents()
+  }
+
+  private async processEvent(driver: string, evt: WebhookEvent): Promise<boolean> {
+    const row = this.db('webhook_events').where({ provider: driver, event_id: evt.eventId.slice(0, 120) });
     try {
       if (evt.orderNumber && evt.type === 'captured') {
         await this.applyCaptured(evt.orderNumber, evt.gatewayPaymentId, evt.amountPaise);
       } else if (evt.orderNumber && evt.type === 'failed' && !this.externalFor(evt.orderNumber)) {
         await this.state.changeStatus(evt.orderNumber, 'PAYMENT_FAILED', SYSTEM_ACTOR, { note: 'gateway failed' }).catch((err) => Log.warn('webhook.fail_transition', { err: String(err) }));
       }
-      await this.db('webhook_events').where({ provider: driver, event_id: evt.eventId.slice(0, 120) }).update({ processed_at: this.db.fn.now() });
+      await row.update({ processed_at: this.db.fn.now(), error: null });
+      return true;
     } catch (e) {
-      await this.db('webhook_events').where({ provider: driver, event_id: evt.eventId.slice(0, 120) }).update({ error: String(e).slice(0, 500) });
+      await row.update({ error: String(e).slice(0, 500) });
       Log.error('webhook.process_failed', { err: String(e) });
+      return false;
     }
-    return { received: true }; // always 200 so the gateway stops retrying
+  }
+
+  /**
+   * C269 — the gateway was told "received" but our side stumbled (database restarting, a lock): its signed message is
+   * kept, so it is worked through again here. Every step under it ignores a payment it has already seen.
+   */
+  private async retryEvents(): Promise<number> {
+    const rows = (await this.db('webhook_events')
+      .where({ signature_ok: 1 })
+      .whereNull('processed_at')
+      .whereRaw('created_at BETWEEN NOW() - INTERVAL 1 DAY AND NOW() - INTERVAL 2 MINUTE')
+      .orderBy('id')
+      .limit(20)
+      .select('provider', 'payload')) as { provider: string; payload: unknown }[];
+    let done = 0;
+    for (const r of rows) {
+      const gateway = await this.provider(r.provider);
+      if (await this.processEvent(r.provider, gateway.parseWebhook(Buffer.from(typeof r.payload === 'string' ? r.payload : JSON.stringify(r.payload))))) done++;
+    }
+    return done;
+  }
+
+  /** Paid, but the step to "confirmed" failed at that moment: the shop never saw the order. */
+  private async confirmPaid(): Promise<void> {
+    const stuck = (await this.db('orders').where({ payment_method: 'GATEWAY', payment_status: 'PAID', status: 'PENDING_PAYMENT' }).whereRaw('updated_at < NOW() - INTERVAL 1 MINUTE').limit(50).pluck('order_number')) as string[];
+    for (const no of stuck) await this.state.changeStatus(no, 'CONFIRMED', SYSTEM_ACTOR, { note: 'gateway captured' }).catch((err) => Log.warn('webhook.confirm_failed', { orderNumber: no, err: String(err) }));
   }
 
   /** A gateway payment the gateway says it took — from a signed webhook or from asking it (reconcile). */
@@ -571,6 +604,8 @@ export class PaymentsService implements OnModuleInit {
   /** The job: gateway orders still unpaid 10–180 minutes after placing. */
   async reconcileStale(): Promise<number> {
     if (!(await this.gatewayReady()).ready) return 0;
+    await this.retryEvents();
+    await this.confirmPaid();
     const rows = (await this.db('orders')
       .where({ payment_method: 'GATEWAY' })
       .whereIn('payment_status', ['PENDING'])

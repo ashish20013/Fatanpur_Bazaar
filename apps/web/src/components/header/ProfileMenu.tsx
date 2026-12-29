@@ -66,7 +66,7 @@ export function ProfileMenu({
          * the owner was right that it did not read as a profile icon at all.
          */}
         {isLoggedIn && initial ? (
-          <span className="hidden h-full w-full lg:grid place-items-center bg-[linear-gradient(180deg,#efdba2,#cba954)] text-[17px] font-bold leading-none text-em-900">
+          <span className="hidden h-full w-full lg:grid place-items-center bg-au-300 text-[17px] font-bold leading-none text-em-900">
             {initial.toUpperCase()}
           </span>
         ) : (

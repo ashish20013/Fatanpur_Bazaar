@@ -4,7 +4,7 @@ import { assetUrl } from '../../config';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Pill } from '../../components/admin/AdminKit';
-import { colors, space, type as t } from '../../theme/tokens';
+import { type as t, colors, radius, space } from '../../theme/tokens';
 
 type PhotoRow = { id: number; subject: string; name: string; url: string; by: string | null };
 type ReviewRow = { id: number; source: 'SERVICE' | 'PRODUCT'; subject: string; about: string | null; what: string | null; rating: number; comment: string | null; shown: boolean; waiting: boolean; by: string | null };
@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
   h: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
   body: { fontSize: t.body, color: colors.ink },
   help: { fontSize: t.sm, color: colors.ink3 },
-  input: { minHeight: 48, borderWidth: 1, borderColor: colors.line2, borderRadius: 8, paddingHorizontal: space[3], fontSize: t.md, color: colors.ink, backgroundColor: colors.card },
-  photo: { width: '100%', aspectRatio: 1, borderRadius: 8, backgroundColor: colors.paper2 },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, paddingHorizontal: space[3], fontSize: t.md, color: colors.ink, backgroundColor: colors.card },
+  photo: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.paper2 },
 });

@@ -46,7 +46,7 @@ export default function MyConsultationsScreen({ navigation }: Props): React.JSX.
           <Button variant="secondary" label={d.title} onPress={() => navigation.navigate('Doctors')} />
         </View>
       }
-      ListEmptyComponent={rows ? <EmptyState icon="🩺" title={d.mineEmpty} /> : undefined}
+      ListEmptyComponent={rows ? <EmptyState icon="stethoscope" title={d.mineEmpty} /> : undefined}
       renderItem={({ item }) => (
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Consultation', { number: item.number })} style={styles.card}>
           <Text style={styles.name}>{item.doctor.name}</Text>

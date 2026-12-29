@@ -38,7 +38,7 @@ export function ProductRulesPanel({ lang, p }: { lang: Lang; p: RulesRow }): Rea
   });
   return (
     <form
-      className="space-y-3 rounded-xl border border-line bg-card p-3"
+      className="space-y-3 rounded-lg border border-line bg-card p-3"
       onSubmit={(e) => {
         e.preventDefault();
         void a.run('rules', () => call(`/admin/products/${p.id}/rules`, {
@@ -94,7 +94,7 @@ export function ProductPacks({ lang, productId, data }: { lang: Lang; productId:
   const name = (v: { labelHi: string | null; labelEn: string | null; unit: string; unitValue: string }): string =>
     (lang === 'hi' ? v.labelHi || v.labelEn : v.labelEn || v.labelHi) || `${Number(v.unitValue)} ${v.unit}`;
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-card p-3">
+    <section className="space-y-3 rounded-lg border border-line bg-card p-3">
       <h2 className="text-lg font-bold">{t.staff.packs}</h2>
       <p className="text-sm text-ink-3">{t.staff.packsHelp}</p>
       {a.err ? <p role="alert" className="rounded bg-danger-bg p-2 text-base text-danger">{a.err}</p> : null}

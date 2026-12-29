@@ -10,7 +10,7 @@ import { schools as nsSchools } from '@/lib/i18n/ns/schools';
 import { PhotoPick } from './service/PhotoPick';
 import { buttonClass } from './ui';
 
-const field = 'h-12 w-full rounded-xl border border-line bg-white px-3 text-base';
+const field = 'h-12 w-full rounded-lg border border-line bg-white px-3 text-base';
 
 /** v2 P9b-2 (C154) — "अपना स्कूल / कोचिंग जोड़ें": goes to the admin for review; the sender sees the status. */
 export function SchoolForm({ lang, villages, mine }: { lang: Lang; villages: VillageOption[]; mine: ListingView[] }): React.ReactNode {
@@ -67,7 +67,7 @@ export function SchoolForm({ lang, villages, mine }: { lang: Lang; villages: Vil
         <fieldset className="flex flex-wrap gap-2">
           <legend className="mb-1 text-base font-semibold">{t.kind}</legend>
           {LISTING_KINDS.map((k) => (
-            <label key={k} className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 ${f.kind === k ? 'border-em-700 bg-em-50' : 'border-line'}`}>
+            <label key={k} className={`inline-flex min-h-12 items-center gap-2 rounded border px-4 ${f.kind === k ? 'border-em-700 bg-em-50' : 'border-line'}`}>
               <input type="radio" name="kind" value={k} checked={f.kind === k} onChange={() => set('kind', k)} />
               {t[k]}
             </label>
@@ -93,7 +93,7 @@ export function SchoolForm({ lang, villages, mine }: { lang: Lang; villages: Vil
         {input('timings', t.timings, t.timingsPh, 120)}
         <label className="block text-base">
           {t.about}
-          <textarea className="mt-1 min-h-24 w-full rounded-xl border border-line bg-white p-3 text-base" value={f.about} onChange={(e) => set('about', e.target.value)} maxLength={1000} />
+          <textarea className="mt-1 min-h-24 w-full rounded-lg border border-line bg-white p-3 text-base" value={f.about} onChange={(e) => set('about', e.target.value)} maxLength={1000} />
         </label>
         {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
         {ok ? <p role="status" className="rounded bg-em-50 p-3 text-base text-em-700">{ok}</p> : null}

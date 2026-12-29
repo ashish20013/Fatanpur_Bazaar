@@ -30,7 +30,7 @@ export async function BulkScreen({ base, sp }: { base: '/admin/bulk' | '/supervi
       <p className="text-base text-ink-3">Weddings, pujas and parties. Talk to the customer, send a final price, he pays all of it, you deliver on the day. Riders and shop stock are not touched by these orders.</p>
       <div className="flex flex-wrap gap-2">
         {STATUSES.map((s) => (
-          <Link key={s} href={`${base}?status=${s}`} aria-current={s === status ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold ${s === status ? 'border-em-700 bg-em-700 text-white' : 'border-line'}`}>
+          <Link key={s} href={`${base}?status=${s}`} aria-current={s === status ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded border px-3 text-sm font-semibold ${s === status ? 'border-em-700 bg-em-700 text-white' : 'border-line'}`}>
             {BULK_LABEL[s]}
             {r.counts[s] ? ` · ${r.counts[s]}` : ''}
           </Link>

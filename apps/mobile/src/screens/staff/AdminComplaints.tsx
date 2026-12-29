@@ -5,7 +5,7 @@ import { CONFIG } from '../../config';
 import { accessTokenValue, api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Field, Pill, TextField } from '../../components/admin/AdminKit';
-import { colors, space, type as t } from '../../theme/tokens';
+import { type as t, colors, radius, space } from '../../theme/tokens';
 
 const REASON: Record<ComplaintView['reason'], string> = { DAMAGED: 'Broken / spoiled', WRONG_ITEM: 'Wrong item', MISSING: 'Missing', QUALITY: 'Poor quality', OTHER: 'Other' };
 const FILTERS = ['OPEN', 'REFUNDED', 'REJECTED'] as const;
@@ -78,5 +78,5 @@ const styles = StyleSheet.create({
   h: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
   body: { fontSize: t.body, color: colors.ink },
   help: { fontSize: t.sm, color: colors.ink3 },
-  photo: { width: '100%', height: 220, backgroundColor: colors.paper2, borderRadius: 8 },
+  photo: { width: '100%', height: 220, backgroundColor: colors.paper2, borderRadius: radius.md },
 });

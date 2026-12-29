@@ -195,7 +195,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
           />
         ) : products.length === 0 ? (
           <View style={{ flex: 1 }}>
-            <EmptyState icon="🗂️" title={hi.categories.empty} />
+            <EmptyState icon="category" title={hi.categories.empty} />
           </View>
         ) : (
           <FlatList
@@ -230,7 +230,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
       ) : tree === null ? (
         <FlatList key="list-skeleton" data={[1, 2, 3, 4, 5]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
       ) : currentLevel.length === 0 ? (
-        <EmptyState icon="🗂️" title={hi.categories.empty} />
+        <EmptyState icon="category" title={hi.categories.empty} />
       ) : (
         <FlatList
           key="list-tree"
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   // flexShrink 0: the long list below used to squeeze this row to half its height
   filters: { flexGrow: 0, flexShrink: 0, marginBottom: space[2] },
   filtersIn: { gap: space[2], paddingHorizontal: space[3] },
-  fchip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 999, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  fchip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
   fchipOn: { borderColor: colors.em700, backgroundColor: colors.em50 },
   fchipText: { fontSize: 14, color: colors.ink2 },
   fchipTextOn: { color: colors.em800, fontWeight: '700' },

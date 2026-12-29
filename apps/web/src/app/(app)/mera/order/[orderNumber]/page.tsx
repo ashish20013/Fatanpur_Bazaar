@@ -86,7 +86,7 @@ export default async function OrderDetailPage({
     <div className="space-y-4">
       {isFeatureOn(settings.raw, 'voice_guide') ? <GuideBar lang={lang} text={spoken} step={order.status} now={Boolean(sp.placed && sp.say)} words={{ listen: tv.listen, stop: tv.stop, auto: tv.auto, noVoice: tv.noVoice }} /> : null}
       {sp.placed && !dead ? (
-        <section className="flex items-start gap-3 rounded-[22px] border border-em-200 bg-em-50 p-4">
+        <section className="flex items-start gap-3 rounded-lg border border-em-200 bg-em-50 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-em-700 text-au-200">
             <Icon name="check" size={22} />
           </span>
@@ -147,7 +147,7 @@ export default async function OrderDetailPage({
 
       {/* A18 — the delivery code is shown only to the customer, large. */}
       {order.deliveryOtp ? (
-        <section className="rounded-[22px] border border-au-300 bg-au-50 p-4 text-center shadow-gold">
+        <section className="rounded-lg border border-au-300 bg-au-50 p-4 text-center shadow-gold">
           <p className="text-base font-semibold text-au-800">{t.order.deliveryCode}</p>
           <p className="fb-price my-1 text-4xl tracking-[0.3em] text-em-800">{order.deliveryOtp}</p>
           <p className="text-sm text-ink-2">{t.order.deliveryCodeHint}</p>
@@ -178,13 +178,13 @@ export default async function OrderDetailPage({
         <GatewayPay orderNumber={order.orderNumber} autoCheck={sp.check === '1'} s={{ pending: t.pay.pending, checking: t.pay.checking, payAgain: t.pay.payAgain, checkAgain: t.pay.checkAgain, failed: t.pay.failed }} />
       ) : null}
       {order.paymentStatus === 'PAID' ? (
-        <p className="flex items-center gap-2 rounded-xl bg-em-100 px-4 py-2.5 text-base font-semibold text-em-800">
+        <p className="flex items-center gap-2 rounded-lg bg-em-100 px-4 py-2.5 text-base font-semibold text-em-800">
           <Icon name="circle-check" size={18} /> {t.payment.verified}
         </p>
       ) : null}
 
       {/* A16 — after an adjustment both totals are shown plainly. */}
-      {adjusted ? <p className="rounded-xl border border-au-200 bg-au-50 px-4 py-2.5 text-base text-au-800">{t.order.adjusted(order.grandTotal, order.finalGrandTotal ?? order.grandTotal)}</p> : null}
+      {adjusted ? <p className="rounded-lg border border-au-200 bg-au-50 px-4 py-2.5 text-base text-au-800">{t.order.adjusted(order.grandTotal, order.finalGrandTotal ?? order.grandTotal)}</p> : null}
       {order.adjustmentNote ? <p className="text-base text-ink-2">{order.adjustmentNote}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">

@@ -67,7 +67,7 @@ export function ProductPhotos({ productId, images, defaultAlt }: { productId: nu
                 className="aspect-square w-full object-cover"
                 fallback={<span className="grid aspect-square w-full place-items-center bg-paper-2 text-ink-3"><Icon name="photo" size={32} /></span>}
               />
-              {i === 0 ? <span className="absolute left-1 top-1 rounded-full bg-em-700 px-1.5 text-xs font-semibold text-white">Main</span> : null}
+              {i === 0 ? <span className="absolute left-1 top-1 rounded-sm bg-em-700 px-1.5 text-xs font-semibold text-white">Main</span> : null}
               <button type="button" disabled={a.busy === `del-${img.id}`} onClick={() => void remove(img)} aria-label="Delete photo" className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full bg-card/90 text-danger shadow-1 hover:bg-card">
                 <Icon name="trash" size={16} />
               </button>

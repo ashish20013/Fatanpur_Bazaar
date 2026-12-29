@@ -39,7 +39,7 @@ export function DoctorPanel({ lang, initial, children }: { lang: Lang; initial: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
-  const field = 'h-12 w-full rounded-xl border border-line bg-white px-3 text-base';
+  const field = 'h-12 w-full rounded-lg border border-line bg-white px-3 text-base';
 
   const save = async (body: Record<string, unknown>): Promise<void> => {
     setBusy(true);
@@ -104,7 +104,7 @@ export function DoctorPanel({ lang, initial, children }: { lang: Lang; initial: 
         </div>
         <div>
           <label htmlFor="dp-about" className="mb-1 block text-base font-semibold">{t.about}</label>
-          <textarea id="dp-about" maxLength={1000} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} className="w-full rounded-xl border border-line bg-white px-3 py-2 text-base" />
+          <textarea id="dp-about" maxLength={1000} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} className="w-full rounded-lg border border-line bg-white px-3 py-2 text-base" />
           <p className="mt-1 text-sm text-ink-3">{t.aboutHelp}</p>
         </div>
         <button type="submit" disabled={busy} className={buttonClass('primary', 'md', true)}>

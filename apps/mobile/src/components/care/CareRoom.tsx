@@ -25,7 +25,7 @@ export function CareRows({ lang, items, onOpen }: { lang: L; items: CareBookingL
         return (
           <Pressable key={v.bookingNo} accessibilityRole="button" onPress={() => onOpen(v.bookingNo)} style={[styles.card, hot && styles.hot]}>
             <Text style={styles.strong}>
-              {v.now ? `🚑 ${m.nowTag} · ` : ''}
+              {v.now ? `${m.nowTag} · ` : ''}
               {sayWhen(v.date, v.time, lang)}
             </Text>
             <Text style={v.late && desk ? styles.err : hot ? styles.ok : styles.help}>{(desk ? m.stDesk : m.st)[v.status]}</Text>
@@ -162,7 +162,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
 
       <View style={styles.card}>
         <Text style={styles.h2}>
-          {v.now ? `🚑 ${m.nowTag} · ` : ''}
+          {v.now ? `${m.nowTag} · ` : ''}
           {sayWhen(v.date, v.time, lang)}
         </Text>
         <Text style={styles.text}>{(desk ? m.howsDesk : m.hows)[v.how]}</Text>

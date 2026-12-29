@@ -71,7 +71,7 @@ export function SearchBar({ lang, initial = '' }: { lang: Lang; initial?: string
       </form>
       {wide ? (
         <button type="button" aria-label={t.header.shut} onClick={() => setWide(false)} className="grid h-11 w-11 shrink-0 place-items-center text-xl text-white lg:hidden">
-          ✕
+          <Icon name="x" size={16} />
         </button>
       ) : null}
       {mic ? <VoiceSearch lang={lang} onText={setQ} onDone={go} onClose={() => setMic(false)} /> : null}

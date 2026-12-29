@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Card, Empty } from '../../components/admin/AdminKit';
-import { colors, font, space, type as t } from '../../theme/tokens';
+import { type as t, colors, font, radius, space } from '../../theme/tokens';
 
 type Kind = 'ORDER_RIDER' | 'SELLER_PACK' | 'WORKER_ACCEPT' | 'RIDE' | 'BULK_CONTACT' | 'WORK_REPLY' | 'MED_STORE' | 'MED_RIDER' | 'CARE_ACCEPT' | 'CARE_GO' | 'CARE_REPORT' | 'CHAT_REPLY';
 type Stats = {
@@ -109,7 +109,7 @@ export default function AdminEscalationsScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 22, borderWidth: 1, borderColor: colors.line },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
   chipOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   chipText: { fontSize: t.md, fontFamily: font.bodySemi, color: colors.ink2 },
   chipTextOn: { color: colors.card },

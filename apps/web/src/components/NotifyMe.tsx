@@ -31,7 +31,7 @@ export function NotifyMe({ lang, productId }: { lang: Lang; productId: number })
           value={phone}
           onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
           aria-label={t.address.phone}
-          className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-body outline-none focus:border-g-600"
+          className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-body outline-none focus:border-g-600"
         />
         <button
           type="button"

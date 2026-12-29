@@ -1,3 +1,4 @@
+import { Trail } from '@/components/Trail';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isFeatureOn } from '@fb/shared-types';
@@ -43,6 +44,7 @@ export default async function BlogListPage({ searchParams }: Params): Promise<Re
 
   return (
     <div className="space-y-4">
+      <Trail lang={lang} at={[{ name: t.blog.title, path: '/blog' }]} />
       <h1 className="fb-display text-3xl leading-tight">{t.blog.title}</h1>
       {list.items.length ? (
         <>

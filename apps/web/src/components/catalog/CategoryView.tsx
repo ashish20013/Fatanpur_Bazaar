@@ -83,7 +83,7 @@ export function CategoryView({
     ...(c.parent ? [{ name: nm(c.parent), path: `/${c.parent.slug}` }] : []),
     { name: nm(c), path: `/${c.slug}` },
   ];
-  const chipBase = 'inline-flex h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-4 text-base no-underline transition-colors duration-150';
+  const chipBase = 'inline-flex h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded border px-4 text-base no-underline transition-colors duration-150';
   const on = `${chipBase} border-em-700 bg-em-700 font-semibold text-white`;
   const off = `${chipBase} border-line-2 bg-card text-ink-2 hover:border-em-300`;
   const siblings = c.parent ? null : c.children;
@@ -103,8 +103,8 @@ export function CategoryView({
     const x = qs(sort, f);
     return `/${c.slug}${x ? `?${x}` : ''}`;
   };
-  const fon = 'inline-flex h-9 shrink-0 items-center rounded-full border border-em-700 bg-em-50 px-3.5 text-sm font-semibold text-em-800 no-underline';
-  const foff = 'inline-flex h-9 shrink-0 items-center rounded-full border border-line-2 bg-card px-3.5 text-sm text-ink-2 no-underline';
+  const fon = 'inline-flex h-9 shrink-0 items-center rounded border border-em-700 bg-em-50 px-3.5 text-sm font-semibold text-em-800 no-underline';
+  const foff = 'inline-flex h-9 shrink-0 items-center rounded border border-line-2 bg-card px-3.5 text-sm text-ink-2 no-underline';
 
   return (
     <div className="fb-container pt-4">
@@ -136,7 +136,7 @@ export function CategoryView({
 
       <div className="fb-scroll-x mb-4 flex gap-2">
         {SORT_KEYS.map((s) => (
-          <Link key={s} href={`/${c.slug}${q(s)}`} className={`inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-sm no-underline ${sort === s ? 'bg-au-100 font-semibold text-au-800 ring-1 ring-au-300' : 'text-ink-2 hover:bg-paper-2'}`}>
+          <Link key={s} href={`/${c.slug}${q(s)}`} className={`inline-flex h-9 shrink-0 items-center rounded px-3.5 text-sm no-underline ${sort === s ? 'bg-au-100 font-semibold text-au-800 ring-1 ring-au-300' : 'text-ink-2 hover:bg-paper-2'}`}>
             {SORT_LABEL[s][lang]}
           </Link>
         ))}

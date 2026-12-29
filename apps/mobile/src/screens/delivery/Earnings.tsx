@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
@@ -73,12 +73,12 @@ export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element
       {items === null ? (
         <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
       ) : items.length === 0 ? (
-        <EmptyState icon="👛" title={en.wallet.empty} />
+        <EmptyState icon="wallet" title={en.wallet.empty} />
       ) : (
         <FlatList
           data={items}
           keyExtractor={(i) => String(i.id)}
-          contentContainerStyle={{ padding: space[4], gap: space[2], paddingBottom: bottomPad }}
+          contentContainerStyle={{ paddingHorizontal: space[4], paddingVertical: space[2], paddingBottom: bottomPad }}
           renderItem={({ item }) => (
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   kpiLabel: { fontSize: t.xs, color: colors.ink3, marginBottom: space[1] },
   kpiNum: { fontSize: t.xl, fontWeight: '700', color: colors.ink },
   historyTitle: { fontSize: t.base, fontWeight: '700', color: colors.ink, marginHorizontal: space[4] },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: space[3] },
   source: { fontSize: t.base, fontWeight: '600', color: colors.ink },
   date: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
 });

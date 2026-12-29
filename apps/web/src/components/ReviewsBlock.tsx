@@ -63,7 +63,7 @@ export function ReviewBars({ s, lang }: { s: ReviewSummary; lang: Lang }): React
 export function ReviewsBlock({ lang, slug, summary, latest }: { lang: Lang; slug: string; summary: ReviewSummary | null; latest: ReviewRow[] }): ReactNode {
   const t = pickNs(lang, { reviews: nsReviews });
   return (
-    <section aria-labelledby="reviews-h" className="space-y-3 rounded-2xl border border-line bg-card p-4">
+    <section aria-labelledby="reviews-h" className="space-y-3 rounded-lg border border-line bg-card p-4">
       <h2 id="reviews-h" className="text-xl font-bold">{t.reviews.title}</h2>
       {summary && summary.count > 0 ? (
         <>

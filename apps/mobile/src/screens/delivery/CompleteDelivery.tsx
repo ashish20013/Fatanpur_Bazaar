@@ -6,6 +6,7 @@ import { api, ApiError } from '../../services/api';
 import { LocationTracker } from '../../services/location';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
+import { Icon } from '../../components/Icon';
 import { colors, space, type as t } from '../../theme/tokens';
 import { useRiderDict } from '../../store/lang';
 
@@ -47,7 +48,7 @@ export default function CompleteDeliveryScreen({ route, navigation }: NativeStac
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.icon}>✅</Text>
+      <Icon name="circle-check" size={48} color={colors.ink3} />
       <Text style={styles.title}>{en.orders.orderNo(orderNumber)}</Text>
       <Text style={styles.ask}>{en.delivery.otpAsk}</Text>
       <Input

@@ -60,8 +60,8 @@ export const color = {
 
 export type ColorToken = keyof typeof color;
 
-/** One radius family. */
-export const radius = { sm: 10, md: 14, lg: 18, xl: 24, full: 999 } as const;
+/** Three corners: small tags, buttons and boxes, cards and sheets (C270). `full` is for round buttons, counts and faces only. */
+export const radius = { sm: 4, md: 8, lg: 12, xl: 12, full: 999 } as const;
 
 /** 4 px rhythm. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
@@ -81,10 +81,10 @@ export const fontSize = {
 
 /** Shadows as CSS (web). The app maps these to elevation in its own theme file. */
 export const shadowCss = {
-  1: '0 1px 1px rgba(20, 30, 24, 0.04), 0 2px 6px -3px rgba(20, 30, 24, 0.08)',
-  2: '0 1px 2px rgba(20, 30, 24, 0.05), 0 10px 28px -16px rgba(20, 30, 24, 0.24)',
+  1: '0 1px 2px rgba(20, 30, 24, 0.05)',
+  2: '0 2px 8px rgba(20, 30, 24, 0.10)',
   3: '0 -10px 36px -10px rgba(15, 30, 22, 0.26)',
-  gold: '0 0 0 1px rgba(203, 169, 84, 0.35), 0 8px 24px -12px rgba(107, 81, 23, 0.35)',
+  gold: '0 0 0 1px rgba(203, 169, 84, 0.45)',
 } as const;
 
 export const layout = { headerH: 60, bagBarH: 72, tapTarget: 48, maxw: 1280 } as const;

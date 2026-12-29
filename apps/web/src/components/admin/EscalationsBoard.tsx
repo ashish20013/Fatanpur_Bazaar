@@ -13,15 +13,15 @@ export function EscalationsBoard({ stats, rows, base, open, days }: { stats: Esc
     <div className="space-y-4">
       <nav className="flex flex-wrap gap-2 text-base" aria-label="Range">
         {[7, 14, 30, 90].map((d) => (
-          <Link key={d} href={`${base}?days=${d}${open ? '&open=1' : ''}`} aria-current={d === days ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 ${d === days ? 'border-em-700 bg-em-700 text-white' : 'border-line bg-card text-ink-2'}`}>
+          <Link key={d} href={`${base}?days=${d}${open ? '&open=1' : ''}`} aria-current={d === days ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded border px-4 ${d === days ? 'border-em-700 bg-em-700 text-white' : 'border-line bg-card text-ink-2'}`}>
             {d} days
           </Link>
         ))}
       </nav>
-      <section className="rounded-xl border border-line bg-card p-3">
+      <section className="rounded-lg border border-line bg-card p-3">
         <EscalationChart stats={stats} />
       </section>
-      <section className="overflow-x-auto rounded-xl border border-line bg-card">
+      <section className="overflow-x-auto rounded-lg border border-line bg-card">
         <table className="w-full min-w-[520px] text-left text-base">
           <caption className="sr-only">Escalations by kind, last {days} days</caption>
           <thead className="text-sm text-ink-3">
@@ -54,7 +54,7 @@ export function EscalationsBoard({ stats, rows, base, open, days }: { stats: Esc
           <h2 className="text-lg font-bold">Why</h2>
           <ul className="flex flex-wrap gap-2 text-sm">
             {stats.causes.map((c) => (
-              <li key={`${c.kind}${c.cause}`} className="rounded-full bg-paper-2 px-3 py-1">
+              <li key={`${c.kind}${c.cause}`} className="rounded bg-paper-2 px-3 py-1">
                 {name(c.kind)} · {c.cause.replace(/_/g, ' ').toLowerCase()} · <span className="tabular-nums">{c.count}</span>
               </li>
             ))}
@@ -71,7 +71,7 @@ export function EscalationsBoard({ stats, rows, base, open, days }: { stats: Esc
         {rows.length === 0 ? <p className="text-base text-ink-3">{open ? 'Nothing is waiting — good.' : 'No escalations yet.'}</p> : null}
         <ul className="grid gap-2">
           {rows.map((r) => (
-            <li key={r.id} className="rounded-xl border border-line bg-card p-3 text-base">
+            <li key={r.id} className="rounded-lg border border-line bg-card p-3 text-base">
               <p className="font-semibold">
                 {name(r.kind)} ·{' '}
                 {r.refType === 'order' || r.refType === 'order_seller_task' ? <Link href={`/admin/orders/${r.refLabel}`}>{r.refLabel}</Link> : r.refLabel}

@@ -83,7 +83,7 @@ export function LiveMap({ lang, markers, line: given, straight, label, height = 
       tileUrl={map?.tileUrl}
       attribution={map?.attribution}
       label={label}
-      className={big ? 'flex-1' : 'rounded-xl ring-1 ring-line h-full'}
+      className={big ? 'flex-1' : 'rounded-lg ring-1 ring-line h-full'}
       buttons={
         big && own ? (
           <button type="button" onClick={() => setOwn(null)} className="flex h-12 items-center gap-2 rounded-lg bg-card px-4 text-base font-semibold text-ink shadow-2 ring-1 ring-line">

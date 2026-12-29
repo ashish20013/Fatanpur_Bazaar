@@ -30,7 +30,7 @@ export default function MyShelfScreen({ navigation }: NativeStackScreenProps<Cus
       numColumns={3}
       data={items ?? []}
       keyExtractor={(p) => String(p.id)}
-      ListEmptyComponent={items ? <EmptyState icon="🧺" title={site.search.zero} /> : <ListRowSkeleton />}
+      ListEmptyComponent={items ? <EmptyState icon="basket" title={site.search.zero} /> : <ListRowSkeleton />}
       renderItem={({ item: p }) => (
         <View style={styles.cell}>
           <ProductTile

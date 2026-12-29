@@ -197,7 +197,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       setIncoming(o);
       if (AppState.currentState === 'active') ring(o.ringtone !== false, o.vibration !== false, true);
       // the app is behind another one or the phone is locked: only Android can show and ring now
-      else quietly(phone?.showIncoming({ tag: o.orderNumber, title: '🛵 नया ऑर्डर आया!', body: [o.village, o.amount ? `₹${o.amount}` : ''].filter(Boolean).join(' · '), ringSec: RING_SEC, sound: o.ringtone !== false, takeable: true, data: JSON.stringify(o) }));
+      else quietly(phone?.showIncoming({ tag: o.orderNumber, title: 'नया ऑर्डर आया!', body: [o.village, o.amount ? `₹${o.amount}` : ''].filter(Boolean).join(' · '), ringSec: RING_SEC, sound: o.ringtone !== false, takeable: true, data: JSON.stringify(o) }));
       if (o.expiresAt) {
         const ms = new Date(o.expiresAt).getTime() - Date.now();
         if (ms > 0) {

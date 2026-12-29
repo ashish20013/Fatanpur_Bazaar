@@ -52,7 +52,7 @@ export default function BagSheet({
       <ul className="divide-y divide-line px-4">
         {cart.items.map((i) => (
           <li key={i.id} className="flex items-center gap-3 py-3">
-            <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-line">
+            <span className="h-14 w-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-line">
               <ProductVisual
                 name={i.name}
                 nameHi={i.nameHi}

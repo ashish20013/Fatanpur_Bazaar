@@ -56,10 +56,10 @@ export function BagBar({ lang, initial }: { lang: Lang; initial: CartView | null
           bars never overlap and the bag drops to the floor on a page without them. */}
       <aside
         aria-label={t.bag.title}
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[35] px-3"
+        className="fb-floating pointer-events-none fixed inset-x-0 bottom-0 z-[35] px-3"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px + var(--fb-strip-h, 0px) + var(--fb-shops-h, 0px))' }}
       >
-        <div className="fb-sheet pointer-events-auto mx-auto flex max-w-2xl items-center gap-3 rounded-[20px] bg-em-800 p-2 pl-3 text-white shadow-3 ring-1 ring-au-500/40">
+        <div className="fb-sheet pointer-events-auto mx-auto flex max-w-2xl items-center gap-3 rounded-lg bg-em-800 p-2 pl-3 text-white shadow-3 ring-1 ring-au-500/40">
           <button
             type="button"
             onClick={() => {

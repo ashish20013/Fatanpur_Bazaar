@@ -26,6 +26,6 @@ export function JoinButton({ role, category = null, label }: { role: JoinRole; c
 }
 
 const styles = StyleSheet.create({
-  btn: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderColor: colors.em700, backgroundColor: colors.card },
+  btn: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 4, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.em700, backgroundColor: colors.card },
   text: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.em800 },
 });

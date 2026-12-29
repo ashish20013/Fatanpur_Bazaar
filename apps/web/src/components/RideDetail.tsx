@@ -87,7 +87,7 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
         {v.cancelReason ? <p className="text-ink-2">{v.cancelReason}</p> : null}
       </section>
       {v.otp ? (
-        <section className="rounded border border-em-600 bg-em-50 p-4 text-center" aria-live="polite">
+        <section className="rounded border border-em-600 bg-em-50 p-4" aria-live="polite">
           <p className="text-base">{r.code}</p>
           <p className="mt-1 text-4xl font-bold tracking-[0.3em] tabular-nums">{v.otp}</p>
         </section>

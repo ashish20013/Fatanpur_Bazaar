@@ -1,0 +1,116 @@
+name: Security and speed (packages, secrets, running site)
+
+# Touches nothing outside this run: the site is built and scanned on the runner itself, never staging or live.
+on:
+  push:
+    branches: ['v2-*']
+    paths: ['**/package-lock.json', '.github/workflows/security.yml', 'apps/web/next.config.js', 'apps/web/src/proxy.ts', 'tools/site-check.mjs']
+  schedule:
+    - cron: '30 21 * * 6' # Sunday 3:00 am IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26 }
+      - name: Known holes in what we ship
+        run: |
+          npm audit --omit=dev --audit-level=high
+          cd apps/mobile && npm audit --omit=dev --audit-level=high
+      - name: No secret in the repository
+        run: node tools/secret-scan.mjs
+      - name: No licence that would open our own source
+        run: node tools/third-party-notices.mjs --check
+      - name: List of every part (SBOM, CycloneDX)
+        run: |
+          mkdir -p sbom
+          npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > sbom/website-and-server.cdx.json
+          cd apps/mobile && npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > ../../sbom/android-app.cdx.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom, path: sbom, retention-days: 90 }
+
+  running-site:
+    needs: packages
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: fb_scan
+          MARIADB_USER: fb
+          MARIADB_PASSWORD: fbpass
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      TZ: Asia/Kolkata
+      NODE_ENV: development
+      PORT: 3100
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: fb_scan
+      DB_USER: fb
+      DB_PASSWORD: fbpass
+      JWT_SECRET: scan-jwt-secret-0123456789abcdef0123456789abcdef
+      JWT_REFRESH_SECRET: scan-refresh-secret-0123456789abcdef0123456789ab
+      APP_SECRET: scan-app-secret-0123456789abcdef0123456789abcdef
+      ALLOWED_ORIGINS: http://127.0.0.1:3001
+      STORAGE_PATH: /tmp/fb-storage
+      PUBLIC_UPLOAD_URL: http://127.0.0.1:3100/uploads
+      SMS_DRIVER: 'null'
+      NEXT_TELEMETRY_DISABLED: 1
+      API_INTERNAL_URL: http://127.0.0.1:3100
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3100
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - name: API with an empty shop
+        run: |
+          npm run build:api
+          cd apps/api && node dist/cli.js migrate
+          (nohup node dist/main.js > /tmp/api.log 2>&1 &)
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3100/v1/health > /dev/null && exit 0; sleep 1; done
+          tail -30 /tmp/api.log; exit 1
+      - name: Website
+        run: |
+          NODE_ENV=production npm run build --workspace=apps/web
+          cd apps/web
+          cp -r .next/static .next/standalone/apps/web/.next/static; cp -r public .next/standalone/apps/web/public
+          (cd .next/standalone/apps/web && NODE_ENV=production PORT=3001 HOSTNAME=127.0.0.1 nohup node server.js > /tmp/web.log 2>&1 &)
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3001/login > /dev/null && exit 0; sleep 1; done
+          tail -30 /tmp/web.log; exit 1
+      - name: Our own checks
+        run: node tools/site-check.mjs
+      - name: Home page budget (JavaScript 160 KB, HTML 50 KB, CSS 20 KB, no sideways scroll, no console error)
+        run: |
+          npx playwright install --with-deps chromium > /dev/null
+          node apps/web/scripts/measure-home.cjs http://127.0.0.1:3001
+      - name: OWASP ZAP baseline
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:3001 -m 3 -I -r report.html -J report.json | tee zap/summary.txt
+          { echo '### OWASP ZAP'; echo '```'; grep -E '^(WARN|FAIL)|^FAIL-NEW' zap/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -qE 'FAIL-NEW: 0' zap/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zap, path: zap, retention-days: 30 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { plainCode } from '@fb/shared-types/dist/plain-code';
 import { Icon } from './icons';
 
 /**
@@ -39,7 +40,7 @@ export function Badge({ children, tone = 'ok' }: { children: ReactNode; tone?: '
     info: 'bg-[#e7f1f6] text-info',
     muted: 'bg-g-50 text-ink-2',
   };
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>{typeof children === 'string' ? plainCode(children) : children}</span>;
 }
 
 export function Skeleton({ className = '' }: { className?: string }): ReactNode {
@@ -49,11 +50,11 @@ export function Skeleton({ className = '' }: { className?: string }): ReactNode 
 /** §18 — har data view pe loading + empty + error, teenon. */
 export function EmptyState({ icon, title, body, action }: { icon: string; title: string; body?: string; action?: ReactNode }): ReactNode {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-      <div className="grid h-16 w-16 place-items-center rounded-full border border-au-300 bg-au-50 text-em-700" aria-hidden="true">
+    <div className="fb-empty flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
+      <div className="fb-empty-pic grid h-16 w-16 place-items-center rounded-full border border-au-300 bg-au-50 text-em-700" aria-hidden="true">
         {/^[a-z0-9-]+$/.test(icon) ? <Icon name={icon} size={30} stroke={1.5} /> : <span className="text-2xl">{icon}</span>}
       </div>
-      <p className="fb-display text-xl text-ink">{title}</p>
+      <p className="fb-empty-title fb-display text-xl text-ink">{title}</p>
       {body ? <p className="max-w-sm text-base text-ink-2">{body}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>

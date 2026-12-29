@@ -31,7 +31,7 @@ export function ListingsAdmin({ rows, status }: { rows: ListingView[]; status: (
       {rows.length === 0 ? <p className="text-base text-ink-3">Nothing here.</p> : null}
       <ul className="grid gap-2">
         {rows.map((l) => (
-          <li key={l.id} className="space-y-2 rounded-xl border border-line bg-card p-3">
+          <li key={l.id} className="space-y-2 rounded-lg border border-line bg-card p-3">
             <p className="font-semibold">
               {l.name} <span className="font-normal text-ink-3">· {l.kind === 'SCHOOL' ? 'School' : 'Coaching'} · {l.villageHi ?? l.villageText}</span>
             </p>

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { isMapSetting, SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type GatewayTest, type SettingGroup } from '@fb/shared-types';
 import { useAuth } from '../../store/auth';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Check, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import { colors, space } from '../../theme/tokens';

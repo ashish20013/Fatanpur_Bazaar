@@ -1,3 +1,4 @@
+import { Trail } from '@/components/Trail';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icons';
@@ -30,6 +31,7 @@ export default async function FaqPage(): Promise<ReactNode> {
 
   return (
     <div className="space-y-4">
+      <Trail lang={lang} at={[{ name: t.footer.faq, path: '/faq' }]} />
       <h1 className="fb-display text-3xl leading-tight">{t.footer.faq}</h1>
       {faqs.length ? (
         <div className="fb-card divide-y divide-line p-0">

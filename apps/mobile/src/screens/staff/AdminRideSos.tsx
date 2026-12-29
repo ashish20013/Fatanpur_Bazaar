@@ -32,7 +32,7 @@ export default function AdminRideSosScreen(): React.JSX.Element {
       {rows?.map((x) => (
         <Card key={x.id}>
           <Text style={styles.alarm}>
-            🚨 {x.rideNumber} · {x.role === 'CUSTOMER' ? 'Customer' : 'Rider'} {x.name ?? ''}
+            {x.rideNumber} · {x.role === 'CUSTOMER' ? 'Customer' : 'Rider'} {x.name ?? ''}
           </Text>
           <Row label="Ride now" value={x.rideStatus} />
           <Row label="When" value={new Date(x.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} />

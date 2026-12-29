@@ -219,7 +219,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
       {order.slotLabel ? (
         // P5a — the slot chosen at checkout and the time it was promised by
         <Text style={styles.slotLine}>
-          🕒 {order.slotLabel}
+          {order.slotLabel}
           {order.promisedBy ? lang === 'en' ? ` · by ${sayWhen(order.promisedBy.slice(0, 10), order.promisedBy.slice(11), 'en')}` : ` · ${sayWhen(order.promisedBy.slice(0, 10), order.promisedBy.slice(11), 'hi')} तक` : ''}
         </Text>
       ) : null}
@@ -277,7 +277,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
           {/* C75 — the rider's number arrives only while the owner allows it */}
           {tracking?.rider?.phone ? (
             <Pressable style={styles.callBtn} onPress={() => tracking?.rider?.phone && void Linking.openURL(`tel:${tracking.rider.phone}`)}>
-              <Text style={styles.callText}>📞 {hi.tracking.call}</Text>
+              <Text style={styles.callText}>{hi.tracking.call}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   awaiting: { color: colors.warn, fontWeight: '600', marginBottom: space[3] },
   chatRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
   chatBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
-  chatDot: { width: 8, height: 8, borderRadius: 4 },
+  chatDot: { width: 8, height: 8, borderRadius: radius.sm },
   chatText: { fontSize: t.base, fontWeight: '600', color: colors.ink },
   slotLine: { color: colors.ink2, fontWeight: '600', marginBottom: space[2] },
   otpCard: { backgroundColor: colors.g100, borderRadius: radius.md, padding: space[4], alignItems: 'center', marginBottom: space[4] },
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   otpValue: { fontSize: 40, fontWeight: '700', color: colors.g700, letterSpacing: 8, marginVertical: space[1] },
   otpHelp: { fontSize: t.xs, color: colors.ink2, textAlign: 'center' },
   riderCard: { flexDirection: 'row', alignItems: 'center', gap: space[3], backgroundColor: colors.card, borderRadius: radius.md, padding: space[3], marginBottom: space[4] },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  dot: { width: 12, height: 12, borderRadius: radius.sm },
   dotLive: { backgroundColor: colors.g500 },
   dotStale: { backgroundColor: colors.ink3 },
   riderName: { fontSize: t.base, fontWeight: '700', color: colors.ink },

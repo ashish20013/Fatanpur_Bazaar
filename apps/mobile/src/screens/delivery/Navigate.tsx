@@ -3,6 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
 import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
 import { colors, space, type as t } from '../../theme/tokens';
 import { useRiderDict } from '../../store/lang';
 import { openWay } from '../../store/mapMode';
@@ -24,7 +25,7 @@ export default function NavigateScreen({ route }: NativeStackScreenProps<Deliver
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.icon}>🧭</Text>
+      <Icon name="navigation" size={48} color={colors.ink3} />
       <Text style={styles.address}>{address}</Text>
       <View style={{ height: space[4] }} />
       <Button label={en.delivery.navigate} onPress={openMaps} />

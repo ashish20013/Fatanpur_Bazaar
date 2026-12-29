@@ -148,7 +148,7 @@ export function VillagePicker({
             getItemLayout={(_d, i) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * i, index: i })}
             renderItem={({ item }) => (
               <Pressable style={styles.row} onPress={() => onSelect(item)}>
-                <Text style={styles.rowDot}>{pinned.has(item.id) ? '📍' : '●'}</Text>
+                <Text style={styles.rowDot}>{pinned.has(item.id) ? '★' : '·'}</Text>
                 {/*
                   ⚠️ No distance here, by the owner's decision. "6.3 किमी" next to a village name
                   reads as a judgement on whether the shop will come — and it is not even the

@@ -34,7 +34,7 @@ export default function MyBulkOrdersScreen({ navigation }: NativeStackScreenProp
       onRefresh={load}
       refreshing={false}
       ListHeaderComponent={<Text style={styles.h1}>{d.mine}</Text>}
-      ListEmptyComponent={rows ? <EmptyState icon="🎁" title={d.mineEmpty} actionLabel={d.title} onAction={() => navigation.navigate('BulkOrder')} /> : <ListRowSkeleton />}
+      ListEmptyComponent={rows ? <EmptyState icon="gift" title={d.mineEmpty} actionLabel={d.title} onAction={() => navigation.navigate('BulkOrder')} /> : <ListRowSkeleton />}
       renderItem={({ item: r }) => (
         <Pressable accessibilityRole="button" style={styles.card} onPress={() => navigation.navigate('BulkDetail', { number: r.number })}>
           <View style={styles.row}>

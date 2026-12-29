@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { DoctorDept } from '@fb/shared-types';
 import { api } from '../services/api';
-import { colors, font, space, type as t } from '../theme/tokens';
+import { type as t, colors, font, radius, space } from '../theme/tokens';
 
 /** v2 P14f (C199) — broad department → its small ones; the first picked is the main one, `max` at most (same as the website). */
 export function DeptPicker({ lang, label, first, value, onChange, depts: given, path = '/doctors/depts', max = 5 }: { path?: '/doctors/depts' | '/care/depts'; max?: number; lang: 'hi' | 'en'; label: string; first: string; value: number[]; onChange: (ids: number[]) => void; depts?: DoctorDept[] }): React.JSX.Element {
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   help: { fontSize: t.sm, color: colors.ink3 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   box: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 22, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card },
   open: { borderColor: colors.g700, backgroundColor: colors.g50 },
   on: { borderColor: colors.g700, backgroundColor: colors.g700 },
   onText: { color: colors.white, fontFamily: font.bodySemi },

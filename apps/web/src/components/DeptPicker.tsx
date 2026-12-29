@@ -16,7 +16,7 @@ export function DeptPicker({ lang, label, first, value, onChange, depts: given, 
   const chip = (d: DoctorDept): React.ReactNode => {
     const on = value.includes(d.id);
     return (
-      <label key={d.id} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}>
+      <label key={d.id} className={`inline-flex min-h-11 items-center gap-2 rounded border px-3 text-base ${on ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}>
         <input type="checkbox" className="h-5 w-5" checked={on} disabled={!on && value.length >= max} onChange={() => onChange(on ? value.filter((x) => x !== d.id) : [...value, d.id])} />
         {name(d)}
       </label>

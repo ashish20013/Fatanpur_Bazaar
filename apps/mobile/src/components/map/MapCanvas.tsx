@@ -4,7 +4,7 @@ import { panBy, tilesOf, toScreen, zoomTo, type MapViewState } from '@fb/shared-
 import Svg, { Polyline } from 'react-native-svg';
 import { googleSilent, useMapMode } from '../../store/mapMode';
 import { useSettings } from '../../store/settings';
-import { colors } from '../../theme/tokens';
+import { colors, radius } from '../../theme/tokens';
 import { GoogleMap } from './GoogleMap';
 import { ZoomButtons } from './ZoomButtons';
 import { Mark, MARK, onTop, type MapMarker } from './marks';
@@ -141,5 +141,5 @@ function TileMap({ view, onView, markers = [], line, straight, centre, label, st
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', backgroundColor: '#e8e4da' },
-  credit: { position: 'absolute', right: 4, bottom: 2, fontSize: 10, color: colors.ink2, backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 4, borderRadius: 4 },
+  credit: { position: 'absolute', right: 4, bottom: 2, fontSize: 10, color: colors.ink2, backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 4, borderRadius: radius.sm },
 });

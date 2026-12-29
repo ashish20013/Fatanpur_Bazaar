@@ -74,7 +74,7 @@ export default function ShopScreen({ navigation, route }: Props): React.JSX.Elem
           <Text style={styles.note}>{site.shops.note}</Text>
         </View>
       }
-      ListEmptyComponent={items ? <EmptyState icon="🏪" title={site.shops.empty} /> : undefined}
+      ListEmptyComponent={items ? <EmptyState icon="building-store" title={site.shops.empty} /> : undefined}
       renderItem={({ item }) =>
         items ? (
           <View style={{ flex: 1, marginBottom: space[3] }}>

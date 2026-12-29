@@ -19,7 +19,7 @@ export default function LiveLocationScreen({ route, navigation }: NativeStackScr
       <View style={[styles.dot, active ? styles.dotLive : styles.dotOff]} />
       <Text style={styles.title}>{active ? en.delivery.sharingOn : en.delivery.sharingOff}</Text>
       <Text style={styles.help}>{en.delivery.sharingHelp(en.orders.orderNo(orderNumber))}</Text>
-      {lowBattery ? <Text style={styles.battery}>🔋 {en.delivery.batteryLow}</Text> : null}
+      {lowBattery ? <Text style={styles.battery}>{en.delivery.batteryLow}</Text> : null}
       <View style={{ height: space[8] }} />
       <Button label={en.delivery.complete} onPress={() => navigation.navigate('CompleteDelivery', { assignmentId, orderNumber })} />
     </View>

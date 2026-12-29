@@ -124,7 +124,7 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
 
       {!desk && v.how === 'AMBULANCE' && ['UNPAID', 'BOOKED', 'ACCEPTED'].includes(v.status) ? <p className="rounded border border-danger p-3 text-base font-semibold">{m.sos}</p> : null}
       {v.code ? (
-        <section className="rounded border border-em-600 bg-em-50 p-4 text-center">
+        <section className="rounded border border-em-600 bg-em-50 p-4">
           <p className="text-base">{m.code}</p>
           <p className="mt-1 text-4xl font-bold tabular-nums tracking-[0.3em]">{v.code}</p>
         </section>
@@ -139,7 +139,7 @@ export function CareBooking({ lang, initial, chatOn, check = false }: { lang: La
       ) : null}
 
       <section className={box}>
-        <h2 className="text-lg font-bold">{v.now ? `🚑 ${m.nowTag} · ` : ''}{sayWhen(v.date, v.time, lang)}</h2>
+        <h2 className="text-lg font-bold">{v.now ? `${m.nowTag} · ` : ''}{sayWhen(v.date, v.time, lang)}</h2>
         <p>{(desk ? m.howsDesk : m.hows)[v.how]}</p>
         <p><b>{v.patient.name}</b> · {v.patient.age} · {m.sexes[v.patient.sex]}</p>
         {!desk && preps.length && ['UNPAID', 'BOOKED', 'ACCEPTED', 'COMING'].includes(v.status) ? <p className="rounded bg-au-50 p-2"><b>{m.prep}:</b> {preps.join(', ')}</p> : null}

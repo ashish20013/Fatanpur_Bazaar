@@ -48,13 +48,13 @@ export function ServiceBooking({ lang, slug }: { lang: Lang; slug: string }): Re
   }, [day, slug, lang]);
 
   return (
-    <div className="space-y-4 rounded-2xl border border-line bg-card p-4">
+    <div className="space-y-4 rounded-lg border border-line bg-card p-4">
       <p className="flex items-center gap-2 text-body font-semibold">
         <Icon name="calendar" size={18} className="text-au-600" /> {t.service.bookNow}
       </p>
       <div className="fb-scroll-x -mx-1 flex gap-2 px-1">
         {days.map((d) => (
-          <button key={d.iso} type="button" onClick={() => setDay(d.iso)} className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl border text-sm ${day === d.iso ? 'border-em-700 bg-em-700 text-white' : 'border-line-2 bg-card text-ink-2'}`}>
+          <button key={d.iso} type="button" onClick={() => setDay(d.iso)} className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border text-sm ${day === d.iso ? 'border-em-700 bg-em-700 text-white' : 'border-line-2 bg-card text-ink-2'}`}>
             <span className="font-semibold">{d.label}</span>
             <span className="text-xs opacity-80">{d.sub}</span>
           </button>
@@ -65,7 +65,7 @@ export function ServiceBooking({ lang, slug }: { lang: Lang; slug: string }): Re
       ) : slots.length ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {slots.map((s) => (
-            <button key={s.start} type="button" disabled={!s.available} onClick={() => setPick(s.start)} className={`h-12 rounded-xl border text-base tabular-nums ${pick === s.start ? 'border-em-700 bg-em-50 font-semibold text-em-800 ring-1 ring-em-700' : 'border-line-2'} disabled:cursor-not-allowed disabled:opacity-40`}>
+            <button key={s.start} type="button" disabled={!s.available} onClick={() => setPick(s.start)} className={`h-12 rounded-lg border text-base tabular-nums ${pick === s.start ? 'border-em-700 bg-em-50 font-semibold text-em-800 ring-1 ring-em-700' : 'border-line-2'} disabled:cursor-not-allowed disabled:opacity-40`}>
               {s.start} – {s.end}
             </button>
           ))}

@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { AvailableOrder } from '@fb/shared-types';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { LocationTracker } from '../../services/location';
 import { RiderBeacon } from '../../components/RiderBeacon';
 import { RingSetupLink } from '../../components/RingSetup';
@@ -150,13 +150,6 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       </View>
       <RiderBeacon lang={staffLang === 'en' ? 'en' : 'hi'} />
       <RiderMedTrips lang={staffLang === 'en' ? 'en' : 'hi'} onChat={(id) => navigation.navigate('RiderChat', { id })} />
-      {/* v2 P10a — ride vehicle + papers (flag `rides`) */}
-      {settings.ridesOn ? (
-        <View style={{ marginBottom: space[3], gap: space[2] }}>
-          <Button label={staffLang === 'en' ? 'Rides' : 'सवारी'} onPress={() => navigation.navigate('Rides')} />
-          <Button label={rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title} variant="secondary" onPress={() => navigation.navigate('RideVehicles')} />
-        </View>
-      ) : null}
       <View style={styles.dutyCard}>
         <View style={{ flex: 1 }}>
           <Text style={styles.dutyTitle}>{earnings?.onDuty ? en.delivery.onDuty : en.delivery.offDuty}</Text>
@@ -164,6 +157,14 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
         </View>
         <Switch value={Boolean(earnings?.onDuty)} onValueChange={(v) => void toggleDuty(v)} disabled={toggling || !earnings} trackColor={{ true: colors.g500, false: colors.line }} />
       </View>
+
+      {/* v2 P10a — ride vehicle + papers (flag `rides`) */}
+      {settings.ridesOn ? (
+        <View style={styles.rideRow}>
+          <Button label={staffLang === 'en' ? 'Rides' : 'सवारी'} variant="secondary" style={styles.half} onPress={() => navigation.navigate('Rides')} />
+          <Button label={rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title} variant="secondary" style={styles.half} onPress={() => navigation.navigate('RideVehicles')} />
+        </View>
+      ) : null}
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -211,7 +212,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
           <Kpi label={en.delivery.todayEarning} value={<Money value={earnings.today.earning} size={t.xl} />} />
           <Kpi label={en.delivery.todayDeliveries} value={<Text style={styles.kpiNum}>{earnings.today.deliveries}</Text>} />
           <Kpi label={en.delivery.codInHand} value={<Money value={earnings.codInHand} size={t.lg} color={colors.warn} />} />
-          <Kpi label={en.delivery.rating} value={<Text style={styles.kpiNum}>⭐ {earnings.rating}</Text>} />
+          <Kpi label={en.delivery.rating} value={<Text style={styles.kpiNum}>★ {earnings.rating}</Text>} />
         </View>
       )}
 
@@ -255,6 +256,8 @@ const styles = StyleSheet.create({
   langRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: space[3] },
   screen: { flex: 1, backgroundColor: colors.surface },
   dutyCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: space[4], marginBottom: space[4] },
+  rideRow: { flexDirection: 'row', gap: space[2], marginBottom: space[4] },
+  half: { flex: 1, width: undefined },
   dutyTitle: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
   dutyHelp: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
   errorText: { color: colors.danger, fontSize: t.sm, marginBottom: space[3] },

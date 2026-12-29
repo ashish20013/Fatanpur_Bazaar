@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '../icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SellerHome, SellerMoney, SellerTask } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
@@ -111,15 +112,15 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
           <p className="text-base text-ink-2">{home.shop.name}</p>
         </div>
         <button type="button" onClick={enableSound} className={buttonClass(soundOn ? 'ghost' : 'primary', 'sm')} aria-pressed={soundOn}>
-          🔔 {soundOn ? t.soundOn : t.enableSound}
+          <Icon name="bell" size={16} /> {soundOn ? t.soundOn : t.enableSound}
         </button>
       </div>
       <div className="flex flex-wrap gap-2 text-sm">
-        <span className="rounded-full bg-au-50 px-3 py-1 font-semibold text-au-700">{t.newCount(home.counts.new)}</span>
-        <span className="rounded-full bg-paper-2 px-3 py-1">{t.packingCount(home.counts.packing)}</span>
-        <span className="rounded-full bg-paper-2 px-3 py-1">{t.readyToday(home.counts.readyToday)}</span>
-        <span className="rounded-full bg-em-50 px-3 py-1 font-semibold text-em-700 tabular-nums">{t.grossToday(home.grossToday)}</span>
-        <button type="button" onClick={() => setTab('money')} className="rounded-full bg-paper-2 px-3 py-1 font-semibold tabular-nums underline-offset-2 hover:underline">
+        <span className="rounded bg-au-50 px-3 py-1 font-semibold text-au-700">{t.newCount(home.counts.new)}</span>
+        <span className="rounded bg-paper-2 px-3 py-1">{t.packingCount(home.counts.packing)}</span>
+        <span className="rounded bg-paper-2 px-3 py-1">{t.readyToday(home.counts.readyToday)}</span>
+        <span className="rounded bg-em-50 px-3 py-1 font-semibold text-em-700 tabular-nums">{t.grossToday(home.grossToday)}</span>
+        <button type="button" onClick={() => setTab('money')} className="rounded bg-paper-2 px-3 py-1 font-semibold tabular-nums underline-offset-2 hover:underline">
           {t.due(home.due)}
         </button>
       </div>

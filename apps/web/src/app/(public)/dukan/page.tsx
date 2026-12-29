@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/list';
+import { Icon } from '@/components/icons';
 import { EmptyState } from '@/components/ui';
 import { getShops } from '@/lib/data';
 import { dict } from '@/lib/i18n';
@@ -23,17 +24,17 @@ export default async function ShopsPage(): Promise<ReactNode> {
       <h1 className="fb-display text-3xl leading-tight">{t.shops.shopsTitle}</h1>
       <p className="text-base text-ink-2">{t.shops.shopsIntro}</p>
       {shops.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="fb-list">
           {shops.map((s) => (
             <li key={s.slug}>
-              <Link href={`/dukan/${s.slug}`} className="block min-h-12 rounded-lg border border-line bg-white p-4 no-underline hover:border-g-700">
-                <span className="block text-lg font-bold text-ink">{name(s)}</span>
-                <span className="mt-1 block text-base text-ink-3">
-                  {s.isDefault ? t.shops.ourShop : (lang === 'hi' ? (s.villageHi ?? s.village) : s.village) ?? ''}
-                  {' · '}
-                  {t.shops.items(s.itemCount)}
-                  {s.ratingCount > 0 ? ` · ${t.shops.rating(s.ratingAvg, s.ratingCount)}` : ''}
+              <Link href={`/dukan/${s.slug}`} className="fb-row">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body font-semibold text-ink">{name(s)}</span>
+                  <span className="block text-base text-ink-3">
+                    {[s.isDefault ? t.shops.ourShop : lang === 'hi' ? (s.villageHi ?? s.village) : s.village, t.shops.items(s.itemCount), s.ratingCount > 0 ? t.shops.rating(s.ratingAvg, s.ratingCount) : null].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
+                <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
               </Link>
             </li>
           ))}

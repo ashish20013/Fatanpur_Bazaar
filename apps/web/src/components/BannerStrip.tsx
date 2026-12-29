@@ -106,7 +106,7 @@ export function BannerStrip({ lang, banners, seconds }: { lang: Lang; banners: H
       <section
         aria-label={t.home.offersStrip}
         aria-roledescription="carousel"
-        className="relative mx-auto w-full max-w-[640px] overflow-hidden rounded-[10px] bg-paper-2 shadow-1 lg:max-w-[400px]"
+        className="relative mx-auto w-full max-w-[640px] overflow-hidden rounded-lg bg-paper-2 shadow-1 lg:max-w-[400px]"
         style={{ aspectRatio: `${RATIO}` }}
         onPointerDown={() => setPaused(true)}
         onPointerUp={() => setPaused(false)}

@@ -46,7 +46,7 @@ function Row({ r, label, lang, busy, save }: { r: EnquiryRow; label: Record<Enqu
   const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const [note, setNote] = useState(r.staffNote ?? '');
   return (
-    <li className="grid gap-2 rounded-xl border border-line bg-card p-3">
+    <li className="grid gap-2 rounded-lg border border-line bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={r.status === 'NEW' ? 'warn' : r.status === 'DONE' ? 'ok' : 'muted'}>{label[r.status]}</Badge>
         <span className="font-semibold">{r.name ?? '—'}</span>

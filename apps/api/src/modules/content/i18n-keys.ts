@@ -25,6 +25,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सूचनाएं",
     "en": "Notifications"
   },
+  "account.noNotifications": {
+    "hi": "अभी कोई सूचना नहीं",
+    "en": "No notifications yet"
+  },
   "account.referral": {
     "hi": "दोस्तों को बुलाएं",
     "en": "Invite friends"
@@ -2342,8 +2346,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "At the time, the doctor joins by video call — video comes to this page soon."
   },
   "consult.booked": {
-    "hi": "परामर्श पक्का ✓",
-    "en": "Consultation confirmed ✓"
+    "hi": "परामर्श पक्का",
+    "en": "Consultation confirmed"
   },
   "consult.video": {
     "hi": "वीडियो कॉल शुरू करें",
@@ -3194,8 +3198,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Cash on delivery"
   },
   "invite.title": {
-    "hi": "आपके दोस्त ने आपको फतनपुर बाज़ार पर बुलाया है 🙏",
-    "en": "A friend invited you to Fatanpur Bazaar 🙏"
+    "hi": "आपके दोस्त ने आपको फतनपुर बाज़ार पर बुलाया है",
+    "en": "A friend invited you to Fatanpur Bazaar"
   },
   "invite.body": {
     "hi": "सब्ज़ी, फल, किराना — घर पर 30–60 मिनट में। ऐप में खरीदना सबसे आसान।",
@@ -4866,8 +4870,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Send application"
   },
   "partner.sent": {
-    "hi": "आवेदन मिल गया ✓ — जाँच के बाद हम आपको सूचना देंगे।",
-    "en": "Application received ✓ — we will notify you after review."
+    "hi": "आवेदन मिल गया — जाँच के बाद हम आपको सूचना देंगे।",
+    "en": "Application received — we will notify you after review."
   },
   "partner.pending": {
     "hi": "आपका आवेदन जाँच में है। फ़ैसला होते ही सूचना मिलेगी।",
@@ -4890,8 +4894,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Note"
   },
   "partner.approvedRelogin": {
-    "hi": "मंज़ूर ✓ — एक बार लॉग आउट करके दोबारा लॉगिन करें।",
-    "en": "Approved ✓ — log out once and log in again."
+    "hi": "मंज़ूर — एक बार लॉग आउट करके दोबारा लॉगिन करें।",
+    "en": "Approved — log out once and log in again."
   },
   "partner.status.PENDING": {
     "hi": "जाँच में",
@@ -4938,8 +4942,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Checking the payment…"
   },
   "pay.paid": {
-    "hi": "भुगतान मिल गया ✓",
-    "en": "Payment received ✓"
+    "hi": "भुगतान मिल गया",
+    "en": "Payment received"
   },
   "pay.payAgain": {
     "hi": "फिर से भुगतान करें",
@@ -5454,8 +5458,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Copy"
   },
   "refer.copied": {
-    "hi": "कॉपी हो गया ✓",
-    "en": "Copied ✓"
+    "hi": "कॉपी हो गया",
+    "en": "Copied"
   },
   "refer.whatsapp": {
     "hi": "WhatsApp पर भेजें",
@@ -5502,8 +5506,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Order delivered"
   },
   "refer.stage.REWARDED": {
-    "hi": "इनाम मिला ✓",
-    "en": "Rewarded ✓"
+    "hi": "इनाम मिला",
+    "en": "Rewarded"
   },
   "refer.stage.FLAGGED": {
     "hi": "जाँच हो रही है",
@@ -6018,8 +6022,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "If life is in danger, call 112 at once."
   },
   "rides.bellOn": {
-    "hi": "🔔 नई सवारी की घंटी चालू करें",
-    "en": "🔔 Turn on the bell for new rides"
+    "hi": "नई सवारी की घंटी चालू करें",
+    "en": "Turn on the bell for new rides"
   },
   "rides.mapTitle": {
     "hi": "सवारी का नक्शा",
@@ -6538,12 +6542,12 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Change location"
   },
   "shopKyc.pinDoneGps": {
-    "hi": "जगह चुनी गई ✓ (फ़ोन की GPS से)",
-    "en": "Location chosen ✓ (phone GPS)"
+    "hi": "जगह चुनी गई (फ़ोन की GPS से)",
+    "en": "Location chosen (phone GPS)"
   },
   "shopKyc.pinDoneMap": {
-    "hi": "जगह चुनी गई ✓ (नक्शे से)",
-    "en": "Location chosen ✓ (map)"
+    "hi": "जगह चुनी गई (नक्शे से)",
+    "en": "Location chosen (map)"
   },
   "shopKyc.pinNeed": {
     "hi": "दुकान की जगह चुनें — राइडर यहीं सामान लेने आएगा",

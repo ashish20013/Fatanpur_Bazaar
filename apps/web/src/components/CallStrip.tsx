@@ -91,7 +91,7 @@ export function CallStrip({
     window.setTimeout(() => setSoon(false), 2000);
   }
 
-  const appClass = 'flex h-7 shrink-0 items-center gap-1 rounded-full bg-au-400 px-2.5 text-[12px] font-bold text-em-900 no-underline';
+  const appClass = 'flex h-7 shrink-0 items-center gap-1 rounded bg-au-400 px-2.5 text-[12px] font-bold text-em-900 no-underline';
 
   return (
     <aside aria-label={t.foot.callToOrder} className="fixed inset-x-0 bottom-0 z-30 border-t border-[#2b3831] bg-night/95 backdrop-blur-sm">

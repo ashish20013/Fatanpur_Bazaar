@@ -7,7 +7,7 @@ const hi = {
   yourCode: 'आपका कोड',
   yourLink: 'आपका लिंक',
   copy: 'कॉपी करें',
-  copied: 'कॉपी हो गया ✓',
+  copied: 'कॉपी हो गया',
   whatsapp: 'WhatsApp पर भेजें',
   share: 'भेजें',
   message: (link: string) => `फतनपुर बाज़ार से सब्ज़ी, फल, किराना — घर पर 30–60 मिनट में। मेरे लिंक से जुड़ें: ${link}`,
@@ -18,7 +18,7 @@ const hi = {
   earned: (r: string) => `अब तक कमाए ₹${r}`,
   friends: 'आपके दोस्त',
   none: 'अभी कोई नहीं — लिंक भेजें!',
-  stage: { SIGNED_UP: 'जुड़ गए', ORDERED: 'ऑर्डर किया', DELIVERED: 'ऑर्डर पहुँचा', REWARDED: 'इनाम मिला ✓', FLAGGED: 'जाँच हो रही है', REJECTED: 'इनाम नहीं' } as Record<string, string>,
+  stage: { SIGNED_UP: 'जुड़ गए', ORDERED: 'ऑर्डर किया', DELIVERED: 'ऑर्डर पहुँचा', REWARDED: 'इनाम मिला', FLAGGED: 'जाँच हो रही है', REJECTED: 'इनाम नहीं' } as Record<string, string>,
 };
 const en: Widen<typeof hi> = {
   title: 'Invite friends, earn ₹',
@@ -26,7 +26,7 @@ const en: Widen<typeof hi> = {
   yourCode: 'Your code',
   yourLink: 'Your link',
   copy: 'Copy',
-  copied: 'Copied ✓',
+  copied: 'Copied',
   whatsapp: 'Send on WhatsApp',
   share: 'Share',
   message: (link) => `Vegetables, fruit, groceries from Fatanpur Bazaar — home in 30–60 min. Join with my link: ${link}`,
@@ -37,6 +37,6 @@ const en: Widen<typeof hi> = {
   earned: (r) => `Earned so far ₹${r}`,
   friends: 'Your friends',
   none: 'None yet — send your link!',
-  stage: { SIGNED_UP: 'Joined', ORDERED: 'Ordered', DELIVERED: 'Order delivered', REWARDED: 'Rewarded ✓', FLAGGED: 'Being checked', REJECTED: 'No reward' },
+  stage: { SIGNED_UP: 'Joined', ORDERED: 'Ordered', DELIVERED: 'Order delivered', REWARDED: 'Rewarded', FLAGGED: 'Being checked', REJECTED: 'No reward' },
 };
 export const refer = { hi, en };

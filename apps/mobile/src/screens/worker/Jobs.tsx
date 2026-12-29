@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2], flexWrap: 'wrap' },
   title: { fontSize: t.xl, fontWeight: '700', color: colors.ink },
   h2: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
-  chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.full, borderWidth: 1, borderColor: colors.line },
+  chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
   chipOn: { backgroundColor: colors.em50, borderColor: colors.g700 },
   chipText: { fontSize: t.sm, color: colors.ink2, fontWeight: '600' },
   chipTextOn: { color: colors.em700 },

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './ref';
 import { linking } from './linking';
 import { flushLink, openLink } from './openLink';
@@ -10,6 +10,7 @@ import { RoleNavigator } from './RoleNavigator';
 import { colors, space, type as t } from '../theme/tokens';
 import { useT } from '../store/lang';
 
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.paper, primary: colors.em700 } };
 
 export type AuthStackParamList = {
   Phone: undefined;
@@ -49,7 +50,7 @@ export function RootNavigator(): React.JSX.Element {
   // a tap on a push with the app closed or in the background opens what the push is about
   useEffect(() => onPushOpened(openLink), []);
   return (
-    <NavigationContainer ref={navigationRef} linking={linking} onReady={flushLink} onStateChange={() => onMove(status === 'authenticated')}>
+    <NavigationContainer theme={theme} ref={navigationRef} linking={linking} onReady={flushLink} onStateChange={() => onMove(status === 'authenticated')}>
       {/*
         * ⚠️ ONE tree for guest and signed-in, deliberately.
         *

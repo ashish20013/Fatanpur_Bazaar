@@ -127,7 +127,7 @@ export default function ServiceScreen({ route, navigation }: NativeStackScreenPr
 
       <View style={{ height: space[6] }} />
       {booked ? (
-        <Text style={styles.bookedText}>✅ कार्ट में जोड़ दिया गया — चेकआउट करें</Text>
+        <Text style={styles.bookedText}>कार्ट में जोड़ दिया गया — चेकआउट करें</Text>
       ) : (
         <Button label={hi.product.bookService} onPress={() => void book()} disabled={!selectedSlot} loading={booking} />
       )}
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   visitingCharge: { fontSize: t.sm, color: colors.ink2 },
   sectionTitle: { fontSize: t.md, fontWeight: '700', color: colors.ink, marginTop: space[6], marginBottom: space[2] },
   dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  dateChip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.full, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  dateChip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   dateChipActive: { backgroundColor: colors.g700, borderColor: colors.g700 },
   dateChipText: { fontSize: t.sm, color: colors.ink2, fontWeight: '600' },
   dateChipTextActive: { color: colors.white },

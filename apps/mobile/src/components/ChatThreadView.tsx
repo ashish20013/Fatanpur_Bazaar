@@ -159,14 +159,14 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
 }
 
 const styles = StyleSheet.create({
-  callBtn: { minHeight: 40, paddingHorizontal: space[3], borderRadius: 8, borderWidth: 1, borderColor: colors.em700, alignItems: 'center', justifyContent: 'center' },
+  callBtn: { minHeight: 40, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.em700, alignItems: 'center', justifyContent: 'center' },
   callText: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.em700 },
   screen: { flex: 1, backgroundColor: colors.paper },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] },
   peer: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   sub: { fontSize: t.sm, color: colors.ink3 },
   presence: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  dot: { width: 10, height: 10, borderRadius: radius.sm },
   dotOn: { backgroundColor: colors.g600 },
   dotOff: { backgroundColor: colors.line },
   presenceText: { fontSize: t.sm, fontWeight: '600', color: colors.ink3 },

@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   title: { fontSize: t.xl, fontWeight: '700', color: colors.ink },
   h2: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
-  chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.full, borderWidth: 1, borderColor: colors.line },
+  chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
   chipText: { fontSize: t.sm, color: colors.ink2, fontWeight: '600' },
   err: { fontSize: t.body, color: colors.danger },
   ok: { fontSize: t.body, color: colors.em700, fontWeight: '600' },

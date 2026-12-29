@@ -1,3 +1,4 @@
+import { Trail } from '@/components/Trail';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -23,6 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const next = `/puchtach${slug ? `?p=${slug}` : ''}`;
   return (
     <div className="mx-auto max-w-lg space-y-4 px-4 py-6">
+      <Trail lang={lang} at={[...(p ? [{ name: item, path: `/product/${p.slug}` }] : []), { name: t.sellers.askTitle, path: '/puchtach' }]} />
       <h1 className="fb-display text-2xl">{t.sellers.askTitle}</h1>
       {p ? <p className="text-lg font-semibold">{item}</p> : null}
       <p className="text-base text-ink-2">{t.sellers.askHelp}</p>

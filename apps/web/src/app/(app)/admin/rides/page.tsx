@@ -13,7 +13,7 @@ export default async function Page(): Promise<ReactNode> {
       <h1 className="text-xl font-bold">Rides</h1>
       {sos.length ? (
         <Link href="ride-sos" className="block rounded border border-danger bg-card p-3 text-base font-bold text-danger">
-          🚨 {sos.length} open ride SOS — open
+          {sos.length} open ride SOS — open
         </Link>
       ) : null}
       <RidesAdmin initial={data} />

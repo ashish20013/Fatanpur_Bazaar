@@ -53,7 +53,7 @@ export function OtherSellers({ lang, productId, variantId = null, offers, cartOf
           {offers.map((o) => {
             const inCart = cartOfferId !== undefined && (cartOfferId ?? null) === o.offerId;
             return (
-              <li key={o.offerId ?? 'def'} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
+              <li key={o.offerId ?? 'def'} className="flex items-center gap-3 rounded-lg border border-line bg-card p-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-body font-semibold">{name(o)}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">

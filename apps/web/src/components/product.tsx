@@ -188,7 +188,7 @@ export function ProductGridSkeleton({ n = 3 }: { n?: number }): React.ReactNode 
   return (
     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 lg:gap-2.5 xl:grid-cols-6">
       {Array.from({ length: n }, (_, i) => (
-        <div key={i} className="overflow-hidden rounded-[14px] border border-line bg-card">
+        <div key={i} className="overflow-hidden rounded-lg border border-line bg-card">
           <Skeleton className="fb-pcard-box rounded-none" />
           <div className="space-y-1.5 p-1.5">
             <Skeleton className="h-3.5 w-3/4" />

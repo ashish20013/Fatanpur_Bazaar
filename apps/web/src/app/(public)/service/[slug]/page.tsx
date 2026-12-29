@@ -66,7 +66,7 @@ export default async function ServicePage({ params }: Params): Promise<ReactNode
     <div className="fb-container pt-4">
       <Breadcrumbs items={crumbs} />
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
-        <div className="min-w-0 overflow-hidden rounded-[22px] border border-line bg-card shadow-1">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-card shadow-1">
           <div className="aspect-square w-full">
             <ProductVisual name={p.name} nameHi={p.nameHi} image={p.image?.url ?? null} icon={p.icon} family={p.family} lang={lang} size="lg" priority width={600} />
           </div>
@@ -77,7 +77,7 @@ export default async function ServicePage({ params }: Params): Promise<ReactNode
             <p className="mt-1 text-base text-ink-3">{lang === 'hi' ? p.name : (p.nameHi ?? '')}</p>
           </div>
           {quote ? <Badge tone="info">{t.service.quoteBased}</Badge> : <p className="fb-price text-4xl">{rupees(p.price)}</p>}
-          <ul className="grid gap-2 rounded-2xl border border-au-200 bg-au-50 p-4 text-base text-ink-2">
+          <ul className="grid gap-2 rounded-lg border border-au-200 bg-au-50 p-4 text-base text-ink-2">
             {Number(p.visitingCharge) > 0 ? (
               <li className="flex items-center gap-2">
                 <Icon name="scooter" size={18} className="text-em-700" /> {t.service.visitingCharge}: {rupees(p.visitingCharge)}
@@ -94,13 +94,13 @@ export default async function ServicePage({ params }: Params): Promise<ReactNode
           </ul>
           <ServiceBooking lang={lang} slug={p.slug} />
           {p.serviceNote ? (
-            <section className="rounded-xl border border-em-200 bg-em-50 px-4 py-3">
+            <section className="rounded-lg border border-em-200 bg-em-50 px-4 py-3">
               <p className="mb-1 text-base font-semibold text-em-800">{t.service.howItWorks}</p>
               <p className="whitespace-pre-line text-base text-ink-2">{p.serviceNote}</p>
             </section>
           ) : null}
           {p.supplierNote ? (
-            <p className="flex items-start gap-2 rounded-xl border border-line bg-paper-2/70 px-3 py-2 text-base text-ink-2">
+            <p className="flex items-start gap-2 rounded-lg border border-line bg-paper-2/70 px-3 py-2 text-base text-ink-2">
               <Icon name="building-store" size={18} className="mt-0.5 shrink-0 text-em-700" />
               {p.supplierNote}
             </p>

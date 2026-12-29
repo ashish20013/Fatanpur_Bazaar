@@ -392,7 +392,7 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
 }
 
 const styles = StyleSheet.create({
-  forCat: { alignSelf: 'flex-start', paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: 16, backgroundColor: colors.g50, color: colors.g700, fontSize: t.md },
+  forCat: { alignSelf: 'flex-start', paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.sm, backgroundColor: colors.g50, color: colors.g700, fontSize: t.md },
   screen: { flex: 1, backgroundColor: colors.paper },
   pad: { padding: space[4], paddingBottom: space[10], gap: space[3] },
   h1: { fontFamily: font.display, fontSize: t.xl, color: colors.ink },
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     fontFamily: font.bodySemi,
     paddingHorizontal: space[2],
     paddingVertical: 2,
-    borderRadius: radius.full,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   },
 });

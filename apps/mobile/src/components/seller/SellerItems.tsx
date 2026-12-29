@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   ok: { fontSize: t.md, color: colors.g700, backgroundColor: colors.g50, padding: space[3], borderRadius: radius.md },
   hit: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: colors.line },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 22, borderWidth: 1, borderColor: colors.line },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
   chipOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   chipText: { fontSize: t.md, color: colors.ink2 },
   chipTextOn: { color: colors.card },

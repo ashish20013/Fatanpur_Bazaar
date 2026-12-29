@@ -26,7 +26,7 @@ export function ProductRequestsAdmin({ rows }: { rows: ProductRequestRow[] }): R
       {rows.length === 0 ? <p className="text-base text-ink-3">No requests waiting.</p> : null}
       <ul className="grid gap-2">
         {rows.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-xl border border-line bg-card p-3">
+          <li key={r.id} className="space-y-2 rounded-lg border border-line bg-card p-3">
             <p className="font-semibold">
               {r.name} · {r.pack} · <span className="tabular-nums">₹{r.price}</span> · stock {r.stockQty}
             </p>

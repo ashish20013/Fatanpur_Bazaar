@@ -128,7 +128,7 @@ export function VillageList({ lang, active, onPicked, remember = true, selectedI
     <>
       <div className="space-y-2 px-4 pb-2 pt-3">
         {(villages?.length ?? 0) >= 8 ? (
-          <label className="flex h-12 items-center gap-2 rounded-full border border-line-2 bg-paper px-4 focus-within:border-au-500">
+          <label className="flex h-12 items-center gap-2 rounded border border-line-2 bg-paper px-4 focus-within:border-au-500">
             <Icon name="search" size={18} className="text-ink-3" />
             <input
               type="search"
@@ -143,7 +143,7 @@ export function VillageList({ lang, active, onPicked, remember = true, selectedI
         <button type="button" onClick={() => void findByGps()} disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-em-300 bg-em-50 text-base font-semibold text-em-800">
           <Icon name="current-location" size={18} /> {t.area.useGps}
         </button>
-        {gpsNote ? <p className="text-center text-base text-ink-2">{gpsNote}</p> : null}
+        {gpsNote ? <p className="text-base text-ink-2">{gpsNote}</p> : null}
       </div>
 
       <ul className="border-t border-line">

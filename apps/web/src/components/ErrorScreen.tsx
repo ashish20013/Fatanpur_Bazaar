@@ -36,11 +36,11 @@ export function ErrorScreen({ reset, home = '/', digest }: { reset?: () => void;
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {reset ? (
-          <button type="button" onClick={reset} className="h-11 rounded-full bg-em-700 px-5 text-body font-semibold text-white">
+          <button type="button" onClick={reset} className="h-11 rounded bg-em-700 px-5 text-body font-semibold text-white">
             दोबारा कोशिश करें
           </button>
         ) : null}
-        <Link href={home} className="inline-flex h-11 items-center rounded-full border border-line-2 bg-card px-5 text-body font-semibold text-em-800 no-underline">
+        <Link href={home} className="inline-flex h-11 items-center rounded border border-line-2 bg-card px-5 text-body font-semibold text-em-800 no-underline">
           होम पर जाएं
         </Link>
       </div>

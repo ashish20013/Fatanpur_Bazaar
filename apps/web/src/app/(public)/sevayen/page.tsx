@@ -1,15 +1,15 @@
+import { Trail } from '@/components/Trail';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { WORK_GROUPS, type WorkType } from '@fb/shared-types';
 import { JoinButton } from '@/components/JoinButton';
-import { JsonLd } from '@/components/JsonLd';
 import { Icon } from '@/components/icons';
 import { ApiError, api } from '@/lib/api';
 import { pickNs } from '@/lib/i18n/pick';
 import { work as nsWork } from '@/lib/i18n/ns/work';
-import { breadcrumbLd, buildMetadata } from '@/lib/seo';
+import { buildMetadata } from '@/lib/seo';
 import { currentLang } from '@/lib/session';
 
 export const revalidate = 120;
@@ -28,7 +28,7 @@ export default async function Page(): Promise<ReactNode> {
   });
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4">
-      <JsonLd data={breadcrumbLd([{ name: lang === 'hi' ? 'होम' : 'Home', path: '/' }, { name: w.title, path: '/sevayen' }])} />
+      <Trail lang={lang} at={[{ name: w.title, path: '/sevayen' }]} />
       <div className="flex items-center gap-3">
         <h1 className="text-xl font-bold">{w.title}</h1>
         <JoinButton lang={lang} role="WORKER" slug="sevayen" />

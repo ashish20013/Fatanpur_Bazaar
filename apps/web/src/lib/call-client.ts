@@ -64,7 +64,7 @@ export const client = new CallClient({
     ring(s.phase === 'in' ? 'in' : s.phase === 'out' ? 'out' : null);
     if (s.phase === 'in' && title === null) {
       title = document.title;
-      document.title = `📞 ${s.peerName}`;
+      document.title = s.peerName;
     } else if (s.phase !== 'in' && title !== null) {
       document.title = title;
       title = null;

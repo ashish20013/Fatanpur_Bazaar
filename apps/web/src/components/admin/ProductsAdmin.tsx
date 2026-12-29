@@ -71,7 +71,7 @@ export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: 
           router.push(`/admin/products?search=${encodeURIComponent(q.trim())}`);
         }}
       >
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.staff.search} aria-label={t.staff.search} className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-body" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.staff.search} aria-label={t.staff.search} className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-body" />
         <button type="submit" className={`shrink-0 ${buttonClass('secondary', 'md')}`}>
           {t.staff.search}
         </button>

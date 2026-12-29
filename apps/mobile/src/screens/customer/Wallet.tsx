@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
-import { api, ApiError, type Paged } from '../../services/api';
+import { api, ApiError } from '../../services/api';
 import { BankRequest } from '../../components/BankRequest';
 import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
@@ -82,7 +82,7 @@ export default function WalletScreen(_props: NativeStackScreenProps<CustomerStac
       keyExtractor={(i) => String(i.id)}
       // an element, not a component: the form in it must keep what is typed when the list draws again
       ListHeaderComponent={top}
-      ListEmptyComponent={items === null ? <ListRowSkeleton /> : <EmptyState icon="👛" title={hi.wallet.empty} />}
+      ListEmptyComponent={items === null ? <ListRowSkeleton /> : <EmptyState icon="wallet" title={hi.wallet.empty} />}
       contentContainerStyle={{ paddingBottom: space[8] }}
       keyboardShouldPersistTaps="handled"
       onEndReachedThreshold={0.4}

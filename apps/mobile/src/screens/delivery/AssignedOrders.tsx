@@ -5,7 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { AssignmentView } from '@fb/shared-types';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
 import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
@@ -44,7 +44,7 @@ export default function AssignedOrdersScreen({ navigation }: Props): React.JSX.E
 
   if (error && rows === null) return <ErrorState message={error} onRetry={() => void load()} />;
   if (rows === null) return <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />;
-  if (rows.length === 0) return <EmptyState icon="📦" title={en.delivery.noAssignments} />;
+  if (rows.length === 0) return <EmptyState icon="package" title={en.delivery.noAssignments} />;
 
   return (
     <FlatList
@@ -72,7 +72,7 @@ export default function AssignedOrdersScreen({ navigation }: Props): React.JSX.E
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: space[3], gap: space[1] },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space[3], gap: space[1] },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   orderNo: { fontSize: t.base, fontWeight: '700', color: colors.ink },
   statusTag: { fontSize: t.xs, fontWeight: '600', color: colors.ink2 },

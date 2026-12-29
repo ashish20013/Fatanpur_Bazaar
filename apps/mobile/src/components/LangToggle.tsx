@@ -61,7 +61,7 @@ export function LangToggle({ tone = 'dark', scope = 'shop', compact = false }: {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', height: 44, padding: 3, borderRadius: radius.full, borderWidth: 1 },
+  wrap: { flexDirection: 'row', alignItems: 'center', height: 44, padding: 3, borderRadius: radius.md, borderWidth: 1 },
   wrapDark: { borderColor: 'rgba(226,197,120,0.5)', backgroundColor: 'rgba(18,48,34,0.45)' },
   wrapLight: { borderColor: colors.line2, backgroundColor: colors.card },
   // 38px of width keeps the two labels the same size whichever script is in them, so the pill

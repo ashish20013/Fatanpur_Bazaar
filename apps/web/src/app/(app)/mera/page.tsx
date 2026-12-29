@@ -44,6 +44,17 @@ export default async function MeraPage(): Promise<ReactNode> {
   const tr = pickNs(lang, { r: nsRides }).r;
   const tw = pickNs(lang, { w: nsWork }).w;
 
+  const on = (k: Parameters<typeof isFeatureOn>[1]): boolean => isFeatureOn(settings.raw, k);
+  const links = [
+    { show: on('doctor'), href: '/mera/consultations', icon: 'stethoscope', title: tc.mine, sub: tc.title },
+    { show: on('medstore'), href: '/mera/dawa', icon: 'pill', title: tm.mine, sub: tm.title },
+    { show: on('labs') || on('hospital'), href: '/mera/jaanch', icon: 'report-medical', title: tl.mine, sub: tl.reports },
+    { show: on('bulk_order'), href: '/mera/bada-order', icon: 'gift', title: tb.mine, sub: tb.title },
+    { show: on('work_booking'), href: '/mera/sevayen', icon: 'tool', title: tw.mine, sub: tw.title },
+    { show: on('rides'), href: '/mera/rides', icon: 'motorbike', title: tr.mine, sub: tr.title },
+    { show: showPlans, href: '/mera/plans', icon: 'calendar', title: tp.mine, sub: tp.title },
+  ].filter((l) => l.show);
+
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t.account.title}</h1>
@@ -63,81 +74,18 @@ export default async function MeraPage(): Promise<ReactNode> {
 
       {isFeatureOn(settings.raw, 'voice_guide') ? <GuideSwitch label={tv.auto} help={tv.settingHelp} /> : null}
 
-      {isFeatureOn(settings.raw, 'doctor') ? (
-        <Link href="/mera/consultations" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="stethoscope" size={24} className="shrink-0 text-em-700" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{tc.mine}</span>
-            <span className="block text-base text-ink-2">{tc.title}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
-
-      {isFeatureOn(settings.raw, 'medstore') ? (
-        <Link href="/mera/dawa" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="stethoscope" size={24} className="shrink-0 text-em-700" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{tm.mine}</span>
-            <span className="block text-base text-ink-2">{tm.title}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
-      {isFeatureOn(settings.raw, 'labs') || isFeatureOn(settings.raw, 'hospital') ? (
-        <Link href="/mera/jaanch" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="clipboard-check" size={24} className="shrink-0 text-em-700" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{tl.mine}</span>
-            <span className="block text-base text-ink-2">{tl.reports}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
-
-      {isFeatureOn(settings.raw, 'bulk_order') ? (
-        <Link href="/mera/bada-order" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="gift" size={24} className="shrink-0 text-em-700" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{tb.mine}</span>
-            <span className="block text-base text-ink-2">{tb.title}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
-
-      {isFeatureOn(settings.raw, 'work_booking') ? (
-        <Link href="/mera/sevayen" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="users" size={24} className="shrink-0 text-em-700" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{tw.mine}</span>
-            <span className="block text-base text-ink-2">{tw.title}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
-
-      {isFeatureOn(settings.raw, 'rides') ? (
-        <Link href="/mera/rides" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="motorbike" size={24} className="shrink-0 text-em-700" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{tr.mine}</span>
-            <span className="block text-base text-ink-2">{tr.title}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
-
-      {showPlans ? (
-        <Link href="/mera/plans" className="fb-card flex items-center gap-3 p-3 no-underline">
-          <Icon name="calendar" size={24} className="shrink-0 text-em-700" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">{tp.mine}</span>
-            <span className="block text-base text-ink-2">{tp.title}</span>
-          </span>
-          <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
-        </Link>
-      ) : null}
+      <nav aria-label={t.account.title} className="fb-list">
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} className="fb-row">
+            <Icon name={l.icon} size={24} className="shrink-0 text-em-700" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-body font-semibold text-ink">{l.title}</span>
+              <span className="block text-base text-ink-2">{l.sub}</span>
+            </span>
+            <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
+          </Link>
+        ))}
+      </nav>
 
       <section>
         <div className="mb-2 flex items-baseline justify-between">
@@ -147,10 +95,10 @@ export default async function MeraPage(): Promise<ReactNode> {
           </Link>
         </div>
         {list.length ? (
-          <ul className="space-y-2">
+          <ul className="fb-list">
             {list.map((o) => (
               <li key={o.orderNumber}>
-                <Link href={`/mera/order/${o.orderNumber}`} className="fb-card flex items-center justify-between gap-3 p-3 no-underline">
+                <Link href={`/mera/order/${o.orderNumber}`} className="fb-row justify-between">
                   <span className="min-w-0">
                     <span className="block text-body font-semibold text-ink">{o.orderNumber}</span>
                     <span className="block text-sm text-ink-3">{formatDate(o.placedAt, lang)}</span>

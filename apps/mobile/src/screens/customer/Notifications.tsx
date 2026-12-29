@@ -6,6 +6,8 @@ import { openLink } from '../../navigation/openLink';
 import { ErrorState } from '../../components/EmptyState';
 import { api, errText } from '../../services/api';
 import { Skeleton } from '../../components/Skeleton';
+import { NotifyChoices } from '../../components/NotifyChoices';
+import { Icon } from '../../components/Icon';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { linkShown } from '../../components/AppGate';
 import { useSettings } from '../../store/settings';
@@ -32,9 +34,6 @@ function timeAgo(dateStr: string, d: AppDict): string {
   return d.notifications.daysAgo(days);
 }
 
-/**
- * H2: Notifications screen — paginated list of user notifications with mark-read on tap.
- */
 export default function NotificationsScreen(_: NativeStackScreenProps<CustomerStackParamList, 'Notifications'>): React.JSX.Element {
   const hi = useT();
   const settings = useSettings();
@@ -106,9 +105,10 @@ export default function NotificationsScreen(_: NativeStackScreenProps<CustomerSt
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} colors={[colors.g700]} />}
       onEndReached={loadMore}
       onEndReachedThreshold={0.4}
+      ListHeaderComponent={<NotifyChoices />}
       ListEmptyComponent={
         <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>🔔</Text>
+          <Icon name="bell" size={40} color={colors.ink3} />
           <Text style={styles.emptyText}>{hi.notifications.empty}</Text>
         </View>
       }

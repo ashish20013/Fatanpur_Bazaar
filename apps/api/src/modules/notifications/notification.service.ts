@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { Permission, Role } from '@fb/shared-types';
+import { notifyTopic, topicsFor, type NotifyChoice, type NotifyTopic, type Permission, type Role } from '@fb/shared-types';
 import { IdentityService } from '../identity/identity.service';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
@@ -96,9 +96,24 @@ export class NotificationService implements OnModuleInit {
       if (isDuplicateKey(e)) return null;
       throw e;
     }
-    if (channels.includes('PUSH')) await this.queue.push('push.send', { notificationId: id }, { trx, delaySec: n.delaySec, priority: 3 });
+    if (channels.includes('PUSH') && !(await this.isMuted(n.userId, n.type, conn))) await this.queue.push('push.send', { notificationId: id }, { trx, delaySec: n.delaySec, priority: 3 });
     if (!trx && this.socketEmitter) this.socketEmitter(n.userId, { id, title: n.title, body: n.body, linkUrl: n.linkUrl ?? null });
     return id;
+  }
+
+  private async isMuted(userId: number, type: string, conn: Knex): Promise<boolean> {
+    const topic = notifyTopic(type);
+    return topic !== null && Boolean(await conn('notification_mutes').where({ user_id: userId, topic }).first('topic'));
+  }
+
+  async choices(userId: number, role: Role): Promise<NotifyChoice[]> {
+    const off = new Set((await this.db('notification_mutes').where({ user_id: userId }).pluck('topic')) as NotifyTopic[]);
+    return topicsFor(role).map((topic) => ({ topic, on: !off.has(topic) }));
+  }
+
+  async choose(userId: number, topic: NotifyTopic, on: boolean): Promise<void> {
+    if (on) await this.db('notification_mutes').where({ user_id: userId, topic }).delete();
+    else await this.db('notification_mutes').insert({ user_id: userId, topic }).onConflict().ignore();
   }
 
   /** The app is on one of his phones and a push can wake it. */

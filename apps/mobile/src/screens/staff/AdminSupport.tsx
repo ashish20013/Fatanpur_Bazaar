@@ -159,7 +159,7 @@ export default function AdminSupportScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  callBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: space[4], marginTop: space[2], borderRadius: 8, backgroundColor: colors.em700, alignItems: 'center', justifyContent: 'center' },
+  callBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: space[4], marginTop: space[2], borderRadius: radius.md, backgroundColor: colors.em700, alignItems: 'center', justifyContent: 'center' },
   callText: { fontFamily: font.bodySemi, fontSize: 16, color: colors.white },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], flexWrap: 'wrap' },
   name: { fontSize: t.md, fontWeight: '700', color: colors.ink },

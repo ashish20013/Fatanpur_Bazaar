@@ -41,7 +41,7 @@ export function TestimonialsAdmin({ lang, rows }: { lang: Lang; rows: Testimonia
       {a.err ? <p role="alert" className="rounded bg-danger-bg p-3 text-base text-danger">{a.err}</p> : null}
       {a.ok ? <p role="status" className="rounded bg-em-50 p-3 text-base text-em-800">{a.ok}</p> : null}
       <form
-        className="grid gap-2 rounded-xl border border-line bg-card p-3"
+        className="grid gap-2 rounded-lg border border-line bg-card p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void a.run('add', () => call('/admin/content/testimonials', { method: 'POST', body: toBody(d) }), t.saved).then((r) => { if (r) setD(empty); });
@@ -92,7 +92,7 @@ function Fields({ t, d, set }: { t: T; d: Draft; set: (d: Draft) => void }): Rea
 function Row({ r, t, busy, save }: { r: TestimonialRow; t: T; busy: boolean; save: (b: Record<string, unknown>) => void }): React.ReactNode {
   const [d, setD] = useState<Draft>({ name: r.name, village: r.village ?? '', textHi: r.textHi, textEn: r.textEn ?? '', rating: r.rating ? String(r.rating) : '', sortOrder: String(r.sortOrder) });
   return (
-    <li className="grid gap-2 rounded-xl border border-line bg-card p-3">
+    <li className="grid gap-2 rounded-lg border border-line bg-card p-3">
       <div className="flex items-center gap-2">
         <Badge tone={r.isActive ? 'ok' : 'muted'}>{r.isActive ? t.tOn : t.tOff}</Badge>
         <span className="font-semibold">{r.name}</span>

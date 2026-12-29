@@ -172,7 +172,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
     const staffRaw = (await getSettings()).raw;
     const labels = { store: st.nav.home, logout: st.nav.logout, menu: st.header.menu, openMenu: st.header.menu, close: st.common.close };
     return (
-      <div lang={slang} className="min-h-dvh bg-paper lg:flex">
+      <div lang={slang} data-staff className="min-h-dvh bg-paper lg:flex">
         <PresencePing />
         {isFeatureOn(staffRaw, 'support_chat') && isFeatureOn(staffRaw, 'voice_call') ? <CallSlot lang={slang} /> : null}
         <StaffNav
@@ -222,7 +222,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
           <ul className="flex gap-2">
             {customerTabs(s.lang, isFeatureOn(s.settings.raw, 'support_chat')).map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line-2 bg-card px-4 text-base text-ink-2 no-underline hover:border-em-300 hover:text-em-800">
+                <Link href={l.href} className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-line-2 bg-card px-4 text-base text-ink-2 no-underline hover:border-em-300 hover:text-em-800">
                   <Icon name={l.icon} size={16} className="text-au-600" /> {l.label}
                 </Link>
               </li>

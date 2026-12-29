@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   ok: { fontSize: t.body, color: colors.ok },
   input: { minHeight: 48, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, paddingHorizontal: space[3], fontSize: t.body, color: colors.ink, backgroundColor: colors.card },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  kind: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.full, borderWidth: 1, borderColor: colors.line },
+  kind: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
   kindOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   kindText: { fontSize: t.sm, color: colors.ink2 },
   kindTextOn: { color: '#FFFFFF', fontFamily: font.bodySemi },

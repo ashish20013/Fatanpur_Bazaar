@@ -64,7 +64,7 @@ export function ContentMessages({ rows }: { rows: MessageRow[] }): ReactNode {
       <PanelTitle>Customer messages</PanelTitle>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
         {(['NEW', 'IN_PROGRESS', 'RESOLVED', 'ALL'] as const).map((s) => (
-          <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`h-10 rounded-full border px-4 text-base font-semibold ${filter === s ? 'border-em-700 bg-em-700 text-white' : 'border-line-2 bg-card text-ink-2 hover:border-em-300'}`}>
+          <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`h-10 rounded border px-4 text-base font-semibold ${filter === s ? 'border-em-700 bg-em-700 text-white' : 'border-line-2 bg-card text-ink-2 hover:border-em-300'}`}>
             {s === 'ALL' ? 'All' : LABEL[s]} ({s === 'ALL' ? rows.length : rows.filter((m) => m.status === s).length})
           </button>
         ))}

@@ -4,7 +4,7 @@ import type { ListingView } from '@fb/shared-types';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, TextField } from '../../components/admin/AdminKit';
-import { colors, font, space, type as t } from '../../theme/tokens';
+import { type as t, colors, font, radius, space } from '../../theme/tokens';
 
 const TABS = ['PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED'] as const;
 const NAME: Record<string, string> = { PENDING: 'To review', APPROVED: 'Live', REJECTED: 'Refused', ARCHIVED: 'Taken down' };
@@ -67,7 +67,7 @@ export default function AdminListingsScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 22, borderWidth: 1, borderColor: colors.line },
+  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line },
   tabOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   tabText: { fontSize: t.md, fontFamily: font.bodySemi, color: colors.ink2 },
   tabTextOn: { color: colors.card },

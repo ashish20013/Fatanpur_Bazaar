@@ -55,7 +55,7 @@ export function WithdrawalsBoard({ initialOpen, initialDone }: { initialOpen: Wi
                       <p className="text-sm text-ink-3">{w.number} · {when(w.createdAt)}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${(w.waitingHours ?? 0) >= 48 ? 'bg-danger text-white' : (w.waitingHours ?? 0) >= 24 ? 'bg-au-50 text-au-700' : 'bg-paper-2 text-ink-2'}`}>{w.waitingHours} h</span>
+                      <span className={`rounded px-3 py-1 text-sm font-semibold ${(w.waitingHours ?? 0) >= 48 ? 'bg-danger text-white' : (w.waitingHours ?? 0) >= 24 ? 'bg-au-50 text-au-700' : 'bg-paper-2 text-ink-2'}`}>{w.waitingHours} h</span>
                       <span className="text-lg font-bold tabular-nums">₹{w.amount}</span>
                     </div>
                   </div>

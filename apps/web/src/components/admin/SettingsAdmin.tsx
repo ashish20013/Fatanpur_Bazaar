@@ -110,9 +110,9 @@ export function SettingsAdmin({ lang, rows, owner = false, part = false }: { lan
       {part ? null : <section className="fb-card p-3">
         <h2 className="text-lg">{t.staff.integrations}</h2>
         <p className="mb-2 text-sm text-ink-2">{t.staff.integrationsHelp}</p>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid gap-x-8 sm:grid-cols-2">
           {(ints ?? []).map((i) => (
-            <li key={i.key} className="flex min-h-12 flex-wrap items-center gap-2 rounded border border-line px-3 py-2">
+            <li key={i.key} className="flex min-h-11 flex-wrap items-center gap-2 border-t border-line py-2">
               <span className="font-semibold">{t.staff.intNames[i.key] ?? i.key}</span>
               <Badge tone={i.status === 'ON' ? 'ok' : i.status === 'SET' ? 'ok' : i.status === 'OFF' ? 'muted' : 'warn'}>
                 {i.status === 'ON' ? t.staff.intOn : i.status === 'SET' ? t.staff.intSet : i.status === 'OFF' ? t.staff.intOff : t.staff.intNotSet}

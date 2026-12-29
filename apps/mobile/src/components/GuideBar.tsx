@@ -84,7 +84,7 @@ export function GuideBar({ text, step = '', now = false, style }: { text: string
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] },
-  button: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, paddingHorizontal: space[4], borderRadius: 24, borderWidth: 1, borderColor: colors.em600, backgroundColor: colors.card },
+  button: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: colors.em600, backgroundColor: colors.card },
   buttonText: { fontSize: t.base, fontFamily: font.bodySemi, color: colors.em700 },
   auto: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, flexShrink: 1 },
   autoText: { flexShrink: 1, fontSize: t.base, color: colors.ink2 },

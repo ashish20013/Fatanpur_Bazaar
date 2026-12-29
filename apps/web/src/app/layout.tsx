@@ -39,6 +39,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  // the keyboard makes the page shorter instead of covering the field being typed in
+  interactiveWidget: 'resizes-content',
   themeColor: color.band,
   colorScheme: 'light',
 };

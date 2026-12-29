@@ -37,7 +37,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
   const [rxFor, setRxFor] = useState<string | null>(null);
   const [rx, setRx] = useState<RxForm>({ diagnosis: '', meds: [emptyMed()], investigations: '', advice: '', followUp: '', check: false });
   const [hasRx, setHasRx] = useState<Record<string, boolean>>({});
-  const field = 'h-12 w-full rounded-xl border border-line bg-white px-3 text-base';
+  const field = 'h-12 w-full rounded-lg border border-line bg-white px-3 text-base';
 
   /** Open the prescription form — filled with what was saved before, if any. */
   const openRx = async (no: string): Promise<void> => {
@@ -110,7 +110,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
         {consults.length === 0 ? <p className="text-base text-ink-2">{t.noConsults}</p> : null}
         <ul className="space-y-2">
           {consults.map((c) => (
-            <li key={c.number} className="space-y-1 rounded-xl border border-line p-3">
+            <li key={c.number} className="space-y-1 rounded-lg border border-line p-3">
               <p className="flex flex-wrap justify-between gap-2 text-base font-semibold tabular-nums">
                 <span>
                   {sayWhen(c.date, c.start, lang)}
@@ -142,7 +142,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
               </div>
               {rxFor === c.number ? (
                 <form
-                  className="space-y-2 rounded-xl bg-paper p-3"
+                  className="space-y-2 rounded-lg bg-paper p-3"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void saveRx(c.number);
@@ -153,7 +153,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
                     <input required minLength={2} maxLength={500} className={`mt-1 ${field}`} value={rx.diagnosis} onChange={(e) => setRx({ ...rx, diagnosis: e.target.value })} />
                   </label>
                   {rx.meds.map((m, i) => (
-                    <fieldset key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-2 sm:grid-cols-4">
+                    <fieldset key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-line p-2 sm:grid-cols-4">
                       <legend className="px-1 text-sm font-semibold">
                         {t.rxMed} {i + 1}
                       </legend>
@@ -182,7 +182,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
                   </label>
                   <label className="block text-sm">
                     {t.rxAdvice}
-                    <textarea maxLength={1000} rows={2} className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-base" value={rx.advice} onChange={(e) => setRx({ ...rx, advice: e.target.value })} />
+                    <textarea maxLength={1000} rows={2} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-base" value={rx.advice} onChange={(e) => setRx({ ...rx, advice: e.target.value })} />
                   </label>
                   <label className="block text-sm">
                     {t.rxFollow}
@@ -240,7 +240,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
         {slots.length === 0 ? <p className="text-base text-ink-2">{t.noSlots}</p> : null}
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {slots.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-1 rounded-xl border border-line px-2 py-1 text-sm tabular-nums">
+            <li key={s.id} className="flex items-center justify-between gap-1 rounded-lg border border-line px-2 py-1 text-sm tabular-nums">
               <span>
                 {sayWhen(s.date, s.start, lang)}
                 <span className="block text-ink-3">{t.slotStatus[s.status] ?? s.status}</span>

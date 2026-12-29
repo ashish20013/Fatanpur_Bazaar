@@ -77,7 +77,7 @@ export function Tabs<K extends string>({ tabs, active, onChange }: { tabs: TabDe
           className={`-mb-px h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-base font-semibold ${active === t.key ? 'border-em-700 text-em-800' : 'border-transparent text-ink-2 hover:text-ink'}`}
         >
           {t.label}
-          {t.count !== undefined ? <span className="ml-1.5 rounded-full bg-paper-2 px-1.5 text-sm text-ink-2">{t.count}</span> : null}
+          {t.count !== undefined ? <span className="ml-1.5 rounded bg-paper-2 px-1.5 text-sm text-ink-2">{t.count}</span> : null}
         </button>
       ))}
     </div>

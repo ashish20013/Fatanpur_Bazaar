@@ -133,7 +133,7 @@ export function MedOrder({ lang, initial, chatOn, check = false, map }: { lang: 
         </section>
       ) : null}
       {v.otp ? (
-        <section className="rounded border border-em-600 bg-em-50 p-4 text-center">
+        <section className="rounded border border-em-600 bg-em-50 p-4">
           <p className="text-base">{v.byRider ? w.codeRider : m.code}</p>
           <p className="mt-1 text-4xl font-bold tabular-nums tracking-[0.3em]">{v.otp}</p>
         </section>

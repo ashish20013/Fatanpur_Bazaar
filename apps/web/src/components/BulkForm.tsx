@@ -93,7 +93,7 @@ export function BulkForm({ lang, signedIn, addresses, defaults, voiceOn, guideOn
         <legend className="text-base font-semibold">{t.occasion}</legend>
         <div className="flex flex-wrap gap-2">
           {OCCASIONS.map((o) => (
-            <button key={o} type="button" aria-pressed={d.occasion === o} onClick={() => set({ occasion: o })} className={`min-h-12 rounded-xl border px-4 text-base ${d.occasion === o ? 'border-em-600 bg-em-50 font-semibold ring-1 ring-em-600' : 'border-line-2 bg-card'}`}>
+            <button key={o} type="button" aria-pressed={d.occasion === o} onClick={() => set({ occasion: o })} className={`min-h-12 rounded-lg border px-4 text-base ${d.occasion === o ? 'border-em-600 bg-em-50 font-semibold ring-1 ring-em-600' : 'border-line-2 bg-card'}`}>
               {t.occasions[o]}
             </button>
           ))}
@@ -124,7 +124,7 @@ export function BulkForm({ lang, signedIn, addresses, defaults, voiceOn, guideOn
           ) : (
             <>
               {list.map((a) => (
-                <label key={a.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3 ${addressId === a.id ? 'border-em-600 bg-em-50 ring-1 ring-em-600' : 'border-line-2'}`}>
+                <label key={a.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border p-3 ${addressId === a.id ? 'border-em-600 bg-em-50 ring-1 ring-em-600' : 'border-line-2'}`}>
                   <input type="radio" name="address" className="mt-1 h-5 w-5 accent-em-700" checked={addressId === a.id} onChange={() => setAddressId(a.id)} />
                   <span className="min-w-0">
                     <span className="block text-body font-semibold">{a.receiverName}</span>

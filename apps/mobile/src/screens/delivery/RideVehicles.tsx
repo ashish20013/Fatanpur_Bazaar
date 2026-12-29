@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: font.bodySemi, fontSize: t.base, color: colors.ink },
   card: { gap: space[2], borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space[3], backgroundColor: colors.card },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderWidth: 1, borderColor: colors.line2, borderRadius: radius.full, backgroundColor: colors.card },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, backgroundColor: colors.card },
   chipOn: { borderColor: colors.g700, backgroundColor: colors.g50 },
   chipText: { fontSize: t.sm, color: colors.ink },
   chipTextOn: { color: colors.g800, fontFamily: font.bodySemi },

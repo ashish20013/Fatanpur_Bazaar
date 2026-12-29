@@ -12,7 +12,7 @@ type Offer = { id: number; name: string; nameHi: string | null; packHi: string |
 type Req = { id: number; name: string; pack: string; price: string; status: string; reason: string | null };
 
 const MONEY = /^\d{1,7}(\.\d{1,2})?$/;
-const field = 'h-12 w-full rounded-xl border border-line bg-white px-3 text-base';
+const field = 'h-12 w-full rounded-lg border border-line bg-white px-3 text-base';
 
 /**
  * v2 P9b (C153, A35) — "मेरा सामान": the shop lists its price/stock on catalog items, edits stock or price
@@ -198,7 +198,7 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
                   {name(o.name, o.nameHi)}
                   {o.packHi ? <span className="font-normal text-ink-3"> · {o.packHi}</span> : null}
                 </p>
-                <span className={`rounded-full px-2 py-0.5 text-sm ${o.status === 'APPROVED' ? 'bg-em-50 text-em-700' : o.status === 'PENDING' ? 'bg-au-50 text-au-700' : 'bg-paper-2 text-ink-2'}`}>{t.status[o.status] ?? o.status}</span>
+                <span className={`rounded-sm px-2 py-0.5 text-sm ${o.status === 'APPROVED' ? 'bg-em-50 text-em-700' : o.status === 'PENDING' ? 'bg-au-50 text-au-700' : 'bg-paper-2 text-ink-2'}`}>{t.status[o.status] ?? o.status}</span>
               </div>
               {o.reason ? <p className="text-sm text-danger">{o.reason}</p> : null}
               {o.status !== 'REMOVED' ? (

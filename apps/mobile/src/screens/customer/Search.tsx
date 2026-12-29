@@ -12,7 +12,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { lineOf } from '../../utils/cart';
-import { colors, space, type as t } from '../../theme/tokens';
+import { type as t, colors, radius, space } from '../../theme/tokens';
 import { useName, useT } from '../../store/lang';
 import { useSite } from '../../store/lang';
 import { useGridColumns } from '../../navigation/useGrid';
@@ -84,9 +84,9 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
       {loading ? (
         <FlatList key="search-skeleton" data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
       ) : q.trim().length > 0 && q.trim().length < 2 ? (
-        <EmptyState icon="🔍" title={hi.search.minChars} />
+        <EmptyState icon="search" title={hi.search.minChars} />
       ) : error ? (
-        <EmptyState icon="⚠️" title={error} />
+        <EmptyState icon="alert-triangle" title={error} />
       ) : result && result.items.length === 0 ? (
         <FlatList
           key="search-empty"
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   emptyWrap: { padding: space[6] },
   emptyTitle: { fontSize: t.md, fontWeight: '700', color: colors.ink, textAlign: 'center' },
   emptyHelp: { fontSize: t.sm, color: colors.ink3, textAlign: 'center', marginTop: space[2] },
-  suggestionChip: { backgroundColor: colors.g100, color: colors.g700, paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: 999, fontSize: t.sm },
+  suggestionChip: { backgroundColor: colors.g100, color: colors.g700, paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.sm, fontSize: t.sm },
   requestForm: { marginTop: space[6], gap: space[2] },
   requestTitle: { fontSize: t.base, fontWeight: '600', color: colors.ink },
   thanks: { marginTop: space[6], color: colors.g700, textAlign: 'center', fontWeight: '600' },

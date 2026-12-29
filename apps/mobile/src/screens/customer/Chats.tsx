@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper, padding: space[4] },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space[4], gap: space[1] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  dot: { width: 10, height: 10, borderRadius: radius.sm },
   name: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   sub: { fontSize: t.sm, color: colors.ink2 },
   badge: { minWidth: 24, textAlign: 'center', borderRadius: 12, backgroundColor: colors.g700, color: colors.white, fontWeight: '700', paddingHorizontal: 6 },

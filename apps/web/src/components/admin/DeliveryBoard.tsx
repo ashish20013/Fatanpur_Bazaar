@@ -1,5 +1,6 @@
 'use client';
 
+import { plainCode } from '@fb/shared-types/dist/plain-code';
 import { useEffect, useState } from 'react';
 import { useAreaBase } from './area-base';
 import { useRouter } from 'next/navigation';
@@ -171,7 +172,7 @@ export function DeliveryBoard({ lang, board, now }: { lang: Lang; board: BoardDa
                       {o.orderNumber}
                     </a>
                   </Td>
-                  <Td>{o.status}</Td>
+                  <Td>{plainCode(o.status)}</Td>
                   <Td>{o.village ?? '—'}</Td>
                   <Td>{wait !== null ? <Badge tone={stuck ? 'danger' : 'muted'}>{wait}m</Badge> : '—'}</Td>
                   <Td align="right">{rupees(o.total)}</Td>

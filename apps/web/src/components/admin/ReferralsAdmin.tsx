@@ -69,7 +69,7 @@ export function ReferralsAdmin({ funnel, rows, status }: { funnel: ReferralFunne
               <p className="font-semibold">
                 {r.referrer.name ?? '—'} <span className="font-normal text-ink-3">({r.referrer.code} · {r.linkOpens} link opens)</span> → {r.referred.name ?? '—'}
               </p>
-              <span className={`rounded-full px-3 py-1 text-sm font-semibold ${r.stage === 'REWARDED' ? 'bg-em-50 text-em-700' : r.stage === 'FLAGGED' ? 'bg-au-50 text-au-700' : r.stage === 'REJECTED' ? 'bg-paper-2 text-danger' : 'bg-paper-2 text-ink-2'}`}>{STAGE[r.stage]}</span>
+              <span className={`rounded px-3 py-1 text-sm font-semibold ${r.stage === 'REWARDED' ? 'bg-em-50 text-em-700' : r.stage === 'FLAGGED' ? 'bg-au-50 text-au-700' : r.stage === 'REJECTED' ? 'bg-paper-2 text-danger' : 'bg-paper-2 text-ink-2'}`}>{STAGE[r.stage]}</span>
             </div>
             <p className="text-sm text-ink-2 tabular-nums">
               {r.referrer.phone} → {r.referred.phone} · {r.source === 'LINK' ? 'via link' : 'typed code'} · joined {d(r.createdAt)} · first order {r.firstOrder ?? '—'} · delivered {d(r.deliveredAt)}

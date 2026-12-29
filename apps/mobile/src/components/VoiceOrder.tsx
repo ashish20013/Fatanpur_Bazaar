@@ -65,7 +65,7 @@ export function VoiceOrder({ ask, disabled, onYes }: { ask: string; disabled: bo
 
   return (
     <View style={{ gap: space[2] }}>
-      <Button label={`🎤 ${d.voiceOrder}`} variant="secondary" size="lg" disabled={disabled || phase !== null} onPress={() => void start()} />
+      <Button label={d.voiceOrder} variant="secondary" size="lg" disabled={disabled || phase !== null} onPress={() => void start()} />
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <Modal visible={phase !== null} transparent animationType="fade" onRequestClose={leave}>
         <View style={styles.shade}>

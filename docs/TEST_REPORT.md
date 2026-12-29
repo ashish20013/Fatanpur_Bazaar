@@ -865,3 +865,17 @@ E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
 | Release APK (Kotlin sach me compile) | bana; ek hi messaging service |
 
 **Nahi jaancha:** asli phone par awaaz, lock screen aur Xiaomi/Vivo ki rok; asli Firebase; staging. Iske liye guides/09 ka hissa ङ aur च.
+
+## Suraksha, dikhawat, soochna ki pasand — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 108/108 · 232/232 · 396/396 (naye: people 7, mfa 5, notify-choices 2, permission-switches 1, CF-20, cache 3) |
+| 45 ijaazat, har ek | band → 403, chalu → khula, phir band → 403; doosra darwaza nahi khulta |
+| Website E2E · home | 26/26 · HTML 28.3 KB, JS 159.9 KB (seema 160) |
+| Website ki 54 tasveer (mehmaan, grahak, admin, rider; 360 aur 1280) | kuch bahar nahi nikla |
+| `site-check` · secret · licence | kuch nahi mila · saaf · theek |
+| Asli Android 13 emulator (GitHub, commit e8162ed) | app khuli, login, rider panel, 0 crash. GPS wala kadam purane button ko dhoondh raha tha; kadam badla, naya run baaki |
+
+**Nikla aur theek hua:** 24 Dec ke baad ki har release APK khulte hi band ho jaati thi (R8 ne WorkManager ka hissa hata diya tha); ijaazat 40 se zyada ho to save nahi hoti thi.
+**Nahi jaancha:** asli phone, staging.

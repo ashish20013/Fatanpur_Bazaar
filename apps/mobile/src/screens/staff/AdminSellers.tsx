@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Check, Empty, Field, Pill, TextField } from '../../components/admin/AdminKit';
-import { colors, space, type as t } from '../../theme/tokens';
+import { type as t, colors, radius, space } from '../../theme/tokens';
 
 /**
  * P3a (A33–A35) — shops, the offers waiting for review, and the sellers of one product (add an offer,
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   ask: { borderColor: colors.au400, backgroundColor: colors.au50 },
   hit: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderColor: colors.line, paddingHorizontal: space[2] },
   offer: { gap: 4, borderTopWidth: 1, borderColor: colors.line, paddingTop: space[2], marginTop: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 999, borderWidth: 1, borderColor: colors.line2 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line2 },
   chipOn: { backgroundColor: colors.em700, borderColor: colors.em700 },
   chipTextOn: { fontSize: t.sm, color: colors.white, fontWeight: '700' },
 });

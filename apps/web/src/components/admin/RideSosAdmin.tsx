@@ -49,11 +49,11 @@ export function RideSosAdmin({ initial }: { initial: RideSos[] }): React.ReactNo
         />
         Show handled ones too
       </label>
-      {rows.length === 0 ? <p className="rounded border border-line bg-card p-4 text-base">No open SOS. 🙏</p> : null}
+      {rows.length === 0 ? <p className="rounded border border-line bg-card p-4 text-base">No open SOS.</p> : null}
       {rows.map((x) => (
         <section key={x.id} className={`space-y-1 rounded border bg-card p-4 text-base ${x.handledAt ? 'border-line' : 'border-danger'}`} aria-label={`SOS ${x.id}`}>
           <p className={x.handledAt ? 'font-semibold' : 'font-bold text-danger'}>
-            🚨 {x.rideNumber} · {x.role === 'CUSTOMER' ? 'Customer' : 'Rider'} {x.name ?? ''} · {formatDate(x.at)}
+            {x.rideNumber} · {x.role === 'CUSTOMER' ? 'Customer' : 'Rider'} {x.name ?? ''} · {formatDate(x.at)}
           </p>
           <p>Ride now: {x.rideStatus}</p>
           {x.note ? <p>“{x.note}”</p> : null}

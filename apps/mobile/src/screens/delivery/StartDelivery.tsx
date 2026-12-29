@@ -3,9 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AssignmentView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { LocationTracker } from '../../services/location';
 import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
 import { colors, space, type as t } from '../../theme/tokens';
 import { useRiderDict } from '../../store/lang';
 
@@ -34,7 +35,7 @@ export default function StartDeliveryScreen({ route, navigation }: NativeStackSc
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.icon}>🏍️</Text>
+      <Icon name="motorbike" size={48} color={colors.ink3} />
       <Text style={styles.help}>{en.delivery.pickedUpHelp}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={{ height: space[6] }} />

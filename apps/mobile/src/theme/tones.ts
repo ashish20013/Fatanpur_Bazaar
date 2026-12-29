@@ -45,16 +45,3 @@ function hash(s: string): number {
   for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h;
 }
-
-
-
-/** #rrggbb → the same hue, `delta` percentage points lighter or darker. Clamped, never clipped. */
-function shiftLightness(hex: string, delta: number): string {
-  const n = Number.parseInt(hex.slice(1), 16);
-  const f = 1 + delta / 100;
-  const ch = (shift: number): string => {
-    const v = Math.round(Math.min(255, Math.max(0, ((n >> shift) & 0xff) * f)));
-    return v.toString(16).padStart(2, '0');
-  };
-  return `#${ch(16)}${ch(8)}${ch(0)}`;
-}

@@ -42,7 +42,7 @@ export default function VoiceSearch({ lang, onText, onDone, onClose }: { lang: L
     );
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0b2618]/70 sm:items-center" role="dialog" aria-modal="true" aria-label={t.header.listening}>
-      <div className="fb-sheet w-full max-w-sm rounded-t-[22px] bg-card px-6 pb-8 pt-7 text-center shadow-3 sm:rounded-[22px]">
+      <div className="fb-sheet w-full max-w-sm rounded-t-lg bg-card px-6 pb-8 pt-7 text-center shadow-3 sm:rounded-lg">
         <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-em-700 text-au-200" style={{ animation: 'fb-pulse 1.4s ease-out infinite' }}>
           <Icon name="microphone" size={34} />
         </div>
@@ -50,7 +50,7 @@ export default function VoiceSearch({ lang, onText, onDone, onClose }: { lang: L
         <p className="mt-2 min-h-[1.6em] text-lg font-semibold text-em-700" aria-live="polite">
           {heard || t.header.voiceHint}
         </p>
-        <button type="button" onClick={onClose} className="mt-5 h-11 rounded-full border border-line-2 px-6 text-base font-semibold text-ink-2">
+        <button type="button" onClick={onClose} className="mt-5 h-11 rounded border border-line-2 px-6 text-base font-semibold text-ink-2">
           {t.common.cancel}
         </button>
       </div>

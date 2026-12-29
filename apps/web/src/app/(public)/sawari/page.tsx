@@ -1,3 +1,4 @@
+import { Trail } from '@/components/Trail';
 import { JoinButton } from '@/components/JoinButton';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -27,6 +28,7 @@ export default async function Page(): Promise<ReactNode> {
   const r = pickNs(lang, { r: nsRides }).r;
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
+      <Trail lang={lang} at={[{ name: r.title, path: '/sawari' }]} />
       <div className="flex items-center gap-3">
         <h1 className="text-xl font-bold">{r.title}</h1>
         <JoinButton lang={lang} role="DELIVERY_BOY" />

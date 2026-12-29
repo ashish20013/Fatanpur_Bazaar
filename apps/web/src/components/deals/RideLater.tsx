@@ -46,7 +46,7 @@ export function RideLater({ lang, cards, loggedIn }: { lang: Lang; cards: RideVe
       {kinds.length > 1 ? (
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={d.later}>
           {[null, ...kinds].map((k) => (
-            <button key={k ?? 'all'} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`min-h-11 rounded-full border px-4 text-base ${kind === k ? 'border-em-700 bg-em-700 font-semibold text-white' : 'border-line-2 bg-card'}`}>
+            <button key={k ?? 'all'} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`min-h-11 rounded border px-4 text-base ${kind === k ? 'border-em-700 bg-em-700 font-semibold text-white' : 'border-line-2 bg-card'}`}>
               {k ? r.kind[k] : d.all}
             </button>
           ))}

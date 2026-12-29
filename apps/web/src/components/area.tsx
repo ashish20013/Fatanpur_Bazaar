@@ -163,8 +163,8 @@ export function SorryScreen({
       aria-modal="true"
       aria-label={t.sorry.title}
     >
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto fb-sheet rounded-t-[22px] bg-card shadow-3 sm:rounded-[22px]">
-        <div className="space-y-1 px-4 pb-3 pt-5 text-center">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto fb-sheet rounded-t-lg bg-card shadow-3 sm:rounded-lg">
+        <div className="space-y-1 px-4 pb-3 pt-5">
           <span className="mx-auto mb-2 grid h-14 w-14 place-items-center rounded-full bg-au-50 text-au-700 ring-1 ring-au-200" aria-hidden="true">
             <Icon name="scooter" size={28} />
           </span>

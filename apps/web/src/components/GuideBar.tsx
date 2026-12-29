@@ -46,7 +46,7 @@ export function GuideBar({ lang, text, step = '', words, now = false, className 
 
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${className}`}>
-      <button type="button" onClick={() => (on ? stop() : void speak(false))} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-em-600 bg-card px-4 text-base font-semibold text-em-700">
+      <button type="button" onClick={() => (on ? stop() : void speak(false))} className="inline-flex min-h-12 items-center gap-2 rounded border border-em-600 bg-card px-4 text-base font-semibold text-em-700">
         <Icon name={on ? 'x' : 'speakerphone'} size={20} /> {on ? words.stop : words.listen}
       </button>
       {auto === null ? null : (

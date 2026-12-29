@@ -25,6 +25,7 @@ const hi = {
   test: 'सर्वर की key जाँचें',
   testOk: (km: string): string => `ठीक है: Google ने ${km} km का रास्ता बताया।`,
   testNo: 'key नहीं चली: ',
+  testSkip: 'Google से पूछा ही नहीं, key शायद ठीक है: ',
   resume: 'Google से अभी दोबारा पूछें',
   toOsm: 'Google बंद करें',
   toAuto: 'Google चालू करें (AUTO)',
@@ -75,6 +76,7 @@ const en: typeof hi = {
   test: 'Test the server key',
   testOk: (km: string): string => `Working: Google gave a road of ${km} km.`,
   testNo: 'The key did not work: ',
+  testSkip: 'Google was not asked, the key may be fine: ',
   resume: 'Ask Google again now',
   toOsm: 'Switch Google off',
   toAuto: 'Switch Google on (AUTO)',
@@ -104,3 +106,10 @@ const en: typeof hi = {
 export const mapAdminWords = { hi, en };
 /** the settings that belong on the Maps screen */
 export const isMapSetting = (key: string): boolean => /^(map_|google_maps_|routing_)/.test(key);
+
+/** Why the test of the server key gave no road. Only Google's own refusals say something about the key. */
+export function mapTestNote(lang: 'hi' | 'en', why: string | null): string {
+  const t = mapAdminWords[lang];
+  const reason = why ? ((t.why as Record<string, string>)[why] ?? why) : '';
+  return (why && !why.startsWith('GOOGLE_') ? t.testSkip : t.testNo) + reason;
+}

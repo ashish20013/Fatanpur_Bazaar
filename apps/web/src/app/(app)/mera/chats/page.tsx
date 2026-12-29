@@ -32,7 +32,7 @@ export default async function ChatsPage(): Promise<ReactNode> {
                       <span aria-label={c.peerOnline ? t.online : t.offline} className={`h-2 w-2 rounded-full ${c.peerOnline ? 'bg-em-600' : 'bg-ink-3/40'}`} />
                       {c.peerName}
                     </span>
-                    {c.unread ? <span className="rounded-full bg-em-700 px-2 text-sm font-bold text-white">{c.unread}</span> : <span className="text-xs text-ink-3">{c.lastMessageAt ? formatDate(c.lastMessageAt, lang) : ''}</span>}
+                    {c.unread ? <span className="rounded bg-em-700 px-2 text-sm font-bold text-white">{c.unread}</span> : <span className="text-xs text-ink-3">{c.lastMessageAt ? formatDate(c.lastMessageAt, lang) : ''}</span>}
                   </span>
                   <span className="block text-sm text-ink-3">{c.orderNumber ? t.order(c.orderNumber) : ''}{c.active ? '' : ` · ${t.over}`}</span>
                   {c.lastPreview ? <span className="block truncate text-sm text-ink-2">{c.lastPreview}</span> : null}

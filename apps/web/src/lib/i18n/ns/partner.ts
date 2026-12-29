@@ -50,13 +50,13 @@ const hi = {
   village: 'गाँव / क्षेत्र',
   about: 'अपने बारे में (ज़रूरी नहीं)',
   submit: 'आवेदन भेजें',
-  sent: 'आवेदन मिल गया ✓ — जाँच के बाद हम आपको सूचना देंगे।',
+  sent: 'आवेदन मिल गया — जाँच के बाद हम आपको सूचना देंगे।',
   pending: 'आपका आवेदन जाँच में है। फ़ैसला होते ही सूचना मिलेगी।',
   withdraw: 'आवेदन वापस लें',
   withdrawn: 'आवेदन वापस ले लिया गया।',
   myApps: 'मेरे आवेदन',
   note: 'टिप्पणी',
-  approvedRelogin: 'मंज़ूर ✓ — एक बार लॉग आउट करके दोबारा लॉगिन करें।',
+  approvedRelogin: 'मंज़ूर — एक बार लॉग आउट करके दोबारा लॉगिन करें।',
   status: { PENDING: 'जाँच में', APPROVED: 'मंज़ूर', REJECTED: 'नामंज़ूर', WITHDRAWN: 'वापस लिया' },
 };
 
@@ -109,13 +109,13 @@ const en: Widen<typeof hi> = {
   village: 'Village / area',
   about: 'About you (optional)',
   submit: 'Send application',
-  sent: 'Application received ✓ — we will notify you after review.',
+  sent: 'Application received — we will notify you after review.',
   pending: 'Your application is under review. You will be notified of the decision.',
   withdraw: 'Withdraw application',
   withdrawn: 'Application withdrawn.',
   myApps: 'My applications',
   note: 'Note',
-  approvedRelogin: 'Approved ✓ — log out once and log in again.',
+  approvedRelogin: 'Approved — log out once and log in again.',
   status: { PENDING: 'Under review', APPROVED: 'Approved', REJECTED: 'Not approved', WITHDRAWN: 'Withdrawn' },
 };
 

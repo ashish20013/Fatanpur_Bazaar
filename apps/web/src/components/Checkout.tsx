@@ -213,7 +213,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
 
   const stepCls = (on: boolean): string => `grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${on ? 'bg-em-700 text-au-200' : 'bg-paper-2 text-ink-3'}`;
   const payCard = (m: PaymentMethod, icon: string, title: string, hint: string, blockedBecause: string | null = null): React.ReactNode => (
-    <label className={`flex items-center gap-3 rounded-xl border p-3.5 transition-colors duration-150 ${blockedBecause ? 'cursor-not-allowed border-line-2 bg-paper-2 text-ink-2' : method === m ? 'cursor-pointer border-em-600 bg-em-50 ring-1 ring-em-600' : 'cursor-pointer border-line-2 bg-card hover:border-em-300'}`}>
+    <label className={`flex items-center gap-3 rounded-lg border p-3.5 transition-colors duration-150 ${blockedBecause ? 'cursor-not-allowed border-line-2 bg-paper-2 text-ink-2' : method === m ? 'cursor-pointer border-em-600 bg-em-50 ring-1 ring-em-600' : 'cursor-pointer border-line-2 bg-card hover:border-em-300'}`}>
       <input type="radio" name="pay" className="h-5 w-5 accent-em-700" checked={method === m && !blockedBecause} disabled={Boolean(blockedBecause)} onChange={() => setMethod(m)} />
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-au-50 text-em-700 ring-1 ring-au-200">
         <Icon name={icon} size={20} />
@@ -347,7 +347,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
                 <ul className="space-y-2">
                   {list.map((a) => (
                     <li key={a.id}>
-                      <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors duration-150 ${addressId === a.id ? 'border-em-600 bg-em-50 ring-1 ring-em-600' : 'border-line-2 hover:border-em-300'} ${a.isServiceable ? '' : 'cursor-not-allowed bg-paper-2 text-ink-2'}`}>
+                      <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors duration-150 ${addressId === a.id ? 'border-em-600 bg-em-50 ring-1 ring-em-600' : 'border-line-2 hover:border-em-300'} ${a.isServiceable ? '' : 'cursor-not-allowed bg-paper-2 text-ink-2'}`}>
                         <input type="radio" name="address" className="mt-1 h-5 w-5 accent-em-700" checked={addressId === a.id} disabled={!a.isServiceable} onChange={() => setAddressId(a.id)} />
                         <span className="min-w-0 flex-1">
                           <span className="block text-body font-semibold">
@@ -397,7 +397,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
                       role="radio"
                       aria-checked={on}
                       onClick={() => setSlotId(o.id)}
-                      className={`min-h-12 rounded-xl border px-4 text-left text-base ${on ? 'border-em-600 bg-em-50 font-semibold ring-1 ring-em-600' : 'border-line-2 bg-white'}`}
+                      className={`min-h-12 rounded-lg border px-4 text-left text-base ${on ? 'border-em-600 bg-em-50 font-semibold ring-1 ring-em-600' : 'border-line-2 bg-white'}`}
                     >
                       {lang === 'en' ? o.labelEn : o.labelHi}
                       {o.fee !== null ? <span className="block text-sm font-normal text-ink-3">{Number(o.fee) === 0 ? t.checkout.slotFree : t.checkout.slotFee(o.fee)}</span> : null}
@@ -425,7 +425,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               </label>
             ) : null}
 
-            <details className="group mt-4 rounded-xl border border-line px-3.5 py-2.5">
+            <details className="group mt-4 rounded-lg border border-line px-3.5 py-2.5">
               <summary className="flex cursor-pointer list-none items-center justify-between text-base font-semibold text-em-800">
                 <span className="flex items-center gap-2">
                   <Icon name="ticket" size={18} /> {t.checkout.coupon}
@@ -439,7 +439,7 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
                   onChange={(e) => setCoupon(e.target.value.toUpperCase().slice(0, 30))}
                   placeholder={t.checkout.couponPlaceholder}
                   aria-label={t.checkout.coupon}
-                  className="h-12 min-w-0 flex-1 rounded-xl border border-line-2 bg-card px-3 text-body uppercase outline-none focus:border-em-600"
+                  className="h-12 min-w-0 flex-1 rounded-lg border border-line-2 bg-card px-3 text-body uppercase outline-none focus:border-em-600"
                 />
                 <button type="button" onClick={() => setAppliedCoupon(coupon.trim() || null)} className={buttonClass('secondary', 'md')}>
                   {t.checkout.apply}
@@ -448,14 +448,14 @@ export function Checkout({ lang, lines, addresses, preferredAddressId, walletBal
               {appliedCoupon && quote && Number(quote.discount) > 0 ? <p className="mt-2 text-base text-ok">{t.checkout.applied(appliedCoupon)}</p> : null}
             </details>
 
-            <details className="group mt-2 rounded-xl border border-line px-3.5 py-2.5">
+            <details className="group mt-2 rounded-lg border border-line px-3.5 py-2.5">
               <summary className="flex cursor-pointer list-none items-center justify-between text-base font-semibold text-em-800">
                 <span className="flex items-center gap-2">
                   <Icon name="notes" size={18} /> {t.checkout.note}
                 </span>
                 <Icon name="chevron-down" size={18} className="transition-transform duration-150 group-open:rotate-180" />
               </summary>
-              <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 500))} rows={2} aria-label={t.checkout.note} className="mt-3 w-full rounded-xl border border-line-2 bg-card p-3 text-body outline-none focus:border-em-600" />
+              <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 500))} rows={2} aria-label={t.checkout.note} className="mt-3 w-full rounded-lg border border-line-2 bg-card p-3 text-body outline-none focus:border-em-600" />
             </details>
           </section>
         </div>

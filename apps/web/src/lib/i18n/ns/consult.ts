@@ -42,7 +42,7 @@ const hi = {
   cancelHelp: (h: number) => (h > 0 ? `परामर्श से ${h} घंटे पहले तक रद्द करने पर पूरा पैसा वॉलेट में।` : 'समय से पहले रद्द करने पर पूरा पैसा वॉलेट में।'),
   refunded: (r: string) => `₹${r} आपके वॉलेट में लौटाए गए`,
   videoSoon: 'समय पर डॉक्टर वीडियो कॉल से जुड़ेंगे — वीडियो इसी पेज पर जल्द।',
-  booked: 'परामर्श पक्का ✓',
+  booked: 'परामर्श पक्का',
   // v2 P9d-3
   video: 'वीडियो कॉल शुरू करें',
   videoHelp: (a: string) => `वीडियो कॉल ${a} से — डॉक्टर के जुड़ते ही कॉल करें या उनकी कॉल का इंतज़ार करें। कॉल 10 मिनट तक।`,
@@ -99,7 +99,7 @@ const en: Widen<typeof hi> = {
   cancelHelp: (h) => (h > 0 ? `Cancel up to ${h} hours before and the whole fee returns to your wallet.` : 'Cancel before the time and all the money goes to your wallet.'),
   refunded: (r) => `₹${r} returned to your wallet`,
   videoSoon: 'At the time, the doctor joins by video call — video comes to this page soon.',
-  booked: 'Consultation confirmed ✓',
+  booked: 'Consultation confirmed',
   video: 'Start video call',
   videoHelp: (a) => `Video call from ${a} — call when the doctor is online, or wait for the doctor's call. Up to 10 minutes.`,
   videoNow: "Call as soon as the doctor is online, or wait for the doctor's call (keep this page open).",

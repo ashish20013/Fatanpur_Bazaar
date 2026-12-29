@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   body: { fontSize: t.md, fontFamily: font.body, color: colors.ink2 },
   label: { fontSize: t.md, fontFamily: font.bodySemi, color: colors.ink, marginTop: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[2] },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.g700, borderColor: colors.g700 },
   chipText: { fontSize: t.md, color: colors.ink2 },
   chipTextOn: { color: colors.card },

@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: space[3], backgroundColor: colors.card },
   name: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   badges: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  badge: { fontSize: t.sm, color: colors.ink2, backgroundColor: colors.paper2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  badge: { fontSize: t.sm, color: colors.ink2, backgroundColor: colors.paper2, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   best: { color: colors.em700 },
   warn: { color: colors.warn },
   chosen: { fontSize: t.sm, color: colors.em700 },

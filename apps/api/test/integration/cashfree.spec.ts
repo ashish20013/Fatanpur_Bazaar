@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import type { QuoteResponse } from '@fb/shared-types';
 import { post, put, type TestApp, createTestApp, idemKey } from '../helpers/app';
+import { PaymentsService } from '../../src/modules/payments/payments.service';
 import { resetDb } from '../helpers/db';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, issueToken } from '../helpers/fixtures';
 
@@ -214,5 +215,21 @@ describe('Cashfree (P4)', () => {
     assert.equal(Number(w?.balance ?? 0), total);
     const p = await t.db('payments as p').join('orders as o', 'o.id', 'p.order_id').where('o.order_number', no).first('p.gateway_payment_id as id', 'p.status');
     assert.deepEqual([String(p.id), p.status], ['9001', 'PAID']);
+  });
+
+  test('CF-20 (C269) our side stumbled after "received": the message is worked through again, once; a paid order left behind is confirmed', async () => {
+    await gatewayOn(await owner());
+    const s = await shop();
+    const payments = t.app.get(PaymentsService);
+    const [lost, behind] = [await placeGateway(s), await placeGateway(s)];
+    const total = Number((await t.db('orders').where({ order_number: lost }).first('grand_total')).grand_total);
+    await t.db('webhook_events').insert({ provider: 'cashfree', event_id: 'PAYMENT_SUCCESS_WEBHOOK:9001', event_type: 'captured', payload: success(lost, total), signature_ok: 1, error: 'Error: connection lost', created_at: t.db.raw('NOW() - INTERVAL 5 MINUTE') });
+    await t.db('orders').where({ order_number: behind }).update({ payment_status: 'PAID', updated_at: t.db.raw('NOW() - INTERVAL 5 MINUTE') });
+    for (let i = 0; i < 2; i++) await payments.reconcileStale();
+    const row = async (no: string): Promise<string[]> => Object.values(await t.db('orders').where({ order_number: no }).first('status', 'payment_status')) as string[];
+    assert.deepEqual(await row(lost), ['CONFIRMED', 'PAID']);
+    assert.deepEqual(await row(behind), ['CONFIRMED', 'PAID']);
+    assert.ok((await t.db('webhook_events').where({ provider: 'cashfree' }).first('processed_at')).processed_at);
+    assert.equal(Number((await t.db('wallets').where({ user_id: s.cust.id }).first('balance'))?.balance ?? 0), 0, 'not taken for a second payment');
   });
 });

@@ -87,7 +87,7 @@ export function PayoutsBoard({ initialDue, initialHistory }: { initialDue: Payou
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`rounded-full px-3 py-1 text-sm font-semibold ${badge}`}>{d.hours} h</span>
+                      <span className={`rounded px-3 py-1 text-sm font-semibold ${badge}`}>{d.hours} h</span>
                       <span className="text-lg font-bold tabular-nums">₹{d.due}</span>
                     </div>
                   </div>

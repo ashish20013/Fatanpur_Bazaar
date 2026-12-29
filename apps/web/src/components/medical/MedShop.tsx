@@ -174,7 +174,7 @@ export function MedShop({ lang, stores, initial, addresses, loggedIn, children }
                 setStore(s.id || null);
                 void load(q, s.id || null);
               }}
-              className={`min-h-11 rounded-full border px-4 text-base ${(store ?? 0) === s.id ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}
+              className={`min-h-11 rounded border px-4 text-base ${(store ?? 0) === s.id ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}
             >
               {s.name}
               {s.isOpen ? '' : ` · ${m.shut}`}

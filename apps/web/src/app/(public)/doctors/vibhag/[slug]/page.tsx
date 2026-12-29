@@ -45,7 +45,7 @@ export default async function Page({ params }: P): Promise<ReactNode> {
     { name: name(dept), path: `/doctors/vibhag/${dept.slug}` },
   ];
   const chip = (d: DoctorDept, label: string): ReactNode => (
-    <Link key={d.id} href={`/doctors/vibhag/${d.slug}`} prefetch={false} aria-current={d.id === dept.id ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-base no-underline ${d.id === dept.id ? 'border-em-700 bg-em-700 font-semibold text-white' : 'border-line-2 bg-card text-ink'}`}>
+    <Link key={d.id} href={`/doctors/vibhag/${d.slug}`} prefetch={false} aria-current={d.id === dept.id ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded border px-4 text-base no-underline ${d.id === dept.id ? 'border-em-700 bg-em-700 font-semibold text-white' : 'border-line-2 bg-card text-ink'}`}>
       {label}
       {d.doctors && d.id !== top.id ? ` · ${d.doctors}` : ''}
     </Link>

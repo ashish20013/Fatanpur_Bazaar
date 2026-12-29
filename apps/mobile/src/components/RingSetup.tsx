@@ -9,6 +9,7 @@ import { useAuth } from '../store/auth';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { NotifyChoices } from './NotifyChoices';
 import { Sheet } from './Sheet';
 
 type Key = 'allowed' | 'orders' | 'calls' | 'fullScreen' | 'silent' | 'battery';
@@ -147,6 +148,7 @@ export function RingSetup(): React.JSX.Element | null {
                   <Button label={d.order} style={styles.half} disabled={busy} onPress={() => void real('ORDER')} />
                   <Button label={d.call} style={styles.half} disabled={busy} onPress={() => void real('CALL')} />
                 </View>
+                {works ? <NotifyChoices /> : null}
               </>
             ) : null}
           </>

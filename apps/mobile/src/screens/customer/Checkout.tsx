@@ -14,7 +14,7 @@ import { Money } from '../../components/Money';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Skeleton } from '../../components/Skeleton';
-import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { colors, radius, space, type as t } from '../../theme/tokens';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { VoiceOrder } from '../../components/VoiceOrder';
@@ -116,7 +116,6 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
   useEffect(() => {
     void loadAddresses();
     api.get<PrescriptionRow[]>('/prescriptions').then(setPrescriptions).catch(() => setPrescriptions([]));
-    // FIX H1: Load wallet balance for wallet toggle UI
     api.get<WalletInfo>('/users/me/wallet?perPage=1').then(setWalletInfo).catch(() => setWalletInfo(null));
   }, [loadAddresses]);
 
@@ -131,7 +130,6 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
 
   const items = (cart?.items ?? []).map((i) => ({ productId: i.productId, quantity: i.quantity, offerId: i.offerId ?? null, variantId: i.variantId ?? null }));
   const serviceSlotItem = (cart?.items ?? []).find((i) => i.itemType === 'SERVICE' && i.slotDate && i.slotStart);
-  // FIX C1: Determine orderType from cart items
   const hasService = (cart?.items ?? []).some((i) => i.itemType === 'SERVICE');
   const orderType = hasService ? 'SERVICE' : 'DELIVERY';
 
@@ -143,7 +141,6 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
     setQuoting(true);
     setQuoteError(null);
     try {
-      // FIX C1: Include orderType in quote request
       const q = await api.post<QuoteResponse>('/orders/quote', { addressId, items, couponCode: appliedCoupon, useWallet, paymentMethod: method, orderType, slotId: orderType !== 'SERVICE' && slotId ? slotId : undefined });
       setQuote(q);
       setCodBlock(q.cod && !q.cod.allowed ? (q.cod.reasonHi ?? hi.checkout.codOff) : null);
@@ -203,7 +200,6 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
           paymentMethod: method,
           prescriptionId: prescriptionId ?? undefined,
           note: note.trim() || undefined,
-          // FIX C1: Include orderType in order placement
           orderType,
           slot: serviceSlotItem?.slotDate && serviceSlotItem.slotStart ? { date: serviceSlotItem.slotDate, start: serviceSlotItem.slotStart } : undefined,
           slotId: orderType !== 'SERVICE' && quote?.slots ? quote.slots.selectedId : undefined,
@@ -367,8 +363,6 @@ export default function CheckoutScreen({ navigation }: NativeStackScreenProps<Cu
       {/* Disabled never silently vanishes — one line saying why (MASTER §10). */}
       {codBlock ? <Text style={styles.codBlock}>{codBlock}</Text> : null}
       {quote?.closedItems?.length ? <Text style={styles.codBlock}>{hi.checkout.itemOpensAt(quote.closedItems[0].opensAt)}</Text> : null}
-
-      {/* FIX H1: Wallet toggle UI */}
       {walletBalance > 0 ? (
         <View style={styles.walletCard}>
           <View style={{ flex: 1 }}>

@@ -10,14 +10,12 @@ import { Button } from '../../components/Button';
 import { QtyStepper } from '../../components/QtyStepper';
 import { Input } from '../../components/Input';
 import { ProductTile } from '../../components/ProductTile';
-import { Icon } from '../../components/Icon';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useName, useT, useUnitLabel } from '../../store/lang';
 import { useSite } from '../../store/lang';
-import { rupees } from '../../utils/format';
-import { assetUrl, CONFIG } from '../../config';
+import { assetUrl } from '../../config';
 import { useBuy } from '../../hooks/useBuy';
 import { PackSheet } from '../../components/PackSheet';
 import { OtherSellers } from '../../components/OtherSellers';
@@ -149,7 +147,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
             {view!.seller ? <Text style={styles.unit}>{site.product.from(pick(view!.seller.name, view!.seller.nameHi))}</Text> : null}
           </View>
 
-          {product.prescriptionRequired ? <Text style={styles.rxNote}>💊 {hi.product.prescriptionNeeded}</Text> : null}
+          {product.prescriptionRequired ? <Text style={styles.rxNote}>{hi.product.prescriptionNeeded}</Text> : null}
 
           <View style={styles.actionRow}>
             {product.buyEnabled === false ? (
@@ -159,7 +157,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
               <Text style={styles.outOfStockLabel}>{hi.product.outOfStock}</Text>
             ) : !view!.inStock ? (
               notified ? (
-                <Text style={styles.notifiedText}>✅ {hi.product.notified}</Text>
+                <Text style={styles.notifiedText}>{hi.product.notified}</Text>
               ) : (
                 <View style={{ flex: 1, gap: space[2] }}>
                   <Text style={styles.outOfStockLabel}>{hi.product.outOfStock}</Text>

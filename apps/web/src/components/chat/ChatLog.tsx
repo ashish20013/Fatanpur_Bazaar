@@ -32,13 +32,13 @@ export function ChatLog({ messages, lang, right, who, ticks }: { messages: Suppo
     const name = who?.(m) ?? null;
     return (
       <div key={m.id} className="flex flex-col gap-1.5">
-        {newDay ? <p className="mx-auto my-1 rounded-full bg-card px-3 py-0.5 text-sm text-ink-3 ring-1 ring-line">{day}</p> : null}
+        {newDay ? <p className="mx-auto my-1 rounded-sm bg-card px-3 py-0.5 text-sm text-ink-3 ring-1 ring-line">{day}</p> : null}
         {m.side === 'SYSTEM' ? (
           <p className="mx-auto max-w-[90%] rounded-lg bg-a-100 px-3 py-1.5 text-center text-sm text-ink-2">
             {m.body} <time dateTime={m.createdAt} className="whitespace-nowrap text-ink-3">{chatClock(m.createdAt)}</time>
           </p>
         ) : (
-          <div className={`w-fit max-w-[85%] rounded-xl px-3 pb-1 pt-1.5 ${mine ? 'ml-auto rounded-tr-sm bg-em-700 text-white' : 'mr-auto rounded-tl-sm bg-card text-ink ring-1 ring-line'}`}>
+          <div className={`w-fit max-w-[85%] rounded-lg px-3 pb-1 pt-1.5 ${mine ? 'ml-auto rounded-tr-sm bg-em-700 text-white' : 'mr-auto rounded-tl-sm bg-card text-ink ring-1 ring-line'}`}>
             {name && (newDay || prev?.side !== m.side) ? <p className={`text-sm font-semibold ${mine ? 'text-white/85' : 'text-em-700'}`}>{name}</p> : null}
             <p className="whitespace-pre-wrap break-words text-base">{m.body}</p>
             <p className={`-mt-0.5 text-right text-xs tabular-nums ${mine ? 'text-white/85' : 'text-ink-3'}`}>

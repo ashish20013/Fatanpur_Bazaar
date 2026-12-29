@@ -7,7 +7,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { useAuth } from '../../store/auth';
 import { useLang, useSite } from '../../store/lang';
-import { colors, space, type as t } from '../../theme/tokens';
+import { type as t, colors, radius, space } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Enquiry'>;
 
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   h1: { fontSize: t.xl, fontWeight: '700', color: colors.ink },
   item: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
   help: { fontSize: t.md, color: colors.ink2 },
-  ok: { fontSize: t.md, color: colors.em700, backgroundColor: colors.em50, padding: space[3], borderRadius: 12 },
+  ok: { fontSize: t.md, color: colors.em700, backgroundColor: colors.em50, padding: space[3], borderRadius: radius.md },
   err: { fontSize: t.md, color: colors.danger },
 });

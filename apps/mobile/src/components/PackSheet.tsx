@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2], marginBottom: space[2] },
   on: { borderColor: colors.em700, backgroundColor: colors.g50 },
   dot: { height: 22, width: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.line2, alignItems: 'center', justifyContent: 'center' },
-  dotIn: { height: 11, width: 11, borderRadius: 6, backgroundColor: colors.em700 },
+  dotIn: { height: 11, width: 11, borderRadius: radius.sm, backgroundColor: colors.em700 },
   name: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink },
   small: { fontFamily: font.body, fontSize: t.sm, color: colors.ink3 },
   price: { fontFamily: font.bodySemi, fontSize: t.lg, color: colors.ink },

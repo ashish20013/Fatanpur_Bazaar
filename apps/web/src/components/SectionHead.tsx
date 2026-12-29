@@ -36,7 +36,7 @@ export function SectionHead({
             block by the picture he just tapped rather than having to re-read the heading. Rounded
             square, like the rail card: a shop photograph does not survive a circle. */}
         <span
-          className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-md ring-1 ring-au-300 sm:h-7 sm:w-7 sm:rounded-lg lg:h-7 lg:w-7"
+          className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-lg ring-1 ring-au-300 sm:h-7 sm:w-7 sm:rounded-lg lg:h-7 lg:w-7"
           style={photo ? undefined : { background: tone.bg, color: tone.fg }}
         >
           {photo ? (
@@ -77,7 +77,7 @@ export function SectionHead({
       {href && more ? (
         <Link
           href={href}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line-2 bg-card px-3 py-1 text-[13px] font-semibold text-em-800 no-underline hover:border-em-300 sm:px-3.5 sm:py-1.5 sm:text-sm"
+          className="inline-flex shrink-0 items-center gap-1 rounded border border-line-2 bg-card px-3 py-1 text-[13px] font-semibold text-em-800 no-underline hover:border-em-300 sm:px-3.5 sm:py-1.5 sm:text-sm"
         >
           {more} <Icon name="chevron-right" size={16} />
         </Link>
