@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-30 04:53 IST — Suraksha script, RAM, bhoole order ki ghanti; purane se naye version ka rehearsal
+Kya maanga gaya: owner 30 Dec 02:48: ek jagah se saare project ke liye ModSecurity, RAM kam, website aur app ka poora audit; live deploy tabhi jab main kahun.
+Kya kiya: C279–C283. `infra/vps/` me vps-waf, vps-ram, vps-ssh (nayi) aur vps-monitor (website me anjaan program ki jaanch). Package ke chhed ki jaanch ab roz. Bina rider wale order ki ghanti ki seema (panel se do setting).
+Live: owner ne `hotfix-live` (f16e4e8: sirf Next.js 15.5.31, React 19.1.10) khud lagaya, 200 mila. Naye version par baaki kaam `v2-p2` me.
+Rehearsal (sandbox, asli Docker aur `vps-deploy`): live ka code + har haal ka order → naya version. 70 migration, 19 second. User, product, price, stock, pata, order, rider ka cash, login: sab barabar. Purani app jaisi request naye API par chali. Wapas purane version par bhi order lage.
+DB: koi nayi migration nahi. Do setting tab banti hain jab owner badle.
+Test: unit 232 · integration 408 · E2E 26 (ModSecurity ke peeche se) · app ki 19 kahaniyan ModSecurity ke peeche se. npm audit 0. Poora: TEST_REPORT.
+Nahi jaancha: asli server par charon script, asli phone, staging.
+Owner ko karna hai: SERVER-SURAKSHA.md ka kram; do purane order band karna; staging deploy; phone par APK.
+
 ## 2026-12-30 02:02 IST — Desktop card chhota; khaad-godam, yojana, naukri, vakil, khet-zameen
 Kya maanga gaya: owner 29 Dec 23:54, chhe kaam manzoor: desktop card, aur paanch nayi category.
 Kya kiya: C272–C278, A74. Card: naam aur daam ek line me, neeche kharidein, dukan ka naam product ke panne par. Paancho category ek hi "notice board" par: website, app, admin panel, Hindi aur English, har ek ka alag switch, shuru me sab band. Paanch tasveer khud banayi.

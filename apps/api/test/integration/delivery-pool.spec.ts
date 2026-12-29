@@ -121,6 +121,26 @@ describe('delivery pool (broadcast + self-claim)', () => {
     assert.equal(closed.open_slot, null);
   });
 
+  test('POOL: an order nobody took stops ringing after the panel hours, and stays quiet once someone is arranging it', async () => {
+    const admin = await createStaff(t.db, 'ADMIN', { globalAdmin: true, name: 'Ops' });
+    const alerts = t.app.get(AlertsService);
+    await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true }); // with nobody on duty the order also escalates by itself, at the same moment
+    const forgotten = await confirmedCodOrder();
+    assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), true, 'a fresh wait rings');
+    await t.db('notifications').where('type', 'alert.order_unassigned').del();
+    await t.db('orders').where({ order_number: forgotten.orderNumber }).update({ placed_at: t.db.raw('NOW() - INTERVAL 7 HOUR'), confirmed_at: t.db.raw('NOW() - INTERVAL 7 HOUR'), ready_at: null });
+    assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), false, 'seven hours old: no more ringing');
+    assert.ok((await alerts.unassigned()).some((o) => o.orderNumber === forgotten.orderNumber), 'it is still on the board');
+
+    await t.db('orders').where({ order_number: forgotten.orderNumber }).update({ ready_at: t.db.fn.now() });
+    assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), true, 'packed just now: the wait starts at packing');
+
+    const claimed = await confirmedCodOrder();
+    const { accessToken } = await issueToken(t.app, admin);
+    assert.equal((await post(t, `/admin/alerts/unassigned/${claimed.orderNumber}/arrange`, { token: accessToken })).status < 300, true);
+    assert.equal(await alerts.escalate(claimed.orderNumber, 'TIMEOUT'), false, 'someone said they are on it');
+  });
+
   test('POOL: an off-duty rider cannot claim', async () => {
     const { orderNumber } = await confirmedCodOrder();
     const rider = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: false });

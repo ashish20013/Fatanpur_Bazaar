@@ -6,7 +6,7 @@ on:
     branches: ['v2-*']
     paths: ['**/package-lock.json', '.github/workflows/security.yml', 'apps/web/next.config.js', 'apps/web/src/proxy.ts', 'tools/site-check.mjs']
   schedule:
-    - cron: '30 21 * * 6' # Sunday 3:00 am IST
+    - cron: '30 21 * * *' # every day 3:00 am IST: a package hole is used against live sites within days of being published
   workflow_dispatch:
 
 permissions:

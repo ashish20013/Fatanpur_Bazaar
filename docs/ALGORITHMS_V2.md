@@ -1625,6 +1625,7 @@ Pooछताछ: /mera/help?msg=<sawaal> (web) / Help {prefill} (app) — sirf b
 open(kind, ref{type,id,label}, cause, waitingSince) → INSERT IGNORE (unique kind+ref_id+open_slot=1) → ek khula row per intezaar
   wait_sec = abhi − waitingSince  (ORDER_RIDER: ready_at ?? confirmed_at ?? placed_at · SELLER_PACK: task created_at)
 resolve(kind, refId, how, by?, at?) → open_slot NULL, resolved_at, resolution, resolve_sec = at − opened_at
+Dohrana (C281, sirf TIMEOUT): intezaar = abhi − max(confirmed, ready, starts_at); ≥ alert_escalation_stop_hours (6) → chup · "intezaam kar raha hoon" ke alert_escalation_ack_quiet_min (30) tak chup. Board par order bana rehta hai
 Hook: AlertsService.escalate (bheja gaya to) → open ORDER_RIDER · AlertsService.resolve → CLAIMED/ASSIGNED
       SellerService.escalate → open SELLER_PACK NOT_STARTED · SellerService.act → STARTED
 Sweep (har minute, 200 tak): ORDER_RIDER — cancel → CANCELLED, active assignment → ASSIGNED (uska samay), delivered → DELIVERED

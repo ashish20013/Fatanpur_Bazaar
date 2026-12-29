@@ -339,6 +339,11 @@
 | C276 | Vakil: sirf naam, Bar Council number, adaalat, zila, tehsil, padhai, kaam ke kshetra, photo. Daam, tareef, rating, "galat hai" nahi; naam varnmala se. Card ki photo dekhe bina admin manzoor nahi kar sakta; badlaav par dobara jaanch | Owner 30 Dec + Bar Council niyam 36. Live par chalu karne se pehle vakil se likhit salah. |
 | C277 | Zameen: jagah sirf phone ki apni reading (100 m tak sahi, 15 minute se purani nahi), haath se likhi jagah nahi. Kharidne aur bechne wale seedhi chat karte hain, call aur number nahi | Owner 30 Dec. C135 (customer care ke zariye hi) ka apvaad, sirf zameen ke liye. |
 | C278 | In post ki photo: 600×600 aur kabhi 20 KB se zyada nahi, chahe thodi naram ho | Owner ne "20 km" likha, matlab 20 KB. Product photo me 20 KB lakshya hai, yahan seema. |
+| C279 | ModSecurity ek jagah se, is Nginx ki har site par (doosre project bhi). Pehle sirf likhe; React/Next.js command wala hamla pehle din se roke | Owner 30 Dec: "Centralized ModSecurity for all project". 7 din likhna isliye ki sahi grahak na ruke. Log me body/cookie nahi |
+| C280 | Website ke container ko bahar ka internet nahi milta; API ko milta hai | Website sirf API se baat karti hai. Kisi chhed se koi andar aaye to bhi server doosron ke khilaf istemal na ho |
+| C281 | Bina rider wale order ki ghanti 6 ghante baad ruk jaati hai, aur "main intezaam kar raha hoon" ke 30 minute tak chup rehti hai. Dono panel se | Live par ek bhoola order hafton tak har 5 minute bajta raha. Order board par bana rehta hai. Intezaar packing ya dukan khulne se ginte hain, jo baad me ho |
+| C282 | Package ke chhed ki jaanch roz (pehle hafte me ek baar) | Aisa chhed khabar aane ke kuch din me hi istemal hone lagta hai |
+| C283 | SSH me password band, sirf chaabi; script pehle PC ki chaabi ka login dekhti hai aur 5 minute me pakka na ho to khud wapas | Owner bahar na rah jaaye |
 
 ## G. Khule sawaal (10 Dec)
 

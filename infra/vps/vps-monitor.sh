@@ -10,6 +10,7 @@
 #   website / API+DB down · container band/unhealthy · disk > 85% · RAM < 10% khaali · swap > 50%
 #   OOM kill · raat ka backup 26 ghante se purana · Drive backup 26 ghante se purana · SSL < 14 din
 #   /srv/*/health-check (jaise callrelay: RAM % aur relay traffic seema se upar)
+#   website ke container me node ke siva koi program (ghuspaith ka nishaan)
 # Thresholds: /srv/_infra/monitor.conf (badalne ke liye script dobara nahi chalana)
 # Dashboard: Netdata (Docker, official image), sirf 127.0.0.1:19999 → Nginx + password + HTTPS
 # =============================================================================
@@ -134,6 +135,7 @@ echo "$( ((oom)) && echo FAIL || echo OK) oom            $oom OOM events"
 
 # 5. raat ka backup (har project jisme backups/db hai)
 for d in "$ROOT"/*/backups/db; do
+  [[ -e ${d%/backups/db}/.paused ]] && continue   # vps-ram.sh ne jaanbujh kar band kiya
   [[ -d $d ]] || continue; p=$(basename "$(dirname "$(dirname "$d")")")
   f=$(ls -1t "$d"/*.sql.gz 2>/dev/null | head -1)
   if [[ -n $f ]]; then age=$(( (NOW - $(stat -c %Y "$f"))/3600 )); else age=9999; fi
@@ -152,6 +154,16 @@ for h in "$ROOT"/*/health-check; do
   if hmsg=$(timeout 30 "$h" 2>&1); then hok=1; else hok=0; fi
   result "$hn" $hok "$(tail -1 <<<"$hmsg")"
 done
+
+# 6c. website ke container me sirf node chalna chahiye. Koi aur program 5 second se zyada tike to koi andar hai.
+others() { docker top "$1" -eo pid,args 2>/dev/null | awk 'NR>1 && $2 !~ /^(next-server|node|[^ ]*\/node|[^ ]*docker-init|[^ ]*tini)$/ {print $1}' | sort; }
+if command -v docker >/dev/null; then
+  for c in $(docker ps --format '{{.Names}}' | grep -E -- '-(web|admin)-[0-9]+$'); do
+    first=$(others "$c"); stay=""
+    [[ -n $first ]] && { sleep 5; stay=$(comm -12 <(echo "$first") <(others "$c") | grep -c .); }
+    result "andar-$c" $([[ ${stay:-0} -eq 0 ]] && echo 1 || echo 0) "$c: andar ${stay:-0} anjaan program (0 hona chahiye)"
+  done
+fi
 
 # 7. SSL certificates
 for c in /etc/letsencrypt/live/*/cert.pem; do

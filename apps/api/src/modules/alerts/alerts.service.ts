@@ -46,6 +46,9 @@ export interface OrderSummary {
  * someone", are `audit_logs` rows. Both tables already exist, are already indexed on what is
  * queried here, and are already append-only.
  */
+/** Waiting starts at the last of: confirmed, packed by the shop, or the hour the shop opens (C238). */
+const WAITED_MIN = `TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(confirmed_at, placed_at), COALESCE(ready_at, placed_at), COALESCE(starts_at, placed_at)), NOW()) AS waited_min`;
+
 @Injectable()
 export class AlertsService implements OnModuleDestroy {
   /**
@@ -261,11 +264,13 @@ export class AlertsService implements OnModuleDestroy {
     if (!order) return false;
 
     // Already taken, or no longer waiting for a rider → nothing to escalate.
-    const row = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status');
+    const row = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status', this.db.raw(WAITED_MIN));
     if (!row) return false;
     const taken = await this.db('delivery_assignments').where({ order_id: row.id }).whereIn('status', ACTIVE_ASSIGNMENT).first('id');
     if (taken) return false;
     if (!['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'SCHEDULED'].includes(String(row.status))) return false;
+
+    if (cause === 'TIMEOUT' && (await this.repeatIsNoise(orderNumber, Number(row.waited_min), config))) return false;
 
     // One alert per order per repeat window. With repeats off, cycle is always 0 → exactly one.
     const window = config.escalationRepeatSec > 0 ? config.escalationRepeatSec * 1000 : Number.MAX_SAFE_INTEGER;
@@ -307,6 +312,17 @@ export class AlertsService implements OnModuleDestroy {
 
     if (config.escalationRepeatSec > 0) this.armRepeat(orderNumber, config.escalationRepeatSec);
     return true;
+  }
+
+  /**
+   * A forgotten order once rang the owner every five minutes for weeks: 16,000 alerts nobody could
+   * act on. The order stays on the board either way; only the repeated ringing ends.
+   */
+  private async repeatIsNoise(orderNumber: string, waitedMin: number, config: AlertConfig): Promise<boolean> {
+    if (config.escalationStopHours > 0 && waitedMin >= config.escalationStopHours * 60) return true;
+    if (config.escalationAckQuietMin <= 0) return false;
+    const ack = await this.arrangingBy(orderNumber);
+    return ack !== null && Date.now() - new Date(ack.at).getTime() < config.escalationAckQuietMin * 60_000;
   }
 
   private armRepeat(orderNumber: string, sec: number): void {

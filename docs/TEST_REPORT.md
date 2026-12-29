@@ -897,3 +897,18 @@ E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
 
 **Jaanch me nikla aur theek hua:** likhne wala apni ruki hui post nahi khol pata tha (route par login padha hi nahi jaata tha); rider vakil ka card nahi bhej pata tha; notice board ki ijaazat se dukandar ke bank ke kaagaz bhi khul jaate the, ab sirf CSC, Bar Council aur Aadhaar.
 **Nahi jaancha:** asli khet me asli phone ki location, staging.
+
+## 2026-12-30 — Server script aur upgrade rehearsal
+
+| Kya | Kahan | Nateeja |
+|---|---|---|
+| API unit / integration | sandbox, MariaDB | 232/232 · 408/408 |
+| Website E2E | ModSecurity ke peeche | 26/26, galat pakad 0 |
+| App ki kahaniyan | ModSecurity ke peeche | 19/19 chali, galat pakad 0 |
+| ModSecurity | Ubuntu 26.04, Nginx 1.28.3, CRS 3.3.8 | nishaan wali request 403; mamooli request, Hindi, photo upload 200; site-wise rokna/chhodna theek |
+| ModSecurity ki RAM | teeno Nginx process | 19 → 125 MB, paanch reload ke baad bhi wahi |
+| vps-ram apply / undo | Docker | website aur API 200; website se internet band, API se khula; undo ke baad purani haalat |
+| vps-ssh | OpenSSH 10.2 | bina PC ki chaabi ke mana karta hai; band, pakka, kholo theek. Khud wapas hone wali ghadi asli systemd par nahi jaanchi |
+| 018 → 088 upgrade | `vps-deploy`, Docker | 19 second; user 10, product 345, stock 11546, order total 1315.00: pehle aur baad me barabar |
+| Wapas purane version par | `vps-rollback` | website 200, order lage aur deliver hue |
+
