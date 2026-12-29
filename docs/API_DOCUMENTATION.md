@@ -892,3 +892,13 @@ The same `/care` routes; a list without `kind` means test centres only.
 - A blocked person gets `ACCOUNT_DISABLED` on the next request; the app then forgets the login.
 - After `POST /auth/otp/verify` a staff login with a second lock answers `{mfa: 'CODE' | 'SETUP', ticket, expiresIn}` instead of tokens. Then `POST /auth/mfa/verify {ticket, code}`, or `/auth/mfa/setup {ticket}` → `/setup/confirm {ticket, code}`. Own lock: `GET /auth/mfa` · `POST /auth/mfa/start | enable | backup-codes | disable`. Owner: `POST /admin/staff/:id/mfa-reset`.
 - `GET /users/me/notification-choices` → `[{topic, on}]` for the caller's role · `PATCH` the same path `{topic, on}`. Topics: shared `NOTIFY_TOPICS`; anything else is 400.
+
+## Notice board (C273–C278 — migration 088)
+`:kind` = `khad | yojana | naukri | vakil | zameen`. A switched-off category answers 404 everywhere.
+- `GET /board/:kind?part&topic&stage&villageId&q&page&perPage` and `GET /board/posts/:id` (open; with a login `mine`, `votes.mine`, and `own` for the writer and the admin) → `BoardPost`.
+- `GET /board/rights` → `{open, canPost, poster}` · `GET /board/mine` · `POST /board/:kind` (fields per category: `board.schemas.ts`; land also `deviceFixId` from `POST /location/fixes`, never a typed place) · `PATCH | DELETE /board/posts/:id` · `POST | DELETE /board/posts/:id/photo` (field `photo`, ≥ 600×600, ≤ 8 MB in, ≤ 20 KB kept).
+- `POST /board/posts/:id/vote {stillThere}` (fertiliser) · `POST /board/posts/:id/report` → `{ok, hidden}`.
+- `POST /board/poster {kind: 'CSC' | 'OTHER', name, centreNo?, villageText, about?}`; papers through `/partners/documents` (`CSC_ID`, `BAR_ID`, `AADHAAR`), now open to every role that has a reason to send one.
+- `POST /chats/land/:id` → `ChatView` (kind `LAND`). When the land is gone: `canSend: false, blocked: 'POST_GONE'`.
+- Staff, permission `board.manage`: `GET /admin/board?status&kind` · `POST /admin/board/:id/approve | reject {reason}` · `GET /admin/board/posters?status` · `POST /admin/board/posters/:id/approve | reject | stop` · `GET /admin/board/papers/:userId` and `POST …/:id/review` (only the three papers above, never a bank proof).
+- Settings: `board_khad_days` 30, `board_result_days` 30, `board_land_days` 0 (= stays), `board_posts_per_day` 3, `board_report_limit` 3, `board_land_accuracy_m` 100, `board_link_hosts`, `board_{csc,other,lawyer}_docs_required`.

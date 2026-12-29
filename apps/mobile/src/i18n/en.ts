@@ -113,6 +113,7 @@ export const en = {
     online: 'Online',
     offline: 'Offline',
     blockedOffline: 'The other side is not online — you can write once they are',
+    blockedGone: 'This land is no longer listed',
     blockedOver: 'This is over — talk to customer care now',
     yourName: 'Your name',
     nameFirst: 'Write your name first',

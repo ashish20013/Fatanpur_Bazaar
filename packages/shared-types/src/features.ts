@@ -211,6 +211,41 @@ export const FEATURES = [
     labelEn: 'Old medicines category (Android app)',
     hintEn: 'Pharmacy categories inside the Android app (the website pharmacy follows its own vertical switch). Off until the Play health declaration is accepted.',
   },
+  {
+    key: 'farm_news',
+    defaultOn: false,
+    labelHi: 'खाद-गोदाम (किसान सूचना)',
+    labelEn: 'Fertiliser news (farmers)',
+    hintEn: 'Page /khad: anyone signed in tells where fertiliser or seed is given out today. Posts go by themselves after the days set in Settings → Content.',
+  },
+  {
+    key: 'schemes',
+    defaultOn: false,
+    labelHi: 'सरकारी योजना',
+    labelEn: 'Government schemes',
+    hintEn: 'Page /yojana. Written only by an admin (board.manage), registered CSC centres and people you approved (Admin → Notice board → CSC). Every post carries the official link.',
+  },
+  {
+    key: 'jobs',
+    defaultOn: false,
+    labelHi: 'नौकरी (सरकारी / प्राइवेट)',
+    labelEn: 'Jobs (government / private)',
+    hintEn: 'Page /naukri, written by the same people. Last date, exam, admit card and result stay in one post; it goes 30 days after the result.',
+  },
+  {
+    key: 'lawyers',
+    defaultOn: false,
+    labelHi: 'वकील (सूची)',
+    labelEn: 'Lawyers (directory)',
+    hintEn: 'Page /vakil: a plain list a lawyer adds himself to; shown only after you check his Bar Council number. No rating, no fee, no "best" (Bar Council Rule 36). Take a lawyer\'s written advice before switching it on.',
+  },
+  {
+    key: 'land',
+    defaultOn: false,
+    labelHi: 'खेत-ज़मीन (बेचना-खरीदना)',
+    labelEn: 'Land for sale',
+    hintEn: 'Page /zameen: the owner lists his land standing on it (the phone\'s GPS is taken). Buyer and seller write to each other inside the app; needs customer care chat on.',
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];

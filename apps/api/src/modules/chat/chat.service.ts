@@ -48,6 +48,8 @@ export type ConvRow = {
   /** v2 P14h — CARE conversations: customer ↔ test centre */
   care_booking_id?: number | null;
   consultation_id?: number | null;
+  /** C273 — LAND conversations: buyer ↔ the person who listed the land */
+  land_id?: number | null;
   guest_name?: string | null;
   waiting_since?: Date | string | null;
   call_asked_at?: Date | string | null;
@@ -70,6 +72,7 @@ export const isSupportStaff = (u: AuthUser): boolean => (u.role === 'ADMIN' || u
  *   C229 (owner 27 Dec): the customer talks to whoever serves him — rider, worker, doctor, store, centre — while that is on;
  *   C230: nobody answers → a reminder after 5 minutes, after 10 customer care sees the whole conversation and may answer in it;
  *   C232: a visitor without an account may write to customer care under a name;
+ *   C273 (owner 30 Dec): buyer ↔ the person selling his land, while it is listed; two private people, so no clock runs and nobody rings;
  *   seller ↔ customer: never (customer care talks to the shop on the customer's behalf — C135);
  *   C240 (owner 29 Dec): nobody rings customer care — he asks to be called, and customer care calls him;
  *   chat only while the other side is online (Global Admin can allow offline chat); a call also when his phone can be rung by a push;
@@ -137,6 +140,10 @@ export class ChatService implements OnModuleInit {
       const x = c.consultation_id ? ((await trx('consultations').where({ id: c.consultation_id }).first('status')) as { status: string } | undefined) : undefined;
       return x?.status === 'CONFIRMED';
     }
+    if (c.kind === 'LAND') {
+      const l = (await trx('board_posts as b').join('users as u', 'u.id', 'b.created_by').where({ 'b.id': c.land_id ?? 0, 'b.kind': 'LAND', 'b.status': 'LIVE', 'u.status': 'ACTIVE' }).first('b.id')) as { id: number } | undefined;
+      return Boolean(l) && (await this.settings.feature('land'));
+    }
     if (!c.order_id) return false;
     const o = (await trx('orders').where({ id: c.order_id }).first('status')) as { status: OrderStatus } | undefined;
     if (!o || !isActiveStatus(o.status)) return false;
@@ -174,8 +181,8 @@ export class ChatService implements OnModuleInit {
   async state(c: ConvRow, seat: Seat): Promise<{ active: boolean; online: boolean; canSend: boolean; canCall: boolean; blocked: ChatView['blocked'] }> {
     const [active, online, offlineOk, callsOn] = await Promise.all([this.isActive(c), this.peerOnline(c, seat), this.settings.bool('chat_offline_send_enabled', false), this.settings.feature('voice_call')]);
     // a booking for later is talked over in hours, not seconds: the other side need not be online
-    const canSend = active && (online || offlineOk || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'MED_RIDER' || c.kind === 'CARE' || c.kind === 'CONSULT');
-    return { active, online, canSend, canCall: callsOn && active && ChatService.canStartCall(c, seat) && (online || (await this.ringable(c, seat))), blocked: !active ? 'ORDER_OVER' : canSend ? null : 'OFFLINE' };
+    const canSend = active && (online || offlineOk || c.kind === 'DEAL' || c.kind === 'MED' || c.kind === 'MED_RIDER' || c.kind === 'CARE' || c.kind === 'CONSULT' || c.kind === 'LAND');
+    return { active, online, canSend, canCall: callsOn && active && ChatService.canStartCall(c, seat) && (online || (await this.ringable(c, seat))), blocked: !active ? (c.kind === 'LAND' ? 'POST_GONE' : 'ORDER_OVER') : canSend ? null : 'OFFLINE' };
   }
 
   async load(id: number): Promise<ConvRow> {
@@ -292,6 +299,25 @@ export class ChatService implements OnModuleInit {
     return this.view(c.id, u, null);
   }
 
+  /** C273 — anybody signed in may write to the person who listed a piece of land; each buyer has his own conversation. */
+  async openLandChat(u: AuthUser, postId: number): Promise<ChatView> {
+    await this.gate();
+    if (!(await this.settings.feature('land'))) throw notFound();
+    const l = (await this.db('board_posts as b').join('users as s', 's.id', 'b.created_by').where({ 'b.id': postId, 'b.kind': 'LAND', 'b.status': 'LIVE', 's.status': 'ACTIVE' }).first('b.id', 'b.created_by')) as { id: number; created_by: number } | undefined;
+    if (!l) throw notFound();
+    if (Number(l.created_by) === u.id) throw conflict('यह आपकी अपनी ज़मीन है। खरीदने वालों के संदेश "बातचीत" में मिलेंगे।', undefined, 'This is your own land. Messages from buyers are under "Chats".');
+    const ukey = `LN:${l.id}:${u.id}`;
+    await this.db.raw("INSERT IGNORE INTO conversations (kind, ukey, user_id, partner_id, land_id) VALUES ('LAND', ?, ?, ?, ?)", [ukey, u.id, l.created_by, l.id]);
+    const c = (await this.db('conversations').where({ ukey }).first('id')) as { id: number };
+    return this.view(c.id, u, null);
+  }
+
+  /** "2 बीघा खेत · राम": two people of one village need no surnames to talk about a field. */
+  private async landPeer(c: ConvRow, userId: number | null): Promise<string> {
+    const [l, p] = (await Promise.all([this.db('board_posts').where({ id: c.land_id ?? 0 }).first('title'), this.db('users').where({ id: userId ?? 0 }).first('name')])) as [{ title: string } | undefined, { name: string | null } | undefined];
+    return `${p?.name?.trim().split(/\s+/)[0] || 'ग्राहक'} · ${l?.title.slice(0, 60) ?? 'ज़मीन'}`;
+  }
+
   // ───────────── a visitor without an account (C232) ─────────────
 
   private static guestHash(key: string): string {
@@ -389,6 +415,7 @@ export class ChatService implements OnModuleInit {
   }
 
   async peerName(c: ConvRow, seat: Seat): Promise<string> {
+    if (c.kind === 'LAND') return this.landPeer(c, seat === 'USER' ? c.partner_id : c.user_id);
     if (seat === 'USER') {
       if (c.kind === 'SUPPORT') return 'कस्टमर केयर';
       if (c.kind === 'ORDER_SELLER') {
@@ -534,6 +561,7 @@ export class ChatService implements OnModuleInit {
     if (!body) throw rule('संदेश खाली है', undefined, 'The message is empty');
     const { c, seat } = await this.access(id, u);
     const st = await this.state(c, seat);
+    if (!st.active && c.kind === 'LAND') throw rule('यह ज़मीन अब सूची में नहीं है', undefined, 'This land is no longer listed');
     if (!st.active) throw rule('यह ऑर्डर पूरा हो गया — अब बात कस्टमर केयर से करें', undefined, 'This order is over — talk to customer care now');
     if (!st.canSend) throw conflict('सामने वाला अभी ऑनलाइन नहीं है', undefined, 'The other side is not online right now');
     return this.write(c, seat, u.id, body);
@@ -558,7 +586,7 @@ export class ChatService implements OnModuleInit {
           // customer care writing into someone else's talk has read nobody's message for them
           ...(seat === 'USER' ? { unread_other: up('unread_other'), unread_user: 0 } : seat === 'STAFF' && direct ? { unread_user: up('unread_user'), unread_other: up('unread_other') } : { unread_user: up('unread_user'), unread_other: 0 }),
           ...(seat === 'STAFF' ? { assigned_to: trx.raw('COALESCE(assigned_to, ?)', [senderId]) } : {}),
-          ...(seat === 'USER' ? { waiting_since: trx.raw('COALESCE(waiting_since, NOW())') } : { waiting_since: null, nudged_at: null }),
+          ...(seat === 'USER' && c.kind !== 'LAND' ? { waiting_since: trx.raw('COALESCE(waiting_since, NOW())') } : { waiting_since: null, nudged_at: null }),
         });
       const r = await trx('conversation_messages as m').leftJoin('users as su', 'su.id', 'm.sender_id').where('m.id', mid).first('m.*', 'su.name as sender_name');
       return { row: r as Record<string, unknown>, first: Number(seat === 'USER' ? cur.unread_other : cur.unread_user) === 0 };
@@ -618,7 +646,7 @@ export class ChatService implements OnModuleInit {
     for (const to of [c.user_id, c.partner_id]) if (to !== null) this.gateway.emitChat(Number(to), 'chat.message', { conversationId: c.id, kind: c.kind, userId: c.user_id, message: ChatService.msg(row, [], false) });
   }
 
-  private static readonly WHO: Record<ChatKind, string> = { SUPPORT: 'Customer care', ORDER_SELLER: 'Shop', ORDER_RIDER: 'Rider', RIDE: 'Rider', CONSULT: 'Doctor', DEAL: 'Rider / worker', MED: 'Medical store', MED_RIDER: 'Rider', CARE: 'Test centre / hospital' };
+  private static readonly WHO: Record<ChatKind, string> = { SUPPORT: 'Customer care', ORDER_SELLER: 'Shop', ORDER_RIDER: 'Rider', RIDE: 'Rider', CONSULT: 'Doctor', DEAL: 'Rider / worker', MED: 'Medical store', MED_RIDER: 'Rider', CARE: 'Test centre / hospital', LAND: 'Land seller' };
 
   /** Who did not answer, and about which order — what customer care needs to see first. */
   private async silentSide(c: ConvRow): Promise<{ who: string; role: string; about: string }> {
@@ -668,7 +696,7 @@ export class ChatService implements OnModuleInit {
     }
     if (c.kind === 'MED') return `/${me ? 'mera' : 'seller'}/dawa/${((await this.db('med_orders').where({ id: c.med_order_id }).first('med_number')) as { med_number: string }).med_number}`;
     if (c.kind === 'CARE') return `/${me ? 'mera' : 'seller'}/jaanch/${((await this.db('care_bookings').where({ id: c.care_booking_id }).first('booking_no')) as { booking_no: string }).booking_no}`;
-    if (me) return `/mera/chats/${c.id}`;
+    if (me || c.kind === 'LAND') return `/mera/chats/${c.id}`;
     if (c.kind === 'CONSULT') return `/doctor-panel/chat/${c.id}`;
     const p = (await this.db('users').where({ id: c.partner_id }).first('role')) as { role: string } | undefined;
     return p?.role === 'WORKER' ? `/worker/chat/${c.id}` : `/delivery/chat/${c.id}`;

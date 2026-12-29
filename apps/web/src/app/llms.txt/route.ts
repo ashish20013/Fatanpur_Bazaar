@@ -13,6 +13,11 @@ const DOORS: { on: FeatureKey; line: string; path: string }[] = [
   { on: 'rides', line: 'Book a bike, auto or car ride', path: '/sawari' },
   { on: 'bulk_order', line: 'Order in bulk for a wedding or a puja', path: '/bada-order' },
   { on: 'list_shopping', line: 'Shop from a spoken, written or photographed list', path: '/list' },
+  { on: 'farm_news', line: 'Which store has fertiliser or seed today, told by villagers', path: '/khad' },
+  { on: 'schemes', line: 'Government schemes (central and Uttar Pradesh) with the official link; this is not a government website', path: '/yojana' },
+  { on: 'jobs', line: 'Government and private vacancies: last date, admit card, exam and result', path: '/naukri' },
+  { on: 'lawyers', line: 'Directory of lawyers of nearby courts, listed by name', path: '/vakil' },
+  { on: 'land', line: 'Fields, plots and houses for sale, each located on the spot', path: '/zameen' },
   { on: 'schools', line: 'Schools and coaching centres nearby', path: '/school' },
 ];
 

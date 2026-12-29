@@ -2,7 +2,7 @@ import { gated } from '../components/AppGate';
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import type { Permission } from '@fb/shared-types';
+import type { BoardKind, Permission } from '@fb/shared-types';
 import { colors } from '../theme/tokens';
 import { useTabBarStyle } from './useTabBarStyle';
 import { useAuth } from '../store/auth';
@@ -42,6 +42,8 @@ import AdminComplaintsScreen from '../screens/staff/AdminComplaints';
 import AdminReferralsScreen from '../screens/staff/AdminReferrals';
 import AdminRatesScreen from '../screens/staff/AdminRates';
 import AdminListingsScreen from '../screens/staff/AdminListings';
+import AdminBoardScreen from '../screens/staff/AdminBoard';
+import BoardEditScreen from '../screens/customer/BoardEdit';
 import AdminBulkScreen from '../screens/staff/AdminBulk';
 import AdminFeedbackScreen from '../screens/staff/AdminFeedback';
 import AdminListPhotosScreen from '../screens/staff/AdminListPhotos';
@@ -114,6 +116,8 @@ export type StaffStackParamList = {
   AdminReferrals: undefined;
   AdminRates: undefined;
   AdminListings: undefined;
+  AdminBoard: undefined;
+  BoardEdit: { kind: BoardKind; id?: number };
   AdminFeedback: undefined;
   AdminListPhotos: undefined;
   AdminBulk: { no?: string } | undefined;
@@ -210,6 +214,8 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminReferrals', component: AdminReferralsScreen, title: 'Refer & earn' },
   { name: 'AdminRates', component: AdminRatesScreen, title: "Today's rates" },
   { name: 'AdminListings', component: AdminListingsScreen, title: 'Schools & coaching' },
+  { name: 'AdminBoard', component: AdminBoardScreen, title: 'Notice board' },
+  { name: 'BoardEdit', component: BoardEditScreen, title: '' },
   { name: 'AdminEscalations', component: AdminEscalationsScreen, title: 'Escalations' },
   { name: 'AdminDoctors', component: gated(AdminDoctorsScreen, 'doctorAppOn'), title: 'Doctors' },
   { name: 'AdminRideVehicles', component: AdminRideVehiclesScreen, title: 'Ride vehicles' },

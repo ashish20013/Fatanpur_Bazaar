@@ -7,7 +7,7 @@ import { accessTokenValue, api } from '../../services/api';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { Btn, TextField } from './AdminKit';
 
-const KIND: Record<KycDocument['kind'], string> = { FIRE_NOC: 'Fire NOC', BMW: 'Bio-medical waste authorisation', AMBULANCE: 'Ambulance RC', CLINIC_REG: 'Clinical registration', PCPNDT: 'PC-PNDT registration', AERB: 'AERB licence', DRUG_LICENCE: 'Drug licence', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other', AADHAAR: 'Aadhaar (masked)', REGISTRATION: 'Council registration', DEGREE: 'Degree' };
+const KIND: Record<KycDocument['kind'], string> = { FIRE_NOC: 'Fire NOC', BMW: 'Bio-medical waste authorisation', AMBULANCE: 'Ambulance RC', CLINIC_REG: 'Clinical registration', PCPNDT: 'PC-PNDT registration', AERB: 'AERB licence', DRUG_LICENCE: 'Drug licence', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other', CSC_ID: 'CSC certificate', BAR_ID: 'Bar Council card', AADHAAR: 'Aadhaar (masked)', REGISTRATION: 'Council registration', DEGREE: 'Degree' };
 
 /** A private paper's photo: the link belongs to this reviewer, so the request carries his token. */
 export function PaperPhoto({ url, label }: { url: string; label: string }): React.JSX.Element {
@@ -20,13 +20,13 @@ export function PaperPhoto({ url, label }: { url: string; label: string }): Reac
  * A reviewer's view of a partner's papers on the phone, the twin of the website's AdminKycDocs. Loaded only on tap: every
  * look is recorded (kyc.view) and each link lasts 10 minutes for this reviewer only.
  */
-export function KycReview({ path, onReviewed }: { path: string; onReviewed?: () => void }): React.JSX.Element {
+export function KycReview({ path, reviewBase = '/admin/kyc-documents', onReviewed }: { path: string; reviewBase?: string; onReviewed?: () => void }): React.JSX.Element {
   const [docs, setDocs] = useState<KycDocument[] | null>(null);
   const [why, setWhy] = useState<Record<number, string>>({});
   const { busy, err, ok, run } = useAdminAction();
   const load = (): void => void run('load', () => api.get<KycDocument[]>(path), undefined, setDocs);
   const review = (d: KycDocument, status: 'ACCEPTED' | 'REJECTED'): void =>
-    void run(`d${d.id}`, () => api.post(`/admin/kyc-documents/${d.id}/review`, { status, note: why[d.id]?.trim() || undefined }), `${KIND[d.kind]}: ${status.toLowerCase()}`, () => {
+    void run(`d${d.id}`, () => api.post(`${reviewBase}/${d.id}/review`, { status, note: why[d.id]?.trim() || undefined }), `${KIND[d.kind]}: ${status.toLowerCase()}`, () => {
       load();
       onReviewed?.();
     });

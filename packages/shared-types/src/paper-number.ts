@@ -24,6 +24,8 @@ const RULES: Record<string, { re: RegExp; hi: string; en: string }> = {
   FIRE_NOC: { re: /^[A-Z0-9/]{3,40}$/, hi: 'फ़ायर NOC का पूरा नंबर लिखें', en: 'Write the full fire NOC number' },
   BMW: { re: /^[A-Z0-9/]{3,40}$/, hi: 'बायो-मेडिकल कचरे की अनुमति का पूरा नंबर लिखें', en: 'Write the full bio-medical waste authorisation number' },
   AMBULANCE: { re: /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/, hi: 'एम्बुलेंस का पूरा गाड़ी नंबर लिखें — जैसे UP72 AT 1234', en: 'Write the full vehicle number — like UP72 AT 1234' },
+  CSC_ID: { re: /^[A-Z0-9]{6,20}$/, hi: 'CSC ID का पूरा नंबर लिखें — सर्टिफ़िकेट पर लिखा है', en: 'Write the full CSC ID — it is on the certificate' },
+  BAR_ID: { re: /^[A-Z0-9/]{4,40}$/, hi: 'बार काउंसिल का पूरा रजिस्ट्रेशन नंबर लिखें — जैसे UP1234/2010', en: 'Write the full Bar Council number — like UP1234/2010' },
   INSURANCE: { re: /^[A-Z0-9/]{5,40}$/, hi: 'बीमा पॉलिसी का पूरा नंबर लिखें', en: 'Write the full policy number' },
   PERMIT: { re: /^[A-Z0-9/]{4,40}$/, hi: 'परमिट का पूरा नंबर लिखें', en: 'Write the full permit number' },
 };
@@ -36,6 +38,6 @@ export function paperNumberError(kind: PaperKind, value: string, vehicleNo?: str
 }
 
 /** Papers of a shop or a worker: which of them carry a number, and is it right? (`LICENCE` here is a trade licence.) */
-export const KYC_WITH_NUMBER: readonly PaperKind[] = ['GST', 'FSSAI', 'PAN', 'LICENCE', 'AADHAAR', 'REGISTRATION', 'DEGREE', 'DRUG_LICENCE', 'PHARMACIST', 'CLINIC_REG', 'PCPNDT', 'AERB', 'FIRE_NOC', 'BMW', 'AMBULANCE'];
+export const KYC_WITH_NUMBER: readonly PaperKind[] = ['GST', 'FSSAI', 'PAN', 'LICENCE', 'AADHAAR', 'REGISTRATION', 'DEGREE', 'DRUG_LICENCE', 'PHARMACIST', 'CLINIC_REG', 'PCPNDT', 'AERB', 'FIRE_NOC', 'BMW', 'AMBULANCE', 'CSC_ID', 'BAR_ID'];
 export const kycNumberError = (kind: PaperKind, value: string): { hi: string; en: string } | null =>
   KYC_WITH_NUMBER.includes(kind) ? paperNumberError(kind === 'LICENCE' ? 'SHOP_LICENCE' : kind, value) : null;

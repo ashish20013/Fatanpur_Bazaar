@@ -16,7 +16,7 @@ export function JoinButton({ role, category = null, label }: { role: JoinRole; c
   const d = joinDict[useLang().lang === 'en' ? 'en' : 'hi'];
   const { joins } = useSettings();
   const { user } = useAuth();
-  if (!joins.includes(role) || (user && user.role !== 'CUSTOMER')) return null;
+  if (!joins.includes(role) || (user && user.role !== 'CUSTOMER' && role !== 'CSC')) return null;
   return (
     <Pressable accessibilityRole="button" hitSlop={6} style={styles.btn} onPress={() => openJoin(navigate, role, category, Boolean(user))}>
       <Icon name="user-plus" size={14} color={colors.em700} />

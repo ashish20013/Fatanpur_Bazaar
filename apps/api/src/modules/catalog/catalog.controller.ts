@@ -284,7 +284,7 @@ const CategorySchema = z.object({
   workerBooking: z.boolean().optional(),
   doctorBooking: z.boolean().optional(),
   /** v2 P12c — who registers from this page; null = worked out from the kind of category */
-  joinRole: z.enum(['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL', 'NONE']).nullable().optional(),
+  joinRole: z.enum(['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL', 'CSC', 'NONE']).nullable().optional(),
   /** C241 — in the Android app: null = shown, OFF = never, or together with a health category's app switch */
   appSwitch: z.enum(['OFF', 'medstore_app', 'labs_app', 'hospital_app', 'doctor_app']).nullable().optional(),
 });

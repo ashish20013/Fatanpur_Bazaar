@@ -125,7 +125,7 @@ export default function AdminSupportScreen(): React.JSX.Element {
             ticks={{ sent: 'Sent', delivered: 'Delivered', read: 'Read' }}
           />
         </View>
-        {!open.canSend ? <Text style={styles.sub}>{open.blocked === 'ORDER_OVER' ? 'This order is over. Write to the customer in his own customer care chat.' : 'The customer is offline — he can be written to when he opens the app or website.'}</Text> : null}
+        {!open.canSend ? <Text style={styles.sub}>{open.blocked === 'POST_GONE' ? 'This land is no longer listed.' : open.blocked === 'ORDER_OVER' ? 'This order is over. Write to the customer in his own customer care chat.' : 'The customer is offline — he can be written to when he opens the app or website.'}</Text> : null}
         <TextInput value={text} onChangeText={(v) => setText(v.slice(0, 1000))} placeholder="Write a reply…" accessibilityLabel="Reply" multiline style={styles.input} placeholderTextColor={colors.ink3} />
         <Btn label="Send" busy={busy} disabled={!text.trim() || !open.canSend} onPress={() => void send()} />
       </AdminScreen>

@@ -35,6 +35,7 @@ import { EnquiriesModule } from './modules/enquiries/enquiries.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { RatesModule } from './modules/rates/rates.module';
 import { ListingsModule } from './modules/listings/listings.module';
+import { BoardModule } from './modules/board/board.module';
 import { EscalationsModule } from './modules/escalations/escalations.module';
 import { WorkersModule } from './modules/workers/workers.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
@@ -101,6 +102,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     ReferralsModule,
     RatesModule,
     ListingsModule,
+    BoardModule,
     EscalationsModule,
     WorkersModule,
     DoctorsModule,

@@ -199,6 +199,7 @@ function CategoryForm({ initial, rows, selfId, slug, feature = null, busy, onSav
           <option value="WORKER">Worker</option>
           <option value="DOCTOR">Doctor</option>
           <option value="SCHOOL">School / coaching</option>
+          <option value="CSC">CSC centre</option>
           <option value="NONE">Nobody</option>
         </select>
       </Field>

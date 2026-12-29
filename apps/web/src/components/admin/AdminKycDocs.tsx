@@ -7,13 +7,13 @@ import { call, errText } from '@/lib/client';
 import { bffFile } from '../KycDocs';
 import { buttonClass } from '../ui';
 
-const KIND: Record<KycDocument['kind'], string> = { FIRE_NOC: 'Fire NOC', BMW: 'Bio-medical waste authorisation', AMBULANCE: 'Ambulance RC', CLINIC_REG: 'Clinical registration', PCPNDT: 'PC-PNDT registration', AERB: 'AERB licence', DRUG_LICENCE: 'Drug licence', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other', AADHAAR: 'Aadhaar (masked)', REGISTRATION: 'Council registration', DEGREE: 'Degree' };
+const KIND: Record<KycDocument['kind'], string> = { FIRE_NOC: 'Fire NOC', BMW: 'Bio-medical waste authorisation', AMBULANCE: 'Ambulance RC', CLINIC_REG: 'Clinical registration', PCPNDT: 'PC-PNDT registration', AERB: 'AERB licence', DRUG_LICENCE: 'Drug licence', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST', FSSAI: 'FSSAI', BANK_PROOF: 'Bank proof', PAN: 'PAN', LICENCE: 'Licence', OTHER: 'Other', CSC_ID: 'CSC certificate', BAR_ID: 'Bar Council card', AADHAAR: 'Aadhaar (masked)', REGISTRATION: 'Council registration', DEGREE: 'Degree' };
 
 /**
  * v2 P7c-2 — a reviewer's view of KYC papers (an application's or a shop's). Loaded only on tap; each "View"
  * is a 10-minute link made for this reviewer and recorded (kyc.view). Reject needs a reason — the partner sees it.
  */
-export function AdminKycDocs({ path }: { path: string }): React.ReactNode {
+export function AdminKycDocs({ path, reviewBase = '/admin/kyc-documents' }: { path: string; reviewBase?: string }): React.ReactNode {
   const [docs, setDocs] = useState<KycDocument[] | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [err, setErr] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export function AdminKycDocs({ path }: { path: string }): React.ReactNode {
   const review = async (id: number, status: 'ACCEPTED' | 'REJECTED'): Promise<void> => {
     setErr(null);
     try {
-      await call(`/admin/kyc-documents/${id}/review`, { method: 'POST', body: { status, note: notes[id]?.trim() || undefined } });
+      await call(`${reviewBase}/${id}/review`, { method: 'POST', body: { status, note: notes[id]?.trim() || undefined } });
       await load();
     } catch (e) {
       setErr(errText(e, 'en'));

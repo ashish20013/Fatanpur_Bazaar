@@ -881,3 +881,19 @@ E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
 
 **Nikla aur theek hua:** 24 Dec ke baad ki har release APK khulte hi band ho jaati thi (R8 ne WorkManager ka hissa hata diya tha); ijaazat 40 se zyada ho to save nahi hoti thi.
 **Nahi jaancha:** asli phone, staging.
+
+## Desktop card aur notice board (paanch category) — 2026-12-30 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 116/116 · 232/232 · 407/407 (naya: board 11) |
+| Desktop card, 1280 aur 1600 px | 193 → 134 px (31% kam), kuch kata nahi. Phone aur tablet jaise the |
+| Website E2E · home | 26/26 · HTML 29.1 KB, JS 159.9 KB (seema 160) |
+| Website par paancho category, asli browser: mehmaan, do grahak, admin (320, 360, 1280 px) | sab pass: post, vote, galat hai, door ki location par rok, chat, CSC, vakil, naukri ka parinam, bik gayi |
+| App `flow-board` | grahak 15/15 · admin 4/4 |
+| App ki 37 purani kahaniyan | pass, `care` ka wahi ek purana kadam chhodkar (sandbox ki bachi lab). `partner` sirf panna kholta hai |
+| Photo: har pixel par dana wali 1400×900 | 600×600, 20 KB ke andar; lagne ka samay 3.0 s → 0.7 s |
+| `site-check` · secret · API path 1080 | kuch nahi mila · saaf · 0 galat |
+
+**Jaanch me nikla aur theek hua:** likhne wala apni ruki hui post nahi khol pata tha (route par login padha hi nahi jaata tha); rider vakil ka card nahi bhej pata tha; notice board ki ijaazat se dukandar ke bank ke kaagaz bhi khul jaate the, ab sirf CSC, Bar Council aur Aadhaar.
+**Nahi jaancha:** asli khet me asli phone ki location, staging.

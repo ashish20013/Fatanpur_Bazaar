@@ -9,7 +9,7 @@ import { useSettings } from '../store/settings';
 import { colors, font, space, type as t } from '../theme/tokens';
 import { Icon } from './Icon';
 
-const ICON: Record<JoinRole, string> = { SELLER: 'building-store', DELIVERY_BOY: 'motorbike', WORKER: 'tool', DOCTOR: 'stethoscope', SCHOOL: 'article' };
+const ICON: Record<JoinRole, string> = { SELLER: 'building-store', DELIVERY_BOY: 'motorbike', WORKER: 'tool', DOCTOR: 'stethoscope', SCHOOL: 'article', CSC: 'building' };
 /** Every open registration, one line each (menu, bottom of the home). */
 export function JoinLinks(): React.JSX.Element | null {
   const { navigate } = useNavigation();

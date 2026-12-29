@@ -783,7 +783,7 @@ export interface WithdrawalHome {
 
 /** v2 P6a/P6a-2 — chat (owner 19 Dec, C127–C133): customer care, seller ↔ customer and rider ↔ customer while the order
  *  is on, read ticks, online-only. */
-export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT' | 'DEAL' | 'MED' | 'CARE' | 'MED_RIDER';
+export type ChatKind = 'SUPPORT' | 'ORDER_SELLER' | 'ORDER_RIDER' | 'RIDE' | 'CONSULT' | 'DEAL' | 'MED' | 'CARE' | 'MED_RIDER' | 'LAND';
 
 /** v2 P7a — a shop's part of one order (A41/A55). The shop sees items + order number + time — no customer number or address. */
 export type SellerTaskStatus = 'NEW' | 'ACCEPTED' | 'READY' | 'CANCELLED';
@@ -909,7 +909,7 @@ export interface ChatView {
   /** C240 — my own talk with customer care: 'ASK' = I may ask to be called, 'ASKED' = I have, they will call; null = not here. */
   callMe: 'ASK' | 'ASKED' | null;
   /** Why not: OFFLINE · ORDER_OVER · CLOSED_FOR_YOU */
-  blocked: 'OFFLINE' | 'ORDER_OVER' | null;
+  blocked: 'OFFLINE' | 'ORDER_OVER' | 'POST_GONE' | null;
   messages: SupportMessage[];
   hasMore: boolean;
 }
@@ -1007,7 +1007,7 @@ export interface SupportThreadRow {
 
 // ───────────── v2 P7c-2 — KYC documents (C148) ─────────────
 /** No Aadhaar card image, ever (MASTER §12 — Aadhaar is last 4 digits only). */
-export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR' | 'REGISTRATION' | 'DEGREE' | 'DRUG_LICENCE' | 'PHARMACIST' | 'CLINIC_REG' | 'PCPNDT' | 'AERB' | 'FIRE_NOC' | 'BMW' | 'AMBULANCE';
+export type KycDocKind = 'SHOP_PHOTO' | 'GST' | 'FSSAI' | 'BANK_PROOF' | 'PAN' | 'LICENCE' | 'OTHER' | 'AADHAAR' | 'REGISTRATION' | 'DEGREE' | 'DRUG_LICENCE' | 'PHARMACIST' | 'CLINIC_REG' | 'PCPNDT' | 'AERB' | 'FIRE_NOC' | 'BMW' | 'AMBULANCE' | 'CSC_ID' | 'BAR_ID';
 /** v2 P14f — a department of doctors; `parentId` null = a broad one */
 export interface DoctorDept {
   id: number;

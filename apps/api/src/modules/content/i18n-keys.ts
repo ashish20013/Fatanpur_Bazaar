@@ -3245,6 +3245,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "स्कूल / कोचिंग जोड़ें",
     "en": "Add a school / coaching"
   },
+  "join.role.CSC": {
+    "hi": "जन सेवा केंद्र (CSC) रजिस्ट्रेशन",
+    "en": "CSC centre registration"
+  },
   "join.cta.SELLER": {
     "hi": "दुकान रजिस्टर करें",
     "en": "Register your shop"
@@ -3265,6 +3269,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "स्कूल / कोचिंग जोड़ें",
     "en": "Add a school / coaching"
   },
+  "join.cta.CSC": {
+    "hi": "जन सेवा केंद्र रजिस्टर करें",
+    "en": "Register a CSC centre"
+  },
   "join.other.SELLER": {
     "hi": "कोई और दुकान, व्यापार या सेवा",
     "en": "Another shop, business or service"
@@ -3284,6 +3292,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "join.other.SCHOOL": {
     "hi": "स्कूल / कोचिंग जोड़ें",
     "en": "Add a school / coaching"
+  },
+  "join.other.CSC": {
+    "hi": "सीधे फ़ॉर्म भरें",
+    "en": "Go straight to the form"
   },
   "join.rideAsk": {
     "hi": "कौन सा काम करेंगे?",
@@ -3324,6 +3336,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "join.small.SCHOOL": {
     "hi": "स्कूल / कोचिंग रजिस्ट्रेशन",
     "en": "School / coaching registration"
+  },
+  "join.small.CSC": {
+    "hi": "CSC रजिस्ट्रेशन",
+    "en": "CSC registration"
   },
   "join.mine": {
     "hi": "मेरे आवेदन देखें",
@@ -6689,6 +6705,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "दूसरा लाइसेंस",
     "en": "Other licence"
   },
+  "shopKyc.kinds.CSC_ID": {
+    "hi": "CSC का प्रमाण-पत्र",
+    "en": "CSC certificate"
+  },
+  "shopKyc.kinds.BAR_ID": {
+    "hi": "बार काउंसिल का कार्ड",
+    "en": "Bar Council card"
+  },
   "shopKyc.kinds.OTHER": {
     "hi": "दूसरा",
     "en": "Other"
@@ -8216,6 +8240,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "support.blockedOffline": {
     "hi": "सामने वाला अभी ऑनलाइन नहीं है — ऑनलाइन होने पर लिख पाएँगे",
     "en": "The other side is not online — you can write once they are"
+  },
+  "support.blockedGone": {
+    "hi": "यह ज़मीन अब सूची में नहीं है",
+    "en": "This land is no longer listed"
   },
   "support.blockedOver": {
     "hi": "यह काम पूरा हो गया — अब बात कस्टमर केयर से करें",

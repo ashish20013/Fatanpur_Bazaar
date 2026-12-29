@@ -95,6 +95,13 @@ export class ChatController {
     return this.chat.openConsultChat(u, n);
   }
 
+  @Post('chats/land/:id')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
+  openLand(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.chat.openLandChat(u, id);
+  }
+
   /** Rider ↔ customer of an active delivery — either side opens it (C135). No seller ↔ customer chat. */
   @Post('chats/order/:orderNumber/rider')
   @HttpCode(200)

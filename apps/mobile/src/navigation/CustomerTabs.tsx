@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { JoinRole } from '@fb/shared-types';
+import type { BoardKind, JoinRole } from '@fb/shared-types';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -58,6 +58,11 @@ import MyRidesScreen from '../screens/customer/MyRides';
 import DealScreen from '../screens/customer/Deal';
 import SchoolScreen from '../screens/customer/School';
 import SchoolAddScreen from '../screens/customer/SchoolAdd';
+import BoardScreen from '../screens/customer/Board';
+import BoardEditScreen from '../screens/customer/BoardEdit';
+import BoardPostScreen from '../screens/customer/BoardPost';
+import CscScreen from '../screens/customer/Csc';
+import MyPostsScreen from '../screens/customer/MyPosts';
 import EnquiryScreen from '../screens/customer/Enquiry';
 import ReviewsScreen from '../screens/customer/Reviews';
 import ShopScreen from '../screens/customer/Shop';
@@ -125,6 +130,12 @@ export type CustomerStackParamList = {
   Schools: undefined;
   School: { slug: string };
   SchoolAdd: undefined;
+  // C273 — the notice board
+  Board: { kind: BoardKind };
+  BoardPost: { id: number };
+  BoardEdit: { kind: BoardKind; id?: number };
+  MyPosts: { done?: 'wait' | 'live' } | undefined;
+  Csc: undefined;
   // v2 P9d-2 — doctor consultations
   Doctors: { dept?: string } | undefined;
   DoctorBook: { id: number };
@@ -276,6 +287,11 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Schools" component={SchoolsScreen} options={{ title: '' }} />
         <Stack.Screen name="School" component={SchoolScreen} options={{ title: '' }} />
         <Stack.Screen name="SchoolAdd" component={SchoolAddScreen} options={{ title: '' }} />
+        <Stack.Screen name="Board" component={BoardScreen} options={{ title: '' }} />
+        <Stack.Screen name="BoardPost" component={BoardPostScreen} options={{ title: '' }} />
+        <Stack.Screen name="BoardEdit" component={BoardEditScreen} options={{ title: '' }} />
+        <Stack.Screen name="MyPosts" component={MyPostsScreen} options={{ title: '' }} />
+        <Stack.Screen name="Csc" component={CscScreen} options={{ title: '' }} />
         <Stack.Screen name="Doctors" component={gate.Doctors} options={{ title: '' }} />
         <Stack.Screen name="DoctorBook" component={gate.DoctorBook} options={{ title: '' }} />
         <Stack.Screen name="Consultation" component={gate.Consultation} options={{ title: '' }} />

@@ -43,6 +43,11 @@ const SCREEN: Record<DoorKey, [string, object?]> = {
   kheti_rates: ['RateBoard', { slug: 'kheti' }],
   mandi_rates: ['RateBoard', { slug: 'mandi' }],
   jewellery_rates: ['RateBoard', { slug: 'sona-chandi' }],
+  farm_news: ['Board', { kind: 'KHAD' }],
+  schemes: ['Board', { kind: 'SCHEME' }],
+  jobs: ['Board', { kind: 'JOB' }],
+  lawyers: ['Board', { kind: 'LAWYER' }],
+  land: ['Board', { kind: 'LAND' }],
 };
 export function openCategory(navigate: unknown, c: { slug: string; feature?: DoorKey }): void {
   const [screen, params] = c.feature ? SCREEN[c.feature] : ['Categories', { slug: c.slug }];
@@ -53,5 +58,6 @@ export function openJoin(navigate: unknown, role: JoinRole, category: { slug: st
   const go = navigate as Go;
   if (!signedIn) go('Phone' as never);
   else if (role === 'SCHOOL') go('SchoolAdd' as never);
+  else if (role === 'CSC') go('Csc' as never);
   else go('PartnerApply' as never, { role, category: category ?? undefined } as never);
 }

@@ -17,7 +17,13 @@ Isse pata chalega: Nginx HTTP/3 jaanta hai ya nahi, bahar se kaun se port khule 
 Kya badlega: Nginx me module aur sirf `fatanpurbazaar*` site par ek include. Kya nahi: doosre project, API, database. Risk: sahi grahak ruk jaaye. Rollback: include hatao, `nginx -t`, reload (1 minute).
 
 ## 3. HTTP/3
-Ubuntu ke saath aane wala Nginx aam taur par HTTP/3 nahi jaanta; tab Nginx badalna padega, jo sab project par asar karta hai. Fayda kamzor 3G par thoda tez pehla panna. **Salah:** Nginx badalna pade to abhi nahi; B chuna to apne aap mil jaata hai.
+Sudhaar 30 Dec: server par Nginx 1.28.3 hai. Is version me HTTP/3 ka hissa hota hai, bas dekhna hai ki Ubuntu ne use saath banaya ya nahi:
+```
+nginx -V 2>&1 | grep -o http_v3_module; sshd -T | grep -E 'passwordauthentication|permitrootlogin'
+```
+`http_v3_module` dikhe to Nginx badalna nahi padega: `fatanpurbazaar*` site par `listen 443 quic`, ek header, aur ufw me 443/udp. Na dikhe to abhi rehne dein. Fayda kamzor 3G par thoda tez pehla panna.
+
+Jo dekha ja chuka hai: bahar se sirf 22, 80, 443, 3478 aur 49160–49260/udp khule hain; saare database andar hain.
 
 ## 4. Kram
 command ka nateeja → owner "A" ya "B" chune → staging par → 7 din → live, alag "haan" par.

@@ -3,7 +3,7 @@ import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Card, Check, Chips, Empty, Field, Pill, Row } from '../../components/admin/AdminKit';
 
-type JoinChoice = 'SELLER' | 'DELIVERY_BOY' | 'WORKER' | 'DOCTOR' | 'SCHOOL' | 'NONE';
+type JoinChoice = 'SELLER' | 'DELIVERY_BOY' | 'WORKER' | 'DOCTOR' | 'SCHOOL' | 'CSC' | 'NONE';
 
 export interface CategoryRow {
   id: number; parent_id: number | null; vertical: string; item_type: 'PRODUCT' | 'SERVICE';
@@ -102,6 +102,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
                   { key: 'WORKER', label: 'Worker' },
                   { key: 'DOCTOR', label: 'Doctor' },
                   { key: 'SCHOOL', label: 'School' },
+                  { key: 'CSC', label: 'CSC centre' },
                   { key: 'NONE', label: 'Nobody' },
                 ]}
                 onChange={(k) => setActive(c, c.is_active === 1, undefined, undefined, k === 'AUTO' ? null : k)}

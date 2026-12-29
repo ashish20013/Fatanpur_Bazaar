@@ -92,6 +92,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     { href: '/admin/banners', label: 'Banners', icon: 'speakerphone', group: 'Marketing', perm: 'content.manage', adminOnly: true },
     // v2 P9a — farm / mandi / gold-silver rates, typed daily by admin or supervisor
     { href: `${b}/rates`, label: "Today's rates", icon: 'chart-bar', group: 'Content', perm: 'rates.manage' },
+    // C273 — fertiliser, schemes, jobs, lawyers, land
+    { href: '/admin/board', label: 'Notice board', icon: 'flag', group: 'Content', perm: 'board.manage' },
     // v2 P9b-2 — school / coaching listings to review
     { href: '/admin/listings', label: 'Schools & coaching', icon: 'article', group: 'Content', perm: 'content.manage' },
     { href: '/admin/content', label: 'Blog, pages & FAQ', icon: 'article', group: 'Content', perm: 'content.manage', adminOnly: true },

@@ -332,6 +332,13 @@
 | C269 | Database ruk jaye to catalog ki aakhri sahi copy; Cashfree ka webhook adhoora rahe to dobara | Ek hi cheez ke sau sawaal ek saath aayen to database se ek hi baar poochna pehle se tha. Kafka/CDC aur poora saga nahi: ek database me transaction kaafi hai. |
 | C270 | Dikhawat: ek kism ke kone (8/12), ek icon ka parivaar, gradient nahi, emoji button par nahi, ek jaisi lines ek list me, code ki jagah shabd (`REFUND_PENDING` → Refund pending) | Owner 29 Dec ki design list. Rang aur font wahi. |
 | C271 | Soochna ki pasand: sirf wahi band ho sakti hai jiska koi intezaar nahi karta | Order, paisa, call, chat, suraksha hamesha aati hai. Band = phone par nahi, list me dikhti hai. |
+| C272 | Desktop par product card: ek line me naam aur daam/matra, neeche kharidein. Dukan ka naam sirf product ke panne par. Phone aur tablet jaise the | Owner 30 Dec. Patti ko haath nahi lagaya ("eske alava aur kuchh mat karna"). |
+| C273 | Paanch nayi category: khaad-godam, sarkari yojana, naukri, vakil, khet-zameen. Server ke liye ek hi cheez (post), logon ke liye paanch. Sab band aati hain, switch owner ka | Owner 30 Dec. Do alag system banane se ek hi galti paanch jagah hoti. |
+| C274 | Khaad aur zameen: koi bhi (login), din me 3. Hataane se nayi baari nahi milti. "Galat hai" 3 alag log → chhup jaati hai → admin. Admin ne theek kaha to wahi 3 log dobara nahi chhupa sakte | Owner 30 Dec: "3 baar galat → admin ke paas". |
+| C275 | Yojana aur naukri: sirf admin, CSC kendra aur manzoor log. Link sirf sarkari site ka (`gov.in`, `nic.in`, panel se badhega), har panne par "yah sarkari website nahi hai" | Owner 30 Dec + Play Store ka niyam. |
+| C276 | Vakil: sirf naam, Bar Council number, adaalat, zila, tehsil, padhai, kaam ke kshetra, photo. Daam, tareef, rating, "galat hai" nahi; naam varnmala se. Card ki photo dekhe bina admin manzoor nahi kar sakta; badlaav par dobara jaanch | Owner 30 Dec + Bar Council niyam 36. Live par chalu karne se pehle vakil se likhit salah. |
+| C277 | Zameen: jagah sirf phone ki apni reading (100 m tak sahi, 15 minute se purani nahi), haath se likhi jagah nahi. Kharidne aur bechne wale seedhi chat karte hain, call aur number nahi | Owner 30 Dec. C135 (customer care ke zariye hi) ka apvaad, sirf zameen ke liye. |
+| C278 | In post ki photo: 600×600 aur kabhi 20 KB se zyada nahi, chahe thodi naram ho | Owner ne "20 km" likha, matlab 20 KB. Product photo me 20 KB lakshya hai, yahan seema. |
 
 ## G. Khule sawaal (10 Dec)
 

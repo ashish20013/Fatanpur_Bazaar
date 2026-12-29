@@ -201,7 +201,7 @@ export function SupportHub({ initial, openId, meId, callsOn = false }: { initial
           </div>
         )}
         {err ? <p role="alert" className="text-base font-semibold text-danger">{err}</p> : null}
-        {open && !open.canSend ? <p role="status" className="rounded bg-a-100 px-3 py-2 text-base">{open.blocked === 'ORDER_OVER' ? 'This order is over. Write to the customer in his own customer care chat.' : 'The customer is offline — he can be written to when he opens the app or website.'}</p> : null}
+        {open && !open.canSend ? <p role="status" className="rounded bg-a-100 px-3 py-2 text-base">{open.blocked === 'POST_GONE' ? 'This land is no longer listed.' : open.blocked === 'ORDER_OVER' ? 'This order is over. Write to the customer in his own customer care chat.' : 'The customer is offline — he can be written to when he opens the app or website.'}</p> : null}
         <form
           className="flex items-end gap-2"
           onSubmit={(e) => {

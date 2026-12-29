@@ -5,7 +5,7 @@ import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Switch, Te
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { MENU_DOORS, type OrderSummary } from '@fb/shared-types';
+import { BOARD_FEATURE, boardWords, MENU_DOORS, type OrderSummary } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { useAuth } from '../../store/auth';
 import { useAppMode } from '../../navigation/RoleNavigator';
@@ -521,6 +521,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
         // v2 P14e — services
         ...(settings.workOn ? [{ label: workDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyWork' as const, icon: 'users' }] : []),
         ...(settings.ridesAppOn ? [{ label: ridesDict[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyRides' as const, icon: 'motorbike' }] : []),
+        ...(settings.doors.some((d) => (Object.values(BOARD_FEATURE) as string[]).includes(d)) ? [{ label: boardWords[lang === 'en' ? 'en' : 'hi'].mine, route: 'MyPosts' as const, icon: 'flag' }] : []),
         ...(settings.plansOn ? [{ label: hi.plans.mine, route: 'MyPlans' as const, icon: 'calendar' }] : []),
         // { label: site.account.prescriptions, route: 'Prescriptions' as const, icon: 'file-text' },
         { label: site.account.notifications, route: 'Notifications' as const, icon: 'bell' },

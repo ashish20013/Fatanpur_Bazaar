@@ -14,8 +14,8 @@ export const longDay = (ymd: string, lang: 'hi' | 'en'): string => `${Number(ymd
 export const istDay = (n = 0): string => new Date(Date.now() + 5.5 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
 
 /** One month at a time; days are YYYY-MM-DD strings, so no time zone can move them. */
-export function DayPicker({ value, min, lang, onChange }: { value: string; min: string; lang: 'hi' | 'en'; onChange: (ymd: string) => void }): React.JSX.Element {
-  const [ym, setYm] = useState((value >= min ? value : min).slice(0, 7));
+export function DayPicker({ value, min, start = min, lang, onChange }: { value: string; min: string; /** the month it opens on when no day is chosen */ start?: string; lang: 'hi' | 'en'; onChange: (ymd: string) => void }): React.JSX.Element {
+  const [ym, setYm] = useState((value >= min ? value : start).slice(0, 7));
   const [y, m] = ym.split('-').map(Number) as [number, number];
   const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();

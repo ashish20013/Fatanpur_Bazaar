@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-30 02:02 IST — Desktop card chhota; khaad-godam, yojana, naukri, vakil, khet-zameen
+Kya maanga gaya: owner 29 Dec 23:54, chhe kaam manzoor: desktop card, aur paanch nayi category.
+Kya kiya: C272–C278, A74. Card: naam aur daam ek line me, neeche kharidein, dukan ka naam product ke panne par. Paancho category ek hi "notice board" par: website, app, admin panel, Hindi aur English, har ek ka alag switch, shuru me sab band. Paanch tasveer khud banayi.
+DB: 088 — chaar nayi table, kuch ENUM me naye shabd, ek ijaazat `board.manage`, setting, paanch category. Sirf jodta hai.
+Test: shared 116 · unit 232 · integration 407 · E2E 26 · website aur app ki kahaniyan pass. Poora: TEST_REPORT.
+Sudhaar: SERVER-SURAKSHA.md me HTTP/3 wali baat galat thi, theek ki.
+Nahi jaancha: asli khet me asli phone, staging. Kahan hai: v2-p2. Staging, live, VPS me maine kuch nahi badla.
+Owner ko karna hai: staging deploy, naya APK, Features me paancho switch, vakil wali category live par kholne se pehle likhit salah.
+Khula: category patti me desktop par matra kati dikhti hai (card ke alava kuch na chhoone ko kaha tha); ModSecurity ya Cloudflare; `nginx -V` ka nateeja.
+
 ## 2026-12-29 21:22 IST — Suraksha, kisi ko bhi band/hatana, saaf dikhawat, soochna ki pasand
 Kya maanga gaya: owner ki lambi list (cart patti, copyright, suraksha, system, design, SEO, admin control) aur 18:20 ka "step by step implement karo"; saath me "global admin aur admin kisi bhi grahak ya staff ko kabhi bhi band, block, delete kar sake".
 Kya kiya: C264–C271. Teeno patti ka kram. LICENSE aur doosron ke licence ki suchi, malik Ashish Yadav. Naam me tag mana, CSP nonce, log se phone/key saaf. Band / hatana / number rokna (server, website, app). Staff ka doosra taala. 45 ijaazat ke har switch ki jaanch. Database ruke to catalog ki aakhri copy, adhoore webhook dobara. Dikhawat website aur app: ek list, ek icon, gradient aur emoji nahi, code ki jagah shabd. Soochna ki pasand. Chhoote breadcrumb, `llms.txt`, keyboard khulne par patti hatna. GitHub par har hafte suraksha jaanch.

@@ -62,7 +62,7 @@ export function KycDocs({ lang, kinds = SHOP, all = false }: { lang: 'hi' | 'en'
   return (
     <View style={styles.card}>
       <Text style={styles.h}>{k.docsTitle}</Text>
-      <Text style={styles.help}>{kinds.includes('AADHAAR') ? k.docsHelpWorker : k.docsHelp}</Text>
+      {kinds.includes('BAR_ID') ? null : <Text style={styles.help}>{kinds.includes('AADHAAR') ? k.docsHelpWorker : k.docsHelp}</Text>}
       {all && docs ? <Text style={left.length ? styles.body : styles.ok}>{left.length ? k.docLeft(left.map((x) => k.kinds[x]).join(', ')) : k.docAll}</Text> : null}
       <View style={styles.kinds}>
         {kinds.map((x) => (

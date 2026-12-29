@@ -13,9 +13,8 @@ import { KYC_KINDS, KycDocumentsService } from './kyc-documents.service';
 const KindSchema = z.object({ kind: z.enum(KYC_KINDS as unknown as [KycDocKind, ...KycDocKind[]]), docNo: z.string().trim().max(40).default('') });
 const ReviewSchema = z.object({ status: z.enum(['ACCEPTED', 'REJECTED']), note: z.string().trim().max(255).optional() }).strict();
 
-/** v2 P7c-2 — an applicant's / shop's own KYC papers (C148). */
+/** v2 P7c-2 — a person's own KYC papers (C148). Any login: a rider may be a lawyer too (C273); the service refuses who has no reason to send one. */
 @Controller('partners/documents')
-@Roles('CUSTOMER', 'SELLER', 'WORKER')
 export class KycDocumentsController {
   constructor(private readonly docs: KycDocumentsService) {}
 

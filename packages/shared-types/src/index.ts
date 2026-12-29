@@ -27,3 +27,6 @@ export * from './care';
 export * from './accounts';
 export * from './plain-code';
 export * from './notify-topics';
+export * from './board';
+export * from './board-form';
+export * from './board-words';

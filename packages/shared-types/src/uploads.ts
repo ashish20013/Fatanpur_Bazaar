@@ -33,7 +33,7 @@ export interface ImageRule {
   aspectTolerance: number;
 }
 
-export type ImageKind = 'products' | 'categories' | 'banners' | 'services';
+export type ImageKind = 'products' | 'categories' | 'banners' | 'services' | 'board';
 
 const MB = 1024 * 1024;
 
@@ -45,6 +45,8 @@ export const IMAGE_RULES: Record<ImageKind, ImageRule> = {
    * cuts the middle square and stores 600×600, so all it needs is enough of a picture to cut from.
    */
   services: { maxBytes: 8 * MB, minWidth: 600, minHeight: 600, maxWidth: 9000, maxHeight: 9000, aspect: null, aspectTolerance: 0 },
+  // C273 — a photo with a notice, a lawyer or a piece of land: the same freedom, but never more than 20 KB on the server
+  board: { maxBytes: 8 * MB, minWidth: 600, minHeight: 600, maxWidth: 9000, maxHeight: 9000, aspect: null, aspectTolerance: 0 },
   categories: { maxBytes: 3 * MB, minWidth: 600, minHeight: 600, maxWidth: 2500, maxHeight: 2500, aspect: 1, aspectTolerance: 0.08 },
   /*
    * 6.4:1 — the 320×50 advertising strip, which is the shape the slot actually is.

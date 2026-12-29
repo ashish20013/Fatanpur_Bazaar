@@ -33,7 +33,7 @@ const hi = {
   docUpload: 'फ़ोटो चुनें और भेजें',
   docSent: 'दस्तावेज़ भेज दिया',
   noDocs: 'अभी कोई दस्तावेज़ नहीं',
-  kinds: { FIRE_NOC: 'फ़ायर NOC', BMW: 'बायो-मेडिकल कचरे की अनुमति', AMBULANCE: 'एम्बुलेंस की RC', CLINIC_REG: 'क्लिनिकल रजिस्ट्रेशन (CMO कार्यालय)', PCPNDT: 'PC-PNDT रजिस्ट्रेशन (अल्ट्रासाउंड)', AERB: 'AERB लाइसेंस (एक्स-रे / सीटी)', DRUG_LICENCE: 'ड्रग लाइसेंस (फ़ॉर्म 20/21)', PHARMACIST: 'फ़ार्मासिस्ट रजिस्ट्रेशन', SHOP_PHOTO: 'दुकान की फ़ोटो', GST: 'GST प्रमाण-पत्र', FSSAI: 'FSSAI लाइसेंस', BANK_PROOF: 'बैंक पासबुक / रद्द चेक', PAN: 'PAN कार्ड', AADHAAR: 'आधार कार्ड (नंबर छिपा हुआ)', REGISTRATION: 'काउंसिल का रजिस्ट्रेशन प्रमाण-पत्र', DEGREE: 'डिग्री (MBBS, MD…)', LICENCE: 'दूसरा लाइसेंस', OTHER: 'दूसरा' } as Record<string, string>,
+  kinds: { FIRE_NOC: 'फ़ायर NOC', BMW: 'बायो-मेडिकल कचरे की अनुमति', AMBULANCE: 'एम्बुलेंस की RC', CLINIC_REG: 'क्लिनिकल रजिस्ट्रेशन (CMO कार्यालय)', PCPNDT: 'PC-PNDT रजिस्ट्रेशन (अल्ट्रासाउंड)', AERB: 'AERB लाइसेंस (एक्स-रे / सीटी)', DRUG_LICENCE: 'ड्रग लाइसेंस (फ़ॉर्म 20/21)', PHARMACIST: 'फ़ार्मासिस्ट रजिस्ट्रेशन', SHOP_PHOTO: 'दुकान की फ़ोटो', GST: 'GST प्रमाण-पत्र', FSSAI: 'FSSAI लाइसेंस', BANK_PROOF: 'बैंक पासबुक / रद्द चेक', PAN: 'PAN कार्ड', AADHAAR: 'आधार कार्ड (नंबर छिपा हुआ)', REGISTRATION: 'काउंसिल का रजिस्ट्रेशन प्रमाण-पत्र', DEGREE: 'डिग्री (MBBS, MD…)', LICENCE: 'दूसरा लाइसेंस', CSC_ID: 'CSC का प्रमाण-पत्र', BAR_ID: 'बार काउंसिल का कार्ड', OTHER: 'दूसरा' } as Record<string, string>,
   docStatus: { PENDING: 'जाँच बाकी', ACCEPTED: 'मंज़ूर', REJECTED: 'दोबारा डालें' } as Record<string, string>,
 };
 const en: typeof hi = {
@@ -70,7 +70,7 @@ const en: typeof hi = {
   docUpload: 'Choose a photo and send',
   docSent: 'Document sent',
   noDocs: 'No documents yet',
-  kinds: { FIRE_NOC: 'Fire NOC', BMW: 'Bio-medical waste authorisation', AMBULANCE: 'Ambulance RC', CLINIC_REG: 'Clinical registration (CMO office)', PCPNDT: 'PC-PNDT registration (ultrasound)', AERB: 'AERB licence (X-ray / CT)', DRUG_LICENCE: 'Drug licence (Form 20/21)', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST certificate', FSSAI: 'FSSAI licence', BANK_PROOF: 'Bank passbook / cancelled cheque', PAN: 'PAN card', AADHAAR: 'Aadhaar card (number covered)', REGISTRATION: 'Council registration certificate', DEGREE: 'Degree (MBBS, MD…)', LICENCE: 'Other licence', OTHER: 'Other' },
+  kinds: { FIRE_NOC: 'Fire NOC', BMW: 'Bio-medical waste authorisation', AMBULANCE: 'Ambulance RC', CLINIC_REG: 'Clinical registration (CMO office)', PCPNDT: 'PC-PNDT registration (ultrasound)', AERB: 'AERB licence (X-ray / CT)', DRUG_LICENCE: 'Drug licence (Form 20/21)', PHARMACIST: 'Pharmacist registration', SHOP_PHOTO: 'Shop photo', GST: 'GST certificate', FSSAI: 'FSSAI licence', BANK_PROOF: 'Bank passbook / cancelled cheque', PAN: 'PAN card', AADHAAR: 'Aadhaar card (number covered)', REGISTRATION: 'Council registration certificate', DEGREE: 'Degree (MBBS, MD…)', LICENCE: 'Other licence', CSC_ID: 'CSC certificate', BAR_ID: 'Bar Council card', OTHER: 'Other' },
   docStatus: { PENDING: 'Being checked', ACCEPTED: 'Accepted', REJECTED: 'Upload again' },
 };
 export const shopKycDict = { hi, en };

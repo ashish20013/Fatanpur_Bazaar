@@ -726,3 +726,12 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - Look: `.fb-card` for one thing that stands alone, `.fb-list` + `.fb-row` for rows that belong together. In staff panels `EmptyState` is one line (`data-staff` on the layout). Codes reach a person only through `plainCode()` or a word list.
 - Pages outside the category tree: `<Trail lang at={[…]} />` = breadcrumb line + the same for search engines. A new door for customers also gets a line in `app/llms.txt/route.ts`.
 - `.github/workflows/security.yml`: packages, secrets, licences, SBOM, own site check, OWASP ZAP; weekly and when a lockfile or the CSP changes. `tools/site-check.mjs` refuses every address except this machine and staging.
+
+## Notice board (C273–C278)
+- One table and one service for five categories: `modules/board`. What differs per category lives in shared `board.ts` (parts, topics, dates, who may post) and in `board.schemas.ts` (fields).
+- Words: shared `board-words.ts`, for both clients. The form: shared `board-form.ts` returns the list of questions; `components/board/BoardForm.tsx` (web) and `screens/customer/BoardEdit.tsx` (app, also in the staff panel) only draw it. A new question = one line there, one in the schema, one column.
+- Web pages `/khad /yojana /naukri /vakil /zameen` are five thin files over `BoardList` / `BoardDetail`. They are read with the reader's own login and never cached, because a post must be seen at once.
+- The public GET routes use `@OptionalAuth()`, not `@Public()`: with `@Public()` the login is not read and the writer cannot open his own waiting post.
+- Fertiliser rows have buttons, so that list has plain pages; the others load more rows while scrolling (`MoreRows` copies plain HTML and wires nothing up).
+- Pictures: `tools/category-art/make.cjs khad|yojana|naukri|vakil|zameen`. No emblem, no logo.
+- Tests: `board.spec.ts`, shared `board.test.js`, harness `flow-board.cjs`.

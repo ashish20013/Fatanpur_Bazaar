@@ -47,6 +47,7 @@ export const PERMISSIONS = [
   { code: 'care.manage', group: 'pharmacy', dangerous: true, labelHi: 'जाँच केंद्र और अस्पताल: केंद्र, सेवाएँ और बुकिंग देखना', labelEn: 'Test centres and hospitals: centres, services and bookings' },
   { code: 'rates.manage', group: 'content', dangerous: false, labelHi: 'आज के भाव (खेती, मंडी, सोना-चाँदी) भरना', labelEn: 'Daily rates (farm, mandi, gold/silver)' },
   { code: 'content.manage', group: 'content', dangerous: false, labelHi: 'ब्लॉग/पेज/FAQ', labelEn: 'Blog, pages & FAQ' },
+  { code: 'board.manage', group: 'content', dangerous: false, labelHi: 'खाद, योजना, नौकरी, वकील, ज़मीन: जाँचना, लिखना और हटाना', labelEn: 'Notice board (fertiliser, schemes, jobs, lawyers, land): check, write, remove' },
   { code: 'reports.view', group: 'reports', dangerous: false, labelHi: 'रिपोर्ट', labelEn: 'Reports & analytics' },
   { code: 'audit.view', group: 'system', dangerous: false, labelHi: 'ऑडिट लॉग', labelEn: 'Security / activity log' },
   { code: 'settings.manage', group: 'system', dangerous: true, labelHi: 'सेटिंग्स', labelEn: 'Global settings' },

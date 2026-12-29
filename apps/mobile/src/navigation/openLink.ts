@@ -1,3 +1,4 @@
+import { boardKindOf } from '@fb/shared-types';
 import { navigationRef } from './ref';
 
 /**
@@ -48,6 +49,10 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/judein/, () => ({ name: 'Join' })],
   [/^\/mera\/refer/, () => ({ name: 'Refer' })],
   [/^\/product\/([a-z0-9-]+)/, (m) => ({ name: 'Product', params: { slug: m[1] } })],
+  [/^\/mera\/posts/, () => ({ name: 'MyPosts' })],
+  [/^\/mera\/csc/, () => ({ name: 'Csc' })],
+  [/^\/(khad|yojana|naukri|vakil|zameen)(?:$|[?#])/, (m) => ({ name: 'Board', params: { kind: boardKindOf(m[1]) } })],
+  [/^\/(?:yojana|naukri|zameen)\/[a-z0-9-]*?(\d+)$/, (m) => ({ name: 'BoardPost', params: { id: Number(m[1]) } })],
   [/^\/(kirana|fal-sabzi)(?:$|[?#/])/, (m) => ({ name: 'Categories', params: { slug: m[1] } })],
   [/^\/delivery\/rides/, () => ({ name: 'Rides' })],
   [/^\/delivery\/vehicles/, () => ({ name: 'RideVehicles' })],
@@ -55,7 +60,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => Target][] = [
   [/^\/(?:admin|supervisor)\/orders/, () => ({ name: 'StaffTabs', params: { screen: 'Orders' } })],
   [/^\/(?:admin|supervisor)\/delivery/, () => ({ name: 'StaffTabs', params: { screen: 'DeliveryBoard' } })],
   [/^\/(?:admin|supervisor)\/rides\?sos/, () => ({ name: 'AdminRideSos' })],
-  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|withdrawals|plans|deals|referrals|rides|sellers|escalations|audit|work|medical|jaanch)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
+  [/^\/(?:admin|supervisor)\/(support|complaints|consultations|inventory|listings|partners|payments|payouts|withdrawals|plans|deals|referrals|rides|sellers|escalations|audit|work|medical|jaanch|board)(?:$|[?#/])/, (m) => ({ name: `Admin${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)}` })],
   [/^\/(?:admin|supervisor)\/ride-vehicles/, () => ({ name: 'AdminRideVehicles' })],
 ];
 

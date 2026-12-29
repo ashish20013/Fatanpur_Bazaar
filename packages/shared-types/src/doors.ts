@@ -20,6 +20,11 @@ export const DOORS = {
   kheti_rates: '/bhav/kheti',
   mandi_rates: '/bhav/kheti', // C224 — one page shows both boards
   jewellery_rates: '/bhav/sona-chandi',
+  farm_news: '/khad',
+  schemes: '/yojana',
+  jobs: '/naukri',
+  lawyers: '/vakil',
+  land: '/zameen',
 } as const satisfies Partial<Record<FeatureKey, string>>;
 export type DoorKey = keyof typeof DOORS;
 
@@ -40,7 +45,7 @@ export function doorOpen(k: DoorKey, s: Settings, app = false): boolean {
 export const categoryHref = (c: { slug: string; feature?: string | null }): string => (isDoor(c.feature) ? DOORS[c.feature] : `/${c.slug}`);
 
 /** Who can register: menu, footer (C183), and a small button on the pages of services (C186). */
-export const JOIN_ROLES = ['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL'] as const;
+export const JOIN_ROLES = ['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR', 'SCHOOL', 'CSC'] as const;
 export type JoinRole = (typeof JOIN_ROLES)[number];
 
 /** `NONE` = the owner wants no registration here; empty = goods → a shop, worker booking → a worker, doctor booking → a doctor. */
@@ -53,8 +58,9 @@ export function joinRoleOf(c: { joinRole: string | null; itemType: string; worke
 /** Is that registration open now? Applications are one switch; doctors and schools have their own as well. */
 export function joinOpen(role: JoinRole, s: Settings, app = false): boolean {
   if (role === 'SCHOOL') return isFeatureOn(s, 'schools');
+  if (role === 'CSC') return isFeatureOn(s, 'schemes') || isFeatureOn(s, 'jobs');
   if (!isFeatureOn(s, 'partner_apply')) return false;
   return role !== 'DOCTOR' || doorOpen('doctor', s, app);
 }
 /** The registration page (website), for one category or for the kind of work alone. */
-export const joinHref = (role: JoinRole, slug?: string): string => (role === 'SCHOOL' ? '/school/add' : `/mera/partner?role=${role}${slug ? `&category=${encodeURIComponent(slug)}` : ''}`);
+export const joinHref = (role: JoinRole, slug?: string): string => (role === 'SCHOOL' ? '/school/add' : role === 'CSC' ? '/mera/csc' : `/mera/partner?role=${role}${slug ? `&category=${encodeURIComponent(slug)}` : ''}`);

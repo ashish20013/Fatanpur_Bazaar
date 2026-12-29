@@ -60,7 +60,7 @@ export function KycDocs({ lang, kinds = SHOP, all = false }: { lang: Lang; kinds
   return (
     <section className="fb-card space-y-3 p-4" aria-labelledby="kyc-docs">
       <h2 id="kyc-docs" className="text-lg font-bold">{t.docsTitle}</h2>
-      <p className="text-sm text-ink-3">{kinds.includes('AADHAAR') ? t.docsHelpWorker : t.docsHelp}</p>
+      {kinds.includes('BAR_ID') ? null : <p className="text-sm text-ink-3">{kinds.includes('AADHAAR') ? t.docsHelpWorker : t.docsHelp}</p>}
       {all && docs ? <p className={`text-base font-semibold ${left.length ? '' : 'text-em-700'}`}>{left.length ? t.docLeft(left.map((x) => t.kinds[x]).join(', ')) : t.docAll}</p> : null}
       <label className="flex flex-col gap-1 text-base">
         {t.docKind}

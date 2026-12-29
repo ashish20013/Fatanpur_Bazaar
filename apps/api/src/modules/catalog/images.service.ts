@@ -77,8 +77,8 @@ export class ImagesService {
          * before it is bought and keeps the higher setting.
          */
         const quality = kind === 'categories' && w <= 320 ? 72 : 82;
-        const target = kind === 'products' ? PRODUCT_TARGET_BYTES[w] : undefined;
-        const out = target ? await fitToBytes(pipeline, target) : await pipeline.webp({ quality }).toBuffer({ resolveWithObject: true });
+        const target = kind === 'products' || kind === 'board' ? PRODUCT_TARGET_BYTES[w] : undefined;
+        const out = target ? await fitToBytes(pipeline, target, kind === 'board') : await pipeline.webp({ quality }).toBuffer({ resolveWithObject: true });
         await writeFile(join(dir, file), out.data);
         if (w === 600) w600 = { width: out.info.width, height: out.info.height };
         files.push(join(dir, file));
@@ -126,11 +126,23 @@ const QUALITY_STEPS = [82, 76, 70, 64, 58, 52, 46, 40, 34];
  * a busy one goes lower. If even the lowest step is over, the lowest step is kept — a slightly larger
  * file is better than a smeared picture (MASTER §18.2: "machine sabse achhi quality nikalegi").
  */
-async function fitToBytes(pipeline: sharp.Sharp, maxBytes: number): Promise<{ data: Buffer; info: sharp.OutputInfo }> {
-  let last: { data: Buffer; info: sharp.OutputInfo } | null = null;
-  for (const q of QUALITY_STEPS) {
-    last = await pipeline.clone().webp({ quality: q, effort: 5, smartSubsample: true }).toBuffer({ resolveWithObject: true });
-    if (last.data.length <= maxBytes) return last;
+async function fitToBytes(pipeline: sharp.Sharp, maxBytes: number, never = false): Promise<{ data: Buffer; info: sharp.OutputInfo }> {
+  const steps: { q: number; blur?: number }[] = QUALITY_STEPS.map((q) => ({ q }));
+  // C273 — on the notice board 20 KB is a limit, not an aim: a very busy photo (a field, a tree) goes softer still
+  if (never) steps.push({ q: 26 }, { q: 18 }, { q: 18, blur: 1.2 }, { q: 10, blur: 2 }, { q: 4, blur: 4 }, { q: 1, blur: 10 });
+  const plain = await pipeline.clone().png({ compressionLevel: 1 }).toBuffer();
+  const encode = ({ q, blur }: { q: number; blur?: number }): Promise<{ data: Buffer; info: sharp.OutputInfo }> =>
+    (blur ? sharp(plain).blur(blur) : sharp(plain)).webp({ quality: q, effort: 5, smartSubsample: true }).toBuffer({ resolveWithObject: true });
+  // Each step is smaller than the one before, so the best one that fits is found by halving: 4 pictures made, not 15.
+  let best: { data: Buffer; info: sharp.OutputInfo } | null = null;
+  let [from, to] = [0, steps.length - 1];
+  while (from <= to) {
+    const mid = (from + to) >> 1;
+    const out = await encode(steps[mid]!);
+    if (out.data.length <= maxBytes) {
+      best = out;
+      to = mid - 1;
+    } else from = mid + 1;
   }
-  return last as { data: Buffer; info: sharp.OutputInfo };
+  return best ?? encode(steps[steps.length - 1]!);
 }

@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { isFeatureOn, type MeResponse, type OrderSummary } from '@fb/shared-types';
+import { BOARD_FEATURE, BOARD_KINDS, isFeatureOn, type MeResponse, type OrderSummary } from '@fb/shared-types';
 import { EmptyState, Badge, buttonClass } from '@/components/ui';
 import { Icon } from '@/components/icons';
+import { boardText } from '@/lib/board';
 import { authed, getMe, getSettings } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
 import { dict } from '@/lib/i18n';
@@ -52,6 +53,7 @@ export default async function MeraPage(): Promise<ReactNode> {
     { show: on('bulk_order'), href: '/mera/bada-order', icon: 'gift', title: tb.mine, sub: tb.title },
     { show: on('work_booking'), href: '/mera/sevayen', icon: 'tool', title: tw.mine, sub: tw.title },
     { show: on('rides'), href: '/mera/rides', icon: 'motorbike', title: tr.mine, sub: tr.title },
+    { show: BOARD_KINDS.some((k) => on(BOARD_FEATURE[k])), href: '/mera/posts', icon: 'flag', title: boardText(lang).mine, sub: BOARD_KINDS.filter((k) => on(BOARD_FEATURE[k])).map((k) => boardText(lang).name[k]).join(', ') },
     { show: showPlans, href: '/mera/plans', icon: 'calendar', title: tp.mine, sub: tp.title },
   ].filter((l) => l.show);
 

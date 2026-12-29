@@ -24,7 +24,7 @@ interface Item {
   external?: boolean;
 }
 
-const JOIN_ICON: Record<JoinRole, string> = { SELLER: 'building-store', DELIVERY_BOY: 'motorbike', WORKER: 'tool', DOCTOR: 'stethoscope', SCHOOL: 'article' };
+const JOIN_ICON: Record<JoinRole, string> = { SELLER: 'building-store', DELIVERY_BOY: 'motorbike', WORKER: 'tool', DOCTOR: 'stethoscope', SCHOOL: 'article', CSC: 'building' };
 
 /** The profile sheet (links, policies, logout). Loaded on the first tap of the profile button. */
 export default function ProfileSheet({

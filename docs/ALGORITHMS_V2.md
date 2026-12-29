@@ -1828,3 +1828,21 @@ kholna: note me is install ka raaz nahi → anjaan app, chhod do
 app judi par peeche: socket se order / call → wahi native entry (push se pehle ya baad, ek hi baar bajta hai)
 jaanch(kaun, kya): pehle Google se "sirf dekho" (validate_only) → kya kami hai turant · sab theek → 8 s baad asli
 ```
+
+### A74 — Notice board: kaun daale, kab dikhe, kab jaaye (C273–C278)
+```
+daalna(kind, kaun): switch band → 404 · SCHEME/JOB aur (admin nahi, manzoor nahi) → 403
+  likha hua: number (Hindi ank bhi) ya bahar ka link → rok · linkUrl/admitUrl/resultUrl → https aur board_link_hosts me ho
+  KHAD/LAND, admin nahi → aaj ke `board.create_khad|land` (audit) ≥ board_posts_per_day → rok
+  LAND → fix = location_fixes[id, isi ka]; 15 min se purani ya accuracy > board_land_accuracy_m → rok; lat/lng wahi, bina badle
+  LAWYER → ek aadmi ek, ek number ek; status = PENDING · baaki = LIVE
+dikhna: status LIVE · likhne wala ACTIVE · expires_on khaali ya aaj ke baad
+jaana(expires_on): KHAD = bana + 30 · LAND = kabhi nahi (setting 0) · SCHEME = aakhri din + 1
+  JOB = parinam + 30 · parinam na ho: sabse baad ki tareekh + 365 (sarkari) / + 30 (private)
+  har ghante `board:expire` row, vote, shikayat aur photo saath hatata hai
+galat hai(kaun): ek aadmi ek baar · ginti ≥ board_report_limit → PENDING, admin ko khabar
+  admin "theek hai" → LIVE, ginti 0; jo keh chuke unki dobara nahi ginti
+vakil badle to (admin nahi) → phir PENDING · yojana/naukri wale ka haq gaya to badal bhi nahi sakta
+zameen ki chat: ukey LN:{zameen}:{kharidar} · zameen LIVE rahe tab tak · 10 minute wali ghadi nahi
+photo: 15 quality me se sabse achhi jo 20 KB me aaye, aadha-aadha karke dhoondhi (4 baar)
+```

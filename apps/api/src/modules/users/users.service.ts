@@ -387,6 +387,15 @@ export class UsersService {
     await trx('support_messages').whereIn('thread_id', trx('support_threads').where({ user_id: userId }).select('id')).delete();
     await trx('support_threads').where({ user_id: userId }).update({ last_preview: null, status: 'CLOSED' });
 
+    // C273 — what he put on the notice board goes with him, and so do his talks about land
+    const photos = (await trx('board_posts').where({ created_by: userId }).whereNotNull('photo_url').select('photo_url', 'photo_url_sm')) as { photo_url: string; photo_url_sm: string }[];
+    files.push(...photos.flatMap((p) => [p.photo_url, p.photo_url_sm]).map((url) => url.replace(this.env.PUBLIC_UPLOAD_URL, 'uploads')));
+    await trx('board_posts').where({ created_by: userId }).delete();
+    await trx('board_posters').where({ user_id: userId }).delete();
+    await trx('board_votes').where({ user_id: userId }).delete();
+    await trx('conversation_messages').whereIn('conversation_id', trx('conversations').where({ partner_id: userId, kind: 'LAND' }).select('id')).delete();
+    await trx('conversations').where({ partner_id: userId, kind: 'LAND' }).update({ last_preview: null, status: 'CLOSED' });
+
     await trx('wallet_withdrawals').where({ user_id: userId }).update({ dest_enc: null, dest_hint: '-' });
     await trx('push_subscriptions').where({ user_id: userId }).delete();
     await trx('notifications').where({ user_id: userId }).delete();
