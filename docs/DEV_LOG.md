@@ -17,6 +17,14 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-31 01:10 IST — Play bundle owner ke PC par bana aur jaancha; atke order ki safai har 5 minute par fail hoti thi
+Kya maanga gaya: owner 31 Dec 01:00: build ho gaya, jaancho; aage sirf `D:\fb`.
+Kya kiya: C291. Bundle ki jaanch: wahi release keystore, version 10 (2.0), target 36, 16 KB theek, live API, Google key lagi. Phone par download lagbhag 18 MB (arm64).
+Live log se: escalations:sweep `delivery_assignments.assigned_at` padhta tha, jo column hai hi nahi. Jab bhi koi order rider ke intezaar me escalate ho, safai ruk jaati thi. Ab accepted_at / offered_at.
+Live par pehla poora Cashfree bhugtan: PAID aur Confirmed (owner ne kiya, panel me dekha).
+DB: koi migration nahi.
+Test: naya test bina fix ke wahi live wali galti, fix ke saath pass. integration 414. Baaki: ye fix live par agle deploy me.
+
 ## 2026-12-30 23:42 IST — "फिर से भुगतान करें" har baar fail hota tha
 Kya maanga gaya: owner 30 Dec: online bhugtan theek karo.
 Kya kiya: C290. Live log me asli wajah: Cashfree ek order number dobara nahi leta. Ab wahi purana page khulta hai. Page na khule to website aur app pehle poochhte hain ki paisa mil to nahi gaya.

@@ -77,8 +77,8 @@ export class EscalationsService implements OnModuleInit {
       const o = await this.db('orders').where({ id: e.ref_id }).first('status', 'cancelled_at', 'assigned_at', 'delivered_at');
       if (!o) return { how: 'GONE', at: null };
       if (['CANCELLED', 'REJECTED', 'PAYMENT_FAILED'].includes(String(o.status))) return { how: 'CANCELLED', at: o.cancelled_at };
-      const a = await this.db('delivery_assignments').where({ order_id: e.ref_id }).whereNotIn('status', ['CANCELLED', 'REJECTED']).orderBy('id', 'desc').first('assigned_at', 'created_at');
-      if (a) return { how: 'ASSIGNED', at: a.assigned_at ?? a.created_at };
+      const a = await this.db('delivery_assignments').where({ order_id: e.ref_id }).whereNotIn('status', ['CANCELLED', 'REJECTED']).orderBy('id', 'desc').first('accepted_at', 'offered_at');
+      if (a) return { how: 'ASSIGNED', at: a.accepted_at ?? a.offered_at };
       if (['DELIVERED', 'COMPLETED'].includes(String(o.status))) return { how: 'DELIVERED', at: o.delivered_at };
       return null;
     }

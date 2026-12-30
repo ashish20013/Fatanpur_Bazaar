@@ -351,6 +351,7 @@
 | C288 | Live par sawari chalu, owner ki zimmedari par | Owner 30 Dec: "owner risk par on kar do", adhikari se maukhik baat. Panel ka "Legal check" record jaisa hai waisa zaroori rahega; usme saaf likha hai ki likhit aadesh nahi hai, 180 din tak maanya. Niyam aaye to manzoori |
 | C289 | Cashfree API version panel me sirf jaancha hua version (2025-01-01) | 30 Dec: panel me 2026-09-01 likh gaya tha, jo Cashfree me hai hi nahi, isse har online bhugtan 400 par ruk gaya. Naya version code me jaanch kar hi list me judega |
 | C290 | "Fir se bhugtan" Cashfree ka wahi purana order kholta hai | 30 Dec live par: pehli baar ke baad har koshish 409 "order with same id is already present". Naya number nahi banate, warna ek order ke do bhugtan ho sakte hain. PAID ho to grahak ko saaf mana; EXPIRED ya rakam alag ho to nahi khulta |
+| C291 | PC par ek hi project folder: `D:\fb` | Owner 31 Dec. Purana `D:\Fatanpur Bazaar\Website\fatanpur-bazaar` istemal nahi hoga. Naya version: `cd D:\fb; git pull`. Bani hui app: `D:\fb\apps\mobile\android\app\build\outputs` |
 
 ## G. Khule sawaal (10 Dec)
 

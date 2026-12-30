@@ -4,6 +4,7 @@ import type { TrackingSnapshot } from '@fb/shared-types';
 import { get, post, type TestApp, createTestApp, idemKey } from '../helpers/app';
 import { resetDb } from '../helpers/db';
 import { DeliveryService } from '../../src/modules/delivery/delivery.service';
+import { EscalationsService } from '../../src/modules/escalations/escalations.service';
 import { AlertsService } from '../../src/modules/alerts/alerts.service';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken } from '../helpers/fixtures';
 
@@ -119,6 +120,22 @@ describe('delivery pool (broadcast + self-claim)', () => {
     }
     assert.equal(closed.resolution, 'CLAIMED');
     assert.equal(closed.open_slot, null);
+  });
+
+  test('POOL: the 5-minute sweep leaves a waiting order open and closes one that has a rider', async () => {
+    const { orderNumber } = await confirmedCodOrder();
+    await createStaff(t.db, 'ADMIN', { globalAdmin: true, name: 'Ops' });
+    await t.app.get(AlertsService).escalate(orderNumber, 'NO_RIDER');
+    assert.ok(await t.db('escalations').where({ kind: 'ORDER_RIDER', ref_label: orderNumber, open_slot: 1 }).first('id'));
+    const sweep = () => t.app.get(EscalationsService).sweep();
+    assert.equal(await sweep(), 'closed 0');
+
+    const order = await t.db('orders').where({ order_number: orderNumber }).first('id');
+    const rider = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
+    await t.db('delivery_assignments').insert({ order_id: order.id, rider_id: rider.id, job_type: 'DELIVERY', status: 'ACCEPTED', offered_at: new Date(), accepted_at: new Date() });
+    assert.equal(await sweep(), 'closed 1');
+    const row = await t.db('escalations').where({ kind: 'ORDER_RIDER', ref_id: order.id }).first('resolution', 'open_slot');
+    assert.deepEqual([row.resolution, row.open_slot], ['ASSIGNED', null]);
   });
 
   test('POOL: an order nobody took stops ringing after the panel hours, and stays quiet once someone is arranging it', async () => {
