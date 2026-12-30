@@ -17,6 +17,7 @@
 | गाँव और उनके नियम | Villages → **Rules** | हर गाँव का समय, कम से कम ऑर्डर, डिलीवरी फीस, COD |
 | कौन सी सेवा चालू | Features (owner) → **Switch ON / Switch OFF** | नीचे तालिका देखें |
 | ऑनलाइन भुगतान | Settings → Integrations और Payments | Cashfree की चाबियाँ। पहले TEST में जाँचें, फिर PROD |
+| ऑर्डर सिखाने के वीडियो | Settings → **वेबसाइट सामग्री** (Website content) | YouTube → Share → Copy link, "वीडियो 1: YouTube लिंक" में चिपकाएँ, नाम लिखें, सहेजें। एक मिनट में वेबसाइट और ऐप के होम पर। लिंक ख़ाली = वीडियो नहीं |
 | कॉल सर्वर | Settings → **Test the call relay** | कॉल चालू करने से पहले जाँच सही आनी चाहिए |
 | स्टाफ़ | Staff & access → **+ New staff** | OTP से लॉगिन होगा, पासवर्ड नहीं |
 

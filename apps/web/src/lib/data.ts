@@ -102,6 +102,7 @@ export async function getHome(lang: 'hi' | 'en' = 'hi'): Promise<HomeResponse> {
     popular: h.popular ?? [],
     categories: h.categories ?? [],
     roots: h.roots ?? [],
+    howVideos: h.howVideos ?? [],
     rail: h.rail ?? h.roots ?? [],
     sections: h.sections ?? [],
   };

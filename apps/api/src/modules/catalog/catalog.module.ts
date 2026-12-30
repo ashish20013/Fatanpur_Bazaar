@@ -5,6 +5,7 @@ import { VariantsAdminService } from './variants-admin.service';
 import { CatalogService } from './catalog.service';
 import { ComplianceService } from './compliance.service';
 import { SearchService } from './search.service';
+import { HowVideosService } from './how-videos.service';
 import { ImagesService } from './images.service';
 import { InventoryService } from './inventory.service';
 import { AdminCatalogService } from './admin-catalog.service';
@@ -14,7 +15,7 @@ import { ShopsService } from './shops.service';
 @Global()
 @Module({
   controllers: [CatalogController, AdminCatalogController, AdminSellersController],
-  providers: [CatalogService, ComplianceService, SearchService, ImagesService, InventoryService, AdminCatalogService, OffersService, SellersAdminService, VariantsAdminService, ShopsService],
+  providers: [CatalogService, ComplianceService, SearchService, ImagesService, HowVideosService, InventoryService, AdminCatalogService, OffersService, SellersAdminService, VariantsAdminService, ShopsService],
   exports: [CatalogService, ComplianceService, InventoryService, ImagesService, OffersService, SellersAdminService],
 })
 export class CatalogModule {}

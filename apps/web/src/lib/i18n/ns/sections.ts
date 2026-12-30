@@ -12,6 +12,10 @@ const hi = {
   how2: 'मोबाइल नंबर और OTP से लॉगिन',
   how3: 'गाँव चुनें और पता भरें',
   how4: 'कैश या UPI — और टाइमर शुरू',
+  howVideos: 'वीडियो में देखें',
+  howVideo: (n: number): string => `ऑर्डर करना सीखें: वीडियो ${n}`,
+  playVideo: (name: string): string => `चलाएँ: ${name}`,
+  onYoutube: 'YouTube पर देखें',
   services: 'सेवा बुक करें',
 };
 
@@ -27,6 +31,10 @@ const en: Widen<typeof hi> = {
   how2: 'Log in with mobile number + OTP',
   how3: 'Pick your village, fill the address',
   how4: 'Choose payment method — Cash or UPI',
+  howVideos: 'Watch how',
+  howVideo: (n: number): string => `Learn to order: video ${n}`,
+  playVideo: (name: string): string => `Play: ${name}`,
+  onYoutube: 'Watch on YouTube',
   services: 'Book a service',
 };
 

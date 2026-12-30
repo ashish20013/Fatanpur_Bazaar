@@ -6269,6 +6269,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "कैश या UPI — और टाइमर शुरू",
     "en": "Choose payment method — Cash or UPI"
   },
+  "sections.howVideos": {
+    "hi": "वीडियो में देखें",
+    "en": "Watch how"
+  },
+  "sections.onYoutube": {
+    "hi": "YouTube पर देखें",
+    "en": "Watch on YouTube"
+  },
   "sections.services": {
     "hi": "सेवा बुक करें",
     "en": "Book a service"

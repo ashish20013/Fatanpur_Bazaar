@@ -11,6 +11,8 @@
  *  - system     written by the system itself (e.g. the shop pin confirmation) — shown read-only
  */
 
+import { YOUTUBE_LINK_PATTERN } from './how-videos';
+
 export type SettingType = 'string' | 'int' | 'decimal' | 'bool' | 'time' | 'json';
 
 export interface SettingSpec {
@@ -239,6 +241,16 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   chat_offline_send_enabled: S('communication', 'bool', 'चैट: सामने वाला ऑफ़लाइन हो तब भी भेजें', 'Chat: allow sending while the other side is offline', { helpHi: 'बंद = सिर्फ़ ऑनलाइन होने पर चैट/कॉल (मालिक 19 Dec)', helpEn: 'Off = chat/call only while online (owner, 19 Dec)' }),
   list_photo_minutes: S('communication', 'int', 'पर्ची की फ़ोटो का जवाब इतने मिनट में (फिर अलर्ट)', 'Answer a list photo within (minutes) — then an alert', { min: 5, max: 1440 }),
   list_photo_days: S('communication', 'int', 'पर्ची की फ़ोटो इतने दिन बाद हटें', 'Delete list photos after (days)', { min: 1, max: 365 }),
+  how_videos_enabled: S('content', 'bool', '"ऑर्डर कैसे करें" के नीचे वीडियो दिखाएं', 'Show videos under "How to order"', { helpHi: 'वेबसाइट और ऐप दोनों के होम पर। जिस वीडियो का लिंक भरा है वही दिखेगा', helpEn: 'On the home page of the website and the app. Only the videos with a link are shown' }),
+  how_video_1_url: S('content', 'string', 'वीडियो 1: YouTube लिंक', 'Video 1: YouTube link', { max: 200, pattern: YOUTUBE_LINK_PATTERN, helpHi: 'YouTube → Share → Copy link, यहाँ चिपकाएँ। खाली = यह वीडियो नहीं दिखेगा', helpEn: 'YouTube → Share → Copy link, paste here. Empty = not shown' }),
+  how_video_1_title_hi: S('content', 'string', 'वीडियो 1: नाम (हिंदी)', 'Video 1: title (Hindi)', { max: 80 }),
+  how_video_1_title_en: S('content', 'string', 'वीडियो 1: नाम (English)', 'Video 1: title (English)', { max: 80 }),
+  how_video_2_url: S('content', 'string', 'वीडियो 2: YouTube लिंक', 'Video 2: YouTube link', { max: 200, pattern: YOUTUBE_LINK_PATTERN, helpHi: 'YouTube → Share → Copy link, यहाँ चिपकाएँ। खाली = यह वीडियो नहीं दिखेगा', helpEn: 'YouTube → Share → Copy link, paste here. Empty = not shown' }),
+  how_video_2_title_hi: S('content', 'string', 'वीडियो 2: नाम (हिंदी)', 'Video 2: title (Hindi)', { max: 80 }),
+  how_video_2_title_en: S('content', 'string', 'वीडियो 2: नाम (English)', 'Video 2: title (English)', { max: 80 }),
+  how_video_3_url: S('content', 'string', 'वीडियो 3: YouTube लिंक', 'Video 3: YouTube link', { max: 200, pattern: YOUTUBE_LINK_PATTERN, helpHi: 'YouTube → Share → Copy link, यहाँ चिपकाएँ। खाली = यह वीडियो नहीं दिखेगा', helpEn: 'YouTube → Share → Copy link, paste here. Empty = not shown' }),
+  how_video_3_title_hi: S('content', 'string', 'वीडियो 3: नाम (हिंदी)', 'Video 3: title (Hindi)', { max: 80 }),
+  how_video_3_title_en: S('content', 'string', 'वीडियो 3: नाम (English)', 'Video 3: title (English)', { max: 80 }),
   board_khad_days: S('content', 'int', 'खाद-गोदाम: पोस्ट इतने दिन बाद अपने-आप हटे', 'Fertiliser news: a post goes after (days)', { min: 1, max: 90 }),
   board_land_days: S('content', 'int', 'खेत-ज़मीन: पोस्ट इतने दिन बाद हटे (0 = कभी नहीं)', 'Land: a post goes after (days, 0 = never)', { min: 0, max: 730 }),
   board_result_days: S('content', 'int', 'नौकरी: परिणाम के इतने दिन बाद पोस्ट हटे', 'Jobs: a post goes this many days after the result', { min: 1, max: 180 }),

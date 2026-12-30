@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ENV, type Env } from '../../config/config.module';
@@ -9,6 +9,8 @@ import { Log } from '../../common/logger';
 import { checkImage, type ImageKind } from '@fb/shared-types';
 import { isImage, sniffMime } from '../../common/utils/filetype';
 import { shortRandom } from '../../common/utils/ids';
+
+const VIDEO_PICTURE_BYTES = 20 * 1024;
 
 export interface StoredImage {
   url: string; // 600w
@@ -97,6 +99,17 @@ export class ImagesService {
     const url = (w: number): string => `${this.env.PUBLIC_UPLOAD_URL}/${rel}/${base}-${w}.webp`;
     const small = kind === 'banners' ? 640 : kind === 'categories' ? 320 : 300;
     return { url: url(600), urlSm: url(small), urlLg: url(kind === 'products' ? 600 : 1280), width: w600.width, height: w600.height, files };
+  }
+
+  /** C284 — the still of a YouTube video: 480×270, never over 20 KB. Written whole, then renamed, so a page never gets half a file. */
+  async storeVideoPicture(buf: Buffer, id: string): Promise<void> {
+    if (!/^[\w-]{11}$/.test(id) || !isImage(sniffMime(buf))) throw new AppError('UNSUPPORTED_FILE');
+    const dir = join(this.env.STORAGE_PATH, 'uploads', 'videos');
+    await mkdir(dir, { recursive: true });
+    const out = await fitToBytes(openPhoto(buf).resize({ width: 480, height: 270, fit: 'cover' }), VIDEO_PICTURE_BYTES, true);
+    const part = join(dir, `${id}.${shortRandom()}.part`);
+    await writeFile(part, out.data);
+    await rename(part, join(dir, `${id}.webp`));
   }
 
   /** Delete the stored variants when a product image row is deleted (no orphan files). */

@@ -10,6 +10,7 @@ import { getLastVillage, setLastVillage } from '../../services/storage';
 import { useAuth } from '../../store/auth';
 import { useCart } from '../../store/cart';
 import { useBuy } from '../../hooks/useBuy';
+import { HowVideos } from '../../components/HowVideos';
 import { SiteHeader } from '../../components/SiteHeader';
 import { CategoryRail } from '../../components/CategoryRail';
 import { BannerStrip } from '../../components/BannerStrip';
@@ -224,6 +225,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
             </View>
           ))}
         </View>
+        {data?.howVideos?.length ? <HowVideos videos={data.howVideos} /> : null}
       </View>
 
       {/* The villages we serve — a clear answer to "do you come to my village?" */}

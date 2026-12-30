@@ -14,6 +14,7 @@ export * from './rules';
 export * from './geo';
 export * from './settings-registry';
 export * from './offers';
+export * from './how-videos';
 export * from './list-cart';
 export * from './voice-guide';
 export * from './photo-list';

@@ -25,6 +25,7 @@ import { notFound } from '../../common/errors';
 import { ENV, type Env } from '../../config/config.module';
 import { OffersService } from './offers.service';
 import { ComplianceService } from './compliance.service';
+import { HowVideosService } from './how-videos.service';
 import { SettingsService } from '../settings/settings.service';
 import {
   CARD_COLUMNS,
@@ -179,6 +180,7 @@ export class CatalogService {
     private readonly compliance: ComplianceService,
     private readonly offers: OffersService,
     private readonly settings: SettingsService,
+    private readonly howVideos: HowVideosService,
   ) {}
 
   /** A9 — the one listing builder. */
@@ -227,7 +229,7 @@ export class CatalogService {
 
   async home(lang: 'hi' | 'en' = 'hi'): Promise<HomeResponse> {
     return this.cache.wrap(`catalog:home:${lang}:${fromApp() ? 'app' : 'web'}`, 60_000, async () => {
-      const [banners, verticals, featured, popular, categories, blocks] = await Promise.all([
+      const [banners, verticals, featured, popular, categories, blocks, howVideos] = await Promise.all([
         this.db('banners')
           .where({ is_active: 1, position: 'HOME_TOP' })
           .where((q) => q.whereNull('starts_at').orWhere('starts_at', '<=', this.db.fn.now()))
@@ -244,6 +246,7 @@ export class CatalogService {
         // own row as the shopper scrolls. Six items per section keeps the page well inside the
         // 50 KB 3G budget (§13) even with five sections baked in.
         this.homeSections(lang, 6, 6),
+        this.howVideos.list(),
       ]);
       return {
         banners: (
@@ -269,6 +272,7 @@ export class CatalogService {
         roots: blocks.roots,
         rail: blocks.rail,
         sections: blocks.sections,
+        howVideos,
       };
     });
   }

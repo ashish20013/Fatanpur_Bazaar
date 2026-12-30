@@ -574,6 +574,10 @@ export const siteEn: SiteDict = {
     how2: 'Log in with mobile number + OTP',
     how3: 'Pick your village, fill the address',
     how4: 'Choose payment method — Cash or UPI',
+    howVideos: 'Watch how',
+    howVideo: (n: number): string => `Learn to order: video ${n}`,
+    playVideo: (name: string): string => `Play: ${name}`,
+    onYoutube: 'Watch on YouTube',
     services: 'Book a service',
   },
 

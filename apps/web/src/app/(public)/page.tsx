@@ -7,6 +7,7 @@ import { ProductGridHome } from '@/components/product';
 import { HomeCategoryGrid } from '@/components/HomeCategoryGrid';
 import { Breaker, SectionHead } from '@/components/SectionHead';
 import { EmptyState } from '@/components/ui';
+import { HowVideos } from '@/components/HowVideos';
 import { JsonLd } from '@/components/JsonLd';
 
 import { isFeatureOn, type ShelfView } from '@fb/shared-types';
@@ -131,6 +132,7 @@ export default async function HomePage(): Promise<ReactNode> {
             </li>
           ))}
         </ol>
+        {home.howVideos?.length ? <HowVideos videos={home.howVideos} lang={lang} /> : null}
       </section>
 
       {/* Areas served — real village pages (local SEO + a clear answer to "do you come to my village?"). */}

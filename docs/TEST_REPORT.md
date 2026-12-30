@@ -912,3 +912,13 @@ E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
 | 018 → 088 upgrade | `vps-deploy`, Docker | 19 second; user 10, product 345, stock 11546, order total 1315.00: pehle aur baad me barabar |
 | Wapas purane version par | `vps-rollback` | website 200, order lage aur deliver hue |
 
+## 2026-12-30 — Video aur desktop card
+
+| Kya | Nateeja |
+|---|---|
+| YouTube link ke saare roop; channel, playlist, doosri site, code | pehle chalte hain, baaki mana |
+| Link → home: kram, ek hi video do baar nahi, switch band | theek |
+| Tasveer | ek baar laati hai, 480×270 WebP, 20 KB tak; YouTube band ho to bhi home khulta hai |
+| Website 360 aur 1366 px | dabane se pehle YouTube ko 0 call, dabane par player usi jagah, console error 0, h-scroll nahi |
+| App 360 px (harness) | 6/6: player usi screen par, ek waqt me ek video |
+

@@ -344,6 +344,8 @@
 | C281 | Bina rider wale order ki ghanti 6 ghante baad ruk jaati hai, aur "main intezaam kar raha hoon" ke 30 minute tak chup rehti hai. Dono panel se | Live par ek bhoola order hafton tak har 5 minute bajta raha. Order board par bana rehta hai. Intezaar packing ya dukan khulne se ginte hain, jo baad me ho |
 | C282 | Package ke chhed ki jaanch roz (pehle hafte me ek baar) | Aisa chhed khabar aane ke kuch din me hi istemal hone lagta hai |
 | C283 | SSH me password band, sirf chaabi; script pehle PC ki chaabi ka login dekhti hai aur 5 minute me pakka na ho to khud wapas | Owner bahar na rah jaaye |
+| C284 | "ऑर्डर कैसे करें" ke neeche teen YouTube video. Link Global Admin → Settings → वेबसाइट सामग्री me; website aur app usi panne par chalate hain, aur "YouTube पर देखें" alag. Tasveer hamari apni chhoti copy (20 KB tak); dabane se pehle YouTube ko koi call nahi | Owner 30 Dec. Home halka rahe aur grahak ki jaankari bina dabaye bahar na jaaye. Website me iske liye koi script nahi (`details` + lazy iframe): home ka JS 159.9 KB hi raha. App me `react-native-webview` |
+| C285 | C272 wapas: desktop card phir pehle jaisa (naam/daam, phir matra/dukan, phir kharidein) | Owner 30 Dec: "reverse kar do" |
 
 ## G. Khule sawaal (10 Dec)
 

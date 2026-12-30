@@ -472,7 +472,7 @@
   .fb-pcard-body {
     /* `relative` so the phone Buy control can straddle the picture's bottom edge from inside the
        body — one element positioned by CSS rather than a second copy rendered just for phones. */
-    @apply relative flex flex-1 flex-col px-1 pb-1 pt-0.5 sm:px-2 sm:pb-1.5 sm:pt-1 lg:px-2 lg:pb-1 lg:pt-0.5;
+    @apply relative flex flex-1 flex-col px-1 pb-1 pt-0.5 sm:px-2 sm:pb-1.5 sm:pt-1 lg:px-2 lg:pb-1.5 lg:pt-1;
   }
   .fb-pcard-name {
     @apply line-clamp-2 text-[12px] font-semibold leading-tight text-ink no-underline hover:text-em-700 sm:text-[14px] sm:leading-snug lg:text-[13px] lg:leading-tight;
@@ -495,11 +495,10 @@
   .fb-pcard-pic {
     @apply relative block overflow-hidden;
   }
-  /* C272 (owner 30 Dec), desktop: photo, one line "name · price/quantity", the button. The shop's name is on the product's own page.
-     C252 (owner 29 Dec): cards 30 % shorter. The photo stays whole, in the middle of a flatter box. */
+  /* C252 (owner 29 Dec): cards 30 % shorter. The photo stays whole, in the middle of a flatter box. */
   .fb-pcard-pic > div,
   .fb-pcard-box {
-    @apply aspect-[5/3] w-full sm:aspect-[15/8] lg:aspect-auto lg:h-[72px];
+    @apply aspect-[5/3] w-full sm:aspect-[15/8] lg:aspect-[7/4];
   }
   /* an inline box leaves a line of empty space under the photo */
   .fb-pcard-pic .fb-img-box {
@@ -507,40 +506,35 @@
   }
   /* phone: name / unit + price. The two rows below give up their boxes and share this grid. */
   .fb-pcard-info {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-1 sm:block lg:grid lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-0;
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-1 sm:block;
   }
   .fb-pcard-info .fb-pcard-name {
-    @apply col-span-2 sm:col-span-1 lg:line-clamp-1 lg:pr-1.5;
+    @apply col-span-2 sm:col-span-1;
   }
   .fb-pcard-row {
-    @apply contents items-baseline gap-1.5 sm:flex lg:contents;
+    @apply contents items-baseline gap-1.5 sm:flex;
   }
   .fb-pcard-price {
-    @apply col-start-2 row-start-2 shrink-0 text-[14px] leading-tight text-ink sm:text-[15px] lg:row-start-1 lg:text-[14px];
+    @apply col-start-2 row-start-2 shrink-0 text-[14px] leading-tight text-ink sm:text-[15px] lg:text-[14px];
   }
   .fb-pcard-quote {
-    @apply col-start-2 row-start-2 shrink-0 text-[12px] font-semibold leading-tight text-au-800 lg:row-start-1 lg:text-[11px];
+    @apply col-start-2 row-start-2 shrink-0 text-[12px] font-semibold leading-tight text-au-800 lg:text-[11px];
   }
   /* A53 — shop shut right now */
   .fb-pcard-closed {
     @apply mt-1 text-xs font-semibold leading-snug text-danger;
   }
   .fb-pcard-meta {
-    @apply contents items-baseline gap-1 text-[11px] text-ink-3 sm:flex sm:text-[13px] lg:contents lg:text-[11px];
+    @apply contents items-baseline gap-1 text-[11px] text-ink-3 sm:flex sm:text-[13px] lg:text-[11px];
   }
   .fb-pcard-meta > span:first-child {
-    @apply col-start-1 row-start-2 truncate sm:shrink-0 lg:col-start-3 lg:row-start-1;
-  }
-  @media (min-width: 1024px) {
-    .fb-pcard-meta > span:first-child:not(:empty)::before {
-      content: '/';
-    }
+    @apply col-start-1 row-start-2 truncate sm:shrink-0;
   }
   .fb-pcard-shop {
-    @apply hidden min-w-0 flex-1 truncate text-right text-xs sm:block lg:hidden;
+    @apply hidden min-w-0 flex-1 truncate text-right text-xs sm:block;
   }
   .fb-pcard-more {
-    @apply hidden min-w-0 flex-1 truncate text-right font-semibold text-em-700 no-underline sm:block lg:hidden; /* on a phone the price already says 25+ */
+    @apply hidden min-w-0 flex-1 truncate text-right font-semibold text-em-700 no-underline sm:block; /* on a phone the price already says 25+ */
   }
   .fb-pcard-cta {
     @apply mt-auto pt-0.5 sm:pt-1 lg:pt-0.5;
@@ -558,7 +552,7 @@
   /* The drawing on a grid tile, grown with the tile. A class rather than four utilities repeated
      inline, because this string was being printed once per product on a page of a hundred. */
   .fb-art-md {
-    @apply h-[50px] w-[50px] sm:h-[68px] sm:w-[68px] lg:h-[60px] lg:w-[60px];
+    @apply h-[50px] w-[50px] sm:h-[68px] sm:w-[68px] lg:h-[84px] lg:w-[84px];
   }
   .fb-tile-in {
     @apply flex w-full flex-col items-center gap-0.5 px-1.5 text-center sm:gap-1 sm:px-4;

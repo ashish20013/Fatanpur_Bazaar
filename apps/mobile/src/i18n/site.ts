@@ -581,6 +581,10 @@ export const site = {
     how2: 'मोबाइल नंबर और OTP से लॉगिन',
     how3: 'गाँव चुनें और पता भरें',
     how4: 'कैश या UPI — और टाइमर शुरू',
+    howVideos: 'वीडियो में देखें',
+    howVideo: (n: number): string => `ऑर्डर करना सीखें: वीडियो ${n}`,
+    playVideo: (name: string): string => `चलाएँ: ${name}`,
+    onYoutube: 'YouTube पर देखें',
     services: 'सेवा बुक करें',
   },
 

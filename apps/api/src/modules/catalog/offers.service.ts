@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { pickBestOffer, type BestSellerWeights, type OfferCandidate, type OfferView, type SellerRef, type VariantView } from '@fb/shared-types';
+import { pickBestOffer, youtubeId, type BestSellerWeights, type OfferCandidate, type OfferView, type SellerRef, type VariantView } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { SettingsService } from '../settings/settings.service';
 import { toPaise } from '../../common/utils/money';
@@ -332,10 +332,4 @@ export class OffersService {
         WHERE so.product_id = ${alias}.id AND so.status = 'APPROVED' AND so.buy_enabled = 1 AND so.stock_qty > 0 AND ss.status = 'ACTIVE' AND ss.is_default = 0))`,
     );
   }
-}
-
-/** The 11-character id of a YouTube link (watch?v=, youtu.be/, shorts/), or null. Never the URL itself. */
-export function youtubeId(url: string | null | undefined): string | null {
-  const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url ?? '');
-  return m ? m[1] : null;
 }

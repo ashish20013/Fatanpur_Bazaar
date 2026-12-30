@@ -17,6 +17,14 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-30 14:39 IST — Desktop card wapas; "ऑर्डर कैसे करें" ke neeche teen video; live deploy ki taiyari
+Kya maanga gaya: owner 30 Dec 14:25: card pehle jaisa, teen YouTube video panel se, aur sab theek ho to live.
+Kya kiya: C284, C285. Settings me 10 nayi pankti, website aur app ka player, server par video ki tasveer ki chhoti copy.
+DB: 089 — sirf settings ki 10 pankti (INSERT IGNORE).
+Test: shared 119 · unit 232 · integration 412 · E2E 26 · app flow how-videos, settings pass. Home JS 159.9 KB, HTML 30.8 KB.
+Nahi jaancha: asli YouTube ka chalna (sandbox se YouTube band hai), app me asli phone par player.
+Owner ko karna hai: staging deploy, ek asli link daal kar website aur naye APK me chalana.
+
 ## 2026-12-30 04:53 IST — Suraksha script, RAM, bhoole order ki ghanti; purane se naye version ka rehearsal
 Kya maanga gaya: owner 30 Dec 02:48: ek jagah se saare project ke liye ModSecurity, RAM kam, website aur app ka poora audit; live deploy tabhi jab main kahun.
 Kya kiya: C279–C283. `infra/vps/` me vps-waf, vps-ram, vps-ssh (nayi) aur vps-monitor (website me anjaan program ki jaanch). Package ke chhed ki jaanch ab roz. Bina rider wale order ki ghanti ki seema (panel se do setting).

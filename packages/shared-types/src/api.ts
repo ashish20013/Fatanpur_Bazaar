@@ -263,6 +263,8 @@ export interface HomeResponse {
   /** v2 P12c — the same plus the feature categories that are switched on, in the owner's order (older apps read only `roots`) */
   rail: RootCategory[];
   sections: HomeSection[];
+  /** C284 — "how to order" videos, at most three */
+  howVideos?: import('./how-videos').HowVideo[];
 }
 export interface SearchResponse {
   query: string;
