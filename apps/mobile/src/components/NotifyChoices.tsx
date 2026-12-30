@@ -9,10 +9,10 @@ import { Icon } from './Icon';
 const PATH = '/users/me/notification-choices';
 
 /** C271 — the notices nobody waits for; each person decides whether they sound on his phone. */
-export function NotifyChoices(): React.JSX.Element | null {
+export function NotifyChoices({ openAtOnce = false }: { openAtOnce?: boolean }): React.JSX.Element | null {
   const { lang } = useLang();
   const w = notifyWords[lang];
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openAtOnce);
   const [rows, setRows] = useState<NotifyChoice[]>([]);
   const [error, setError] = useState('');
 

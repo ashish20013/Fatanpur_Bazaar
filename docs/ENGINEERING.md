@@ -744,3 +744,7 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - App pages: `navigation/edges.tsx` (`useStackLook`, `TABS_LOOK`, `UnderClock`) leaves room for the clock, the phone's buttons and the keyboard. Only a `<Modal>` has to add `useSafeAreaInsets()` itself.
 - Customer care box: web `CareFab` (`<details>` + `/chat-box`, no script), app `CareBox`.
 - Tests: `roles.spec.ts`, shared `quiet-hours.test.js`, harness `flow-work.cjs`, emulator `05-edges.yaml`.
+
+- **Customer notifications (C298):** `NotifyAsk.tsx` asks on the pages in `WAITING` only; first time the system dialog, later our one line. What cannot be switched off is decided by the server (C271), `NotifyChoices.tsx` shows the rest.
+- **Name of a new account (C297):** `UsersService.saveAddress` copies the receiver of the first address when `users.name` is empty.
+- **Heights:** a row or button with text uses `minHeight`; a fixed `height` cuts the words when the phone's font is large.

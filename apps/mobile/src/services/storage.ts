@@ -176,6 +176,9 @@ export async function shouldAskNotificationPermission(): Promise<boolean> {
   const askedAt = Number(raw);
   return Number.isFinite(askedAt) ? Date.now() - askedAt > 7 * 86_400_000 : true;
 }
+export async function neverAskedForNotifications(): Promise<boolean> {
+  return !(await AsyncStorage.getItem(KEYS.notifAskedAt));
+}
 export async function markNotificationAsked(): Promise<void> {
   await AsyncStorage.setItem(KEYS.notifAskedAt, String(Date.now()));
 }

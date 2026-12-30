@@ -37,6 +37,7 @@ export const hi = {
     resend: 'OTP दोबारा भेजें',
     changeNumber: 'नंबर बदलें',
     nameLabel: 'आपका नाम (वैकल्पिक)',
+    referralAsk: 'दोस्त का रेफरल कोड है?',
     referralLabel: 'दोस्त का रेफरल कोड (अगर हो)',
     namePlaceholder: '',
     welcome: 'स्वागत है',

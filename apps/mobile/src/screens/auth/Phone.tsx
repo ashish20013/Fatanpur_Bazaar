@@ -10,6 +10,7 @@ import { useSettings } from '../../store/settings';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { useKeyboardUp } from '../../navigation/edges';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { useLang, useSite } from '../../store/lang';
@@ -29,6 +30,7 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
   const site = useSite();
   const { lang } = useLang();
   const { sendOtp } = useAuth();
+  const typing = useKeyboardUp();
   const settings = useSettings();
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -62,11 +64,12 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.content, typing && { justifyContent: 'flex-start', paddingVertical: space[3] }]} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{site.auth.login}</Text>
           {/* The line the website leads with: no password, and where the code will arrive. */}
           <Text style={styles.lead}>{site.auth.lead}</Text>
-          <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].phone} style={{ marginBottom: space[4] }} />
+          {/* with the keyboard up the room goes to the number and its button */}
+          {typing ? null : <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].phone} style={{ marginBottom: space[4] }} />}
 
           <Text style={styles.label}>{site.auth.phone}</Text>
           {/* +91 is shown as a fixed prefix, as on the website — the box takes ten digits only,
@@ -89,7 +92,7 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
               style={styles.input}
             />
           </View>
-          <Text style={styles.hint}>{site.auth.phoneHint}</Text>
+          {typing ? null : <Text style={styles.hint}>{site.auth.phoneHint}</Text>}
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={{ height: space[4] }} />

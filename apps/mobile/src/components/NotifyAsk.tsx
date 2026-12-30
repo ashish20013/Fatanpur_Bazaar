@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigationRef } from '../navigation/ref';
 import { askForNotifications, hasNotificationPermission } from '../services/fcm';
 import { phone } from '../services/phoneAlerts';
-import { markNotificationAsked, shouldAskNotificationPermission } from '../services/storage';
+import { markNotificationAsked, neverAskedForNotifications, shouldAskNotificationPermission } from '../services/storage';
 import { useRingWords } from '../i18n/ringing';
 import { useAuth } from '../store/auth';
 import { colors, font, radius, shadow2, space, type as t } from '../theme/tokens';
@@ -21,7 +21,10 @@ export async function switchOnNotifications(): Promise<boolean> {
   return on;
 }
 
-/** Owner 31 Dec — a customer is asked, never made to: one small card, yes or not now, and not again for a week. */
+/**
+ * Owner 31 Dec — news of his own order is on for everybody, and it takes one press: the first time he waits for something
+ * the phone puts its own small question ("Allow"). Said no? A week later one line of ours, yes or not now. Never on opening.
+ */
 export function NotifyAsk(): React.JSX.Element | null {
   const d = useRingWords();
   const { status } = useAuth();
@@ -35,7 +38,8 @@ export function NotifyAsk(): React.JSX.Element | null {
       if (!here) return setShow(false);
       if (asked.current || (await hasNotificationPermission()) || !(await shouldAskNotificationPermission())) return;
       asked.current = true;
-      setShow(true);
+      if (await neverAskedForNotifications()) await askForNotifications();
+      else setShow(true);
     };
     const run = (): void => void look().catch(() => undefined);
     run();

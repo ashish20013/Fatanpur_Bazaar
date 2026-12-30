@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space[2],
-    height: 46,
+    minHeight: 46,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line2,

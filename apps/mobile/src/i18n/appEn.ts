@@ -52,6 +52,7 @@ export const appEn: AppDict = {
     resend: 'Send the OTP again',
     changeNumber: 'Change number',
     nameLabel: 'Your name (optional)',
+    referralAsk: 'Have a friend’s referral code?',
     referralLabel: "Friend's referral code (if any)",
     namePlaceholder: '',
     welcome: 'Welcome',

@@ -54,6 +54,12 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.getByText('हार्नेस ऑर्डर सूचना', { exact: true }).first().click();
     await page.waitForTimeout(2500);
     check(await page.getByText(new RegExp(order)).last().isVisible().catch(() => false), 'list tap → order');
+    // his own switches: order news has none (always on), offers and reminders do
+    for (let i = 0; i < 4 && !(await tab(/प्रोफ़ाइल/).isVisible().catch(() => false)); i++) { await page.goBack(); await page.waitForTimeout(1200); }
+    await tab(/प्रोफ़ाइल/).click(); await page.waitForTimeout(1500);
+    await page.getByText('सूचनाएँ: क्या आए, क्या नहीं', { exact: true }).click(); await page.waitForTimeout(2500);
+    await shot(page, dir, 'notify-choices');
+    check((await page.locator('[role="switch"]:visible').count()) >= 3, 'the optional news can be switched off one by one');
     check(errors.length === 0, `no page errors ${errors.slice(0, 2).join(' | ')}`);
   } catch (e) {
     console.log('ERROR', String(e).slice(0, 300), (await page.locator('body').innerText()).slice(-500));

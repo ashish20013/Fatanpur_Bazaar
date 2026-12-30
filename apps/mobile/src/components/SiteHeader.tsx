@@ -52,7 +52,7 @@ export function SiteHeader({
     }
   };
   return (
-    <View style={[styles.band, { paddingTop: insets.top }]}>
+    <View style={[styles.band, { paddingTop: insets.top, minHeight: 56 + insets.top }]}>
       {open ? null : (
         <View style={styles.left}>
           <Text style={styles.wordmark} numberOfLines={1} adjustsFontSizeToFit>
@@ -100,7 +100,7 @@ export function SiteHeader({
 }
 
 const styles = StyleSheet.create({
-  band: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.band, paddingHorizontal: 10 },
+  band: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.band, paddingHorizontal: 10 },
   left: { width: 122, height: 56, justifyContent: 'center' },
   wordmark: { fontFamily: font.display, fontSize: 16, lineHeight: 22, color: colors.au200 },
   address: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 26 },

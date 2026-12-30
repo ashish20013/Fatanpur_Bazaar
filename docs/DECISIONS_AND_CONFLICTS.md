@@ -357,6 +357,8 @@
 | C294 | Customer care = chhota dabba | Owner 31 Dec. Website par dabba apna hi page `/chat-box` hai (frame); sirf yahi page frame me khul sakta hai, wo bhi apni site me |
 | C295 | App ke kinare | `edgeToEdgeEnabled=true`: har Android par app system bar ke peeche draw karti hai, jagah `navigation/edges.tsx` chhodta hai. Naya screen kuch na kare to bhi sahi |
 | C296 | Customer se soochna ki anumati | Owner 31 Dec. App khulte hi kuch nahi poochhna. Order/sawari/booking ke page par ek chhoti line: haan ya abhi nahi. Partner/staff ka bada page sirf unke panel me |
+| C297 | OTP page par naam aur referral | Owner 31 Dec. OTP page par sirf code. Naam pehle pate se apne aap (khaali ho tabhi), referral "दोस्त का रेफरल कोड है?" ke peeche; invite link se aaya ho to khula aur bhara |
+| C298 | Customer ki soochna (C296 ka sudhaar) | Owner 31 Dec. Order, bhugtaan, call, baatcheet hamesha chalu, band karne ka switch nahi. Pehli baar order/sawari/booking ke page par phone ka apna sawaal seedha aata hai (ek press). Mana kiya to 7 din baad ek chhoti line. Saaman wapas aaya, star ki yaad, inaam: Profile → soochnayen me switch. Location, mic, camera sirf istemal ke waqt |
 
 ## G. Khule sawaal (10 Dec)
 

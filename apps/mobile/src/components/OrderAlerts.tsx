@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   note: { fontSize: t.base, color: colors.em700, fontFamily: font.bodySemi },
   error: { fontSize: t.base, color: colors.danger },
   actions: { flexDirection: 'row', gap: space[3], marginTop: space[1] },
-  btn: { flex: 1, height: 54, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  btn: { flex: 1, minHeight: 54, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   btnBusy: { opacity: 0.6 },
   rejectBtn: { backgroundColor: colors.paper2, borderWidth: 1, borderColor: colors.line2 },
   rejectText: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink2 },

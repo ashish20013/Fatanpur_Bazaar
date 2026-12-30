@@ -37,6 +37,8 @@ const back = () => sql(`DELETE FROM user_roles WHERE user_id=${id}; UPDATE users
     await shot(a.page, dir, 'work-ask');
     await vis(row.getByText(on ? 'दें' : 'हटाएँ', { exact: true })).last().click(); await a.page.waitForTimeout(1500);
   };
+  const home = c.page.url();
+  sql("UPDATE orders SET status='CANCELLED' WHERE status='CONFIRMED'"); // no alert of an old order over the admin's page
   try {
     await login(a.page, admin);
     await vis(a.page.locator('[data-testid="choose-ADMIN"]')).click(); await a.page.waitForTimeout(2500);
@@ -78,14 +80,24 @@ const back = () => sql(`DELETE FROM user_roles WHERE user_id=${id}; UPDATE users
     // notifications: one small card on the page where he waits, nothing on opening the app
     await tab(c.page, /ऑर्डर/).click(); await c.page.waitForTimeout(2000);
     check(!(await vis(c.page.getByText('ऑर्डर कहाँ पहुँचा, फ़ोन पर बता दें?')).count()), 'nothing asked while he only looks around');
+    // his own panel has asked already; here he is a customer on a phone that was never asked
+    await c.page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.includes('notifAskedAt')) localStorage.removeItem(k); globalThis.__FB_PHONE__.calls.length = 0; });
     await vis(c.page.getByText(/FB-\d{8}-\d+/)).first().click();
-    check(await has(c.page, 'ऑर्डर कहाँ पहुँचा, फ़ोन पर बता दें?'), 'on his order: one line, yes or not now');
+    await c.page.waitForTimeout(2500);
+    const calls = (n) => c.page.evaluate((x) => globalThis.__FB_PHONE__.calls.filter((y) => y[0] === x).length, n);
+    check((await calls('requestPermission')) === 1 && !(await vis(c.page.getByText('हाँ, बताएँ')).count()), 'on his order the phone asks once by itself, nothing of ours on top');
+    // he said no; a week later one line of ours
+    await c.page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.includes('notifAskedAt')) localStorage.setItem(k, String(Date.now() - 8 * 86400000)); });
+    await c.page.goto(home); await c.page.waitForTimeout(2500); await login(c.page, customer);
+    const again = vis(c.page.getByText('ग्राहक के रूप में लॉगिन करें', { exact: true })); if (await again.count()) { await again.last().click(); await c.page.waitForTimeout(2000); }
+    if (!(await vis(c.page.getByText(/FB-\d{8}-\d+/)).count())) { await tab(c.page, /ऑर्डर/).click(); await c.page.waitForTimeout(2000); await vis(c.page.getByText(/FB-\d{8}-\d+/)).first().click(); }
+    check(await has(c.page, 'ऑर्डर कहाँ पहुँचा, फ़ोन पर बता दें?'), 'a week later: one line, yes or not now');
     await shot(c.page, dir, 'work-notify');
     await tap(c.page, 'हाँ, बताएँ');
-    check((await c.page.evaluate(() => globalThis.__FB_PHONE__.calls.filter((x) => x[0] === 'openSettings').length)) === 1 && !(await vis(c.page.getByText('हाँ, बताएँ')).count()), 'one press does it (the phone refuses to ask here, so its switch page opens)');
+    check((await calls('openSettings')) === 1 && !(await vis(c.page.getByText('हाँ, बताएँ')).count()), 'one press: the switch page of the phone');
     for (const p of [a, c]) { const bad = p.errors.filter((e) => !/40[0349]|Failed to load resource/.test(e)); check(!bad.length, `no page errors ${bad.slice(0, 2).join(' | ')}`); }
   } catch (e) {
-    console.log('ERROR', String(e).slice(0, 400)); await shot(a.page, dir, 'work-err-a'); await shot(c.page, dir, 'work-err-c'); fail++;
+    console.log('ERROR', String(e).replace(/\s+/g, ' ').slice(0, 700)); await shot(a.page, dir, 'work-err-a'); await shot(c.page, dir, 'work-err-c'); fail++;
   }
   back();
   await a.browser.close(); await c.browser.close();

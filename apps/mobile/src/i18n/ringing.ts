@@ -16,6 +16,7 @@ const hi = {
   /** the customer's side: one line, one button */
   askCustomer: 'ऑर्डर कहाँ पहुँचा, फ़ोन पर बता दें?',
   yes: 'हाँ, बताएँ',
+  customerMenu: 'सूचनाएँ: क्या आए, क्या नहीं',
   customerOn: 'सूचनाएँ चालू हैं। ऑर्डर और कॉल की ख़बर इस फ़ोन पर आएगी।',
   customerOff: 'सूचनाएँ बंद हैं। चाहें तो एक बटन से चालू करें।',
   customerFix: 'सूचनाएँ चालू करें',
@@ -56,6 +57,7 @@ const en: RingWords = {
   on: 'On',
   askCustomer: 'Shall this phone tell you where your order is?',
   yes: 'Yes',
+  customerMenu: 'Notifications: what comes, what does not',
   customerOn: 'Notifications are on. News of orders and calls comes to this phone.',
   customerOff: 'Notifications are off. One button switches them on, if you want them.',
   customerFix: 'Switch notifications on',

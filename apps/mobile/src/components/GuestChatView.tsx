@@ -5,6 +5,7 @@ import { api, errText } from '../services/api';
 import { getCareKey, setCareKey } from '../services/storage';
 import { useLang, useT } from '../store/lang';
 import { colors, radius, space, type as t } from '../theme/tokens';
+import { useKeyboardUp } from '../navigation/edges';
 import { Button } from './Button';
 import { ChatLog, chatStyles } from './ChatLog';
 
@@ -16,6 +17,7 @@ type Reply = { chat: ChatView | null; key?: string };
  */
 export function GuestChatView({ welcome, hours, initialText = '', onLogin }: { welcome?: string; hours?: string; initialText?: string; onLogin: () => void }): React.JSX.Element {
   const w = useT().support;
+  const typing = useKeyboardUp();
   const lang = useLang().lang === 'en' ? 'en' : 'hi';
   const [v, setV] = useState<ChatView | null | undefined>(undefined);
   const [name, setName] = useState('');
@@ -83,12 +85,16 @@ export function GuestChatView({ welcome, hours, initialText = '', onLogin }: { w
         {v ? <ChatLog messages={v.messages} lang={lang} right={(m) => m.mine === true} ticks={w} /> : null}
       </ScrollView>
       {v && !v.peerOnline ? <Text style={chatStyles.note}>{w.careLater}</Text> : null}
-      <Text style={chatStyles.note}>
-        {w.guestHint}
-      </Text>
-      <Pressable accessibilityRole="button" onPress={onLogin} style={styles.login}>
-        <Text style={styles.loginText}>{w.login}</Text>
-      </Pressable>
+      {typing ? null : (
+        <>
+          <Text style={chatStyles.note}>
+            {w.guestHint}
+          </Text>
+          <Pressable accessibilityRole="button" onPress={onLogin} style={styles.login}>
+            <Text style={styles.loginText}>{w.login}</Text>
+          </Pressable>
+        </>
+      )}
       {err ? <Text style={chatStyles.err} accessibilityRole="alert">{err}</Text> : null}
       {v === null ? (
         <View style={styles.name}>

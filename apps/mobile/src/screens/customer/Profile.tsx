@@ -252,9 +252,10 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       {settings.guideOn ? (
         <View style={styles.linkRow}>
           <Icon name="speakerphone" size={20} color={colors.em700} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.linkRowText}>{v.auto}</Text>
-            <Text style={styles.statLabel}>{v.settingHelp}</Text>
+          <View style={{ flex: 1, paddingVertical: space[2] }}>
+            {/* not linkRowText: its flex squeezes the first line when a second one follows */}
+            <Text style={styles.addrName}>{v.auto}</Text>
+            <Text style={styles.addrLine}>{v.settingHelp}</Text>
           </View>
           <Switch
             value={autoSay}
@@ -344,7 +345,9 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           <Icon name="chevron-right" size={16} color={colors.ink3} />
         </Pressable>
       ) : null}
-      <ContactButtons />
+      <View style={{ marginBottom: space[2] }}>
+        <ContactButtons />
+      </View>
       {policyLinks.map((l) => (
         <Pressable key={l.key} style={styles.linkRow} onPress={() => void openPolicy(l.path)}>
           <Icon name={l.icon} size={18} color={colors.em700} />
@@ -631,7 +634,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    height: 52,
+    minHeight: 52,
     paddingHorizontal: space[3],
     backgroundColor: colors.card,
     borderRadius: radius.md,
@@ -642,7 +645,7 @@ const styles = StyleSheet.create({
   linkRowText: { flex: 1, fontSize: t.body, color: colors.ink },
   langRow: { flexDirection: 'row', gap: space[2] },
   langChip: {
-    height: 44,
+    minHeight: 44,
     paddingHorizontal: space[4],
     borderRadius: radius.md,
     borderWidth: 1,

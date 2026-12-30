@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   link: { color: colors.em700, fontWeight: '600', fontSize: t.base },
   hint: { fontSize: t.sm, color: colors.ink3 },
   qtyInput: {
-    height: 44,
+    minHeight: 44,
     width: 76,
     borderWidth: 1,
     borderColor: colors.line2,

@@ -25,11 +25,12 @@ const fine = (s: PhoneStatus, k: Key): boolean => (k === 'silent' ? !s.silent : 
 
 /** The line that opens the page, for every role's menu. */
 export function RingSetupLink(): React.JSX.Element {
+  const { user } = useAuth();
   const d = useRingWords();
   return (
     <Pressable accessibilityRole="button" style={styles.link} onPress={openRingSetup}>
       <Icon name="bell" size={18} color={colors.em700} />
-      <Text style={styles.linkText}>{d.menu}</Text>
+      <Text style={styles.linkText}>{user && user.role !== 'CUSTOMER' ? d.menu : d.customerMenu}</Text>
       <Icon name="chevron-right" size={16} color={colors.ink3} />
     </Pressable>
   );
@@ -118,6 +119,8 @@ export function RingSetup(): React.JSX.Element | null {
         <View style={styles.pad}>
           <Text style={styles.name}>{s ? (s.allowed ? d.customerOn : d.customerOff) : d.old}</Text>
           {s && !s.allowed ? <Button label={d.customerFix} onPress={() => void switchOnNotifications().then(read)} /> : null}
+          {/* orders always come; the rest is his to switch off */}
+          {status === 'authenticated' ? <NotifyChoices openAtOnce /> : null}
         </View>
       </Sheet>
     );

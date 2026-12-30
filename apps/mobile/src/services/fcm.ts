@@ -24,7 +24,7 @@ let asking = false;
  * @param again he pressed the button himself
  */
 export async function askForNotifications(again = false): Promise<boolean> {
-  if (Platform.OS !== 'android' || asking) return false;
+  if (asking) return false;
   asking = true;
   try {
     if (!(await hasNotificationPermission())) {

@@ -178,6 +178,8 @@ export class UsersService {
       } else {
         const [{ n }] = (await trx('addresses').where({ user_id: userId }).whereNull('deleted_at').count({ n: '*' })) as { n: number }[];
         [aid] = await trx('addresses').insert({ ...row, user_id: userId, is_default: Number(n) === 0 || b.isDefault ? 1 : 0 });
+        // a new account has no name: the one on his first address is his until he changes it (login asks for the code alone)
+        if (Number(n) === 0) await trx('users').where({ id: userId }).where((q) => void q.whereNull('name').orWhere('name', '')).update({ name: String(row.receiver_name).slice(0, 100) });
       }
       if (b.isDefault) {
         await trx('addresses').where({ user_id: userId }).whereNot({ id: aid as number }).update({ is_default: 0 });
@@ -200,6 +202,7 @@ export class UsersService {
       );
       return aid as number;
     });
+    this.identity.invalidate(userId);
     const [view] = await this.addresses(userId, addressId);
     return { ...(view as AddressView), serviceability: this.sa.toApi(check) };
   }

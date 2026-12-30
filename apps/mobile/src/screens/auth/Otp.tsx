@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/RootNavigator';
@@ -11,6 +11,7 @@ import { navigationRef } from '../../navigation/ref';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { colors, space, type as t } from '../../theme/tokens';
+import { useKeyboardUp } from '../../navigation/edges';
 import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { useLang, useT } from '../../store/lang';
@@ -24,15 +25,17 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
   const { phone, resendAfter } = route.params;
   const { verifyOtp, sendOtp } = useAuth();
   const [otp, setOtp] = useState('');
-  const [name, setName] = useState('');
   // v2 P8c — refer & earn: the friend's code (from an invite link / install, or typed); only used for a new account
   const { referralOn } = useSettings();
   const [referral, setReferral] = useState('');
+  const [friend, setFriend] = useState(false);
+  const typing = useKeyboardUp();
   const [refSource, setRefSource] = useState<InviteSource | 'CODE'>('CODE');
   useEffect(() => {
     void pendingInvite().then((p) => {
       if (p) {
         setReferral(p.code);
+        setFriend(true);
         setRefSource(p.source);
       }
     });
@@ -56,7 +59,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     setLoading(true);
     try {
       const code = referralOn && /^[A-Z2-9]{6,12}$/.test(referral.trim()) ? referral.trim() : undefined;
-      const r = await verifyOtp(phone, otp, name.trim() || undefined, code, code ? refSource : undefined);
+      const r = await verifyOtp(phone, otp, undefined, code, code ? refSource : undefined);
       void clearInvite();
       if ('mfa' in r) setLock(r);
       else goIn(r.isNewUser);
@@ -99,10 +102,10 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, typing && { justifyContent: 'flex-start', paddingTop: space[3] }]} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{hi.auth.otpTitle}</Text>
         <Text style={styles.subtitle}>{hi.auth.otpSubtitle(phone)}</Text>
-        <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].otp} style={{ marginBottom: space[4] }} />
+        {typing ? null : <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].otp} style={{ marginBottom: space[4] }} />}
 
         <Input
           value={otp}
@@ -115,9 +118,13 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
         />
         <Text style={styles.help}>{hi.auth.otpHelp}</Text>
 
-        <View style={{ height: space[4] }} />
-        <Input label={hi.auth.nameLabel} value={name} onChangeText={setName} placeholder={hi.auth.namePlaceholder} maxLength={100} />
-        {referralOn ? (
+        {/* owner 31 Dec: only the code here. The name is asked once, of a new customer, on the next page. */}
+        {referralOn && !friend ? (
+          <Pressable accessibilityRole="button" onPress={() => setFriend(true)} style={styles.friend}>
+            <Text style={styles.resendActive}>{hi.auth.referralAsk}</Text>
+          </Pressable>
+        ) : null}
+        {referralOn && friend ? (
           <Input
             label={hi.auth.referralLabel}
             value={referral}
@@ -143,14 +150,15 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
             <Text style={styles.changeNumber}>{hi.auth.changeNumber}</Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
-  content: { flex: 1, justifyContent: 'center', paddingHorizontal: space[6] },
+  friend: { minHeight: 48, justifyContent: 'center' },
+  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[6] },
   title: { fontSize: t.xxl, fontWeight: '700', color: colors.ink, textAlign: 'center' },
   subtitle: { fontSize: t.base, color: colors.ink2, textAlign: 'center', marginTop: space[2], marginBottom: space[6] },
   help: { fontSize: t.xs, color: colors.ink3, marginTop: -space[2], marginBottom: space[2] },

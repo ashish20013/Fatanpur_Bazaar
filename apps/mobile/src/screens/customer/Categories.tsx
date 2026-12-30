@@ -15,7 +15,7 @@ import { JoinButton } from '../../components/JoinButton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useName, useSite, useT } from '../../store/lang';
 import { consultDict } from '../../i18n/consult';
-import { useGridColumns } from '../../navigation/useGrid';
+import { useCellWidth, useGridColumns } from '../../navigation/useGrid';
 import { useSettings } from '../../store/settings';
 import { Button } from '../../components/Button';
 import { CategoryTiles } from '../../components/CategoryTiles';
@@ -42,6 +42,7 @@ const filterQuery = (f: ListFilter): Record<string, string | number> => ({
 
 export default function CategoriesScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'Categories'>): React.JSX.Element {
   const cols = useGridColumns();
+  const cell = useCellWidth(cols);
   const pick = useName();
   const hi = useT();
   const { cart } = useCart();
@@ -212,7 +213,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
               doctorAppOn && leaf.doctorBooking ? <Button label={consultDict[lang === 'en' ? 'en' : 'hi'].title} onPress={() => navigation.navigate('Doctors')} /> : undefined
             }
             renderItem={({ item }) => (
-              <View style={{ flex: 1, marginBottom: space[3] }}>
+              <View style={{ width: cell }}>
                 <ProductTile
                   p={item}
                   quantityInCart={quantityFor(item)}

@@ -6,7 +6,10 @@ export const AuthorizationStatus = { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 
 export const getMessaging = (): Messaging => instance;
 export const getToken = async (_m: Messaging): Promise<string> => 'web-harness-no-fcm';
 export const hasPermission = async (_m: Messaging): Promise<number> => AuthorizationStatus.DENIED;
-export const requestPermission = async (_m: Messaging): Promise<number> => AuthorizationStatus.DENIED;
+export const requestPermission = async (_m: Messaging): Promise<number> => {
+  (globalThis as unknown as { __FB_PHONE__?: { calls: unknown[][] } }).__FB_PHONE__?.calls.push(['requestPermission']);
+  return AuthorizationStatus.DENIED;
+};
 type Cb = (msg: unknown) => void;
 const subs: Record<'fg' | 'open', Set<Cb>> = { fg: new Set(), open: new Set() };
 const on = (k: 'fg' | 'open', cb: Cb): (() => void) => {

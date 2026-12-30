@@ -15,11 +15,12 @@ import { lineOf } from '../../utils/cart';
 import { type as t, colors, radius, space } from '../../theme/tokens';
 import { useName, useT } from '../../store/lang';
 import { useSite } from '../../store/lang';
-import { useGridColumns } from '../../navigation/useGrid';
+import { useCellWidth, useGridColumns } from '../../navigation/useGrid';
 
 /** A10 client side: debounce, ≥2 chars, zero-result → "tell us" demand capture. */
 export default function SearchScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'Search'>): React.JSX.Element {
   const cols = useGridColumns();
+  const cell = useCellWidth(cols);
   const pick = useName();
   const hi = useT();
   const site = useSite();
@@ -136,7 +137,7 @@ export default function SearchScreen({ navigation, route }: NativeStackScreenPro
           contentContainerStyle={{ padding: space[4], gap: space[3] }}
           columnWrapperStyle={{ gap: space[3] }}
           renderItem={({ item }: { item: ProductCardType }) => (
-            <View style={{ flex: 1 }}>
+            <View style={{ width: cell }}>
               <ProductTile
                 p={item}
                 quantityInCart={quantityFor(item)}

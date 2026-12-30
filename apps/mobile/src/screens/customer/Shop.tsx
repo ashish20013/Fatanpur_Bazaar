@@ -9,7 +9,7 @@ import { useBuy } from '../../hooks/useBuy';
 import { ProductTile } from '../../components/ProductTile';
 import { ProductCardSkeleton } from '../../components/Skeleton';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
-import { useGridColumns } from '../../navigation/useGrid';
+import { useCellWidth, useGridColumns } from '../../navigation/useGrid';
 import { useLang, useName, useSite } from '../../store/lang';
 import { colors, font, space, type as t } from '../../theme/tokens';
 
@@ -22,6 +22,7 @@ export default function ShopScreen({ navigation, route }: Props): React.JSX.Elem
   const pick = useName();
   const { lang } = useLang();
   const cols = useGridColumns();
+  const cell = useCellWidth(cols);
   const { cart } = useCart();
   const { buy, setQuantity } = useBuy(() => navigation.navigate('Phone'));
   const [shop, setShop] = useState<ShopCard | null>(null);
@@ -77,7 +78,7 @@ export default function ShopScreen({ navigation, route }: Props): React.JSX.Elem
       ListEmptyComponent={items ? <EmptyState icon="building-store" title={site.shops.empty} /> : undefined}
       renderItem={({ item }) =>
         items ? (
-          <View style={{ flex: 1, marginBottom: space[3] }}>
+          <View style={{ width: cell, marginBottom: space[3] }}>
             <ProductTile
               p={item}
               quantityInCart={lineFor(item)?.quantity ?? 0}

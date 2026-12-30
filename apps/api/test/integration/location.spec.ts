@@ -252,6 +252,17 @@ describe('location system (A52 / §11)', () => {
     assert.ok(!ids.includes(confirmed.id));
   });
 
+  test('LOC-21 a new account takes its name from the first address; a name it has stays', async () => {
+    const s = await customer();
+    const nameOf = async (): Promise<string | null> => (await t.db('users').where({ id: s.c.id }).first('name')).name;
+    const add = (receiverName: string): Promise<Awaited<ReturnType<typeof post<Addr>>>> => post<Addr>(t, '/users/me/addresses', { token: s.token, body: { receiverName, phone: uniquePhone(), villageId: s.village.id, guardianName: 'रामलाल', pin: { lat: 25.7421234, lng: 81.9541234 } } });
+    await t.db('users').where({ id: s.c.id }).update({ name: null });
+    assert.equal((await add('सीता देवी')).status, 201);
+    assert.equal(await nameOf(), 'सीता देवी');
+    assert.equal((await add('मोहन')).status, 201);
+    assert.equal(await nameOf(), 'सीता देवी');
+  });
+
   test('LOC-20 the house line is no longer asked (C188): the guardian names the house, an old typed line and landmark stay', async () => {
     const s = await customer();
     const body = { receiverName: 'Ram', phone: uniquePhone(), villageId: s.village.id, guardianName: 'रामलाल', pin: { lat: 25.7421234, lng: 81.9541234 } };

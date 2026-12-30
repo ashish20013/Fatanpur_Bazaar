@@ -26,7 +26,8 @@ const login = async (phone) => {
   const [ctok, atok] = [await login(cus), await login(adm)];
   const addr = (await j('/users/me/addresses', ctok)).data[0].id;
   const prods = (await j('/catalog/products?perPage=24', ctok)).data.filter((p) => p.inStock !== false).slice(0, 2);
-  const order = async () => (await j('/orders', ctok, { addressId: addr, items: prods.map((p) => ({ productId: p.id, quantity: 2 })), paymentMethod: 'COD' }, null, { 'x-idempotency-key': randomUUID() })).data.orderNumber;
+  sql(`UPDATE products SET stock_qty=50 WHERE stock_qty<5 AND id IN (${prods.map((p) => p.id).join(',')})`);
+  const order = async () => { const r = await j('/orders', ctok, { addressId: addr, items: prods.map((p) => ({ productId: p.id, quantity: 2 })), paymentMethod: 'COD' }, null, { 'x-idempotency-key': randomUUID() }); if (!r.data) throw new Error('order refused: ' + JSON.stringify(r.error)); return r.data.orderNumber; };
   sql('DELETE FROM otp_requests; DELETE FROM rate_limits');
 
   const { browser, page, errors } = await openApp({ media: true });

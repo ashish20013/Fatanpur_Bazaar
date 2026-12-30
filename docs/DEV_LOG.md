@@ -17,6 +17,14 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-31 05:20 IST — Owner ke 5 phone photo: kati likhawat, OTP page chhota, keyboard ke peeche ka button, soochna ek press me
+Kya maanga gaya: owner 31 Dec 04:43 — photo me jo galat hai theek karo; order ki soochna har customer par chalu, zaroori anumati ek press me, baaki menu me on/off.
+Kya kiya: Khoj, chat aur "Buy" bottom button wali teen photo purane app ki thi (C294–C296 me theek). Naya: button/row ki tay unchai hatayi (bade font par likhawat nahi kategi), aakhri akela card poori chaudai nahi leta, OTP page se naam hata aur referral ek link ke peeche (C297), number aur OTP page par keyboard khulne par button upar (emulator me button keyboard ke peeche tha), soochna ka naya tareeka (C298). npm audit ki 2 kamzori band.
+DB: koi migration nahi. Naye account ka naam pehle pate se bharta hai, sirf jab naam khaali ho.
+Test: unit 232/232 · integration 425/425 · website E2E 26/26 · app flow work 17, header 20, help 15, ring 23, call 12, people 12, join 18, seller-apply 9, notify 6, refer 6, invite 7, settings 7 pass · home JS 159.9 KB.
+Nahi jaancha: asli phone. Phone ka apna "Allow" sawaal browser me nahi dikhta, sirf uski pukaar jaanchi gayi.
+Owner ko karna hai: server (staging, live), phir PC par bundle, phir Play.
+
 ## 2026-12-31 03:15 IST — Ek number par kai kaam, raat ki shanti, naya icon, chhota chat dabba, header me khoj, bottom button
 Kya maanga gaya: owner 31 Dec 02:09 ki 7 baatein, phir naya bundle.
 Kya kiya: C292–C296. Website aur app dono me Roles menu (Global Admin), "kaam badlein", login par kaam ka chunav. Raat ka samay panel se. App ka naam Fatanpur Bazaar, icon par poora naam (tools/play-art/make.cjs). App ki khoj header me hi khulti hai. versionCode 11 (2.1).

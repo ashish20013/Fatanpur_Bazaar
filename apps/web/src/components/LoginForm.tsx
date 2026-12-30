@@ -56,7 +56,6 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
-  const [name, setName] = useState('');
   const [referral, setReferral] = useState('');
   // v2 P8b — a code that came with an invite link (/r/CODE → cookie fb_ref) is filled in and marked LINK
   const [refFromLink, setRefFromLink] = useState(false);
@@ -125,7 +124,6 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
       const r = await post<VerifyOut | MfaChallenge>('otp-verify', {
         phone,
         otp,
-        name: name.trim() || undefined,
         referralCode: referral.trim() || undefined,
         referralSource: referral.trim() ? (refFromLink ? 'LINK' : 'CODE') : undefined,
       });
@@ -271,17 +269,9 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
           />
           <details open={refFromLink ? true : undefined} className="group rounded border border-line bg-paper/60 px-3 py-2">
             <summary className="cursor-pointer list-none text-base font-semibold text-em-800">
-              <Icon name="user-plus" size={16} className="mr-1 inline" /> {t.auth.firstTime}
+              <Icon name="user-plus" size={16} className="mr-1 inline" /> {t.auth.referralAsk}
             </summary>
             <div className="mt-2 space-y-2">
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t.auth.name}
-                aria-label={t.auth.name}
-                autoComplete="name"
-                className={field}
-              />
               <input
                 value={referral}
                 onChange={(e) => {

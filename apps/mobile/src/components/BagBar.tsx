@@ -173,6 +173,6 @@ const styles = StyleSheet.create({
   ctaText: { color: colors.em900, fontFamily: font.bodySemi, fontSize: t.body },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: colors.line },
   rowName: { fontSize: t.body, color: colors.ink, fontFamily: font.bodySemi },
-  sheetCta: { height: 52, borderRadius: radius.md, backgroundColor: colors.em700, alignItems: 'center', justifyContent: 'center', marginTop: space[3] },
+  sheetCta: { minHeight: 52, borderRadius: radius.md, backgroundColor: colors.em700, alignItems: 'center', justifyContent: 'center', marginTop: space[3] },
   sheetCtaText: { color: colors.white, fontFamily: font.bodySemi, fontSize: t.body },
 });
