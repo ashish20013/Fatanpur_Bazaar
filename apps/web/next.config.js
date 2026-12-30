@@ -30,7 +30,8 @@ const csp = [
   `connect-src 'self' ${apiOrigin} ${wsOrigin} https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://maps.googleapis.com${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
   "media-src 'self'",
   // P3c — a shop's video, loaded only when the customer taps it
-  'frame-src https://www.youtube-nocookie.com https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com',
+  // C294 — customer care's box is a page of our own in a frame (/chat-box, the only one that may be framed)
+  "frame-src 'self' https://www.youtube-nocookie.com https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://api.cashfree.com https://sandbox.cashfree.com",
@@ -83,6 +84,7 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      { source: '/chat-box', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
       // The sprite URL carries a content hash (?v=…), so browsers may keep it for a year.
       { source: '/icons/sprite.svg', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       // Fonts kabhi change nahi hote — repeat visitors ke liye 350 KB download bachao.

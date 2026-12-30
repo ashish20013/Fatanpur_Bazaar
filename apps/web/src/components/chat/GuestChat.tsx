@@ -16,7 +16,7 @@ type Reply = { chat: ChatView | null };
  * C232 (owner 27 Dec) — customer care without an account: a name, then the conversation. There is no live line without a
  * login, so the page asks: every 5 seconds while people are writing, every 20 after two quiet minutes, never when hidden.
  */
-export function GuestChat({ lang, welcome, hours, initialText = '' }: { lang: Lang; welcome?: string; hours?: string; initialText?: string }): React.ReactNode {
+export function GuestChat({ lang, welcome, hours, initialText = '', boxed = false }: { lang: Lang; welcome?: string; hours?: string; initialText?: string; boxed?: boolean }): React.ReactNode {
   const t = pickNs(lang, { support: nsSupport }).support;
   const [v, setV] = useState<ChatView | null | undefined>(undefined);
   const [name, setName] = useState('');
@@ -68,12 +68,12 @@ export function GuestChat({ lang, welcome, hours, initialText = '' }: { lang: La
   };
 
   return (
-    <section data-chat className="fb-card flex flex-col gap-3 p-4">
+    <section data-chat className={boxed ? 'fb-care-in' : 'fb-card flex flex-col gap-3 p-4'}>
       <header>
         <h1 className="text-xl font-bold">{t.care}</h1>
         {hours ? <p className="text-sm text-ink-3">{t.hours(hours)}</p> : null}
       </header>
-      <div className="max-h-[55dvh] min-h-[200px] space-y-2 overflow-y-auto rounded-lg bg-paper p-3" aria-live="polite">
+      <div className={`${boxed ? 'min-h-0 flex-1' : 'max-h-[55dvh] min-h-[200px]'} space-y-2 overflow-y-auto rounded-lg bg-paper p-3`} aria-live="polite">
         {welcome ? <p className="mr-auto w-fit max-w-[85%] rounded-lg rounded-tl-sm bg-card px-3 py-2 text-base ring-1 ring-line">{welcome}</p> : null}
         {v ? <ChatLog messages={v.messages} lang={lang} right={(m) => m.mine === true} ticks={t} /> : null}
         <div ref={end} />
@@ -100,7 +100,7 @@ export function GuestChat({ lang, welcome, hours, initialText = '' }: { lang: La
         </div>
       </form>
       <p className="text-sm text-ink-3">
-        {t.guestHint} <Link href="/login?next=/chat" className="font-semibold">{t.login}</Link>
+        {t.guestHint} <Link href="/login" target={boxed ? '_top' : undefined} className="font-semibold">{t.login}</Link>
       </p>
     </section>
   );

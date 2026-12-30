@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { JoinRole } from '@fb/shared-types';
 import { joinDict } from '../i18n/join';
-import { useAuth } from '../store/auth';
 import { useLang } from '../store/lang';
 import { useSettings } from '../store/settings';
 import { colors, font, space, type as t } from '../theme/tokens';
@@ -15,9 +14,8 @@ export function JoinLinks(): React.JSX.Element | null {
   const { navigate } = useNavigation();
   const { lang } = useLang();
   const { joins } = useSettings();
-  const { user } = useAuth();
   const d = joinDict[lang === 'en' ? 'en' : 'hi'];
-  if (!joins.length || (user && user.role !== 'CUSTOMER')) return null;
+  if (!joins.length ) return null;
   return (
     <View>
       <Text style={styles.head}>{d.title}</Text>

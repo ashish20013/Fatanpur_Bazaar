@@ -3,6 +3,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { ReturnReason } from '@fb/shared-types';
 import type { Knex } from 'knex';
 import { CLAIMABLE_STATUSES, isClaimableStatus, type AvailableOrder } from '@fb/shared-types';
+import { heldRoles, holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, CommitThenThrow, conflict, forbidden, notFound } from '../../common/errors';
 import { Log } from '../../common/logger';
@@ -184,9 +185,10 @@ export class DeliveryService implements OnModuleInit {
       // It still needs the assign permission, like the assign endpoint does.
       if (reassign && !existing && !isGlobalAdmin(actor) && !actor.permissions.has('delivery.assign')) throw new AppError('FORBIDDEN');
       const isService = order.order_type === 'SERVICE';
-      const rider = await trx('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.id', riderId).first('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 's.is_available');
+      const rider = await trx('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.id', riderId).first('u.id', 'u.name', 'u.phone', 'u.status', 's.is_available');
       // v2 P9c-2 — a service job may also go to a worker (karigar) the admin picks
-      const roleOk = rider && (rider.role === 'DELIVERY_BOY' || (isService && (rider.role === 'SUPERVISOR' || rider.role === 'WORKER')));
+      const does = await heldRoles(trx, riderId);
+      const roleOk = rider && (does.includes('DELIVERY_BOY') || (isService && (does.includes('SUPERVISOR') || does.includes('WORKER'))));
       if (!roleOk || rider.status !== 'ACTIVE') throw new AppError('BUSINESS_RULE', { reason: 'यह व्यक्ति डिलीवरी पार्टनर नहीं है या उसका खाता बंद है', reasonEn: 'This person is not an active delivery partner' });
       if (!Number(rider.is_available)) throw new AppError('BUSINESS_RULE', { reason: 'यह डिलीवरी पार्टनर अभी ड्यूटी पर नहीं है', reasonEn: 'This delivery partner is off duty right now' });
       if (existing) {
@@ -365,7 +367,7 @@ export class DeliveryService implements OnModuleInit {
   async callOutside(): Promise<number> {
     const mins = await this.settings.int('pool_outside_minutes', 4);
     if (mins <= 0) return 0;
-    const ours = await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.is_available': 1, 's.ride_only': 0 }).first('u.id');
+    const ours = await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE', 's.is_available': 1, 's.ride_only': 0 }).where(holdsRole('u', 'DELIVERY_BOY')).first('u.id');
     const rows = (await this.db('orders as o')
       .where('o.order_type', 'DELIVERY')
       .whereIn('o.status', CLAIMABLE_STATUSES as unknown as string[])
@@ -571,7 +573,7 @@ export class DeliveryService implements OnModuleInit {
 
   async board(): Promise<unknown> {
     const [riders, ready, active] = await Promise.all([
-      this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.status', 'ACTIVE').whereIn('u.role', ['DELIVERY_BOY']).select('u.id', 'u.name', 'u.phone', 's.is_available as onDuty', 's.cod_in_hand as codInHand', 's.total_deliveries as deliveries')
+      this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.status', 'ACTIVE').where(holdsRole('u', 'DELIVERY_BOY')).select('u.id', 'u.name', 'u.phone', 's.is_available as onDuty', 's.cod_in_hand as codInHand', 's.total_deliveries as deliveries')
         .select(this.db.raw("(SELECT COUNT(*) FROM delivery_assignments d WHERE d.rider_id = u.id AND d.status IN ('OFFERED','ACCEPTED','PICKED_UP')) AS activeJobs")),
       this.db('orders').whereIn('status', ['READY_FOR_PICKUP', 'SCHEDULED', 'PREPARING', 'CONFIRMED']).orderBy('placed_at').limit(100).select('order_number as orderNumber', 'status', 'ship_village as village', this.db.raw('COALESCE(final_grand_total, grand_total) AS total'), 'placed_at as placedAt', 'order_type as orderType'),
       this.db('delivery_assignments as d').join('orders as o', 'o.id', 'd.order_id').join('users as u', 'u.id', 'd.rider_id').leftJoin('tracking_sessions as t', 't.assignment_id', 'd.id').whereIn('d.status', ACTIVE)

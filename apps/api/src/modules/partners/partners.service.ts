@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { careLawPapers, type CareType, type PartnerRole } from '@fb/shared-types';
+import { careLawPapers, type CareType, type PartnerRole, type Role } from '@fb/shared-types';
+import { heldRoles, writeRoles } from '../../common/held-role';
+import { kindOfShop, type ShopKind } from '../../common/shop-kind';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -38,6 +40,8 @@ interface AppRow {
  * and every session of the applicant is revoked so his next request carries the new role from the
  * database, not from an old token.
  */
+const shopKind = (med: Record<string, unknown>, care: Record<string, unknown>): ShopKind => (med.med_licence_no ? 'MED' : care.care_kind ? 'CARE' : 'SHOP');
+
 @Injectable()
 export class PartnersService {
   constructor(
@@ -60,13 +64,15 @@ export class PartnersService {
 
   async apply(user: AuthUser, dto: ApplyDto, ip: string): Promise<{ id: number; status: 'PENDING' }> {
     await this.assertOpen();
-    if (user.role !== 'CUSTOMER') throw conflict('आपका खाता पहले से एक भूमिका में है — आवेदन की ज़रूरत नहीं', undefined, 'Your account already has a role — no application needed');
     const kyc = dto.requestedRole === 'SELLER' && dto.shop ? await this.kycColumns(user.id, dto.shop) : {};
     const doc = dto.requestedRole === 'DOCTOR' ? await this.doctorColumns(dto) : {};
     // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)
     const cat = dto.categorySlug ? ((await this.db('categories').where({ slug: dto.categorySlug }).first('id', 'name', 'name_hi', 'feature_key')) as { id: number; name: string; name_hi: string | null; feature_key: string | null } | undefined) : undefined;
     const med = dto.requestedRole === 'SELLER' && cat?.feature_key === 'medstore' ? await this.medColumns(dto) : {};
     const care = dto.requestedRole === 'SELLER' && (cat?.feature_key === 'labs' || cat?.feature_key === 'hospital') ? await this.careColumns(dto, cat.feature_key === 'hospital') : {};
+    // C292 — one number may do several kinds of work, but each only once
+    const has = dto.requestedRole === 'SELLER' ? await this.shopOfKind(this.db, user.id, shopKind(med, care)) : user.roles.includes(dto.requestedRole as Role);
+    if (has) throw conflict('यह काम आपके खाते में पहले से है — आवेदन की ज़रूरत नहीं', undefined, 'Your account already has this work — no application needed');
     const id = await this.db.transaction(async (trx) => {
       // Lock the applicant so two taps of "submit" cannot create two PENDING rows.
       await trx('users').where({ id: user.id }).forUpdate().first('id');
@@ -248,9 +254,9 @@ export class PartnersService {
       if (app.requested_role === 'SELLER' && !medical && !care) await this.assertPapers(trx, app.user_id, await this.settings.str('shop_docs_required', 'NONE'));
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
-      // Decided on the account as it is NOW, not as it was when he applied: an admin may have
-      // made him staff, or disabled him, in between.
-      if (u.role !== 'CUSTOMER') throw conflict('यह खाता अब ग्राहक नहीं है — आवेदन अस्वीकार करें', undefined, 'This account is no longer a customer — reject the application instead');
+      // Decided on the account as it is NOW, not as it was when he applied: the same work may have been given meanwhile.
+      const had = await heldRoles(trx, u.id);
+      if (app.requested_role !== 'SELLER' && had.includes(app.requested_role as Role)) throw conflict('यह काम इस खाते में पहले से है — आवेदन अस्वीकार करें', undefined, 'This account already has this work — reject the application instead');
       if (u.status !== 'ACTIVE') throw conflict('यह खाता बंद है', undefined, 'This account is disabled');
       // Same door StaffService shuts: the Play-review login is a published credential.
       if (this.env.PLAY_REVIEW_PHONE && localPhone(u.phone) === this.env.PLAY_REVIEW_PHONE) {
@@ -258,7 +264,8 @@ export class PartnersService {
       }
       // An account made with phone + OTP has no name yet: the one on his form is used from now on (staff list, payouts, customers' screens).
       const { full_name: fullName } = await trx('partner_applications').where({ id }).first('full_name');
-      await trx('users').where({ id: u.id }).update({ role: app.requested_role, name: trx.raw("COALESCE(NULLIF(TRIM(name), ''), ?)", [fullName]) });
+      await trx('users').where({ id: u.id }).update({ name: trx.raw("COALESCE(NULLIF(TRIM(name), ''), ?)", [fullName]) });
+      const { after } = await writeRoles(trx, u.id, [...had, app.requested_role as Role], actor.id);
       // Riders need a staff profile (duty on/off, COD in hand) for the delivery board to see them.
       if (app.requested_role === 'DELIVERY_BOY' && !(await trx('staff_profiles').where({ user_id: u.id }).first('user_id'))) {
         await trx('staff_profiles').insert({ user_id: u.id, employee_code: await this.staff.nextEmployeeCode(trx) });
@@ -269,7 +276,7 @@ export class PartnersService {
         if (from?.feature_key === 'rides') await trx('staff_profiles').where({ user_id: u.id }).update({ ride_only: 1 });
       }
       // v2 P7c — a shop gets its shop: a new one from the application, or an existing one without a login.
-      const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, linkSellerId) : null;
+      const sellerId = app.requested_role === 'SELLER' ? await this.shopFor(trx, id, u.id, actor, medical ? 'MED' : care ? 'CARE' : 'SHOP', linkSellerId) : null;
       if (medical && sellerId) await this.medStoreFor(trx, id, sellerId, actor);
       if (care && sellerId) await this.care.centreFor(trx, id, sellerId, actor);
       if (app.requested_role === 'DOCTOR') await this.doctorProfileFor(trx, id, u.id, actor);
@@ -277,7 +284,7 @@ export class PartnersService {
       if (app.requested_role === 'WORKER') await trx.raw('INSERT IGNORE INTO worker_skills (user_id, category_id) SELECT ?, c.id FROM partner_applications a JOIN categories c ON c.id = a.category_id AND c.worker_booking = 1 WHERE a.id = ?', [u.id, id]);
       await trx('partner_applications').where({ id }).update({ status: 'APPROVED', reviewed_by: actor.id, reviewed_at: trx.fn.now(), review_note: note ?? null, seller_id: sellerId });
       await this.tokens.revokeAll(u.id, 'role_change', trx);
-      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'partner.approve', entityType: 'user', entityId: u.id, before: { role: 'CUSTOMER' }, after: { role: app.requested_role, applicationId: id, sellerId }, reason: note, ip }, trx);
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'partner.approve', entityType: 'user', entityId: u.id, before: { roles: had }, after: { roles: after, applicationId: id, sellerId }, reason: note, ip }, trx);
       return u.id as number;
     });
     this.identity.invalidate(userId);
@@ -331,10 +338,15 @@ export class PartnersService {
     await trx('doctor_fee_history').insert({ doctor_id: userId, old_fee: null, new_fee: a.doctor_fee, changed_by: userId, changed_role: 'DOCTOR', reason: 'registration' });
   }
 
+  private async shopOfKind(conn: Knex | Knex.Transaction, userId: number, kind: ShopKind): Promise<boolean> {
+    for (const id of (await conn('sellers').where({ user_id: userId }).whereNot('status', 'ARCHIVED').pluck('id')) as number[]) if ((await kindOfShop(conn, id)) === kind) return true;
+    return false;
+  }
+
   /** Make (or link) the applicant's shop; copies KYC, pin and the sealed bank. Never the default shop, never one with a login. */
-  private async shopFor(trx: Knex.Transaction, appId: number, userId: number, actor: AuthUser, linkSellerId?: number): Promise<number> {
+  private async shopFor(trx: Knex.Transaction, appId: number, userId: number, actor: AuthUser, kind: ShopKind, linkSellerId?: number): Promise<number> {
     const a = await trx('partner_applications').where({ id: appId }).first();
-    if (await trx('sellers').where({ user_id: userId }).whereNot('status', 'ARCHIVED').first('id')) throw conflict('इस नंबर की दुकान पहले से है', undefined, 'This number already has a shop');
+    if (await this.shopOfKind(trx, userId, kind)) throw conflict('इस नंबर की दुकान पहले से है', undefined, 'This number already has a shop');
     const kyc = {
       address: a.shop_address ?? null,
       lat: a.pin_lat ?? null,
@@ -394,12 +406,12 @@ export class PartnersService {
       const u = await trx('users').where({ phone }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw conflict('इस नंबर से अभी कोई खाता नहीं — दुकानदार एक बार OTP से लॉगिन करे', undefined, 'No account with this number yet — the shopkeeper should log in once with OTP');
       if (u.status !== 'ACTIVE') throw conflict('यह खाता बंद है', undefined, 'This account is disabled');
-      if (u.role !== 'CUSTOMER' && u.role !== 'SELLER') throw conflict('यह नंबर स्टाफ़/दूसरी भूमिका में है', undefined, 'This number has another role (staff / rider / worker)');
       if (this.env.PLAY_REVIEW_PHONE && localPhone(u.phone) === this.env.PLAY_REVIEW_PHONE) throw conflict('यह नंबर Google Play समीक्षा के लिए रखा गया है', undefined, 'This number is reserved for Google Play review access');
-      if (await trx('sellers').where({ user_id: u.id }).whereNot('status', 'ARCHIVED').first('id')) throw conflict('इस नंबर की दुकान पहले से है', undefined, 'This number already has a shop');
+      if (await this.shopOfKind(trx, u.id, await kindOfShop(trx, Number(s.id)))) throw conflict('इस नंबर की दुकान पहले से है', undefined, 'This number already has a shop');
       await trx('sellers').where({ id: s.id }).update({ user_id: u.id });
-      if (u.role !== 'SELLER') {
-        await trx('users').where({ id: u.id }).update({ role: 'SELLER' });
+      const had = await heldRoles(trx, u.id);
+      if (!had.includes('SELLER')) {
+        await writeRoles(trx, u.id, [...had, 'SELLER'], actor.id);
         await this.tokens.revokeAll(u.id, 'role_change', trx);
       }
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'seller.owner_link', entityType: 'seller', entityId: s.id, before: { role: u.role }, after: { userId: u.id, role: 'SELLER' }, ip }, trx);
@@ -417,8 +429,9 @@ export class PartnersService {
       if (!s || !s.user_id) throw notFound();
       await trx('sellers').where({ id: s.id }).update({ user_id: null });
       const u = await trx('users').where({ id: s.user_id }).forUpdate().first('id', 'role');
-      if (u?.role === 'SELLER') {
-        await trx('users').where({ id: u.id }).update({ role: 'CUSTOMER' });
+      // his last shop: the seller's desk goes with it, any other work stays
+      if (u && !(await trx('sellers').where({ user_id: u.id }).whereNot('status', 'ARCHIVED').first('id'))) {
+        await writeRoles(trx, u.id, (await heldRoles(trx, u.id)).filter((r) => r !== 'SELLER'), actor.id);
         await this.tokens.revokeAll(u.id, 'role_change', trx);
       }
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'seller.owner_unlink', entityType: 'seller', entityId: s.id, before: { userId: s.user_id }, after: { userId: null }, ip }, trx);

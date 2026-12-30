@@ -1,3 +1,4 @@
+import { WorkSwitch } from '../../components/WorkSwitch';
 import { ContactButtons } from '../../components/ContactButtons';
 import { RingSetupLink } from '../../components/RingSetup';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,7 +9,6 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { BOARD_FEATURE, boardWords, MENU_DOORS, type OrderSummary } from '@fb/shared-types';
 import type { CustomerStackParamList, CustomerTabParamList } from '../../navigation/CustomerTabs';
 import { useAuth } from '../../store/auth';
-import { useAppMode } from '../../navigation/RoleNavigator';
 import { api, ApiError } from '../../services/api';
 import { getAutoSay, setAutoSay } from '../../services/storage';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
@@ -74,7 +74,6 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   const { lang, setLang } = useLang();
   const stamp = useStamp();
   const { user, logout } = useAuth();
-  const { switchTo, canSwitch } = useAppMode();
   const isGuest = !user;
   /*
    * ⚠️ The live user, for `load` to read when it RUNS rather than when it was created.
@@ -537,13 +536,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
 
       {/* A staff member shopping on their own account gets back to their panel from here —
           the website says exactly this: "ऊपर प्रोफ़ाइल आइकन से कभी भी बदल सकते हैं". */}
-      {canSwitch ? (
-        <Pressable style={styles.linkRow} onPress={() => switchTo('staff')}>
-          <Icon name="layout-dashboard" size={18} color={colors.em700} />
-          <Text style={styles.linkRowText}>{site.auth.goPanelStaff}</Text>
-          <Icon name="chevron-right" size={16} color={colors.ink3} />
-        </Pressable>
-      ) : null}
+      <WorkSwitch all />
 
       {everything}
       {languageRow}

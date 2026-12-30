@@ -20,9 +20,10 @@ let wait = 1000;
 
 export const liveUp = (): boolean => socket?.connected === true;
 
-async function token(): Promise<string> {
+/** the login and, on a panel, the role it belongs to (C292) */
+async function auth(): Promise<{ token: string }> {
   const j = (await fetch('/api/socket-token', { credentials: 'same-origin' }).then((r) => r.json())) as { data?: { token: string } };
-  return j.data?.token ?? '';
+  return j.data ?? { token: '' };
 }
 
 async function open(): Promise<void> {
@@ -32,7 +33,7 @@ async function open(): Promise<void> {
     const { io } = await import('socket.io-client');
     if (!users || socket) return;
     // asked again for every try: a page that stayed open for an hour gets a fresh token
-    const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], reconnectionDelayMax: 5000, auth: (cb) => void token().then((t) => cb({ token: t }), () => cb({ token: '' })) });
+    const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], reconnectionDelayMax: 5000, auth: (cb) => void auth().then(cb, () => cb({ token: '' })) });
     socket = s;
     s.onAny((ev: string, p: unknown) => listeners.get(ev)?.forEach((f) => f(p)));
     s.on('connect', () => {

@@ -39,7 +39,7 @@ export type ChatWords = {
  * v2 P6a-2 — one conversation (customer care, shop ↔ customer, rider ↔ customer). `source` = the API path of the
  * ChatView. Online dot, read ticks, blocked reasons; live over the socket + 15 s polling. No phone numbers.
  */
-export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: { w: ChatWords; source: string; welcome?: string; hours?: string; initialText?: string }): React.JSX.Element {
+export function ChatThreadView({ w, source, welcome, hours, initialText = '', boxed = false }: { w: ChatWords; source: string; welcome?: string; hours?: string; initialText?: string; boxed?: boolean }): React.JSX.Element {
   const { lang } = useLang();
   const [v, setV] = useState<ChatView | null>(null);
   const [text, setText] = useState(initialText);
@@ -117,7 +117,8 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '' }: 
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.peer}>{v?.peerName ?? w.title}</Text>
+          {/* the box carries the name itself */}
+          {boxed ? null : <Text style={styles.peer}>{v?.peerName ?? w.title}</Text>}
           <Text style={styles.sub}>{v?.orderNumber ? `${w.order(v.orderNumber)} · ` : ''}{hours ? `${w.hours(hours)} · ` : ''}{w.noNumbers}</Text>
         </View>
         {v ? (

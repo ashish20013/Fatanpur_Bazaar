@@ -107,7 +107,9 @@ describe('shop KYC + login (P7c)', () => {
     if (defaultShop) assert.equal((await put(t, `/admin/sellers/${defaultShop}/owner`, { token: at, body: { phone: c.phone } })).status, 409, 'default shop never');
     const rider = await createStaff(t.db, 'DELIVERY_BOY');
     const [other] = await t.db('sellers').insert({ name: 'Third', slug: 'third-k', is_default: 0, commission_pct: 5, cod_enabled: 1, rating_avg: 0 });
-    assert.equal((await put(t, `/admin/sellers/${other}/owner`, { token: at, body: { phone: rider.phone } })).status, 409, 'staff/rider number refused');
+    assert.equal((await put(t, `/admin/sellers/${other}/owner`, { token: at, body: { phone: rider.phone } })).status, 200, 'C292: a rider may own a shop too');
+    assert.equal((await t.db('users').where({ id: rider.id }).first('role')).role, 'DELIVERY_BOY', 'and stays a rider');
+    assert.deepEqual(await t.db('user_roles').where({ user_id: rider.id }).pluck('role'), ['SELLER']);
     // who may: a supervisor may not
     const sup = await createStaff(t.db, 'SUPERVISOR');
     assert.equal((await put(t, `/admin/sellers/${other}/owner`, { token: (await issueToken(t.app, sup)).accessToken, body: { phone: c.phone } })).status, 403);

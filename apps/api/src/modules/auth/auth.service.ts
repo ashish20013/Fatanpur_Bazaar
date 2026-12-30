@@ -3,6 +3,8 @@ import type { Knex } from 'knex';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { ROLE_HOME, type MeResponse, type MfaChallenge, type Role } from '@fb/shared-types';
+import { heldRoles } from '../../common/held-role';
+import type { AuthUser } from '../../common/types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, isDuplicateKey } from '../../common/errors';
@@ -48,7 +50,7 @@ interface UserRow {
 type SessionUser = Pick<UserRow, 'id' | 'name' | 'phone' | 'role'>;
 
 export interface VerifyResult {
-  user: { id: number; name: string | null; phone: string; role: Role };
+  user: { id: number; name: string | null; phone: string; role: Role; roles: Role[] };
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
@@ -340,7 +342,7 @@ export class AuthService {
     const issued = await this.tokens.issue({ id: user.id, role: user.role }, device);
     if (user.role !== 'CUSTOMER') await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'login.staff', entityType: 'user', entityId: user.id, ip: device.ip });
     return {
-      user: { id: user.id, name: user.name, phone: localPhone(user.phone), role: user.role },
+      user: { id: user.id, name: user.name, phone: localPhone(user.phone), role: user.role, roles: await heldRoles(this.db, user.id) },
       accessToken: issued.accessToken,
       refreshToken: issued.refreshToken,
       expiresIn: issued.expiresIn,
@@ -429,18 +431,18 @@ export class AuthService {
     return this.tokens.revokeAll(userId, 'logout_all');
   }
 
-  async me(userId: number): Promise<MeResponse> {
-    const u = await this.db('users').where({ id: userId }).first('id', 'name', 'phone', 'role', 'referral_code', 'phone_verified');
-    const auth = await this.identity.loadAuthUser(userId);
+  async me(auth: AuthUser): Promise<MeResponse> {
+    const u = await this.db('users').where({ id: auth.id }).first('id', 'name', 'phone', 'referral_code', 'phone_verified');
     return {
       id: u.id,
       name: u.name,
       phone: localPhone(u.phone),
-      role: u.role,
-      permissions: auth ? [...auth.permissions] : [],
+      role: auth.role,
+      roles: auth.roles,
+      permissions: [...auth.permissions],
       referralCode: u.referral_code,
       phoneVerified: Boolean(u.phone_verified),
-      isGlobalAdmin: auth?.isGlobalAdmin ?? false,
+      isGlobalAdmin: auth.isGlobalAdmin,
     };
   }
 

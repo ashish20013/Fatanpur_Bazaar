@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { SearchResponse, ProductCard as ProductCardType } from '@fb/shared-types';
@@ -18,14 +18,14 @@ import { useSite } from '../../store/lang';
 import { useGridColumns } from '../../navigation/useGrid';
 
 /** A10 client side: debounce, ≥2 chars, zero-result → "tell us" demand capture. */
-export default function SearchScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'Search'>): React.JSX.Element {
+export default function SearchScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'Search'>): React.JSX.Element {
   const cols = useGridColumns();
   const pick = useName();
   const hi = useT();
   const site = useSite();
   const { cart } = useCart();
   const { buy, setQuantity } = useBuy(() => navigation.navigate('Phone'));
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(route.params?.q ?? '');
   const [result, setResult] = useState<SearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +52,12 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
     }
   }, []);
 
+  // from the search box in the header: the words are already there
+  const asked = route.params?.q;
+  useEffect(() => {
+    if (asked) void runSearch(asked);
+  }, [asked, runSearch]);
+
   const onChange = (v: string): void => {
     setQ(v);
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -73,7 +79,7 @@ export default function SearchScreen({ navigation }: NativeStackScreenProps<Cust
   return (
     <View style={styles.screen}>
       <View style={styles.searchBar}>
-        <Input value={q} onChangeText={onChange} placeholder={site.search.placeholder} autoFocus />
+        <Input value={q} onChangeText={onChange} placeholder={site.search.placeholder} autoFocus={!asked} />
       </View>
 
       {/*

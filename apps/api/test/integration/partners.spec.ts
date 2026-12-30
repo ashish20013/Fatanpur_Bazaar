@@ -67,12 +67,12 @@ describe('partners', () => {
     assert.equal(await t.db('partner_applications').count({ n: '*' }).first().then((x) => Number(x?.n)), 0);
   });
 
-  test('PART: staff cannot apply (CUSTOMER-only route)', async () => {
+  test('PART: C292 — a rider may open a shop too, but not become a rider twice', async () => {
     await turnOn();
     const rider = await createStaff(t.db, 'DELIVERY_BOY');
     const { accessToken } = await issueToken(t.app, rider);
-    const res = await post(t, '/partners/applications', { token: accessToken, body });
-    assert.equal(res.status, 403);
+    assert.equal((await post(t, '/partners/applications', { token: accessToken, body: { ...body, requestedRole: 'DELIVERY_BOY' } })).status, 409);
+    assert.equal((await post(t, '/partners/applications', { token: accessToken, body })).status, 201);
   });
 
   test('PART: a customer cannot approve applications', async () => {
@@ -103,7 +103,7 @@ describe('partners', () => {
     assert.equal(list.body.data?.items[0]?.id, app.id);
   });
 
-  test('PART: C237 — a rider is approved only after the papers the panel asks for; his other work is refused while he has one', async () => {
+  test('PART: C237 — a rider is approved only after the papers the panel asks for; then he may ask for a second kind of work', async () => {
     await turnOn();
     await setSetting(t.db, () => t.cache.delPrefix(''), 'rider_docs_required', 'AADHAAR');
     const c = await createCustomer(t.db);
@@ -120,7 +120,9 @@ describe('partners', () => {
     assert.equal((await t.db('users').where({ id: c.id }).first('name')).name, body.fullName, 'the name on his form becomes his name');
     const now = (await issueToken(t.app, { ...c, role: 'DELIVERY_BOY' } as typeof c)).accessToken;
     const again = await post(t, '/partners/applications', { token: now, body: { ...body, requestedRole: 'WORKER' } });
-    assert.ok(again.status >= 400 && again.status < 500, `a partner cannot apply again, got ${again.status}`);
+    assert.equal(again.status, 201, JSON.stringify(again.body));
+    const twice = await post(t, '/partners/applications', { token: now, body: { ...body, requestedRole: 'DELIVERY_BOY' } });
+    assert.equal(twice.status, 409, 'he is a rider already');
   });
 
   test('PART: approval changes the role, writes audit, revokes old sessions, and is final', async () => {
@@ -178,18 +180,22 @@ describe('partners', () => {
     assert.equal((await t.db('partner_applications').where({ id: app.id }).first('status')).status, 'WITHDRAWN');
   });
 
-  test('PART: an approved account that is no longer a customer cannot be approved again via a stale application', async () => {
+  test('PART: C292 — an old form for work he has been given meanwhile is refused; a form for other work adds to what he has', async () => {
     await turnOn();
     const c = await createCustomer(t.db);
     const { accessToken: ct } = await issueToken(t.app, c);
-    await post(t, '/partners/applications', { token: ct, body });
+    await post(t, '/partners/applications', { token: ct, body: { ...body, requestedRole: 'DELIVERY_BOY' } });
     const app = await t.db('partner_applications').first('id');
-    await t.db('users').where({ id: c.id }).update({ role: 'SUPERVISOR' }); // made staff in between
+    await t.db('users').where({ id: c.id }).update({ role: 'DELIVERY_BOY' }); // given in between
     t.cache.delPrefix('');
     const owner = await createStaff(t.db, 'ADMIN', {});
     const { accessToken: ot } = await issueToken(t.app, owner);
     const res = await post(t, `/admin/partners/${app.id}/approve`, { token: ot, body: {} });
     assert.equal(res.status, 409);
-    assert.equal((await t.db('users').where({ id: c.id }).first('role')).role, 'SUPERVISOR');
+    await t.db('users').where({ id: c.id }).update({ role: 'SUPERVISOR' });
+    t.cache.delPrefix('');
+    assert.equal((await post(t, `/admin/partners/${app.id}/approve`, { token: ot, body: {} })).status, 201);
+    assert.equal((await t.db('users').where({ id: c.id }).first('role')).role, 'SUPERVISOR', 'the higher work stays his main one');
+    assert.deepEqual(await t.db('user_roles').where({ user_id: c.id }).pluck('role'), ['DELIVERY_BOY']);
   });
 });

@@ -1,5 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { roleWords, type Role, type Work } from '@fb/shared-types';
+import { RingCheck } from '../components/RingSetup';
+import { WORK_ICON } from '../components/WorkSwitch';
+import { errText } from '../services/api';
 import { useAuth } from '../store/auth';
 import { CustomerNavigator } from './CustomerTabs';
 import { SellerNavigator } from './SellerStack';
@@ -13,7 +18,7 @@ import { StaffNavigator } from './StaffStack';
 import { getStaffMode, setStaffMode, type StaffMode } from '../services/storage';
 import { Icon } from '../components/Icon';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
-import { useSite } from '../store/lang';
+import { useLang, useSite } from '../store/lang';
 
 /**
  * Role comes ONLY from `/auth/me` (never cached client state) — RootNavigator mounts this
@@ -48,12 +53,13 @@ export function useAppMode(): AppMode {
 
 export function RoleNavigator(): React.JSX.Element | null {
   const site = useSite();
-  const { user } = useAuth();
+  const { user, workAs } = useAuth();
+  const { lang } = useLang();
   const [mode, setMode] = useState<StaffMode | null>(null);
   const [restored, setRestored] = useState(false);
 
   // A SELLER (v2 P7a), a WORKER (v2 P9c-2) and a DOCTOR (v2 P9d-1) choose like staff: their panel or shopping.
-  const isStaff = Boolean(user) && (user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'DELIVERY_BOY' || user?.role === 'SELLER' || user?.role === 'WORKER' || user?.role === 'DOCTOR');
+  const isStaff = Boolean(user) && user?.role !== 'CUSTOMER';
 
   useEffect(() => {
     if (!isStaff) {
@@ -69,7 +75,7 @@ export function RoleNavigator(): React.JSX.Element | null {
     return () => {
       live = false;
     };
-  }, [isStaff]);
+  }, [isStaff, user?.role]); // C292 — workAs() writes the mode before the role changes
 
   const choose = useCallback((m: StaffMode | null): void => {
     setMode(m);
@@ -91,29 +97,40 @@ export function RoleNavigator(): React.JSX.Element | null {
   if (mode === 'customer' || mode === 'staff') {
     return (
       <AppModeContext.Provider value={appMode}>
-        {mode === 'customer' ? <CustomerNavigator /> : user.role === 'DELIVERY_BOY' ? <DeliveryNavigator /> : user.role === 'SELLER' ? <SellerNavigator /> : user.role === 'WORKER' ? <WorkerNavigator /> : user.role === 'DOCTOR' ? <DoctorNavigator /> : <StaffNavigator />}
+        {mode === 'customer' ? <CustomerNavigator /> : user.role === 'DELIVERY_BOY' ? <DeliveryNavigator /> : user.role === 'SELLER' ? <SellerNavigator /> : user.role === 'WORKER' ? <WorkerNavigator /> : user.role === 'DOCTOR' ? <DoctorNavigator /> : <StaffNavigator key={user.role} />}
+        {mode === 'staff' ? <RingCheck /> : null}
       </AppModeContext.Provider>
     );
   }
 
-  const staffHint = user.role === 'DELIVERY_BOY' ? site.auth.goPanelStaff : user.role === 'SELLER' ? shopDict.hi.panelHint : user.role === 'WORKER' ? workerDict.hi.panelHint : user.role === 'DOCTOR' ? doctorDict.hi.panelHint : site.auth.goPanelHint;
+  const hint = (r: Role): string => (r === 'DELIVERY_BOY' ? site.auth.goPanelStaff : r === 'SELLER' ? shopDict.hi.panelHint : r === 'WORKER' ? workerDict.hi.panelHint : r === 'DOCTOR' ? doctorDict.hi.panelHint : site.auth.goPanelHint);
+  const open = async (r: Role): Promise<void> => {
+    try {
+      if (r !== user.role) await workAs(r);
+      choose('staff');
+    } catch (e) {
+      Alert.alert(errText(e));
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.greeting}>{site.auth.welcomeBack(user.name || user.phone)}</Text>
         <Text style={styles.title}>{site.auth.choose}</Text>
 
-        <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={() => choose('staff')}>
-          <View style={styles.iconCircle}>
-            <Icon name={user.role === 'DELIVERY_BOY' ? 'motorbike' : user.role === 'SELLER' ? 'building-store' : user.role === 'WORKER' ? 'tool' : user.role === 'DOCTOR' ? 'stethoscope' : 'layout-dashboard'} size={22} color={colors.au200} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>{site.auth.goPanel}</Text>
-            <Text style={styles.cardHelp}>{staffHint}</Text>
-          </View>
-          <Icon name="chevron-right" size={18} color={colors.ink3} />
-        </Pressable>
+        {user.roles.map((r) => (
+          <Pressable key={r} testID={`choose-${r}`} accessibilityRole="button" style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={() => void open(r)}>
+            <View style={styles.iconCircle}>
+              <Icon name={WORK_ICON[r] ?? 'layout-dashboard'} size={22} color={colors.au200} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>{user.roles.length > 1 ? roleWords[lang === 'en' ? 'en' : 'hi'].works[r as Work] : site.auth.goPanel}</Text>
+              {user.roles.length > 1 ? null : <Text style={styles.cardHelp}>{hint(r)}</Text>}
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.ink3} />
+          </Pressable>
+        ))}
 
         <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={() => choose('customer')}>
           <View style={[styles.iconCircle, styles.iconCircleShop]}>
@@ -127,14 +144,14 @@ export function RoleNavigator(): React.JSX.Element | null {
         </Pressable>
 
         <Text style={styles.foot}>{site.auth.switchAnytime}</Text>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
-  container: { flex: 1, justifyContent: 'center', paddingHorizontal: space[5], gap: space[3] },
+  container: { flexGrow: 1, paddingVertical: space[4], justifyContent: 'center', paddingHorizontal: space[5], gap: space[3] },
   greeting: { fontSize: t.body, color: colors.ink2, textAlign: 'center' },
   title: { fontFamily: font.display, fontSize: t.xxl, color: colors.ink, textAlign: 'center', marginBottom: space[2] },
   card: {

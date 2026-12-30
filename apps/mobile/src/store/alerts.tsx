@@ -5,7 +5,9 @@ import { onAlert } from '../services/socket';
 import { isTest, phone, quietly, type Launch } from '../services/phoneAlerts';
 import { openLink } from '../navigation/openLink';
 import { launchedForCall } from '../services/callClient';
+import { isQuiet } from '@fb/shared-types';
 import { useAuth } from './auth';
+import { useSettings } from './settings';
 
 /** A job that rings but is taken on its own page: a shop's order, work for a worker, a ride, medicines to bring. */
 export interface WorkAlert {
@@ -129,7 +131,7 @@ const Ctx = createContext<AlertState>({
  * accept button by anything the server sends, because this is the only code that can set it.
  */
 export function AlertProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const { user } = useAuth();
+  const { user, workAs } = useAuth();
   const [incoming, setIncoming] = useState<IncomingOrder | null>(null);
   const [info, setInfo] = useState<InfoAlert | null>(null);
   const [escalation, setEscalation] = useState<Escalation | null>(null);
@@ -137,12 +139,15 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
   const workTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** tapped before we knew who is signed in */
   const [launch, setLaunch] = useState<Launch | null>(null);
+  const { night } = useSettings();
   const ringing = useRef(false);
   const infoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expiryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isRider = user?.role === 'DELIVERY_BOY';
-  const isWatcher = user?.role === 'ADMIN' || user?.role === 'SUPERVISOR';
+  // C292 — his phone rings for every kind of work he has, whichever panel is open
+  const roles = user?.roles ?? [];
+  const isRider = roles.includes('DELIVERY_BOY');
+  const isWatcher = roles.includes('ADMIN') || roles.includes('SUPERVISOR');
 
   const silence = useCallback((): void => {
     if (!ringing.current) return;
@@ -153,6 +158,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
   }, []);
 
   const ring = useCallback((withSound: boolean, withBuzz: boolean, loop: boolean): void => {
+    if (isQuiet(night)) return; // C293 — the card shows, the phone stays silent
     ringing.current = true;
     if (phone) {
       if (withSound || withBuzz) quietly(phone.startRinging(loop, withBuzz));
@@ -160,7 +166,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
     }
     // No native module (an older build): at least buzz, which JS can do on its own.
     if (withBuzz) Vibration.vibrate(loop ? [0, 600, 400, 600] : [0, 400], loop);
-  }, []);
+  }, [night]);
 
   /** Channels have to exist before the first push, so do it once at startup. */
   useEffect(() => {
@@ -197,7 +203,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       setIncoming(o);
       if (AppState.currentState === 'active') ring(o.ringtone !== false, o.vibration !== false, true);
       // the app is behind another one or the phone is locked: only Android can show and ring now
-      else quietly(phone?.showIncoming({ tag: o.orderNumber, title: 'नया ऑर्डर आया!', body: [o.village, o.amount ? `₹${o.amount}` : ''].filter(Boolean).join(' · '), ringSec: RING_SEC, sound: o.ringtone !== false, takeable: true, data: JSON.stringify(o) }));
+      else if (!isQuiet(night)) quietly(phone?.showIncoming({ tag: o.orderNumber, title: 'नया ऑर्डर आया!', body: [o.village, o.amount ? `₹${o.amount}` : ''].filter(Boolean).join(' · '), ringSec: RING_SEC, sound: o.ringtone !== false, takeable: true, data: JSON.stringify(o) }));
       if (o.expiresAt) {
         const ms = new Date(o.expiresAt).getTime() - Date.now();
         if (ms > 0) {
@@ -210,7 +216,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
         }
       }
     },
-    [isRider, ring, silence],
+    [isRider, ring, silence, night],
   );
 
   const dismissWork = useCallback((): void => {
@@ -373,13 +379,14 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       dismissIncoming();
       try {
         await api.post(`/delivery/claim/${orderNumber}`, {});
+        if (user?.role !== 'DELIVERY_BOY') await workAs('DELIVERY_BOY').catch(() => undefined); // the parcel is on the rider's screens
       } catch (e) {
         // the card is gone by now, and from the lock screen there never was one
         setWork({ tag: orderNumber, title: `ऑर्डर ${orderNumber} नहीं मिला`, body: errText(e), quiet: true });
         throw e;
       }
     },
-    [dismissIncoming],
+    [dismissIncoming, user?.role, workAs],
   );
 
   const reject = useCallback(

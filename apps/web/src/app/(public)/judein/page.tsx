@@ -34,7 +34,7 @@ export default async function Page(): Promise<ReactNode> {
         <Breadcrumbs items={crumbs} />
         <h1 className="fb-display text-2xl">{t.title}</h1>
         <p className="mt-1 text-base text-ink-2">{groups.length ? t.lead : t.none}</p>
-        {me?.role === 'CUSTOMER' && groups.length ? (
+        {me && groups.length ? (
           <Link href="/mera/partner" prefetch={false} className="inline-flex min-h-12 items-center text-base font-semibold text-em-700">{t.mine}</Link>
         ) : null}
       </div>

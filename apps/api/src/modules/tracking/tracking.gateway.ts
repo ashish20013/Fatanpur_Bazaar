@@ -88,12 +88,12 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   }
 
   private async authenticate(socket: Socket): Promise<SocketUser | null> {
-    const token = (socket.handshake.auth as { token?: unknown } | undefined)?.token;
+    const { token, role } = (socket.handshake.auth ?? {}) as { token?: unknown; role?: unknown };
     if (typeof token !== 'string' || token.length > 2048) return null;
     const payload = await this.jwt.verifyAsync<{ sub: number; sid?: number; typ?: string }>(token);
     if (payload.typ && payload.typ !== 'access') return null;
     if (!(await this.identity.isSessionLive(payload.sid))) return null; // revoked session → no socket either
-    const user = await this.identity.loadAuthUser(Number(payload.sub)); // ⚠️ DB, not the token
+    const user = await this.identity.loadAuthUser(Number(payload.sub), role); // ⚠️ DB, not the token
     if (!user || user.status !== 'ACTIVE') return null;
     return { id: user.id, role: user.role, perms: user.permissions, isGlobalAdmin: user.isGlobalAdmin, sid: payload.sid };
   }
@@ -108,7 +108,7 @@ export class TrackingGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     for (const s of [...(this.server?.sockets.sockets.values() ?? [])]) {
       const u = s.data.user as SocketUser | undefined;
       if (!u) continue;
-      const now = (await this.identity.isSessionLive(u.sid)) ? await this.identity.loadAuthUser(u.id) : null;
+      const now = (await this.identity.isSessionLive(u.sid)) ? await this.identity.loadAuthUser(u.id, u.role) : null;
       const same = now && now.status === 'ACTIVE' && now.role === u.role && now.isGlobalAdmin === u.isGlobalAdmin && now.permissions.size === u.perms.size && [...now.permissions].every((p) => u.perms.has(p));
       if (same) continue;
       out++;

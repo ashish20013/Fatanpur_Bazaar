@@ -137,7 +137,7 @@ async function bootstrap(): Promise<void> {
     origin: (origin, cb) => cb(null, !origin || env.ALLOWED_ORIGINS.includes(origin)), // ⚠️ allowlist only, never '*'
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'X-Guest-Key', 'X-Idempotency-Key', 'X-Device-Id', 'X-Platform'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Guest-Key', 'X-Idempotency-Key', 'X-Device-Id', 'X-Platform', 'X-FB-Role'],
     maxAge: 600,
   });
   app.setGlobalPrefix('v1');

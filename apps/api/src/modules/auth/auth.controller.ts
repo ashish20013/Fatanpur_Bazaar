@@ -128,7 +128,7 @@ export class AuthController {
 
   @Get('me')
   me(@CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.auth.me(u.id);
+    return this.auth.me(u);
   }
 
   @Get('sessions')

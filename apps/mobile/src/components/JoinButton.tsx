@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import type { JoinRole } from '@fb/shared-types';
+import type { Role, JoinRole } from '@fb/shared-types';
 import { joinDict } from '../i18n/join';
 import { openJoin } from '../services/rail';
 import { useAuth } from '../store/auth';
@@ -16,7 +16,7 @@ export function JoinButton({ role, category = null, label }: { role: JoinRole; c
   const d = joinDict[useLang().lang === 'en' ? 'en' : 'hi'];
   const { joins } = useSettings();
   const { user } = useAuth();
-  if (!joins.includes(role) || (user && user.role !== 'CUSTOMER' && role !== 'CSC')) return null;
+  if (!joins.includes(role) || (role !== 'SELLER' && user?.roles.includes(role as Role))) return null;
   return (
     <Pressable accessibilityRole="button" hitSlop={6} style={styles.btn} onPress={() => openJoin(navigate, role, category, Boolean(user))}>
       <Icon name="user-plus" size={14} color={colors.em700} />

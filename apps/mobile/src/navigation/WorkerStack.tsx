@@ -1,3 +1,5 @@
+import { CARE_BOX } from '../components/CareBox';
+import { useStackLook } from './edges';
 import React from 'react';
 import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -14,14 +16,15 @@ const Stack = createNativeStackNavigator<WorkerStackParamList>();
 
 export function WorkerNavigator(): React.JSX.Element {
   const w = useRiderDict().support;
+  const look = useStackLook();
   const en = useLang().staffLang === 'en';
   return (
     <View style={{ flex: 1 }}>
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={look}>
       <Stack.Screen name="WorkerJobs" component={WorkerJobsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="WorkerDeal" component={WorkerDealScreen} options={{ title: en ? 'Booking' : 'बुकिंग' }} />
       <Stack.Screen name="WorkerChat" component={WorkerChatScreen} options={{ title: en ? 'Chat' : 'बातचीत' }} />
-      <Stack.Screen name="Help" component={RiderHelpScreen} options={{ headerShown: true, title: w.title }} />
+      <Stack.Screen name="Help" component={RiderHelpScreen} options={CARE_BOX} />
     </Stack.Navigator>
     <CareFab />
     </View>

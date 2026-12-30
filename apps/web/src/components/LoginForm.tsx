@@ -11,6 +11,7 @@ import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { safeNext } from '@/lib/safe-next';
 import { GuideBar } from './GuideBar';
+import { panelsOf } from '@/lib/panels';
 import { Icon } from './icons';
 import { buttonClass } from './ui';
 
@@ -160,25 +161,25 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
   if (lock && !choice) return <LockStep lang={lang} challenge={lock} onDone={(r) => setChoice(r)} onBack={() => { setLock(null); setStep('phone'); setOtp(''); }} />;
 
   if (choice) {
-    const isAdmin = choice.user.role === 'ADMIN';
+    const panels = panelsOf(choice.user.roles, lang);
     return (
       <div className="space-y-4">
         <div>
           <h1 className="fb-display text-3xl text-ink">{t.auth.welcomeBack(choice.user.name || '')}</h1>
           <p className="mt-1 text-base text-ink-2">{t.auth.choose}</p>
         </div>
-        <button type="button" onClick={() => go(choice.redirect)} className="fb-choice">
-          <span className="fb-choice-ico">
-            <Icon name={isAdmin ? 'layout-dashboard' : choice.user.role === 'SELLER' ? 'building-store' : 'clipboard-list'} size={20} />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-body font-semibold text-ink">
-              {isAdmin ? t.auth.goPanel : t.auth.goPanelStaff}
+        {panels.map((p) => (
+          <button key={p.href} type="button" onClick={() => location.assign(p.href)} className="fb-choice">
+            <span className="fb-choice-ico">
+              <Icon name={p.icon} size={20} />
             </span>
-            <span className="block text-sm text-ink-3">{choice.user.role === 'SELLER' ? t.auth.goPanelHintSeller : t.auth.goPanelHint}</span>
-          </span>
-          <Icon name="chevron-right" size={18} className="ml-auto shrink-0 text-ink-3" />
-        </button>
+            <span className="min-w-0">
+              <span className="block text-body font-semibold text-ink">{panels.length > 1 ? p.label : choice.user.role === 'ADMIN' ? t.auth.goPanel : t.auth.goPanelStaff}</span>
+              {panels.length === 1 ? <span className="block text-sm text-ink-3">{choice.user.role === 'SELLER' ? t.auth.goPanelHintSeller : t.auth.goPanelHint}</span> : null}
+            </span>
+            <Icon name="chevron-right" size={18} className="ml-auto shrink-0 text-ink-3" />
+          </button>
+        ))}
         <button type="button" onClick={() => go(safeNext(next) ?? '/')} className="fb-choice">
           <span className="fb-choice-ico">
             <Icon name="shopping-bag" size={20} />

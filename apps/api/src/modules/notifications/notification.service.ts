@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { notifyTopic, topicsFor, type NotifyChoice, type NotifyTopic, type Permission, type Role } from '@fb/shared-types';
+import { isQuiet, notifyTopic, quietHours, topicsFor, type QuietHours, type NotifyChoice, type NotifyTopic, type Permission, type Role } from '@fb/shared-types';
 import { IdentityService } from '../identity/identity.service';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { QueueService } from '../jobs/queue.service';
@@ -72,6 +73,13 @@ export class NotificationService implements OnModuleInit {
       this.cached = { sig, fcm: new FcmProvider(c.fcm), webpush: new WebPushProvider(c.vapidPublic, c.vapidPrivate, this.env.VAPID_SUBJECT) };
     }
     return this.cached;
+  }
+
+  /** C293 — is it night now? Null = no; else the hours, to tell him when it ends. */
+  async quietNow(): Promise<QuietHours | null> {
+    const [on, from, till] = await Promise.all(['quiet_hours_enabled', 'quiet_hours_from', 'quiet_hours_till'].map((k) => this.settings.str(k, '')));
+    const q = quietHours({ quiet_hours_enabled: on, quiet_hours_from: from, quiet_hours_till: till });
+    return isQuiet(q) ? q : null;
   }
 
   onModuleInit(): void {
@@ -152,7 +160,7 @@ export class NotificationService implements OnModuleInit {
   async sendToOnDutyRiders(n: Omit<NotifyInput, 'userId'>, trx?: Knex.Transaction, rideOnly = false): Promise<void> {
     const ids = (await (trx ?? this.db)('users as u')
       .join('staff_profiles as s', 's.user_id', 'u.id')
-      .where('u.role', 'DELIVERY_BOY')
+      .where(holdsRole('u', 'DELIVERY_BOY'))
       .where('u.status', 'ACTIVE')
       .where({ 's.is_available': 1, 's.ride_only': rideOnly ? 1 : 0 })
       .pluck('u.id')) as number[];
@@ -162,6 +170,7 @@ export class NotificationService implements OnModuleInit {
   private async deliverPush(p: { notificationId: number }): Promise<void> {
     const n = await this.db('notifications').where({ id: p.notificationId }).first();
     if (!n) return;
+    if (n.type !== 'ride.sos' && (await this.quietNow())) return; // it stays in his bell list
     // The extra data saved with the notification (e.g. a louder channel + sound for pool alerts)
     // rides along to the device so the app can pick the right channel.
     let extra: Record<string, string> = {};

@@ -735,3 +735,12 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - Fertiliser rows have buttons, so that list has plain pages; the others load more rows while scrolling (`MoreRows` copies plain HTML and wires nothing up).
 - Pictures: `tools/category-art/make.cjs khad|yojana|naukri|vakil|zameen`. No emblem, no logo.
 - Tests: `board.spec.ts`, shared `board.test.js`, harness `flow-board.cjs`.
+
+## Several roles per number, the night, page edges (C292–C296)
+- `common/held-role.ts` is the only place that reads or writes who holds what: `holdsRole(alias, …)` for SQL filters, `writeRoles()` for changes. Never filter on `users.role = 'DELIVERY_BOY'`: a rider may have another main role.
+- `RolesGuard` moves a request into the held role its endpoint asks for; `req.user.role` is then that role with that role's rights only. Clients name the open panel in `x-fb-role` (web: `lib/panels.ts` from the page's path, in the server client, the BFF and the socket token; app: `setActingRole`).
+- Giving and taking: `modules/staff/roles.service.ts`. What a removal must wait for is `HOLDS_OF`. Words and the list of works: shared `roles.ts`.
+- The night: shared `quiet-hours.ts`; `NotificationService.deliverPush` and `CallService.start` obey it, the app's own sounds too. A new way of making noise must ask `quietNow()` / `isQuiet(night)`.
+- App pages: `navigation/edges.tsx` (`useStackLook`, `TABS_LOOK`, `UnderClock`) leaves room for the clock, the phone's buttons and the keyboard. Only a `<Modal>` has to add `useSafeAreaInsets()` itself.
+- Customer care box: web `CareFab` (`<details>` + `/chat-box`, no script), app `CareBox`.
+- Tests: `roles.spec.ts`, shared `quiet-hours.test.js`, harness `flow-work.cjs`, emulator `05-edges.yaml`.

@@ -9,6 +9,7 @@ import { useAuth } from '../store/auth';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { switchOnNotifications } from './NotifyAsk';
 import { NotifyChoices } from './NotifyChoices';
 import { Sheet } from './Sheet';
 
@@ -34,10 +35,26 @@ export function RingSetupLink(): React.JSX.Element {
   );
 }
 
+/** A partner or staff member in his own panel (never while he shops): opens the page while something keeps his phone silent, once a day at most. */
+export function RingCheck(): null {
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      await askForNotifications();
+      const now = (await phone?.status().catch(() => null)) ?? null;
+      if (live && now && (MUST.some((k) => !now[k]) || !now.fullScreen) && (await ringCheckDue()) && live) openRingSetup();
+    })().catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  return null;
+}
+
 /**
  * v2 P15 (C258) — "सूचना और घंटी": what on this phone keeps it from ringing, one button to the right settings page for each,
  * and two tests. The first rings without any server, the second goes the real way, so it is clear at once whose fault it is.
- * For partners and staff it opens by itself (once a day at most) while something is wrong: they lose work, a customer does not.
+ * A customer sees one line and one button instead: he loses nothing by leaving it off.
  */
 export function RingSetup(): React.JSX.Element | null {
   const d = useRingWords();
@@ -63,18 +80,6 @@ export function RingSetup(): React.JSX.Element | null {
     });
     return () => sub.remove();
   }, [open, read]);
-  useEffect(() => {
-    if (!works) return;
-    let live = true;
-    void (async () => {
-      await askForNotifications();
-      const now = await read();
-      if (live && now && (MUST.some((k) => !now[k]) || !now.fullScreen) && (await ringCheckDue()) && live) setOpen(true);
-    })().catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [works, read]);
 
   if (!open) return null;
 
@@ -106,6 +111,16 @@ export function RingSetup(): React.JSX.Element | null {
       setBusy(false);
     }
   };
+
+  if (!works)
+    return (
+      <Sheet open onClose={() => setOpen(false)} title={d.title}>
+        <View style={styles.pad}>
+          <Text style={styles.name}>{s ? (s.allowed ? d.customerOn : d.customerOff) : d.old}</Text>
+          {s && !s.allowed ? <Button label={d.customerFix} onPress={() => void switchOnNotifications().then(read)} /> : null}
+        </View>
+      </Sheet>
+    );
 
   const wrong = s ? ROWS.filter((k) => !fine(s, k)) : [];
   const deaf = wrong.some((k) => MUST.includes(k));
@@ -148,7 +163,7 @@ export function RingSetup(): React.JSX.Element | null {
                   <Button label={d.order} style={styles.half} disabled={busy} onPress={() => void real('ORDER')} />
                   <Button label={d.call} style={styles.half} disabled={busy} onPress={() => void real('CALL')} />
                 </View>
-                {works ? <NotifyChoices /> : null}
+                <NotifyChoices />
               </>
             ) : null}
           </>

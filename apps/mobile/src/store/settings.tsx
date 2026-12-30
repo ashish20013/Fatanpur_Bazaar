@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { api } from '../services/api';
-import { DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
+import { quietHours, type QuietHours, DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
 
 /**
  * The shop's own settings, read from the API — the same `/content/settings` the website reads in
@@ -100,10 +100,13 @@ export interface PublicSettings {
   otherBazaar: { url: string; nameHi: string; nameEn: string } | null;
   /** v2 P3d — dukan patti switch and the social links (https only). */
   shopStripOn: boolean;
+  /** C293 — no sound on any phone in these hours */
+  night: QuietHours;
   social: { label: string; url: string }[];
 }
 
 export const DEFAULT_SETTINGS: PublicSettings = {
+  night: quietHours({}),
   supportPhone: '',
   whatsapp: '',
   email: '',
@@ -231,6 +234,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     rideKinds: isFeatureOn(raw, 'rides_app') ? rideKindsOn(raw) : [],
     doctorSlotMinutes: Number(raw.doctor_slot_minutes ?? 15) || 15,
     otherBazaar: otherBazaarLink(raw),
+    night: quietHours(raw),
     shopStripOn: s('shop_strip_enabled', '1') !== '0',
     social: [
       { label: 'Facebook', url: s('social_facebook_url') },

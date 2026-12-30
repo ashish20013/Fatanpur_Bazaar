@@ -4,7 +4,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './ref';
 import { linking } from './linking';
 import { flushLink, openLink } from './openLink';
-import { askForNotifications, onPushOpened } from '../services/fcm';
+import { onPushOpened } from '../services/fcm';
 import { useAuth } from '../store/auth';
 import { RoleNavigator } from './RoleNavigator';
 import { colors, space, type as t } from '../theme/tokens';
@@ -16,13 +16,6 @@ export type AuthStackParamList = {
   Phone: undefined;
   Otp: { phone: string; purpose: 'LOGIN' | 'STAFF_LOGIN'; expiresIn: number; resendAfter: number };
 };
-
-/** Pages where a customer waits for somebody: here the phone's question about notifications makes sense to him (A25). */
-const WAITING = new Set(['OrderTracking', 'RideDetail', 'Deal', 'MedOrder', 'LabBooking', 'Consultation', 'PlanDetail', 'Chat']);
-function onMove(signedIn: boolean): void {
-  flushLink();
-  if (signedIn && WAITING.has(navigationRef.getCurrentRoute()?.name ?? '')) void askForNotifications();
-}
 
 function Splash(): React.JSX.Element {
   const hi = useT();
@@ -50,7 +43,7 @@ export function RootNavigator(): React.JSX.Element {
   // a tap on a push with the app closed or in the background opens what the push is about
   useEffect(() => onPushOpened(openLink), []);
   return (
-    <NavigationContainer theme={theme} ref={navigationRef} linking={linking} onReady={flushLink} onStateChange={() => onMove(status === 'authenticated')}>
+    <NavigationContainer theme={theme} ref={navigationRef} linking={linking} onReady={flushLink} onStateChange={() => void flushLink()}>
       {/*
         * ⚠️ ONE tree for guest and signed-in, deliberately.
         *

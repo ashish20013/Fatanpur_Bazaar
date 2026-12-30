@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, forbidden, notFound } from '../../common/errors';
 import { fromPaise, toPaise } from '../../common/utils/money';
@@ -92,7 +93,8 @@ export class WorkersService implements OnModuleInit {
     const workers = (await this.db('users as u')
       .join('worker_profiles as w', 'w.user_id', 'u.id')
       .join('worker_skills as s', 's.user_id', 'u.id')
-      .where({ 'u.role': 'WORKER', 'u.status': 'ACTIVE', 'w.is_available': 1 })
+      .where({ 'u.status': 'ACTIVE', 'w.is_available': 1 })
+      .where(holdsRole('u', 'WORKER'))
       .whereIn('s.category_id', cats)
       .distinct('u.id')) as { id: number }[];
     const o = (await this.db('orders').where({ order_number: orderNumber }).first('ship_village')) as { ship_village: string | null } | undefined;
@@ -150,7 +152,7 @@ export class WorkersService implements OnModuleInit {
   async setSkills(userId: number, categoryIds: number[], actor: AuthUser, ip: string): Promise<{ ok: true }> {
     const valid = (await this.db('categories').whereIn('id', categoryIds.length ? categoryIds : [0]).where({ worker_booking: 1 }).select('id')) as { id: number }[];
     if (valid.length !== new Set(categoryIds).size) throw new AppError('BUSINESS_RULE', { reason: 'यह श्रेणी मज़दूर/कारीगर बुकिंग की नहीं है', reasonEn: 'Not a worker-booking category' }, { field: 'categoryIds' });
-    const u = await this.db('users').where({ id: userId, role: 'WORKER' }).first('id');
+    const u = await this.db('users').where({ id: userId }).where(holdsRole('users', 'WORKER')).first('id');
     if (!u) throw notFound();
     await this.db.transaction(async (trx) => {
       await trx('worker_skills').where({ user_id: userId }).delete();
@@ -350,7 +352,7 @@ export class WorkersService implements OnModuleInit {
   async list(): Promise<unknown[]> {
     const rows = (await this.db('users as u')
       .leftJoin('worker_profiles as w', 'w.user_id', 'u.id')
-      .where('u.role', 'WORKER')
+      .where(holdsRole('u', 'WORKER'))
       .orderBy('u.name')
       .limit(500)
       .select('u.id', 'u.name', 'u.status', 'w.is_available')) as { id: number; name: string | null; status: string; is_available: number | null }[];

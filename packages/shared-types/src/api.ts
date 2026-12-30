@@ -71,7 +71,10 @@ export interface AuthUser {
   id: number;
   name: string | null;
   phone: string;
+  /** the one this answer was given for */
   role: Role;
+  /** C292 — every kind of work this person has, highest first */
+  roles: Role[];
 }
 export interface AuthResponse {
   user: AuthUser;

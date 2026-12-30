@@ -1,3 +1,4 @@
+import { TABS_LOOK, UnderClock, useStackLook } from './edges';
 import { gated } from '../components/AppGate';
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -16,6 +17,7 @@ import MenuScreen from '../screens/staff/Menu';
 
 import AdminPaymentsScreen from '../screens/staff/AdminPayments';
 import AdminPeopleScreen from '../screens/staff/AdminPeople';
+import AdminRolesScreen from '../screens/staff/AdminRoles';
 import MyLockScreen from '../screens/staff/MyLock';
 import AdminProductsScreen from '../screens/staff/AdminProducts';
 import AdminCategoriesScreen from '../screens/staff/AdminCategories';
@@ -82,6 +84,7 @@ export type StaffStackParamList = {
   Reports: undefined;
   AdminPayments: undefined;
   AdminPeople: undefined;
+  AdminRoles: undefined;
   MyLock: undefined;
   AdminProducts: undefined;
   AdminCategories: undefined;
@@ -169,8 +172,10 @@ function StaffTabs(): React.JSX.Element {
 
   return (
     <Tab.Navigator
+      screenLayout={({ children }) => <UnderClock>{children}</UnderClock>}
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.em700,
         tabBarInactiveTintColor: colors.ink3,
         tabBarStyle,
@@ -188,6 +193,7 @@ function StaffTabs(): React.JSX.Element {
 const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; title: string }[] = [
   { name: 'AdminPayments', component: AdminPaymentsScreen, title: 'Payments & finance' },
   { name: 'AdminPeople', component: AdminPeopleScreen, title: 'People' },
+  { name: 'AdminRoles', component: AdminRolesScreen, title: 'Roles' },
   { name: 'MyLock', component: MyLockScreen, title: 'Second lock' },
   { name: 'AdminProducts', component: AdminProductsScreen, title: 'Products' },
   { name: 'AdminCategories', component: AdminCategoriesScreen, title: 'Categories' },
@@ -239,15 +245,12 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
 
 /** Everything ADMIN/SUPERVISOR can reach from the phone. Mounted only for those two roles. */
 export function StaffNavigator(): React.JSX.Element {
+  const look = useStackLook();
   return (
     <Stack.Navigator
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.card },
-        headerTintColor: colors.ink,
-        headerTitleStyle: { fontSize: 16 },
-      }}
+      screenOptions={look}
     >
-      <Stack.Screen name="StaffTabs" component={StaffTabs} options={{ headerShown: false }} />
+      <Stack.Screen name="StaffTabs" component={StaffTabs} options={TABS_LOOK} />
       <Stack.Screen name="AdminFeedback" component={AdminFeedbackScreen} options={{ title: 'Photos and reviews' }} />
       <Stack.Screen name="AdminListPhotos" component={AdminListPhotosScreen} options={{ title: 'List photos' }} />
       <Stack.Screen name="AdminBulk" component={AdminBulkScreen} options={{ title: 'Big orders' }} />

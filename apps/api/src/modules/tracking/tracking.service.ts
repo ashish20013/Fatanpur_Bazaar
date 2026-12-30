@@ -2,6 +2,7 @@ import { inIndia } from '../../common/utils/india';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { ORDER_STATUS_LABEL_HI, type OrderStatus, type TrackingSnapshot } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { localPhone } from '../../common/utils/phone';
@@ -182,7 +183,7 @@ export class TrackingService {
   async ridersOfflineStale(): Promise<number> {
     return this.db('staff_profiles as s')
       .join('users as u', 'u.id', 's.user_id')
-      .where('u.role', 'DELIVERY_BOY')
+      .where(holdsRole('u', 'DELIVERY_BOY'))
       .where('s.is_available', 1)
       .whereNotExists(this.db('tracking_sessions as t').whereRaw('t.rider_id = s.user_id').where('t.last_ping_at', '>', this.db.raw('NOW() - INTERVAL 30 MINUTE')))
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.rider_id = s.user_id').whereIn('d.status', ['OFFERED', 'ACCEPTED', 'PICKED_UP']))

@@ -1,3 +1,5 @@
+import { CARE_BOX } from '../components/CareBox';
+import { useStackLook } from './edges';
 import React from 'react';
 import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -21,18 +23,19 @@ const Stack = createNativeStackNavigator<SellerStackParamList>();
 
 export function SellerNavigator(): React.JSX.Element {
   const w = useRiderDict().support;
+  const look = useStackLook();
   const lang = useLang().staffLang === 'en' ? 'en' : 'hi';
   const m = medDict[lang];
   return (
     <View style={{ flex: 1 }}>
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={look}>
       <Stack.Screen name="SellerOrders" component={SellerOrdersScreen} options={{ headerShown: false }} />
       <Stack.Screen name="MedDesk" component={gate.MedDesk} options={{ title: m.panel }} />
       <Stack.Screen name="SellerMedOrder" component={gate.SellerMedOrder} options={{ title: '' }} />
       <Stack.Screen name="LabDesk" component={gate.LabDesk} options={{ title: careDict[lang].panel }} />
       <Stack.Screen name="SellerLabBooking" component={gate.SellerLabBooking} options={{ title: '' }} />
       <Stack.Screen name="SellerChat" component={SellerChatScreen} options={{ title: m.chat }} />
-      <Stack.Screen name="Help" component={RiderHelpScreen} options={{ headerShown: true, title: w.title }} />
+      <Stack.Screen name="Help" component={RiderHelpScreen} options={CARE_BOX} />
     </Stack.Navigator>
     <CareFab />
     </View>

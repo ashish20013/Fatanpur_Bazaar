@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { VillageOption } from '@fb/shared-types';
 import { api, ApiError } from '../services/api';
@@ -37,6 +38,7 @@ export function VillagePicker({
   onSelect: (village: VillageOption) => void;
   onNotListed: () => void;
 }): React.JSX.Element {
+  const edge = useSafeAreaInsets();
   const pick = useName();
   const hi = useT();
   const [query, setQuery] = useState('');
@@ -103,7 +105,7 @@ export function VillagePicker({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { paddingBottom: space[6] + edge.bottom }]}>
         <View style={styles.handle} />
         {/*
           A close button, not just the backdrop. The sheet covers most of the screen, and the

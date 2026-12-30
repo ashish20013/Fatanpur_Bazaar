@@ -1,3 +1,5 @@
+import { CARE_BOX } from '../components/CareBox';
+import { TABS_LOOK, UnderClock, useStackLook } from './edges';
 import React from 'react';
 import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -58,8 +60,10 @@ function Tabs(): React.JSX.Element {
   const tabBarStyle = useTabBarStyle();
   return (
     <Tab.Navigator
+      screenLayout={({ children }) => <UnderClock>{children}</UnderClock>}
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.g700,
         tabBarInactiveTintColor: colors.ink3,
         tabBarStyle,
@@ -78,14 +82,15 @@ function Tabs(): React.JSX.Element {
 export function DeliveryNavigator(): React.JSX.Element {
   const en = useRiderDict(); // C28 — rider panel Hindi by default
   const { staffLang } = useLang();
+  const look = useStackLook();
   return (
     <View style={{ flex: 1 }}>
-    <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.ink, headerTitleStyle: { fontSize: 16 } }}>
-      <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+    <Stack.Navigator screenOptions={look}>
+      <Stack.Screen name="Tabs" component={Tabs} options={TABS_LOOK} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: en.orders.viewDetail }} />
       <Stack.Screen name="Navigate" component={NavigateScreen} options={{ title: en.delivery.navigate }} />
       <Stack.Screen name="RiderMaps" component={RiderMapsScreen} options={{ title: en.delivery.mapsOpen }} />
-      <Stack.Screen name="Help" component={RiderHelpScreen} options={{ title: en.support.title }} />
+      <Stack.Screen name="Help" component={RiderHelpScreen} options={CARE_BOX} />
       <Stack.Screen name="RiderChat" component={RiderChatScreen} options={{ title: en.support.talkCustomer }} />
       <Stack.Screen name="StartDelivery" component={StartDeliveryScreen} options={{ title: en.delivery.startDelivery }} />
       <Stack.Screen name="LiveLocation" component={LiveLocationScreen} options={{ title: en.tracking.title }} />

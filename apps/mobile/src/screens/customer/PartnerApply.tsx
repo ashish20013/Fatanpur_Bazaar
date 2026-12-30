@@ -10,7 +10,7 @@ import { joinDict } from '../../i18n/join';
 import { shopKycDict } from '../../i18n/shopKyc';
 import { medDict } from '../../i18n/medical';
 import { careWords } from '../../i18n/care';
-import { sayStamp, HOSPITAL_TYPES, LAB_KINDS, LAB_TYPES, careLawPapers, type CareKind, type CareType } from '@fb/shared-types';
+import { sayStamp, HOSPITAL_TYPES, LAB_KINDS, LAB_TYPES, careLawPapers, type CareKind, type CareType, type Role } from '@fb/shared-types';
 import { Choice, Tick } from '../../components/medical/bits';
 import { useRail } from '../../services/rail';
 import { DeptPicker } from '../../components/DeptPicker';
@@ -191,14 +191,14 @@ export default function PartnerApplyScreen({ navigation, route }: Props): React.
     { key: 'WORKER', label: p.roleWorker, hint: p.roleWorkerHint },
     { key: 'DELIVERY_BOY', label: p.roleRider, hint: p.roleRiderHint },
     ...(doctorDoor ? [{ key: 'DOCTOR' as const, label: p.roleDoctor, hint: p.roleDoctorHint }] : []),
-  ];
+  ].filter((r) => r.key === 'SELLER' || !user?.roles.includes(r.key as Role)) as { key: RoleKey; label: string; hint: string }[];
 
-  if (user && user.role !== 'CUSTOMER') {
-    const had: Partial<Record<string, string>> = { SELLER: p.roleSeller, WORKER: p.roleWorker, DELIVERY_BOY: p.roleRider, DOCTOR: p.roleDoctor };
+  // C292 — one more kind of work is fine; the same one twice is not (a second shop, e.g. a medical store, is)
+  if (only && only !== 'SELLER' && user?.roles.includes(only as Role)) {
     return (
       <View style={styles.pad}>
         <Text style={styles.h1}>{p.alreadyTitle}</Text>
-        <Text style={styles.lead}>{p.already(had[user.role] ?? p.staffWord)}</Text>
+        <Text style={styles.lead}>{p.already(roleName(only))}</Text>
         <Button label={p.goShop} onPress={() => navigation.goBack()} />
       </View>
     );

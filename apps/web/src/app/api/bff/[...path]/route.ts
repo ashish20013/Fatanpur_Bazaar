@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { ROLE_HEADER } from '@fb/shared-types';
 import { API_INTERNAL_URL } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
+import { roleOfPath } from '@/lib/panels';
 import { AT_COOKIE, GUEST_COOKIE } from '@/lib/session';
 
 /**
@@ -94,6 +96,9 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
   const guest = req.cookies.get(GUEST_COOKIE)?.value;
   if (token) headers.authorization = `Bearer ${token}`;
   if (guest) headers['x-guest-key'] = guest;
+  // C292 — he works in the role of the page that asks; the API takes it only if he holds it
+  const role = roleOfPath(URL.parse(req.headers.get('referer') ?? '')?.pathname ?? '');
+  if (role) headers[ROLE_HEADER] = role;
   const idem = req.headers.get('x-idempotency-key');
   if (idem) headers['x-idempotency-key'] = idem;
   if (req.headers.get('x-map') === 'google') headers['x-map'] = 'google'; // C253

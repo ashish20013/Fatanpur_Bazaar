@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { turnCredential } from '@fb/shared-types/dist/call/turn';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { CallEndReason, CallLogRow, CallNow, CallSession, IceServer } from '@fb/shared-types';
+import { quietText, type CallEndReason, type CallLogRow, type CallNow, type CallSession, type IceServer } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { conflict, notFound, rule } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -122,6 +122,8 @@ export class CallService implements OnModuleInit, OnModuleDestroy {
 
   async start(conversationId: number, u: AuthUser, device: string | null = null): Promise<CallSession> {
     await this.gate();
+    const night = await this.notify.quietNow();
+    if (night) throw conflict(quietText(night, 'hi'), { reason: 'NIGHT' }, quietText(night, 'en'));
     const { c, seat } = await this.chat.access(conversationId, u);
     if (c.kind === 'CONSULT') throw notFound(); // consultations ring through /consultations/:no/call (their own rules)
     const st = await this.chat.state(c, seat);

@@ -3,6 +3,8 @@ import type { Knex } from 'knex';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cleanPaperNumber, kycNumberError, type KycDocKind, type KycDocument } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
+import { deskShop } from '../../common/shop-kind';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -39,10 +41,10 @@ export class KycDocumentsService {
   /** The uploader is an applicant (pending application), a shop's own login, or a worker. */
   async upload(user: AuthUser, kind: KycDocKind, docNo: string, buf: Buffer): Promise<KycDocument> {
     const app = await this.db('partner_applications').where({ user_id: user.id, status: 'PENDING' }).orderBy('id', 'desc').first('id');
-    const shop = await this.db('sellers').where({ user_id: user.id }).whereNot('status', 'ARCHIVED').first('id');
+    const shop = await deskShop(this.db, user.id);
     // C273 — a CSC centre or a lawyer who asked to be on the notice board
     const board = (await this.db('board_posters').where({ user_id: user.id }).whereIn('status', ['PENDING', 'APPROVED']).first('id')) ?? (await this.db('board_posts').where({ created_by: user.id, kind: 'LAWYER' }).first('id'));
-    if (!app && !shop && !board && user.role !== 'WORKER') throw conflict('दस्तावेज़ आवेदन या अपनी दुकान के लिए ही डाले जा सकते हैं', undefined, 'Documents go with an application or your own shop');
+    if (!app && !shop && !board && !user.roles.includes('WORKER')) throw conflict('दस्तावेज़ आवेदन या अपनी दुकान के लिए ही डाले जा सकते हैं', undefined, 'Documents go with an application or your own shop');
     const no = cleanPaperNumber(docNo);
     const wrong = kycNumberError(kind, no);
     if (wrong) throw new AppError('BUSINESS_RULE', { reason: wrong.hi, reasonEn: wrong.en }, { field: 'docNo' });
@@ -62,7 +64,7 @@ export class KycDocumentsService {
     const rel = `private/kyc/${user.id}/${uuid()}.${ext}`;
     await writeFile(join(this.env.STORAGE_PATH, rel), out, { mode: 0o600 });
     const [id] = await this.db('kyc_documents').insert({ user_id: user.id, application_id: app?.id ?? null, seller_id: shop?.id ?? null, kind, doc_no: no || null, file_path: rel, file_mime: ext === 'jpg' ? 'image/jpeg' : 'application/pdf', file_size: out.length });
-    if (!app && user.role === 'WORKER') await this.notify.sendToPermission('partners.review', { type: 'kyc.uploaded', title: 'मिस्त्री का काग़ज़', body: 'एक काग़ज़ जाँचना है', linkUrl: '/admin/work', channels: ['IN_APP'], dedupeKey: `kyc:w:${user.id}:${new Date().toISOString().slice(0, 13)}` }).catch(() => undefined);
+    if (!app && user.roles.includes('WORKER')) await this.notify.sendToPermission('partners.review', { type: 'kyc.uploaded', title: 'मिस्त्री का काग़ज़', body: 'एक काग़ज़ जाँचना है', linkUrl: '/admin/work', channels: ['IN_APP'], dedupeKey: `kyc:w:${user.id}:${new Date().toISOString().slice(0, 13)}` }).catch(() => undefined);
     if (!app && board) await this.notify.sendToPermission('board.manage', { type: 'kyc.uploaded', title: 'नया काग़ज़', body: 'CSC केंद्र या वकील का एक काग़ज़ जाँचना है', linkUrl: '/admin/board', channels: ['IN_APP'], dedupeKey: `kyc:b:${user.id}:${new Date().toISOString().slice(0, 13)}` }).catch(() => undefined);
     if (app) await this.notify.sendToPermission('partners.review', { type: 'kyc.uploaded', title: 'नया KYC दस्तावेज़', body: 'एक आवेदन में दस्तावेज़ जोड़ा गया', linkUrl: '/admin/partners', channels: ['IN_APP'], dedupeKey: `kyc:${app.id}:${new Date().toISOString().slice(0, 13)}` });
     return (await this.list({ id: Number(id) }, user))[0]!;
@@ -99,7 +101,7 @@ export class KycDocumentsService {
   async review(id: number, status: 'ACCEPTED' | 'REJECTED', note: string | undefined, actor: AuthUser, ip: string): Promise<void> {
     const d = await this.db('kyc_documents').where({ id }).first('id', 'user_id', 'status', 'kind');
     if (!d) throw notFound();
-    const worker = await this.db('users').where({ id: d.user_id, role: 'WORKER' }).first('id');
+    const worker = await this.db('users').where({ id: d.user_id }).where(holdsRole('users', 'WORKER')).first('id');
     if (status === 'REJECTED' && (note ?? '').trim().length < 3) throw new AppError('VALIDATION_FAILED', {}, { field: 'note' });
     await this.db('kyc_documents').where({ id }).update({ status, review_note: note?.trim().slice(0, 255) || null, reviewed_by: actor.id, reviewed_at: this.db.fn.now() });
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: `kyc.${status.toLowerCase()}`, entityType: 'kyc_document', entityId: id, before: { status: d.status }, after: { status }, reason: note, ip });

@@ -25,7 +25,7 @@ export default function JoinScreen({ navigation, route }: NativeStackScreenProps
     <ScrollView style={styles.screen} contentContainerStyle={styles.pad}>
       <Text style={styles.h1}>{d.title}</Text>
       <Text style={styles.lead}>{groups.length ? d.lead : d.none}</Text>
-      {user?.role === 'CUSTOMER' && groups.length ? <Button label={d.mine} variant="ghost" onPress={() => navigation.navigate('PartnerApply')} /> : null}
+      {user && groups.length ? <Button label={d.mine} variant="ghost" onPress={() => navigation.navigate('PartnerApply')} /> : null}
       {groups.map(({ role, items }) => (
         <View key={role} style={{ gap: space[2] }}>
           <Text style={styles.h2}>{d.role[role]}</Text>

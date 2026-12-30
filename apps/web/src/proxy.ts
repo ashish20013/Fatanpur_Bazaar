@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { ROLE_HOME, type Role } from '@fb/shared-types';
+import { ROLE_HEADER, ROLE_HOME, type Role } from '@fb/shared-types';
 import { API_INTERNAL_URL, COOKIE_DOMAIN, IS_PROD } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
 import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE } from '@/lib/session';
@@ -99,6 +99,17 @@ function roleFromJwt(token: string): Role | null {
   }
 }
 
+/** C292 — the token names only his main role; whether he holds this other one is asked of the API. */
+async function holds(token: string, role: Role, clientIp: string | null): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_INTERNAL_URL}/v1/auth/me`, { headers: { authorization: `Bearer ${token}`, [ROLE_HEADER]: role, ...edgeHeaders(clientIp) }, cache: 'no-store', signal: AbortSignal.timeout(5_000) });
+    const json = (await res.json()) as { data?: { role?: Role } };
+    return json.data?.role === role;
+  } catch {
+    return false;
+  }
+}
+
 export async function proxy(req: NextRequest): Promise<NextResponse> {
   const { pathname, search } = req.nextUrl;
   let access = req.cookies.get(AT_COOKIE)?.value ?? null;
@@ -132,7 +143,8 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
   const headers = new Headers(req.headers);
   headers.set('x-fb-path', pathname);
   // Next reads the nonce from this request header and puts it on its own inline scripts.
-  const csp = (process.env.FB_CSP ?? '').replace('__NONCE__', Buffer.from(crypto.randomUUID()).toString('base64'));
+  let csp = (process.env.FB_CSP ?? '').replace('__NONCE__', Buffer.from(crypto.randomUUID()).toString('base64'));
+  if (pathname === '/chat-box') csp = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"); // C294 — shown in our own box
   headers.set('content-security-policy', csp);
   /*
    * ⚠️ Hand the FRESH token to whatever runs after this, not just to the browser.
@@ -156,7 +168,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
     url.pathname = '/login';
     url.search = `?next=${encodeURIComponent(pathname + search)}`;
     response = NextResponse.redirect(url);
-  } else if (guarded && role && role !== AREA_PREFIX[guarded]) {
+  } else if (guarded && access && role && role !== AREA_PREFIX[guarded] && !(await holds(access, AREA_PREFIX[guarded]!, clientIpFrom(req.headers)))) {
     // Galat dashboard — apne ghar bhej do (ADMIN → /admin, rider → /delivery …)
     const url = req.nextUrl.clone();
     // Notifications to everybody who holds a permission carry the /admin link; a supervisor has the same page under /supervisor.

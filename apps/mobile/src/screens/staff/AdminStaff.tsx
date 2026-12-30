@@ -6,7 +6,7 @@ import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 
 export interface StaffRow {
-  id: number; name: string | null; phone: string; role: Role;
+  id: number; name: string | null; phone: string; role: Role; roles?: Role[];
   status: 'ACTIVE' | 'DISABLED' | 'DELETED'; lastLoginAt: string | null;
   employeeCode: string | null; vehicleType: string | null; isAvailable: 0 | 1;
   /** C191 — takes rides only, no deliveries */
@@ -103,10 +103,10 @@ export default function AdminStaffScreen(): React.JSX.Element {
           <Card key={s.id}>
             <Row label="Name" value={s.name ?? '—'} strong />
             <Row label="Mobile" value={s.phone} />
-            <Row label="Role" value={<Pill text={s.role} tone={s.role === 'ADMIN' ? 'info' : 'muted'} />} />
+            <Row label="Role" value={<Pill text={(s.roles ?? [s.role]).join(' + ')} tone={s.role === 'ADMIN' ? 'info' : 'muted'} />} />
             <Row label="Status" value={<Pill text={s.status} tone={s.status === 'ACTIVE' ? 'ok' : 'danger'} />} />
             {s.employeeCode ? <Row label="Code" value={s.employeeCode} /> : null}
-            {s.role === 'DELIVERY_BOY' ? (
+            {(s.roles ?? [s.role]).includes('DELIVERY_BOY') ? (
               <>
                 <Row label="Deliveries" value={s.totalDeliveries} />
                 <Row label="Cash in hand" value={`₹${s.codInHand}`} strong />

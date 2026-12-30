@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { CardExtras, KycDocKind, WorkAdCard, WorkAdMine, WorkGroup, WorkMine, WorkType, WorkUnit } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -48,7 +49,8 @@ export class WorkService {
       .join('work_types as t', 't.id', 'a.type_id')
       .join('users as u', 'u.id', 'a.worker_id')
       .join('worker_profiles as w', 'w.user_id', 'u.id')
-      .where({ 'a.is_on': 1, 't.is_active': 1, 'u.role': 'WORKER', 'u.status': 'ACTIVE', 'w.is_available': 1 })
+      .where({ 'a.is_on': 1, 't.is_active': 1, 'u.status': 'ACTIVE', 'w.is_available': 1 })
+      .where(holdsRole('u', 'WORKER'))
       .whereNull('a.hidden_reason')
       .whereNull('a.archived_at');
     for (const k of required) q.whereExists(this.db('kyc_documents as k').whereRaw('k.user_id = u.id').where({ 'k.kind': k, 'k.status': 'ACCEPTED' }));
@@ -198,7 +200,7 @@ export class WorkService {
 
   /** Workers with their jobs; the ones whose papers wait for a check are first. */
   async adminWorkers(page: number): Promise<{ items: unknown[]; total: number }> {
-    const base = this.db('users as u').leftJoin('worker_profiles as w', 'w.user_id', 'u.id').where('u.role', 'WORKER');
+    const base = this.db('users as u').leftJoin('worker_profiles as w', 'w.user_id', 'u.id').where(holdsRole('u', 'WORKER'));
     const [{ n }] = (await base.clone().count({ n: '*' })) as { n: number }[];
     const people = (await base
       .clone()

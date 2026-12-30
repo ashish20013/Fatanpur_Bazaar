@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Keyboard, FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -11,6 +12,7 @@ import { useAuth } from '../../store/auth';
 import { useCart } from '../../store/cart';
 import { useBuy } from '../../hooks/useBuy';
 import { HowVideos } from '../../components/HowVideos';
+import { SearchDrop } from '../../components/SearchDrop';
 import { SiteHeader } from '../../components/SiteHeader';
 import { CategoryRail } from '../../components/CategoryRail';
 import { BannerStrip } from '../../components/BannerStrip';
@@ -64,6 +66,9 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
   const [village, setVillage] = useState<{ id: number; name: string; nameHi: string | null } | null>(null);
   const [area, setArea] = useState<ServiceabilityResult | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [searching, setSearching] = useState(false);
+  const { top } = useSafeAreaInsets();
   // v2 P3d — customers' words, social links
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const settings = useSettings();
@@ -143,11 +148,27 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
     />
   );
 
+  const leaveSearch = (then: () => void): void => {
+    Keyboard.dismiss();
+    setSearching(false);
+    setQ('');
+    then();
+  };
+  // the phone's back button shuts the search first
+  useEffect(() => {
+    if (!searching) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSearching(false);
+      setQ('');
+      return true;
+    });
+    return () => sub.remove();
+  }, [searching]);
   const header = (
     <SiteHeader
       addressLabel={village ? pick(village.name, village.nameHi) : null}
       onPressAddress={() => setPickerOpen(true)}
-      onPressSearch={() => navigation.navigate('Search')}
+      search={{ q, setQ, open: searching, setOpen: setSearching, go: (text) => leaveSearch(() => navigation.navigate('Search', { q: text })) }}
     />
   );
 
@@ -312,6 +333,16 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
           </View>
         )}
       />
+
+      {searching ? (
+        <SearchDrop
+          q={q}
+          top={top + 56}
+          onShut={() => leaveSearch(() => undefined)}
+          onAll={() => leaveSearch(() => navigation.navigate('Search', { q: q.trim() }))}
+          onOpen={(h) => leaveSearch(() => navigation.navigate(h.itemType === 'SERVICE' ? 'Service' : 'Product', { slug: h.slug }))}
+        />
+      ) : null}
 
       <VillagePicker note={site.header.deliveryIn(area?.etaMinutes ? `${area.etaMinutes} मिनट` : '30–60 मिनट')} visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(v) => void onSelectVillage(v)} onNotListed={() => setPickerOpen(false)} />
     </View>

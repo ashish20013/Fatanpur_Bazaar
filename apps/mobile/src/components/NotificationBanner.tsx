@@ -5,7 +5,9 @@ import { onForegroundMessage } from '../services/fcm';
 import { openLink } from '../navigation/openLink';
 import { callClient } from '../services/callClient';
 import { useAlerts } from '../store/alerts';
+import { isQuiet } from '@fb/shared-types';
 import { useAuth } from '../store/auth';
+import { useSettings } from '../store/settings';
 import { Icon } from './Icon';
 import { colors, radius, shadow2, space, type as t } from '../theme/tokens';
 
@@ -31,6 +33,7 @@ let nextId = 0;
 export function NotificationBanner(): React.JSX.Element | null {
   const { status, user } = useAuth();
   const { fromPush } = useAlerts();
+  const { night } = useSettings();
   const [item, setItem] = useState<BannerItem | null>(null);
   const slideAnim = useRef(new Animated.Value(-120)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,6 +64,7 @@ export function NotificationBanner(): React.JSX.Element | null {
       // a call rings on its own page; the push only makes sure we look now
       if (data.kind === 'call' || data.kind === 'call_end') return callClient.resync();
       if (fromPush(data, title, body) || !(title || body)) return;
+      if (isQuiet(night)) return show({ id: ++nextId, title, body, linkUrl });
       const role = user?.role;
       // Staff and delivery roles get a strong vibration pattern (ringing alert)
       if (role === 'ADMIN' || role === 'SUPERVISOR' || role === 'DELIVERY_BOY') {
@@ -74,7 +78,7 @@ export function NotificationBanner(): React.JSX.Element | null {
     });
 
     return unsub;
-  }, [status, user?.role, show, fromPush]);
+  }, [status, user?.role, show, fromPush, night]);
 
   if (!item) return null;
 

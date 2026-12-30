@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { isActiveStatus, type ChatKind, type ChatListItem, type ChatView, type OrderStatus, type SupportMessage, type SupportThreadRow } from '@fb/shared-types';
+import { heldRoles } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { conflict, notFound, rule } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -651,7 +652,7 @@ export class ChatService implements OnModuleInit {
   /** Who did not answer, and about which order — what customer care needs to see first. */
   private async silentSide(c: ConvRow): Promise<{ who: string; role: string; about: string }> {
     if (c.kind === 'SUPPORT') return { who: 'Customer care', role: ChatService.WHO.SUPPORT, about: '' };
-    const p = (await this.db('users').where({ id: c.partner_id }).first('name', 'role')) as { name: string | null; role: string } | undefined;
+    const p = (await this.db('users').where({ id: c.partner_id }).first('name')) as { name: string | null } | undefined;
     const one = async (table: string, col: string, id: number | null | undefined): Promise<string> => (id ? String(((await this.db(table).where({ id }).first(col)) as Record<string, unknown> | undefined)?.[col] ?? '') : '');
     const about =
       c.kind === 'RIDE' ? await one('rides', 'ride_number', c.ride_id)
@@ -661,7 +662,7 @@ export class ChatService implements OnModuleInit {
       : c.kind === 'CARE' ? await one('care_bookings', 'booking_no', c.care_booking_id)
       : c.kind === 'CONSULT' ? await one('consultations', 'consult_number', c.consultation_id)
       : await one('orders', 'order_number', c.order_id);
-    const role = p?.role === 'WORKER' ? 'Worker' : c.kind === 'DEAL' ? 'Rider' : ChatService.WHO[c.kind];
+    const role = (await this.isWorkerJob(c)) ? 'Worker' : c.kind === 'DEAL' ? 'Rider' : ChatService.WHO[c.kind];
     const shop = c.kind === 'MED' || c.kind === 'CARE' ? await this.peerName(c, 'USER') : null;
     return { who: shop ?? p?.name ?? role, role, about };
   }
@@ -698,8 +699,15 @@ export class ChatService implements OnModuleInit {
     if (c.kind === 'CARE') return `/${me ? 'mera' : 'seller'}/jaanch/${((await this.db('care_bookings').where({ id: c.care_booking_id }).first('booking_no')) as { booking_no: string }).booking_no}`;
     if (me || c.kind === 'LAND') return `/mera/chats/${c.id}`;
     if (c.kind === 'CONSULT') return `/doctor-panel/chat/${c.id}`;
-    const p = (await this.db('users').where({ id: c.partner_id }).first('role')) as { role: string } | undefined;
-    return p?.role === 'WORKER' ? `/worker/chat/${c.id}` : `/delivery/chat/${c.id}`;
+    return (await this.isWorkerJob(c)) ? `/worker/chat/${c.id}` : `/delivery/chat/${c.id}`;
+  }
+
+  /** Somebody who both delivers and does jobs (C292): the order says which of the two this chat is about. */
+  private async isWorkerJob(c: ConvRow): Promise<boolean> {
+    if (!c.partner_id) return false;
+    const does = await heldRoles(this.db, Number(c.partner_id));
+    if (!does.includes('WORKER') || !does.includes('DELIVERY_BOY')) return does.includes('WORKER') && c.kind === 'ORDER_RIDER';
+    return Boolean(c.order_id && (await this.db('orders').where({ id: c.order_id, order_type: 'SERVICE' }).first('id')));
   }
 
   // ───────────── customer care hub ─────────────

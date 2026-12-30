@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { AccountActionResult, AccountHold, BlockedNumber, PersonRow, Role, UserStatus } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -68,7 +69,7 @@ export class PeopleService implements OnModuleInit {
     const base = this.db('users as u').whereNot('u.status', 'DELETED');
     if (!this.may(actor, 'customers.view')) base.whereNot('u.role', 'CUSTOMER');
     if (!this.may(actor, 'staff.view')) base.where('u.role', 'CUSTOMER');
-    if (q.role) base.where('u.role', q.role);
+    if (q.role) base.where(q.role === 'CUSTOMER' ? (b) => b.where('u.role', 'CUSTOMER') : holdsRole('u', q.role));
     if (q.status) base.where('u.status', q.status);
     if (q.q) base.where((w) => w.where('u.name', 'like', `%${q.q}%`).orWhere('u.phone', 'like', `%${q.q}%`));
     const [{ total }] = (await base.clone().count({ total: '*' })) as { total: number }[];
@@ -199,19 +200,21 @@ export class PeopleService implements OnModuleInit {
 
   // ───────────── what he leaves behind ─────────────
 
-  /** Work he had only accepted goes back to the others; what he has already picked up shows as a hold. */
-  private async handBackWork(t: Target, ip: string): Promise<number> {
-    const self: AuthUser = { id: t.id, role: t.role, status: 'DISABLED', name: null, phone: t.phone, permissions: new Set(), isGlobalAdmin: false };
+  /** Work he had only accepted goes back to the others; what he has already picked up shows as a hold. `only` = one of his roles ends, not the account. */
+  async handBackWork(t: Pick<Target, 'id' | 'phone'>, ip: string, only?: 'DELIVERY_BOY' | 'WORKER'): Promise<number> {
+    const as = (role: Role): AuthUser => ({ id: t.id, role, roles: [role], status: 'DISABLED', name: null, phone: t.phone, permissions: new Set(), isGlobalAdmin: false });
+    const [rider, worker] = [as('DELIVERY_BOY'), as('WORKER')];
     const work: [string, () => Promise<unknown>][] = [];
     for (const a of (await this.db('delivery_assignments').where({ rider_id: t.id, job_type: 'DELIVERY' }).whereIn('status', ['OFFERED', 'ACCEPTED']).select('id', 'rider_id', 'status', 'order_id')) as { id: number; rider_id: number; status: string; order_id: number }[]) {
-      work.push(['delivery', () => this.delivery.reject(a, HANDED_BACK_NOTE, self)]);
+      work.push(['delivery', () => this.delivery.reject(a, HANDED_BACK_NOTE, rider)]);
     }
     const jobs = (await this.db('delivery_assignments as a').join('orders as o', 'o.id', 'a.order_id').where({ 'a.rider_id': t.id, 'a.job_type': 'SERVICE_VISIT', 'o.status': 'ASSIGNED' }).whereIn('a.status', ['OFFERED', 'ACCEPTED']).pluck('o.order_number')) as string[];
-    for (const no of jobs) work.push(['job', () => this.workers.giveBack(self, no, HANDED_BACK_NOTE, ip)]);
-    for (const no of (await this.db('rides').where({ rider_id: t.id }).whereIn('status', ['ACCEPTED', 'ARRIVED']).pluck('ride_number')) as string[]) work.push(['ride', () => this.rides.giveBack(self, no, HANDED_BACK_NOTE, ip)]);
-    for (const trip of (await this.db('med_trips').where({ rider_id: t.id, status: 'TAKEN' }).pluck('id')) as number[]) work.push(['medicine', () => this.medTrips.giveBack(self, trip, HANDED_BACK_NOTE, ip)]);
+    for (const no of jobs) work.push(['job', () => this.workers.giveBack(worker, no, HANDED_BACK_NOTE, ip)]);
+    for (const no of (await this.db('rides').where({ rider_id: t.id }).whereIn('status', ['ACCEPTED', 'ARRIVED']).pluck('ride_number')) as string[]) work.push(['ride', () => this.rides.giveBack(rider, no, HANDED_BACK_NOTE, ip)]);
+    for (const trip of (await this.db('med_trips').where({ rider_id: t.id, status: 'TAKEN' }).pluck('id')) as number[]) work.push(['medicine', () => this.medTrips.giveBack(rider, trip, HANDED_BACK_NOTE, ip)]);
     let done = 0;
     for (const [kind, give] of work) {
+      if (only && (kind === 'job') !== (only === 'WORKER')) continue;
       try {
         await give();
         done++;
@@ -224,8 +227,13 @@ export class PeopleService implements OnModuleInit {
   }
 
   private async holds(id: number): Promise<AccountHold[]> {
+    const own = (await this.users.deletionPreview(id)).holds;
+    return [...new Set([...own, ...(await this.partnerHolds(id, this.db('sellers').where({ user_id: id }).select('id')))])];
+  }
+
+  /** What he still has open for others as a rider, worker, doctor, or in these shops of his. */
+  async partnerHolds(id: number, shop: Knex.QueryBuilder): Promise<AccountHold[]> {
     const has = async (q: Knex.QueryBuilder): Promise<boolean> => Boolean(await q.first(this.db.raw('1')));
-    const shop = this.db('sellers').where({ user_id: id }).select('id');
     const partner: [AccountHold, Knex.QueryBuilder][] = [
       ['PARCEL', this.db('delivery_assignments').where({ rider_id: id, job_type: 'DELIVERY' }).whereIn('status', ['OFFERED', 'ACCEPTED', 'PICKED_UP'])],
       ['PARCEL', this.db('med_trips').where({ rider_id: id }).whereIn('status', ['TAKEN', 'PICKED'])],
@@ -238,7 +246,7 @@ export class PeopleService implements OnModuleInit {
       ['SHOP_MONEY', this.db('seller_ledger').whereIn('seller_id', shop.clone()).whereNull('payout_id').groupBy('seller_id').havingRaw('SUM(net) > 0')],
       ['PATIENT', this.db('consultations').where({ doctor_id: id, status: 'CONFIRMED' })],
     ];
-    const found = new Set<AccountHold>((await this.users.deletionPreview(id)).holds);
+    const found = new Set<AccountHold>();
     for (const [code, q] of partner) if (!found.has(code) && (await has(q))) found.add(code);
     return [...found];
   }
@@ -249,6 +257,7 @@ export class PeopleService implements OnModuleInit {
     } else {
       await this.users.erase(t.id, reason, async (trx) => {
         await trx('user_permissions').where({ user_id: t.id }).delete();
+        await trx('user_roles').where({ user_id: t.id }).delete();
         await trx('staff_profiles').where({ user_id: t.id }).update({ is_available: 0, vehicle_number: null, notes: null });
         await trx('worker_profiles').where({ user_id: t.id }).update({ is_available: 0, about: null });
         await trx('doctor_profiles').where({ user_id: t.id }).update({ is_listed: 0, is_available: 0 });

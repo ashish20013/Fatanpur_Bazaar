@@ -17,7 +17,9 @@ export interface StaffRow {
   id: number;
   name: string | null;
   phone: string;
+  /** main role; `roles` = everything he works as (C292) */
   role: Role;
+  roles: Role[];
   status: 'ACTIVE' | 'DISABLED' | 'DELETED';
   lastLoginAt: string | null;
   employeeCode: string | null;
@@ -126,7 +128,7 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
                     {s.name ?? '—'} <span className="font-normal tabular-nums text-ink-2">{s.phone}</span>
                   </p>
                   <p className="text-sm text-ink-3">
-                    {[peopleWords[lang].roles[s.role], s.employeeCode, s.role === 'DELIVERY_BOY' ? `${t.staff.codInHand} ${rupees(s.codInHand)}` : null, `${peopleWords[lang].lastLogin} ${s.lastLoginAt ? formatDate(s.lastLoginAt, lang) : peopleWords[lang].never}`].filter(Boolean).join(' · ')}
+                    {[...s.roles.map((r) => peopleWords[lang].roles[r]), s.employeeCode, s.roles.includes('DELIVERY_BOY') ? `${t.staff.codInHand} ${rupees(s.codInHand)}` : null, `${peopleWords[lang].lastLogin} ${s.lastLoginAt ? formatDate(s.lastLoginAt, lang) : peopleWords[lang].never}`].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 <div className="flex gap-1.5">
@@ -159,15 +161,16 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
                   <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={post(`/admin/staff/${s.id}/revoke-sessions`)}>
                     {t.staff.revokeSessions}
                   </button>
-                  {s.role === 'DELIVERY_BOY' ? (
+                  {s.roles.includes('DELIVERY_BOY') ? (
                     <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={post(`/admin/ride-vehicles/riders/${s.id}/work`, { rideOnly: !s.rideOnly })}>
                       {s.rideOnly ? 'Rides only → allow deliveries' : 'Deliveries → make rides only'}
                     </button>
-                  ) : (
+                  ) : null}
+                  {s.role !== 'DELIVERY_BOY' ? (
                     <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={post(`/admin/staff/${s.id}/mfa-reset`)}>
                       {lockWords[lang].reset}
                     </button>
-                  )}
+                  ) : null}
                 </div>
               ) : (
                 <p className="text-sm text-ink-3">{owner ? t.staff.ownerRowNote : t.staff.ownerOnlyNote}</p>

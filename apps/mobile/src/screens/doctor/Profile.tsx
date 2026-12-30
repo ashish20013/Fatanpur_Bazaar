@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { WorkSwitch } from '../../components/WorkSwitch';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoPick } from '../../components/ServiceFeedback';
@@ -120,7 +121,7 @@ export default function DoctorProfileScreen(): React.JSX.Element {
             <Text style={styles.meta}>{d.soon}</Text>
           </>
         ) : null}
-        <RingSetupLink />
+        <RingSetupLink /><WorkSwitch />
         <Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />
       </ScrollView>
     </SafeAreaView>

@@ -31,7 +31,7 @@ export default async function Page(): Promise<ReactNode> {
         <h1 className="text-xl font-semibold">Delivery partners</h1>
         <p className="text-base text-ink-2">Add riders, and disable anyone who has left. Disabling logs them out on every phone immediately.</p>
       </div>
-      {rows ? <RidersAdmin rows={rows.filter((r) => r.role === 'DELIVERY_BOY')} actorPermissions={me.permissions} isAdmin={isAdmin} /> : <LoadError what="delivery partners" href="/supervisor/riders" />}
+      {rows ? <RidersAdmin rows={rows.filter((r) => r.roles.includes('DELIVERY_BOY'))} actorPermissions={me.permissions} isAdmin={isAdmin} /> : <LoadError what="delivery partners" href="/supervisor/riders" />}
     </div>
   );
 }

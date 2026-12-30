@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
+import { CareBox } from '../../components/CareBox';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { GuestChatView } from '../../components/GuestChatView';
 import { api } from '../../services/api';
@@ -25,6 +26,9 @@ export default function HelpScreen({ route, navigation }: NativeStackScreenProps
     })();
   }, [user]);
   const common = { welcome: en ? support.welcomeEn : support.welcomeHi, hours: support.hours, initialText: (route.params?.prefill ?? '').slice(0, 300) };
-  if (!user) return <GuestChatView {...common} onLogin={() => navigation.navigate('Phone')} />;
-  return ready ? <ChatThreadView w={hi.support} source="/chats/support" {...common} /> : null;
+  return (
+    <CareBox title={hi.support.care}>
+      {user ? ready ? <ChatThreadView boxed w={hi.support} source="/chats/support" {...common} /> : null : <GuestChatView {...common} onLogin={() => navigation.replace('Phone')} />}
+    </CareBox>
+  );
 }

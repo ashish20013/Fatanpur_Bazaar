@@ -273,7 +273,7 @@ describe('rbac', () => {
     // Only one ADMIN row in the database, and it is not the owner's, so the count is what refuses.
     const onlyAdmin = await createStaff(t.db, 'ADMIN', { globalAdmin: false });
     const people = t.app.get(PeopleService);
-    const actor: AuthUser = { id: onlyAdmin.id + 999_000, role: 'ADMIN', status: 'ACTIVE', name: 'Owner elsewhere', phone: '910000000001', permissions: new Set(), isGlobalAdmin: true };
+    const actor: AuthUser = { id: onlyAdmin.id + 999_000, role: 'ADMIN', roles: ['ADMIN'], status: 'ACTIVE', name: 'Owner elsewhere', phone: '910000000001', permissions: new Set(), isGlobalAdmin: true };
     await assert.rejects(
       () => people.block(onlyAdmin.id, 'last one out', actor, '127.0.0.1'),
       (e: AppError) => e.code === 'CONFLICT',
@@ -291,7 +291,7 @@ describe('rbac', () => {
     // Not the owner: his account is refused outright (FORBIDDEN) and would never reach the count.
     const admin = await createStaff(t.db, 'ADMIN', { globalAdmin: false });
     const staffService = t.app.get(StaffService);
-    const actor: AuthUser = { id: admin.id + 999_000, role: 'ADMIN', status: 'ACTIVE', name: 'Other Admin', phone: '910000000000', permissions: new Set(), isGlobalAdmin: true };
+    const actor: AuthUser = { id: admin.id + 999_000, role: 'ADMIN', roles: ['ADMIN'], status: 'ACTIVE', name: 'Other Admin', phone: '910000000000', permissions: new Set(), isGlobalAdmin: true };
     await assert.rejects(
       () => staffService.changeRole(admin.id, 'SUPERVISOR', 'demote the only admin', actor, '127.0.0.1'),
       (e: AppError) => e.code === 'CONFLICT',

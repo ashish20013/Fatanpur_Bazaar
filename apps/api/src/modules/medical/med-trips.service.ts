@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { MedTripKind, MedTripStatus, MedTripView } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { conflict, notFound } from '../../common/errors';
 import { inIndia } from '../../common/utils/india';
@@ -76,7 +77,7 @@ export class MedTripsService {
     return { delivery: Math.max(0, delivery), gapDelivery: Math.max(1, gapDelivery), only: Math.max(0, only), gapOnly: Math.max(1, gapOnly) };
   }
   private async free(customerId: number): Promise<{ id: number; rideOnly: boolean }[]> {
-    const rows = (await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.is_available': 1 }).whereNot('u.id', customerId).select('u.id', 's.ride_only')) as { id: number; ride_only: number }[];
+    const rows = (await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE', 's.is_available': 1 }).where(holdsRole('u', 'DELIVERY_BOY')).whereNot('u.id', customerId).select('u.id', 's.ride_only')) as { id: number; ride_only: number }[];
     return rows.map((r) => ({ id: Number(r.id), rideOnly: Number(r.ride_only) === 1 }));
   }
 
@@ -140,7 +141,7 @@ export class MedTripsService {
       const t = (await trx('med_trips').where({ id: tripId }).forUpdate().first()) as Row | undefined;
       if (!t) throw notFound();
       if (!['SEARCHING', 'TAKEN'].includes(String(t.status))) throw conflict('अब राइडर नहीं बदल सकता', { status: t.status }, 'The rider can no longer be changed');
-      if (!(await trx('users').where({ id: riderId, role: 'DELIVERY_BOY', status: 'ACTIVE' }).first('id'))) throw rule('यह राइडर नहीं है', 'This person is not an active rider', 'riderId');
+      if (!(await trx('users').where({ id: riderId, status: 'ACTIVE' }).where(holdsRole('users', 'DELIVERY_BOY')).first('id'))) throw rule('यह राइडर नहीं है', 'This person is not an active rider', 'riderId');
       if (t.rider_id && Number(t.rider_id) !== riderId) await this.tell(Number(t.rider_id), 'दवा का काम किसी और को दिया', `${tripId}`, `medtripoff:${tripId}:${Number(t.rider_id)}`);
       this.track.delete(tripId);
       await trx('med_trips').where({ id: tripId }).update({ status: 'TAKEN', rider_id: riderId, taken_at: trx.fn.now(), next_ring_at: null, last_lat: null, last_lng: null, last_accuracy_m: null, last_at: null });
@@ -151,7 +152,7 @@ export class MedTripsService {
     await this.notify.send({ userId: riderId, type: 'med.trip', title: '🔔 दवा का काम आपको दिया गया', body: `${v.medNumber} · ${v.store.name}`, linkUrl: '/delivery', channels: ['IN_APP', 'PUSH'], data: { kind: 'pool', orderNumber: v.medNumber, ring: '1' }, dedupeKey: `medtripasg:${tripId}:${riderId}` }).catch(() => undefined);
   }
   async riders(): Promise<{ id: number; name: string | null; onDuty: boolean; rideOnly: boolean }[]> {
-    const rows = (await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE' }).orderBy([{ column: 's.is_available', order: 'desc' }, { column: 's.ride_only' }, { column: 'u.name' }]).limit(100).select('u.id', 'u.name', 's.is_available', 's.ride_only')) as Row[];
+    const rows = (await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE' }).where(holdsRole('u', 'DELIVERY_BOY')).orderBy([{ column: 's.is_available', order: 'desc' }, { column: 's.ride_only' }, { column: 'u.name' }]).limit(100).select('u.id', 'u.name', 's.is_available', 's.ride_only')) as Row[];
     return rows.map((r) => ({ id: Number(r.id), name: (r.name as string | null) ?? null, onDuty: Number(r.is_available) === 1, rideOnly: Number(r.ride_only) === 1 }));
   }
   private async told(tripId: number): Promise<MedTripView> {

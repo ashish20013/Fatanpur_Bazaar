@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { Money } from './Money';
 import { QtyStepper } from './QtyStepper';
 import { setBottomBar } from './CareFab';
+import { useKeyboardUp } from '../navigation/edges';
 import { Sheet } from './Sheet';
 import { colors, font, radius, shadow2, space, type as t } from '../theme/tokens';
 import { useName, useSite } from '../store/lang';
@@ -43,6 +44,7 @@ export function BagBar({ place }: { place: 'tabs' | 'page' }): React.JSX.Element
   const { cart, itemCount, setQty, removeItem } = useCart();
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
+  const typing = useKeyboardUp();
 
   /*
    * Which screen is actually on top.
@@ -55,13 +57,14 @@ export function BagBar({ place }: { place: 'tabs' | 'page' }): React.JSX.Element
   const [active, setActive] = useState('Home');
   useEffect(() => {
     const read = (): void => {
-      if (navigationRef.isReady()) setActive(navigationRef.getCurrentRoute()?.name ?? 'Home');
+      const name = navigationRef.isReady() ? (navigationRef.getCurrentRoute()?.name ?? 'Home') : 'Help';
+      if (name !== 'Help') setActive(name); // customer care is a box over the page, the page under it stays
     };
     read();
     return navigationRef.addListener('state', read);
   }, []);
 
-  const shown = !!cart && itemCount > 0 && !HIDE_ON.has(active) && TABS.has(active) === (place === 'tabs');
+  const shown = !typing && !!cart && itemCount > 0 && !HIDE_ON.has(active) && TABS.has(active) === (place === 'tabs');
   // the customer care icon stands above this bar
   useEffect(() => {
     if (place === 'page' && !shown) setBottomBar(0, 'page');

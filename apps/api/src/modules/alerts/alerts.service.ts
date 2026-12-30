@@ -2,6 +2,7 @@ import { SettingsService } from '../settings/settings.service';
 import { EscalationsService } from '../escalations/escalations.service';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { Log } from '../../common/logger';
 import { conflict, notFound } from '../../common/errors';
@@ -516,9 +517,9 @@ export class AlertsService implements OnModuleDestroy {
   private async riderRecipients(c: AlertConfig): Promise<number[]> {
     if (c.riderMode === 'SELECTED') {
       if (c.riderUserIds.length === 0) return [];
-      return (await this.db('users').whereIn('id', c.riderUserIds).where({ role: 'DELIVERY_BOY', status: 'ACTIVE' }).pluck('id')) as number[];
+      return (await this.db('users').whereIn('id', c.riderUserIds).where({ status: 'ACTIVE' }).where(holdsRole('users', 'DELIVERY_BOY')).pluck('id')) as number[];
     }
-    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE', 's.ride_only': 0 });
+    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE', 's.ride_only': 0 }).where(holdsRole('u', 'DELIVERY_BOY'));
     if (c.riderMode === 'ON_DUTY') q.where('s.is_available', 1);
     return (await q.pluck('u.id')) as number[];
   }

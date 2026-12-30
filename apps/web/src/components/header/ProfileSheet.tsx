@@ -1,5 +1,6 @@
 'use client';
 
+import type { PanelLink } from '@/lib/panels';
 import { useContact } from '../ContactContext';
 import { ContactLinks } from '../ContactLinks';
 import Link from 'next/link';
@@ -33,7 +34,7 @@ export default function ProfileSheet({
   lang,
   userName,
   isLoggedIn,
-  staffHome = null,
+  panels = [],
   supportPhone,
   whatsapp,
   showBlog = true,
@@ -45,7 +46,7 @@ export default function ProfileSheet({
   lang: Lang;
   userName: string | null;
   isLoggedIn: boolean;
-  staffHome?: string | null;
+  panels?: PanelLink[];
   supportPhone: string;
   whatsapp: string;
   showBlog?: boolean;
@@ -125,23 +126,31 @@ export default function ProfileSheet({
            * to be able to change his mind. Without this the only route back to the panel is
            * typing the URL, which the shopkeeper will not do and should not have to.
            */}
-          {isLoggedIn && staffHome ? (
-            <Link
-              href={staffHome}
-              onClick={() => setOpen(false)}
-              className="mx-2 mb-3 flex items-center gap-3 rounded-lg bg-em-800 px-4 py-3 text-white no-underline"
-            >
-              <Icon name="layout-dashboard" size={20} className="shrink-0 text-au-300" />
-              <span className="flex-1 text-body font-semibold">{t.auth.goPanelStaff}</span>
-              <Icon name="chevron-right" size={18} className="text-au-300" />
-            </Link>
+          {isLoggedIn && panels.length ? (
+            <div className="mx-2 mb-3 divide-y divide-em-600/50 overflow-hidden rounded-lg bg-em-800">
+              {/* a full load: the frame and the live connection belong to the role */}
+              {panels.map((p) => (
+                <a key={p.href} href={p.href} className="flex min-h-12 items-center gap-3 px-4 py-3 text-white no-underline">
+                  <Icon name={p.icon} size={20} className="shrink-0 text-au-300" />
+                  <span className="flex-1 text-body font-semibold">{panels.length > 1 ? p.label : t.auth.goPanelStaff}</span>
+                  <Icon name="chevron-right" size={18} className="text-au-300" />
+                </a>
+              ))}
+            </div>
           ) : null}
           <ul>
             {[...items.slice(0, 1), ...services, ...items.slice(1)].map((it) => (
               <li key={it.href}>
                 <Link
                   href={it.href}
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    setOpen(false);
+                    // customer care opens in its small box on the page he is on
+                    const box = it === care ? document.querySelector<HTMLDetailsElement>('details.fb-care') : null;
+                    if (!box) return;
+                    e.preventDefault();
+                    box.open = true;
+                  }}
                   className="flex h-14 items-center gap-4 rounded-lg px-3 text-body text-ink no-underline hover:bg-paper-2"
                 >
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-au-50 text-em-700 ring-1 ring-au-200">

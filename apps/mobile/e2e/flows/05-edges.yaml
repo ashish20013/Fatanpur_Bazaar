@@ -1,0 +1,54 @@
+# Bina login, 3-button phone: header me hi khoj khule; customer care ka chhota dabba keyboard ke saath bhi poora dikhe;
+# samaan ka panna aur dukaan ke neeche ka hissa button ke peeche na jaaye (screenshot dekh kar).
+appId: com.fatanpurbazaar.app
+name: 05 edges
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- tapOn: "खोजें"
+- inputText: "aloo"
+- extendedWaitUntil:
+    visible: '"aloo".*'
+    timeout: 20000
+- assertVisible: "जो सामान खरीदना है, यहाँ खोजें|aloo"
+- takeScreenshot: 05-search
+- tapOn: '"aloo".*'
+- extendedWaitUntil:
+    visible: "खरीदें"
+    timeout: 20000
+- takeScreenshot: 05-results
+- back
+- extendedWaitUntil:
+    visible: "होम"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "कस्टमर केयर से बात करें"
+    commands:
+      - tapOn: "कस्टमर केयर से बात करें"
+      - extendedWaitUntil:
+          visible: "अपनी बात लिखें…"
+          timeout: 20000
+      - takeScreenshot: 05-care
+      - tapOn: "अपनी बात लिखें…"
+      - inputText: "namaste"
+      - assertVisible: "भेजें"
+      - assertVisible: "namaste"
+      - takeScreenshot: 05-care-keyboard
+      - hideKeyboard
+      - tapOn:
+          id: "care-close"
+- extendedWaitUntil:
+    visible: "होम"
+    timeout: 10000
+- tapOn: "प्रोफ़ाइल"
+- takeScreenshot: 05-profile
+- tapOn: "लॉगिन करें"
+- extendedWaitUntil:
+    visible: "OTP भेजें"
+    timeout: 10000
+- tapOn: "98765 43210"
+- takeScreenshot: 05-login-keyboard

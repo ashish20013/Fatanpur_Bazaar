@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { WorkSwitch } from '../../components/WorkSwitch';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SellerHome, SellerMoney, SellerTask } from '@fb/shared-types';
@@ -194,7 +195,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}
         ListEmptyComponent={tab === 'money' || tab === 'items' ? undefined : rows === null ? (error ? <ErrorState message={error} onRetry={() => void load()} /> : <ListRowSkeleton />) : tab === 'open' && home?.listed === 0 && !home.medical && !home.care ? <EmptyState title={d.addFirst} actionLabel={d.addBtn} onAction={() => setTab('items')} /> : <EmptyState title={tab === 'open' ? d.none : d.noneDone} />}
-        ListFooterComponent={<View style={{ gap: space[4], marginTop: space[4] }}><RingSetupLink /><Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} /></View>}
+        ListFooterComponent={<View style={{ gap: space[4], marginTop: space[4] }}><RingSetupLink /><WorkSwitch /><Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} /></View>}
         contentContainerStyle={styles.list}
         renderItem={({ item: r }) => (
           <View style={[styles.card, r.status === 'NEW' && styles.cardNew]}>

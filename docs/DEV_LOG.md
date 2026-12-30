@@ -17,6 +17,14 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-31 03:15 IST — Ek number par kai kaam, raat ki shanti, naya icon, chhota chat dabba, header me khoj, bottom button
+Kya maanga gaya: owner 31 Dec 02:09 ki 7 baatein, phir naya bundle.
+Kya kiya: C292–C296. Website aur app dono me Roles menu (Global Admin), "kaam badlein", login par kaam ka chunav. Raat ka samay panel se. App ka naam Fatanpur Bazaar, icon par poora naam (tools/play-art/make.cjs). App ki khoj header me hi khulti hai. versionCode 11 (2.1).
+DB: 090 — nayi table user_roles + settings ki 3 pankti (additive). Backup deploy script leti hai.
+Test: shared 122/122 · unit 232/232 · integration 423 me 421, bache 2 purane niyam ke test the, badal kar dono pass · website E2E 26/26 · app flow work 16, header 20, help 15, ring 23, call 12, roles, people, join, seller-apply pass · home JS 159.9 KB.
+Nahi jaancha: asli phone. Emulator (3-button) ka nateeja commit par aata hai. Live/staging: abhi nahi.
+Owner ko karna hai: pehle server (staging, live), phir PC par bundle, phir Play.
+
 ## 2026-12-31 01:10 IST — Play bundle owner ke PC par bana aur jaancha; atke order ki safai har 5 minute par fail hoti thi
 Kya maanga gaya: owner 31 Dec 01:00: build ho gaya, jaancho; aage sirf `D:\fb`.
 Kya kiya: C291. Bundle ki jaanch: wahi release keystore, version 10 (2.0), target 36, 16 KB theek, live API, Google key lagi. Phone par download lagbhag 18 MB (arm64).

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { forgetBrowser } from '@/lib/webPush';
 import { Icon } from '../icons';
+import type { PanelLink } from '@/lib/panels';
 import { SafeImg } from '../SafeImg';
 import { Sheet } from '../Sheet';
 
@@ -57,12 +58,17 @@ export function StaffNav({
   title,
   who,
   langToggle,
+  panels = [],
+  switchTitle = '',
   labels = { store: 'Store', logout: 'Log out', menu: 'Menu', openMenu: 'Open menu', close: 'Close' },
 }: {
   links: StaffLink[];
   title: string;
   who: string;
   langToggle?: React.ReactNode;
+  /** C292 — his other kinds of work */
+  panels?: PanelLink[];
+  switchTitle?: string;
   labels?: { store: string; logout: string; menu: string; openMenu: string; close: string };
 }): React.ReactNode {
   const [open, setOpen] = useState(false);
@@ -82,6 +88,21 @@ export function StaffNav({
   const foot = (
     <div className="space-y-2 border-t border-em-600/50 px-3 pt-3">
       <p className="truncate text-sm text-em-100">{who}</p>
+      {panels.length ? (
+        <nav aria-label={switchTitle}>
+          <p className="pb-1 text-sm text-au-200">{switchTitle}</p>
+          <ul className="space-y-1">
+            {panels.map((p) => (
+              <li key={p.href}>
+                {/* a full load: the frame around the page belongs to the role */}
+                <a href={p.href} className="flex min-h-10 items-center gap-2 rounded-lg bg-em-900/60 px-3 text-[15px] text-white no-underline">
+                  <Icon name={p.icon} size={18} className="text-au-300" /> {p.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       <div className="flex gap-2">
         <Link href="/" className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-em-600 text-sm text-em-100 no-underline hover:text-white">
           <Icon name="building-store" size={16} /> {labels.store}

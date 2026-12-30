@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Linking, StatusBar } from 'react-native';
+import { KeyboardAvoidingView, Linking, StatusBar } from 'react-native';
 import { captureInstallReferrer, captureInviteUrl } from './services/invite';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LanguageProvider } from './store/lang';
@@ -53,7 +53,10 @@ export default function App(): React.JSX.Element {
                   <AlertProvider>
                     <NetworkBanner />
                     <NotificationBanner />
-                    <RootNavigator />
+                    {/* under edge-to-edge the window keeps its size, so the page has to make room for the keyboard itself */}
+                    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+                      <RootNavigator />
+                    </KeyboardAvoidingView>
                     <OrderAlerts />
                     <RingSetup />
                     <CallOverlay />

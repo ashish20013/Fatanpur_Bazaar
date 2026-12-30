@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
-import { medTripWords, type MedTripView } from '@fb/shared-types';
+import { isQuiet, medTripWords, type MedTripView } from '@fb/shared-types';
 import { api, errText } from '../services/api';
 import { LocationTracker, useTracker } from '../services/location';
 import { onAlert } from '../services/socket';
@@ -19,6 +19,7 @@ const place = (...x: (string | null | undefined)[]): string => x.filter(Boolean)
 /** C245 — medicine parcels for the rider (same as the website's /delivery): what waits, and what he carries, step by step. */
 export function RiderMedTrips({ lang, onChat }: { lang: 'hi' | 'en'; onChat: (id: number) => void }): React.JSX.Element | null {
   const m = medTripWords[lang];
+  const { night } = useSettings();
   const [b, setB] = useState<Board>({ offers: [], active: [] });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -27,10 +28,10 @@ export function RiderMedTrips({ lang, onChat }: { lang: 'hi' | 'en'; onChat: (id
     const n = await api.get<Board>('/rider/med/trips').catch(() => null);
     if (!n) return;
     // one not seen before → buzz here too (the loud ring itself is the native alert)
-    if (seen.current && n.offers.some((o) => !seen.current!.has(o.id))) Vibration.vibrate([0, 400, 200, 400]);
+    if (!isQuiet(night) && seen.current && n.offers.some((o) => !seen.current!.has(o.id))) Vibration.vibrate([0, 400, 200, 400]);
     seen.current = new Set([...(seen.current ?? []), ...n.offers.map((o) => o.id)]);
     setB(n);
-  }, []);
+  }, [night]);
   useEffect(() => {
     void load();
     const i = setInterval(() => void load(), 20_000);

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { WorkSwitch } from '../../components/WorkSwitch';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -179,7 +180,7 @@ export default function WorkerJobsScreen({ navigation }: NativeStackScreenProps<
             )}
           </View>
         ))}
-        <RingSetupLink />
+        <RingSetupLink /><WorkSwitch />
         <Button variant="ghost" label={d.shopAsCustomer} onPress={() => switchTo('customer')} style={{ marginTop: space[4] }} />
       </ScrollView>
     </SafeAreaView>

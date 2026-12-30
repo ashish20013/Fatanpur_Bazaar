@@ -10,6 +10,8 @@ const dir = process.argv[2];
 const { FB_CUSTOMER_PHONE: cus, FB_ADMIN_PHONE: adm, FB_RIDER_PHONE: rid, FB_TEST_OTP: otp } = process.env;
 const api = process.env.FB_API_LOCAL + '/v1';
 const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev -N', { input: q }).toString().trim();
+// C293 — at night nothing rings; the flow must not depend on the hour it runs at
+sql("UPDATE settings SET value='0' WHERE `key`='quiet_hours_enabled'");
 const j = async (p, tok, body, method, extra = {}) => (await fetch(api + p, { method: method || (body ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}), ...extra }, body: body ? JSON.stringify(body) : undefined })).json();
 const login = async (phone) => {
   sql('DELETE FROM otp_requests; DELETE FROM rate_limits');
@@ -51,6 +53,9 @@ const login = async (phone) => {
     await page.waitForTimeout(2500);
     await page.locator('input:visible').first().fill(otp);
     await page.getByText(/लॉगिन करें|आगे बढ़ें|सत्यापित/).last().click();
+    check(!(await sees(/इस फ़ोन पर घंटी नहीं बजेगी/)), 'nothing jumps up before he has chosen his panel');
+    const staff = page.getByText('स्टाफ़ के रूप में लॉगिन करें', { exact: true });
+    if (await staff.count()) { await staff.first().click(); await page.waitForTimeout(3000); }
     check(await sees(/इस फ़ोन पर घंटी नहीं बजेगी/), 'a partner’s phone that cannot ring says so by itself');
     check(await sees(/Autostart/), 'and names the extra switch of this maker');
     await shot(page, dir, 'ring-setup-bad');
@@ -65,8 +70,6 @@ const login = async (phone) => {
     check(await sees(/Firebase की चाबी नहीं है|यह फ़ोन सर्वर पर दर्ज नहीं है/), 'the real test says what is missing');
     await shot(page, dir, 'ring-setup-good');
     await page.getByLabel(/बंद करें|Close/).last().click();
-    const staff = page.getByText('स्टाफ़ के रूप में लॉगिन करें', { exact: true });
-    if (await staff.count()) { await staff.first().click(); await page.waitForTimeout(3000); }
 
     // 1. an order while he looks at the app
     await forget();

@@ -1,7 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '@fb/shared-types';
 import { CONFIG } from '../config';
-import { accessTokenValue, refreshOnce } from './api';
+import { actingRole, accessTokenValue, refreshOnce } from './api';
 
 type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 let socket: AppSocket | null = null;
@@ -21,7 +21,7 @@ export function connectSocket(): AppSocket {
     reconnection: true,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 10000,
-    auth: (cb) => cb({ token: accessTokenValue() }),
+    auth: (cb) => cb({ token: accessTokenValue(), role: actingRole() ?? undefined }),
   });
   const s = socket;
   // v2 P12b (C173) — refused by the server (a login token older than 15 min) or closed by it: the library stops for good in
@@ -50,6 +50,11 @@ export function disconnectSocket(): void {
   retry = null;
   socket?.disconnect();
   socket = null;
+}
+
+/** Same socket, new handshake: he changed his kind of work and belongs in other rooms. Listeners stay. */
+export function rejoinSocket(): void {
+  socket?.disconnect().connect();
 }
 
 export function getSocket(): AppSocket | null {

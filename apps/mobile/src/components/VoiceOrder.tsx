@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { askYesNo } from '@fb/shared-types';
 import { voiceGuideDict } from '../i18n/voiceGuide';
@@ -14,6 +15,7 @@ import { Icon } from './Icon';
  * the screen, so nothing can change between the question and the answer; the server refuses another total anyway.
  */
 export function VoiceOrder({ ask, disabled, onYes }: { ask: string; disabled: boolean; onYes: () => Promise<string | null> }): React.JSX.Element {
+  const edge = useSafeAreaInsets();
   const { lang } = useLang();
   const l = lang === 'en' ? 'en' : 'hi';
   const d = voiceGuideDict[l];
@@ -69,7 +71,7 @@ export function VoiceOrder({ ask, disabled, onYes }: { ask: string; disabled: bo
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <Modal visible={phase !== null} transparent animationType="fade" onRequestClose={leave}>
         <View style={styles.shade}>
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, { paddingBottom: space[8] + edge.bottom }]}>
             <Icon name={phase === 'hearing' ? 'microphone' : 'speakerphone'} size={44} color={colors.em700} />
             <Text style={styles.title} accessibilityLiveRegion="polite">
               {phase === 'hearing' ? d.hearing : phase === 'placing' ? d.placing : d.speaking}

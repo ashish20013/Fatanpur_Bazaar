@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError } from '../../common/errors';
 import { fourDigitCode } from '../../common/utils/ids';
@@ -15,7 +16,7 @@ export class BookingRecordsService {
   ) {}
 
   async technicianCount(conn: Knex | Knex.Transaction = this.db): Promise<number> {
-    const [{ n }] = (await conn('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.status', 'ACTIVE').whereIn('u.role', ['DELIVERY_BOY', 'SUPERVISOR']).where('s.is_available', 1).count({ n: '*' })) as { n: number }[];
+    const [{ n }] = (await conn('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.status', 'ACTIVE').where(holdsRole('u', 'DELIVERY_BOY', 'SUPERVISOR')).where('s.is_available', 1).count({ n: '*' })) as { n: number }[];
     return Math.max(1, Number(n));
   }
 
@@ -36,7 +37,7 @@ export class BookingRecordsService {
     if (!rows.length) return { cats: null, size: await this.technicianCount(conn) };
     const skills = [...new Set(rows.flatMap((r) => [Number(r.cid), ...(r.pid ? [Number(r.pid)] : [])]))];
     // "available" is today's switch; a booking is for another day, so every active worker with the skill counts
-    const [{ n }] = (await conn('users as u').join('worker_skills as s', 's.user_id', 'u.id').where({ 'u.role': 'WORKER', 'u.status': 'ACTIVE' }).whereIn('s.category_id', skills).countDistinct({ n: 'u.id' })) as { n: number }[];
+    const [{ n }] = (await conn('users as u').join('worker_skills as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE' }).where(holdsRole('u', 'WORKER')).whereIn('s.category_id', skills).countDistinct({ n: 'u.id' })) as { n: number }[];
     return { cats: [...new Set(rows.map((r) => Number(r.cid)))], size: Math.max(1, Number(n)) };
   }
 

@@ -81,6 +81,9 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     // P5b — routing back to the straight line (a test may point it at a fake server)
     routing_provider: 'STRAIGHT',
     staff_mfa_required: 'OFF',
+    quiet_hours_enabled: '0', // C293 — a call test must not depend on the hour it runs at
+    quiet_hours_from: '23:00',
+    quiet_hours_till: '04:00',
     map_mode: 'AUTO',
     google_maps_web_key: '',
     google_maps_android_key: '',

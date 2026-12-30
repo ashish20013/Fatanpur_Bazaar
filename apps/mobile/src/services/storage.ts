@@ -58,6 +58,7 @@ const KEYS = {
   notifAskedAt: 'fb.notifAskedAt',
   ringCheckAt: 'fb.ringCheckAt', // when the "this phone will not ring" page last opened by itself
   locationQueue: 'fb.locationQueue', // offline rider pings, capped at 20 (A19)
+  workRole: 'fb.workRole', // C292 — the one of his roles he last worked in
   staffMode: 'fb.staffMode', // 'customer' | 'staff' — which side a staff member last used
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
   textOverrides: 'fb.textOverrides',
@@ -159,6 +160,13 @@ export async function setStaffMode(m: StaffMode | null): Promise<void> {
   } catch {
     // remembering is a convenience; the choice screen is the fallback
   }
+}
+
+export async function getWorkRole(): Promise<string | null> {
+  return withTimeout(AsyncStorage.getItem(KEYS.workRole), 1500).catch(() => null);
+}
+export async function setWorkRole(role: string | null): Promise<void> {
+  await (role ? AsyncStorage.setItem(KEYS.workRole, role) : AsyncStorage.removeItem(KEYS.workRole)).catch(() => undefined);
 }
 
 /** "Later" on the notification soft-ask silences it for 7 days (A25). */

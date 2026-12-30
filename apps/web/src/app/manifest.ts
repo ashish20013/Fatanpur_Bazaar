@@ -5,8 +5,8 @@ import { color } from '@fb/shared-types';
 /** PWA manifest — the owner's logo pack (round-square for "any", full-bleed square as maskable). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${BRAND.nameHi} — ${BRAND.nameEn}`,
-    short_name: BRAND.nameHi,
+    name: `${BRAND.nameEn} — ${BRAND.nameHi}`,
+    short_name: BRAND.nameEn,
     description: 'रानीगंज, प्रतापगढ़ — किराना, फल-सब्ज़ी, मिठाई और ज़रूरी सामान घर तक',
     lang: 'hi-IN',
     start_url: '/',

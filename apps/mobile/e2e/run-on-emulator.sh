@@ -38,6 +38,8 @@ else
   row "APK install" "✅" "$(du -h "$APK" | cut -f1)"
 fi
 
+# Neeche ke teen button (◁ ○ □) wala phone — sabse zyada jagah yahi leta hai, kuch inke peeche nahi jaana chahiye
+adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1; sleep 3
 adb logcat -c
 run_flow() { # name file [env...]
   local name=$1 file=$2; shift 2
@@ -52,6 +54,7 @@ run_flow() { # name file [env...]
   fi
 }
 run_flow "01 guest home + buy → login" "$FLOWS/01-guest-home.yaml"
+run_flow "05 edges: search, care box, page" "$FLOWS/05-edges.yaml"
 if [[ -n ${OTP:-} ]]; then
   run_flow "02 customer login" "$FLOWS/02-customer-login.yaml" -e PHONE="$PHONE" -e OTP="$OTP"
   run_flow "03 GPS (Fused) on address form" "$FLOWS/03-gps-address.yaml"

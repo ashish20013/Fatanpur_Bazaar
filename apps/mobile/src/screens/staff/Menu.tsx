@@ -1,9 +1,10 @@
 import React from 'react';
+import { WorkSwitch } from '../../components/WorkSwitch';
 import { useSettings } from '../../store/settings';
 import { linkShown } from '../../components/AppGate';
 import { RingSetupLink } from '../../components/RingSetup';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { Permission } from '@fb/shared-types';
+import { peopleWords, type Permission } from '@fb/shared-types';
 import type { StaffStackParamList } from '../../navigation/StaffStack';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
@@ -85,6 +86,8 @@ const LINKS: StaffLink[] = [
   { route: 'AdminPlans', label: 'Plans (weekly/monthly)', icon: 'calendar', group: 'Sales', adminOnly: true, perm: 'products.manage' },
 
   { route: 'AdminPeople', label: 'People: block / remove', icon: 'users', group: 'Team', perm: 'customers.view' },
+  // C292 — one number, several kinds of work
+  { route: 'AdminRoles', label: 'Roles', icon: 'user-plus', group: 'Team', adminOnly: true, globalOnly: true },
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true, perm: 'staff.view' },
   { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true, perm: 'partners.review' },
   { route: 'AdminDoctors', label: 'Doctors', icon: 'stethoscope', group: 'Team', perm: 'doctors.verify' },
@@ -131,7 +134,7 @@ export default function StaffMenuScreen(): React.JSX.Element {
     <ScrollView style={styles.screen} contentContainerStyle={styles.pad}>
       <View style={styles.who}>
         <Text style={styles.whoName}>{user?.name || user?.phone}</Text>
-        <Text style={styles.whoRole}>{user?.role}</Text>
+        <Text style={styles.whoRole}>{user?.roles.map((r) => peopleWords.en.roles[r]).join(' + ')}</Text>
       </View>
 
       {groups.map((g) => (
@@ -151,7 +154,7 @@ export default function StaffMenuScreen(): React.JSX.Element {
         </View>
       ))}
 
-      <RingSetupLink />
+      <RingSetupLink /><WorkSwitch />
 
       {/* The website's sidebar foot has a "Store" link beside Log out — the shopkeeper buys
           his own groceries with the same account. */}

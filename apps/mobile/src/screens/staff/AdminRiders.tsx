@@ -20,7 +20,7 @@ export default function AdminRidersScreen(): React.JSX.Element {
   const load = useCallback(async () => {
     try {
       const all = await api.get<StaffRow[]>('/admin/staff');
-      setRows(all.filter((s) => s.role === 'DELIVERY_BOY'));
+      setRows(all.filter((s) => (s.roles ?? [s.role]).includes('DELIVERY_BOY')));
     } catch (e) { setErr(errText(e, true)); }
   }, [setErr]);
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { WorkSwitch } from '../../components/WorkSwitch';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -227,7 +228,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       <View style={styles.account}>
         <Text style={styles.who}>{user?.name || user?.phone}</Text>
         <Text style={styles.whoRole}>{user?.role === 'DELIVERY_BOY' ? en.delivery.roleRider : user?.role}</Text>
-        <RingSetupLink />
+        <RingSetupLink /><WorkSwitch />
         {canSwitch ? (
           <Pressable style={styles.accountBtn} onPress={() => switchTo('customer')}>
             <Icon name="building-store" size={16} color={colors.em700} />

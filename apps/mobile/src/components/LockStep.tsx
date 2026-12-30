@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { lockWords, type MfaChallenge, type MfaSetup } from '@fb/shared-types';
 import { errText } from '../services/api';
 import { AuthApi } from '../services/auth';

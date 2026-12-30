@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { DoctorDept } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -65,7 +66,7 @@ export class DoctorsService {
     if (!all && !(await this.settings.feature('doctor'))) throw notFound();
     const [rows, maps] = (await Promise.all([
       this.db('doctor_depts').orderBy([{ column: 'sort_order' }, { column: 'id' }]),
-      this.db('doctor_dept_map as m').join('doctor_profiles as d', 'd.user_id', 'm.doctor_id').join('users as u', 'u.id', 'd.user_id').where({ 'd.is_listed': 1, 'u.role': 'DOCTOR', 'u.status': 'ACTIVE' }).whereNotNull('d.verified_at').select('m.doctor_id', 'm.dept_id'),
+      this.db('doctor_dept_map as m').join('doctor_profiles as d', 'd.user_id', 'm.doctor_id').join('users as u', 'u.id', 'd.user_id').where({ 'd.is_listed': 1, 'u.status': 'ACTIVE' }).where(holdsRole('u', 'DOCTOR')).whereNotNull('d.verified_at').select('m.doctor_id', 'm.dept_id'),
     ])) as [Row[], { doctor_id: number; dept_id: number }[]];
     const off = new Set(rows.filter((r) => Number(r.is_active) !== 1).map((r) => Number(r.id)));
     return rows
@@ -83,7 +84,7 @@ export class DoctorsService {
     if (!(await this.settings.feature('doctor'))) throw notFound();
     const q = this.db('doctor_profiles as d')
       .join('users as u', 'u.id', 'd.user_id')
-      .where({ 'd.is_listed': 1, 'u.role': 'DOCTOR', 'u.status': 'ACTIVE' })
+      .where({ 'd.is_listed': 1, 'u.status': 'ACTIVE' }).where(holdsRole('u', 'DOCTOR'))
       .whereNotNull('d.verified_at')
       .orderBy([{ column: 'd.is_available', order: 'desc' }, { column: 'd.display_name' }])
       .limit(100)
@@ -103,7 +104,7 @@ export class DoctorsService {
     if (!(await this.settings.feature('doctor'))) throw notFound();
     const r = (await this.db('doctor_profiles as d')
       .join('users as u', 'u.id', 'd.user_id')
-      .where({ 'd.user_id': id, 'd.is_listed': 1, 'u.role': 'DOCTOR', 'u.status': 'ACTIVE' })
+      .where({ 'd.user_id': id, 'd.is_listed': 1, 'u.status': 'ACTIVE' }).where(holdsRole('u', 'DOCTOR'))
       .whereNotNull('d.verified_at')
       .first('d.*')) as Row | undefined;
     if (!r) throw notFound();

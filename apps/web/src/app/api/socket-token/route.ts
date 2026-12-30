@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { roleOfPath } from '@/lib/panels';
 import { AT_COOKIE } from '@/lib/session';
 
 /**
@@ -13,5 +14,5 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const token = req.cookies.get(AT_COOKIE)?.value;
   if (!token) return NextResponse.json({ ok: false, error: { code: 'UNAUTHENTICATED', message: 'पहले लॉगिन करें' } }, { status: 401 });
-  return NextResponse.json({ ok: true, data: { token } }, { headers: { 'cache-control': 'no-store' } });
+  return NextResponse.json({ ok: true, data: { token, role: roleOfPath(URL.parse(req.headers.get('referer') ?? '')?.pathname ?? '') ?? undefined } }, { headers: { 'cache-control': 'no-store' } });
 }

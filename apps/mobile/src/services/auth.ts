@@ -1,4 +1,4 @@
-import type { AuthResponse, MeResponse, MfaChallenge, MfaSetup, OtpSendResponse } from '@fb/shared-types';
+import type { AuthResponse, MeResponse, MfaChallenge, MfaSetup, OtpSendResponse, Role } from '@fb/shared-types';
 import { api, setTokens } from './api';
 import { getOrCreateDeviceId } from './storage';
 import { deactivateDeviceToken } from './fcm';
@@ -8,6 +8,9 @@ async function keepSession(res: AuthResponse): Promise<void> {
   // A11 — what he put in the bag before logging in stays in it
   await api.post('/cart/merge', {}).catch(() => undefined);
 }
+
+/** A server from before C292 names only the one role. */
+const withRoles = <U extends { role: Role; roles?: Role[] }>(u: U): U & { roles: Role[] } => ({ ...u, roles: u.roles?.length ? u.roles : [u.role] });
 
 /** Thin wrapper over /auth/* — matches apps/api/src/modules/auth/auth.controller.ts exactly. */
 export const AuthApi = {
@@ -26,8 +29,9 @@ export const AuthApi = {
       deviceId,
       platform: 'ANDROID',
     });
-    if (!('mfa' in res)) await keepSession(res);
-    return res;
+    if ('mfa' in res) return res;
+    await keepSession(res);
+    return { ...res, user: withRoles(res.user) };
   },
 
   /** C268 — second step of a staff login; `confirm` when the lock is being set up in the same breath. */
@@ -35,14 +39,14 @@ export const AuthApi = {
     const deviceId = await getOrCreateDeviceId();
     const res = await api.post<AuthResponse & { backupCodes?: string[] }>(confirm ? '/auth/mfa/setup/confirm' : '/auth/mfa/verify', { ticket, code, deviceId, platform: 'ANDROID' });
     await keepSession(res);
-    return res;
+    return { ...res, user: withRoles(res.user) };
   },
   lockSetup(ticket: string): Promise<MfaSetup> {
     return api.post<MfaSetup>('/auth/mfa/setup', { ticket });
   },
 
-  me(): Promise<MeResponse> {
-    return api.get<MeResponse>('/auth/me');
+  async me(): Promise<MeResponse> {
+    return withRoles(await api.get<MeResponse>('/auth/me'));
   },
 
   /** Deactivates this device's FCM token first — a stale token would otherwise keep buzzing. */

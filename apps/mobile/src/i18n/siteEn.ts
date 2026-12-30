@@ -23,7 +23,7 @@ export const siteEn: SiteDict = {
     roleSeller: 'Seller (shopkeeper)',
     shopApply: 'Add your shop in this category',
     shopApplyLead: (c: string) => `Do you run a ${c} shop? Sell your goods on Fatanpur Bazaar.`,
-    already: (r: string) => `With this number you are already our ${r}. One mobile number has one kind of work. To add another, sign in with a different number and register.`,
+    already: (r: string) => `With this number you already work as: ${r}.`,
     alreadyTitle: 'You have already joined',
     alreadyOpen: 'Open my panel',
     staffWord: 'staff',

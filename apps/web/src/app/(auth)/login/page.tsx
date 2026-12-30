@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { isFeatureOn } from '@fb/shared-types';
+import { isFeatureOn, ROLE_HOME } from '@fb/shared-types';
 import { Icon } from '@/components/icons';
 import { LoginForm } from '@/components/LoginForm';
 import { SafeImg } from '@/components/SafeImg';
@@ -22,14 +22,6 @@ export const metadata: Metadata = buildMetadata({
   noindex: true,
 });
 
-const HOME: Record<string, string> = {
-  CUSTOMER: '/mera',
-  ADMIN: '/admin',
-  SUPERVISOR: '/supervisor',
-  DELIVERY_BOY: '/delivery',
-  SELLER: '/seller',
-};
-
 export default async function LoginPage({
   searchParams,
 }: {
@@ -39,7 +31,7 @@ export default async function LoginPage({
   const t = dict(lang);
   const next = safeNext(sp.next);
   // Already logged in → straight to their own home (role comes from the backend).
-  if (me) redirect(me.role === 'CUSTOMER' ? (next ?? '/mera') : (HOME[me.role] ?? '/'));
+  if (me) redirect(me.role === 'CUSTOMER' ? (next ?? '/mera') : ROLE_HOME[me.role]);
 
   return (
     <main

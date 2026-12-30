@@ -6,12 +6,8 @@ import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { PartnersService } from './partners.service';
 import { ApplySchema, DecisionSchema, ListQuerySchema, OwnerSchema, RejectSchema, type ApplyDto } from './partners.schemas';
 
-/**
- * Customer side — apply, see, withdraw. CUSTOMER only: a seller/worker/rider/staff has nothing to
- * apply for, and the service says so in words rather than a bare 403.
- */
+/** The person's own side — apply, see, withdraw. C292: whoever already has one kind of work may ask for another. */
 @Controller('partners/applications')
-@Roles('CUSTOMER')
 export class PartnerApplyController {
   constructor(private readonly partners: PartnersService) {}
 

@@ -3,6 +3,7 @@ import type { Knex } from 'knex';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PAPERS_WITH_NUMBER, RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, RIDE_MAX_SEATS, RIDE_PERSON_DOCS, cleanPaperNumber, paperNumberError, type RideDocKind, type RideLegalCheck, type RideVehicle, type RideVehicleDoc, type RideVehicleKind } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -128,7 +129,8 @@ export class RideVehiclesService implements OnModuleInit {
     const q = conn('ride_vehicles as v')
       .join('users as u', 'u.id', 'v.rider_id')
       .join('staff_profiles as s', 's.user_id', 'u.id')
-      .where({ 'v.kind': kind, 'v.status': 'APPROVED', 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE' })
+      .where({ 'v.kind': kind, 'v.status': 'APPROVED', 'u.status': 'ACTIVE' })
+      .where(holdsRole('u', 'DELIVERY_BOY'))
       .orderBy('v.id', 'asc')
       .select('v.id', 'v.rider_id', 's.ride_only');
     if (!anyDuty) q.where('s.is_available', 1);
@@ -159,7 +161,8 @@ export class RideVehiclesService implements OnModuleInit {
   async readyVehicleIds(kind?: RideVehicleKind): Promise<number[]> {
     const rows = (await this.db('ride_vehicles as v')
       .join('users as u', 'u.id', 'v.rider_id')
-      .where({ 'v.status': 'APPROVED', 'u.role': 'DELIVERY_BOY', 'u.status': 'ACTIVE' })
+      .where({ 'v.status': 'APPROVED', 'u.status': 'ACTIVE' })
+      .where(holdsRole('u', 'DELIVERY_BOY'))
       .modify((q) => (kind ? q.where('v.kind', kind) : q))
       .select('v.id', 'v.rider_id', 'v.kind')) as { id: number; rider_id: number; kind: RideVehicleKind }[];
     if (!rows.length) return [];
@@ -251,7 +254,7 @@ export class RideVehiclesService implements OnModuleInit {
 
   /** C191 — "only rides": deliveries never ring him; a ride rings him after the delivery riders had their turn. */
   async setRideOnly(riderId: number, rideOnly: boolean, actor: AuthUser, ip: string): Promise<void> {
-    const p = await this.db('staff_profiles as s').join('users as u', 'u.id', 's.user_id').where({ 's.user_id': riderId, 'u.role': 'DELIVERY_BOY' }).first('s.ride_only');
+    const p = await this.db('staff_profiles as s').join('users as u', 'u.id', 's.user_id').where({ 's.user_id': riderId }).where(holdsRole('u', 'DELIVERY_BOY')).first('s.ride_only');
     if (!p) throw notFound();
     await this.db('staff_profiles').where({ user_id: riderId }).update({ ride_only: rideOnly ? 1 : 0 });
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'rider.ride_only', entityType: 'user', entityId: riderId, before: { rideOnly: Number(p.ride_only) === 1 }, after: { rideOnly }, ip });

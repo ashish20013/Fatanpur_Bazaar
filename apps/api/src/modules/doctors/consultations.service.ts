@@ -1,6 +1,7 @@
 import { sayWhen } from '@fb/shared-types';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -113,7 +114,7 @@ export class ConsultationsService implements OnModuleInit {
     const rows = (await this.db('doctor_slots as s')
       .join('doctor_profiles as d', 'd.user_id', 's.doctor_id')
       .join('users as u', 'u.id', 's.doctor_id')
-      .where({ 's.doctor_id': doctorId, 's.status': 'OPEN', 'd.is_listed': 1, 'd.is_available': 1, 'u.role': 'DOCTOR', 'u.status': 'ACTIVE' })
+      .where({ 's.doctor_id': doctorId, 's.status': 'OPEN', 'd.is_listed': 1, 'd.is_available': 1, 'u.status': 'ACTIVE' }).where(holdsRole('u', 'DOCTOR'))
       .whereNotNull('d.verified_at')
       .whereBetween('s.slot_date', [today, addDays(today, 14)])
       .orderBy([{ column: 's.slot_date' }, { column: 's.start_time' }])
@@ -129,7 +130,7 @@ export class ConsultationsService implements OnModuleInit {
     if (b.payMethod === 'ONLINE' && !(await this.payments.gatewayReady()).ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE', { reason: 'ऑनलाइन भुगतान अभी चालू नहीं है — वॉलेट से दें', reasonEn: 'Online payment is not on yet — pay from the wallet' });
     const pct = Math.min(50, Math.max(0, await this.settings.num('doctor_commission_pct', 0)));
     const no = await this.db.transaction(async (trx) => {
-      const d = (await trx('doctor_profiles as d').join('users as u', 'u.id', 'd.user_id').where({ 'd.user_id': b.doctorId, 'd.is_listed': 1, 'd.is_available': 1, 'u.role': 'DOCTOR', 'u.status': 'ACTIVE' }).whereNotNull('d.verified_at').first('d.fee', 'd.display_name')) as Row | undefined;
+      const d = (await trx('doctor_profiles as d').join('users as u', 'u.id', 'd.user_id').where({ 'd.user_id': b.doctorId, 'd.is_listed': 1, 'd.is_available': 1, 'u.status': 'ACTIVE' }).where(holdsRole('u', 'DOCTOR')).whereNotNull('d.verified_at').first('d.fee', 'd.display_name')) as Row | undefined;
       if (!d) throw notFound();
       const slot = (await trx('doctor_slots').where({ id: b.slotId, doctor_id: b.doctorId }).forUpdate().first()) as Row | undefined;
       if (!slot) throw notFound();

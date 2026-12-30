@@ -11,7 +11,7 @@ import { join as nsJoin } from '@/lib/i18n/ns/join';
 import { shopKyc as nsShopKyc } from '@/lib/i18n/ns/shopKyc';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
 import { care as nsCare, careWords } from '@/lib/i18n/ns/care';
-import { HOSPITAL_TYPES, LAB_KINDS, LAB_TYPES, careLawPapers, type CareKind, type CareType } from '@fb/shared-types';
+import { HOSPITAL_TYPES, LAB_KINDS, LAB_TYPES, careLawPapers, type CareKind, type CareType, type Role } from '@fb/shared-types';
 import { ShopPinField, type ShopPin } from './ShopPinField';
 import { KycDocs } from './KycDocs';
 import { DeptPicker } from './DeptPicker';
@@ -45,7 +45,7 @@ const TONE: Record<AppStatus, 'ok' | 'warn' | 'danger' | 'muted'> = { PENDING: '
  * ⚠️ The form only ASKS. It sends `requestedRole`, never `role`, and the API stores it as a request;
  * the account's role changes only when an admin approves it. So nothing here is a security gate.
  */
-export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string; rides?: boolean; medical?: boolean; care?: 'LAB' | 'HOSPITAL' } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null }): React.ReactNode {
+export function PartnerApply({ lang, apps, defaultName, category = null, doctorDoor = false, only = null, held = [] }: { lang: Lang; apps: MyApplication[]; defaultName: string; category?: { slug: string; name: string; rides?: boolean; medical?: boolean; care?: 'LAB' | 'HOSPITAL' } | null; doctorDoor?: boolean; only?: PartnerRoleKey | null; held?: Role[] }): React.ReactNode {
   const t = pickNs(lang, { partner: nsPartner }).partner;
   const k = pickNs(lang, { shopKyc: nsShopKyc }).shopKyc;
   const j = pickNs(lang, { join: nsJoin }).join;
@@ -136,7 +136,7 @@ export function PartnerApply({ lang, apps, defaultName, category = null, doctorD
     { key: 'WORKER', label: t.roleWorker, hint: t.roleWorkerHint },
     { key: 'DELIVERY_BOY', label: t.roleRider, hint: t.roleRiderHint },
     ...(doctorDoor ? [{ key: 'DOCTOR' as const, label: t.roleDoctor, hint: t.roleDoctorHint }] : []),
-  ];
+  ].filter((r) => r.key === 'SELLER' || !held.includes(r.key as Role)) as { key: PartnerRoleKey; label: string; hint: string }[];
 
   return (
     <div className="space-y-4">

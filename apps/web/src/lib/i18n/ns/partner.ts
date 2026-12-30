@@ -12,7 +12,7 @@ const hi = {
   // v2 P9b — category page + apply form
   shopApply: 'इस श्रेणी में दुकान जोड़ें',
   shopApplyLead: (c: string) => `आपकी ${c} की दुकान है? फतनपुर बाज़ार पर अपना सामान बेचें।`,
-  already: (r: string) => `इस नंबर से आप ${r} के रूप में जुड़े हैं। एक मोबाइल नंबर से एक ही काम जुड़ता है। दूसरा काम जोड़ना हो तो दूसरे नंबर से लॉगिन करके रजिस्ट्रेशन करें।`,
+  already: (r: string) => `इस नंबर से आप ${r} के रूप में जुड़े हैं।`,
   alreadyTitle: 'आप पहले से जुड़े हैं',
   alreadyOpen: 'अपना पैनल खोलें',
   staffWord: 'स्टाफ़',
@@ -71,7 +71,7 @@ const en: Widen<typeof hi> = {
   applyTitle: 'Join Fatanpur Bazaar',
   shopApply: 'Add your shop in this category',
   shopApplyLead: (c) => `Do you run a ${c} shop? Sell your goods on Fatanpur Bazaar.`,
-  already: (r) => `With this number you are already our ${r}. One mobile number has one kind of work. To add another, sign in with a different number and register.`,
+  already: (r) => `With this number you already work as: ${r}.`,
   alreadyTitle: 'You have already joined',
   alreadyOpen: 'Open my panel',
   staffWord: 'staff',

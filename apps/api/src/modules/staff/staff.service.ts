@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { ADMIN_ONLY_PERMISSIONS, ALL_PERMISSIONS, RIDER_GRANTABLE_PERMISSIONS, SCOPED_ADMIN_DEFAULT_PERMISSIONS, type Permission, type Role } from '@fb/shared-types';
+import { ADMIN_ONLY_PERMISSIONS, ALL_PERMISSIONS, RIDER_GRANTABLE_PERMISSIONS, SCOPED_ADMIN_DEFAULT_PERMISSIONS, sortRoles, STAFF_ROLES, type Permission, type Role } from '@fb/shared-types';
+import { heldRoles, holdsRole, writeRoles } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, forbidden, notFound } from '../../common/errors';
@@ -116,7 +117,8 @@ export class StaffService {
     if (await isNumberBlocked(this.db, phone, this.env)) throw conflict('यह नंबर रोका हुआ है — पहले "रोके हुए नंबर" से हटाएँ', undefined, 'This number is blocked — free it first under Blocked numbers');
     const result = await this.db.transaction(async (trx) => {
       const existing = await trx('users').where({ phone }).forUpdate().first('id', 'role', 'status');
-      if (existing && existing.role !== 'CUSTOMER') throw conflict('यह नंबर पहले से स्टाफ़ है', undefined, 'This number is already a staff member');
+      const had = existing ? await heldRoles(trx, existing.id) : [];
+      if (had.includes(dto.role as Role)) throw conflict('यह नंबर पहले से स्टाफ़ है', undefined, 'This number is already a staff member');
       // Turning an existing customer account into staff (and re-activating it) is an ADMIN decision —
       // a rider manager could otherwise convert any shopper, or revive a customer an admin banned.
       if (existing && limited) throw new AppError('FORBIDDEN', { reason: 'यह नंबर ग्राहक का है — इसे डिलीवरी पार्टनर सिर्फ़ एडमिन बना सकते हैं', reasonEn: 'This number belongs to a customer — only an admin can convert it' });
@@ -127,7 +129,8 @@ export class StaffService {
         // Promote an existing customer: history (cart/orders/wallet) stays; every session is revoked.
         id = existing.id;
         promoted = true;
-        await trx('users').where({ id }).update({ role: dto.role, name: dto.name, created_by: actor.id, status: 'ACTIVE' });
+        await trx('users').where({ id }).update({ name: dto.name, created_by: actor.id, status: 'ACTIVE' });
+        await writeRoles(trx, id, [...had, dto.role as Role], actor.id);
         await this.tokens.revokeAll(id, 'promoted', trx);
       } else {
         [id] = await trx('users').insert({ phone, name: dto.name, role: dto.role, status: 'ACTIVE', created_by: actor.id, referral_code: referralCode(10) });
@@ -135,7 +138,8 @@ export class StaffService {
       }
       const dupCode = await trx('staff_profiles').where({ employee_code: employeeCode }).first('user_id');
       if (dupCode) throw conflict('यह कर्मचारी कोड पहले से इस्तेमाल हो रहा है');
-      await trx('staff_profiles').insert({
+      await trx('staff_profiles')
+        .insert({
         user_id: id,
         employee_code: employeeCode,
         vehicle_type: dto.vehicleType ?? null,
@@ -143,10 +147,12 @@ export class StaffService {
         designation: dto.designation ?? null,
         supervisor_id: dto.supervisorId ?? null,
         joined_on: trx.raw('CURDATE()'),
-      });
+      })
+        .onConflict('user_id')
+        .merge(['vehicle_type', 'vehicle_number', 'designation', 'supervisor_id']);
       for (const code of grants) await trx('user_permissions').insert({ user_id: id, permission_code: code, granted: 1, granted_by: actor.id });
       await this.audit.log(
-        { actorId: actor.id, actorRole: actor.role, action: 'staff.create', entityType: 'user', entityId: id, before: existing ? { role: 'CUSTOMER' } : null, after: { phone, role: dto.role, permissions: grants, promoted }, ip },
+        { actorId: actor.id, actorRole: actor.role, action: 'staff.create', entityType: 'user', entityId: id, before: existing ? { roles: had } : null, after: { phone, role: dto.role, permissions: grants, promoted }, ip },
         trx,
       );
       await this.notify.send({ userId: id, type: 'staff.created', title: 'स्टाफ़ खाता बना', body: 'आपका स्टाफ़ खाता बन गया है — अपने फ़ोन नंबर और OTP से लॉगिन करें।', channels: ['IN_APP'] }, trx);
@@ -169,16 +175,17 @@ export class StaffService {
   async list(): Promise<unknown[]> {
     const rows = await this.db('users as u')
       .join('staff_profiles as s', 's.user_id', 'u.id')
-      .whereIn('u.role', ['ADMIN', 'SUPERVISOR', 'DELIVERY_BOY'])
+      .where(holdsRole('u', 'ADMIN', 'SUPERVISOR', 'DELIVERY_BOY'))
       .whereNot('u.status', 'DELETED')
       .orderBy('u.role')
       .orderBy('u.id')
       .select('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 'u.is_global_admin as isGlobalAdmin', 'u.last_login_at as lastLoginAt', 's.employee_code as employeeCode', 's.vehicle_type as vehicleType', 's.is_available as isAvailable', 's.ride_only as rideOnly', 's.cod_in_hand as codInHand', 's.total_deliveries as totalDeliveries', 's.rating_avg as ratingAvg');
-    return rows.map((r: { phone: string }) => ({ ...r, phone: localPhone(r.phone) }));
+    const beside = (await this.db('user_roles').select('user_id', 'role')) as { user_id: number; role: Role }[];
+    return rows.map((r: { id: number; phone: string; role: Role }) => ({ ...r, phone: localPhone(r.phone), roles: sortRoles([r.role, ...beside.filter((x) => Number(x.user_id) === Number(r.id)).map((x) => x.role)]) }));
   }
 
   async detail(id: number): Promise<unknown> {
-    const u = await this.db('users as u').leftJoin('staff_profiles as s', 's.user_id', 'u.id').where('u.id', id).whereIn('u.role', ['ADMIN', 'SUPERVISOR', 'DELIVERY_BOY']).first('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 'u.is_global_admin as isGlobalAdmin', 's.employee_code as employeeCode', 's.vehicle_type as vehicleType', 's.vehicle_number as vehicleNumber');
+    const u = await this.db('users as u').leftJoin('staff_profiles as s', 's.user_id', 'u.id').where('u.id', id).where(holdsRole('u', 'ADMIN', 'SUPERVISOR', 'DELIVERY_BOY')).first('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 'u.is_global_admin as isGlobalAdmin', 's.employee_code as employeeCode', 's.vehicle_type as vehicleType', 's.vehicle_number as vehicleNumber');
     if (!u) throw notFound();
     const overrides = await this.db('user_permissions').where({ user_id: id }).select('permission_code as code', 'granted');
     const global = u.role === 'ADMIN' && Number(u.isGlobalAdmin) === 1;
@@ -218,14 +225,13 @@ export class StaffService {
       if (u.role === 'ADMIN') await this.assertNotLastAdmin(trx, u, 'downgrade');
       // The manager's grants belong to the job he had. Leaving them attached would quietly hand a
       // demoted admin the same access under a smaller role.
-      if (u.role === 'ADMIN') await trx('user_permissions').where({ user_id: id }).delete();
-      await trx('users').where({ id }).update({ role });
-      if (role === 'CUSTOMER') await trx('user_permissions').where({ user_id: id }).delete();
-      else if (!(await trx('staff_profiles').where({ user_id: id }).first('user_id'))) {
+      // C292 — the other work he does (a shop, a doctor's desk) is not touched here; that is the Roles page.
+      const { after } = await writeRoles(trx, id, [...(await heldRoles(trx, id)).filter((r) => r !== u.role), role], actor.id);
+      if (after.some((r) => STAFF_ROLES.includes(r)) && !(await trx('staff_profiles').where({ user_id: id }).first('user_id'))) {
         await trx('staff_profiles').insert({ user_id: id, employee_code: await this.nextEmployeeCode(trx) });
       }
       await this.tokens.revokeAll(id, 'role_change', trx);
-      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'staff.role_change', entityType: 'user', entityId: id, before: { role: u.role }, after: { role }, reason, ip }, trx);
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'staff.role_change', entityType: 'user', entityId: id, before: { role: u.role }, after: { roles: after }, reason, ip }, trx);
     });
     this.identity.invalidate(id);
   }

@@ -6,8 +6,9 @@ import { ApiError, safeApi } from '@/lib/api';
 import { authed, getMeOrFail } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { currentLang } from '@/lib/session';
-import { isFeatureOn } from '@fb/shared-types';
-import { getShell, staffHome } from '@/lib/shell';
+import { isFeatureOn, ROLE_HOME, roleWords } from '@fb/shared-types';
+import { panelsOf } from '@/lib/panels';
+import { getShell } from '@/lib/shell';
 import { buttonClass } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
  *
  * Whether this page exists is decided by the API, not here: while the owner keeps
  * `feature_partner_apply_enabled` OFF, `/partners/applications/mine` answers 404 and so does this page.
- * Only customers apply — anybody who already has a role goes back to their account.
+ * C292 — whoever has one kind of work may ask for another; one he has already only gets the way to its panel.
  */
 export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string; role?: string }> }): Promise<ReactNode> {
   const [lang, me, sp] = await Promise.all([currentLang(), getMeOrFail(), searchParams]);
@@ -29,15 +30,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const only = (['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR'] as const).find((r) => r === sp.role) ?? null;
   const back = `/mera/partner?${new URLSearchParams({ ...(slug ? { category: slug } : {}), ...(only ? { role: only } : {}) }).toString()}`;
   if (!me) redirect(slug || only ? `/login?next=${encodeURIComponent(back)}` : '/login');
-  if (me.role !== 'CUSTOMER') {
+  const panels = panelsOf(me.roles, lang);
+  // a second shop is possible (a medical store beside a grocery), a second go at being a rider is not
+  if (only && only !== 'SELLER' && me.roles.includes(only)) {
     // said here, not a silent jump to the account page: people did not know why the form would not open
     const w = dict(lang).partner;
-    const name = me.role === 'SELLER' ? w.roleSeller : me.role === 'WORKER' ? w.roleWorker : me.role === 'DELIVERY_BOY' ? w.roleRider : me.role === 'DOCTOR' ? w.roleDoctor : w.staffWord;
     return (
       <div className="mx-auto max-w-xl space-y-3">
         <h1 className="text-xl font-bold">{w.alreadyTitle}</h1>
-        <p className="text-body">{w.already(name)}</p>
-        <Link href={staffHome(me.role) ?? '/mera'} prefetch={false} className={buttonClass('primary', 'md')}>{w.alreadyOpen}</Link>
+        <p className="text-body">{w.already(roleWords[lang].works[only])}</p>
+        <Link href={ROLE_HOME[only]} prefetch={false} className={buttonClass('primary', 'md')}>{w.alreadyOpen}</Link>
       </div>
     );
   }
@@ -56,7 +58,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     <div className="mx-auto max-w-xl space-y-3">
       <h1 className="text-xl font-bold">{t.applyTitle}</h1>
       <p className="text-base text-ink-2">{t.applyLead}</p>
-      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} category={category} only={only === 'DOCTOR' && !doctorOn ? null : only} doctorDoor={doctorDoor && doctorOn} />
+      {panels.length ? <p className="text-base">{roleWords[lang].haveNow}: {panels.map((p) => p.label).join(', ')}</p> : null}
+      <PartnerApply lang={lang} apps={apps} defaultName={me.name ?? ''} category={category} only={only === 'DOCTOR' && !doctorOn ? null : only} doctorDoor={doctorDoor && doctorOn} held={me.roles} />
     </div>
   );
 }

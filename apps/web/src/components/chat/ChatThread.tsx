@@ -17,7 +17,7 @@ import { ChatLog } from './ChatLog';
  * returns the ChatView (`/chats/support` or `/chats/<id>`). Online dot, read ticks, blocked reasons; live over the
  * socket, polling as the fallback. Nobody's phone number is anywhere in it.
  */
-export function ChatThread({ lang, source, welcome, hours, initialText = '' }: { lang: Lang; source: string; welcome?: string; hours?: string; initialText?: string }): React.ReactNode {
+export function ChatThread({ lang, source, welcome, hours, initialText = '', boxed = false }: { lang: Lang; source: string; welcome?: string; hours?: string; initialText?: string; boxed?: boolean }): React.ReactNode {
   const t = pickNs(lang, { support: nsSupport }).support;
   const tc = pickNs(lang, { call: nsCall }).call;
   const [v, setV] = useState<ChatView | null>(null);
@@ -100,7 +100,7 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
   };
 
   return (
-    <section data-chat className="fb-card flex flex-col gap-3 p-4">
+    <section data-chat className={boxed ? 'fb-care-in' : 'fb-card flex flex-col gap-3 p-4'}>
       <header className="flex items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">{v?.peerName ?? t.title}</h1>
@@ -129,7 +129,7 @@ export function ChatThread({ lang, source, welcome, hours, initialText = '' }: {
           </div>
         ) : null}
       </header>
-      <div className="max-h-[60dvh] min-h-[240px] space-y-2 overflow-y-auto rounded-lg bg-paper p-3" aria-live="polite">
+      <div className={`${boxed ? 'min-h-0 flex-1' : 'max-h-[60dvh] min-h-[240px]'} space-y-2 overflow-y-auto rounded-lg bg-paper p-3`} aria-live="polite">
         {v?.hasMore ? (
           <button type="button" onClick={() => void older()} className={buttonClass('ghost', 'sm')}>{t.older}</button>
         ) : null}

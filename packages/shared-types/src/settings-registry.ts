@@ -452,6 +452,10 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   }),
   activity_log_retention_days: S('security', 'int', 'गतिविधि रिकॉर्ड कितने दिन रखें', 'Keep activity records (days)', { min: 30, max: 730, globalOnly: true }),
   maintenance_mode: S('system', 'bool', 'रखरखाव मोड (दुकान बंद)', 'Maintenance mode (shop closed)', { globalOnly: true, confirm: true }),
+  // C293 — the night is quiet for everybody: customers, partners and staff
+  quiet_hours_enabled: S('system', 'bool', 'रात में सूचना और कॉल बंद', 'Night: no notifications and no calls', { globalOnly: true, helpHi: 'इस समय किसी के फ़ोन पर सूचना, घंटी या कॉल नहीं जाती। सूचनाएं ऐप की घंटी वाली सूची में मिलती हैं। सवारी का SOS और डॉक्टर की पहले से बुक वीडियो कॉल चलती रहती है', helpEn: 'No phone gets a push, a ring or a call in these hours. Notices wait in the bell list. A ride SOS and a booked doctor video call still get through' }),
+  quiet_hours_from: S('system', 'string', 'रात कब से', 'Night starts', { pattern: HHMM, globalOnly: true, helpHi: '24 घंटे वाली घड़ी, जैसे 23:00', helpEn: '24-hour clock, e.g. 23:00' }),
+  quiet_hours_till: S('system', 'string', 'रात कब तक', 'Night ends', { pattern: HHMM, globalOnly: true, helpHi: 'जैसे 04:00', helpEn: 'e.g. 04:00' }),
   push_enabled: S('system', 'bool', 'पुश सूचनाएं', 'Push notifications'),
   rx_retention_days: S('system', 'int', 'पर्ची कितने दिन रखें', 'Keep prescriptions (days)', { min: 30, max: 3650, globalOnly: true }),
   global_admin_phone: S('system', 'string', 'मुख्य एडमिन का नंबर', 'Owner phone', { envOnly: true }),

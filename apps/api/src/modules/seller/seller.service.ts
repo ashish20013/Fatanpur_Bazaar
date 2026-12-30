@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { SellerHome, SellerTask, SellerTaskStatus } from '@fb/shared-types';
+import { deskShop } from '../../common/shop-kind';
 import { KNEX } from '../../database/knex.provider';
 import { conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -117,9 +118,9 @@ export class SellerService implements OnModuleInit {
   // ───────────── the shop's own screens ─────────────
 
   private async myShop(u: AuthUser): Promise<{ id: number; name: string; status: string }> {
-    const s = (await this.db('sellers').where({ user_id: u.id }).whereNot('status', 'ARCHIVED').first('id', 'name', 'status')) as { id: number; name: string; status: string } | undefined;
+    const s = await deskShop(this.db, u.id);
     if (!s) throw notFound();
-    return { id: Number(s.id), name: s.name, status: s.status };
+    return s;
   }
 
   /**

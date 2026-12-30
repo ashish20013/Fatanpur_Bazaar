@@ -1,12 +1,13 @@
-import type { ApiResponse, PageMeta } from '@fb/shared-types';
+import { ROLE_HEADER, type ApiResponse, type PageMeta } from '@fb/shared-types';
 import { API_INTERNAL_URL } from './env';
 import { clientIpFrom, edgeHeaders } from './edge';
+import { roleOfPath } from './panels';
 
 /** A slow API must not hold every page open. Five seconds is already a very long page on 3G. */
 const TIMEOUT_MS = 5_000;
 
 /**
- * The shopper's address, read from this request's headers — but only for calls made on his behalf.
+ * The shopper's address and the panel he has open (C292), read from this request's headers — but only for calls made on his behalf.
  *
  * ⚠️ Not for cached public reads. Next keys its fetch cache on the request headers, so a page
  * fetched with each visitor's address would be a different cache entry for every visitor and the
@@ -16,12 +17,14 @@ const TIMEOUT_MS = 5_000;
  * `next/headers` only works while rendering a request; outside one (a build, a cron) there is no
  * shopper, and null is the honest answer.
  */
-async function shopperIp(): Promise<string | null> {
+async function onBehalf(): Promise<Record<string, string>> {
   try {
     const { headers } = await import('next/headers');
-    return clientIpFrom(await headers());
+    const h = await headers();
+    const role = roleOfPath(h.get('x-fb-path') ?? '');
+    return { ...edgeHeaders(clientIpFrom(h)), ...(role ? { [ROLE_HEADER]: role } : {}) };
   } catch {
-    return null;
+    return edgeHeaders(null);
   }
 }
 
@@ -81,7 +84,7 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   const cached = !opts.token && !opts.method && opts.revalidate !== undefined;
   const init: RequestInit & { next?: { revalidate?: number; tags?: string[] } } = {
     method: opts.method ?? 'GET',
-    headers: { ...buildHeaders(opts), ...edgeHeaders(cached ? null : await shopperIp()) },
+    headers: { ...buildHeaders(opts), ...(cached ? edgeHeaders(null) : await onBehalf()) },
     signal: opts.signal ?? AbortSignal.timeout(TIMEOUT_MS),
   };
   if (opts.body !== undefined) init.body = opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body);
@@ -116,7 +119,7 @@ export async function apiPaged<T>(path: string, opts: ApiOptions = {}): Promise<
   try {
     res = await fetch(url, {
       method: opts.method ?? 'GET',
-      headers: { ...buildHeaders(opts), ...edgeHeaders(cached ? null : await shopperIp()) },
+      headers: { ...buildHeaders(opts), ...(cached ? edgeHeaders(null) : await onBehalf()) },
       cache: cached ? undefined : 'no-store',
       next: cached ? { revalidate: opts.revalidate, tags: opts.tags } : undefined,
       signal: opts.signal ?? AbortSignal.timeout(TIMEOUT_MS),

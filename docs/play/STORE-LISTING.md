@@ -9,7 +9,7 @@ Listing me sirf wahi likha hai jo pehli release me chalu rahega. Sawari / doctor
 
 **App name**
 ```
-फतनपुर बाज़ार
+Fatanpur Bazaar
 ```
 **Short description**
 ```

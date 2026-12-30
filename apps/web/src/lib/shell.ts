@@ -34,29 +34,3 @@ export const getShell = cache(async (): Promise<Shell> => {
   const addressLabel = chosen ? [vName(chosen), chosen.line1].filter(Boolean).join(' · ') : (village?.name ?? null);
   return { lang, settings, home, villages, cart, me, addresses, addressId: chosen?.id ?? null, addressLabel };
 });
-
-/**
- * Where a staff member's own panel lives. Null for a customer (and for a signed-out visitor), so
- * the shortcut in the profile menu simply is not rendered for them.
- *
- * ⚠️ Presentation only, exactly like the redirect after login. Whether this person may open that
- * panel is decided by the guards on the API; a link is not access.
- */
-export function staffHome(role: string | null | undefined): string | null {
-  switch (role) {
-    case 'ADMIN':
-      return '/admin';
-    case 'SUPERVISOR':
-      return '/supervisor';
-    case 'DELIVERY_BOY':
-      return '/delivery';
-    case 'SELLER':
-      return '/seller';
-    case 'WORKER':
-      return '/worker';
-    case 'DOCTOR':
-      return '/doctor-panel';
-    default:
-      return null;
-  }
-}

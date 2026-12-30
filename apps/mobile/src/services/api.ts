@@ -1,4 +1,4 @@
-import { ERROR_CATALOG, formatMessage, type ErrorCode } from '@fb/shared-types';
+import { ROLE_HEADER, ERROR_CATALOG, formatMessage, type ErrorCode } from '@fb/shared-types';
 import { CONFIG } from '../config';
 import { hi } from '../i18n/hi';
 import { appEn } from '../i18n/appEn';
@@ -107,6 +107,13 @@ export async function restoreTokens(): Promise<boolean> {
   return true;
 }
 
+/** C292 — the role he works in now. The server takes it only if he holds it. */
+let workRole: string | null = null;
+export function setActingRole(role: string | null): void {
+  workRole = role;
+}
+export const actingRole = (): string | null => workRole;
+
 export function hasSession(): boolean {
   return accessToken !== null;
 }
@@ -137,6 +144,7 @@ async function rawFetch(path: string, opts: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
   if (!opts.form) headers['Content-Type'] = 'application/json';
   if (!opts.skipAuth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (workRole) headers[ROLE_HEADER] = workRole;
   headers['X-Platform'] = 'ANDROID';
   headers['X-Device-Id'] = await getOrCreateDeviceId();
   return fetch(`${CONFIG.apiUrl}${path}`, {

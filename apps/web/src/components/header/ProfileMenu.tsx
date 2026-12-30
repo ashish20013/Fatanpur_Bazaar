@@ -1,5 +1,6 @@
 'use client';
 
+import type { PanelLink } from '@/lib/panels';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { JoinRole, MenuDoor } from '@fb/shared-types';
@@ -22,7 +23,7 @@ export function ProfileMenu({
   lang,
   userName,
   isLoggedIn,
-  staffHome = null,
+  panels = [],
   supportPhone,
   whatsapp,
   showBlog = true,
@@ -32,7 +33,7 @@ export function ProfileMenu({
   lang: Lang;
   userName: string | null;
   isLoggedIn: boolean;
-  staffHome?: string | null;
+  panels?: PanelLink[];
   supportPhone: string;
   whatsapp: string;
   showBlog?: boolean;
@@ -91,7 +92,7 @@ export function ProfileMenu({
           lang={lang}
           userName={userName}
           isLoggedIn={isLoggedIn}
-          staffHome={staffHome}
+          panels={panels}
           supportPhone={supportPhone}
           whatsapp={whatsapp}
           showBlog={showBlog}

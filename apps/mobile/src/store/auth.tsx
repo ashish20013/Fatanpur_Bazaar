@@ -1,10 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, type AppStateStatus } from 'react-native';
-import type { AuthResponse, MeResponse, MfaChallenge } from '@fb/shared-types';
-import { setStaffMode } from '../services/storage';
+import type { AuthResponse, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
+import { getWorkRole, setStaffMode, setWorkRole } from '../services/storage';
 import { AuthApi } from '../services/auth';
-import { api, onUnauthorized, restoreTokens } from '../services/api';
-import { connectSocket, disconnectSocket } from '../services/socket';
+import { actingRole, api, onUnauthorized, restoreTokens, setActingRole } from '../services/api';
+import { connectSocket, disconnectSocket, rejoinSocket } from '../services/socket';
 import { deactivateDeviceToken, registerDeviceToken } from '../services/fcm';
 
 type Status = 'loading' | 'authenticated' | 'unauthenticated';
@@ -35,6 +35,8 @@ interface AuthContextValue {
   /** C268 — staff with the second lock: the code from the authenticator app. Not logged in until `enter` is called. */
   passLock: (challenge: MfaChallenge, code: string) => Promise<{ backupCodes?: string[]; enter: () => Promise<VerifyResult> }>;
   logout: () => Promise<void>;
+  /** C292 — open another of his kinds of work. Throws when the server does not answer or he no longer holds it. */
+  workAs: (role: Role) => Promise<void>;
   /** Re-pulls /auth/me — used on resume and after anything that could change role/permissions. */
   refreshMe: () => Promise<void>;
 }
@@ -68,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     bootstrapped.current = true;
     void (async () => {
       const hadTokens = await restoreTokens();
+      setActingRole(await getWorkRole());
       // A5 non-negotiable: role is ALWAYS re-verified against the server on cold start —
       // never trusted from anything cached locally.
       if (hadTokens) await loadMe();
@@ -161,6 +164,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     const res = await AuthApi.passLock(challenge.ticket, code, challenge.mfa === 'SETUP');
     return { backupCodes: res.backupCodes, enter: () => enter(res) };
   }, [enter]);
+  const workAs = useCallback(async (role: Role) => {
+    const before = actingRole();
+    setActingRole(role);
+    let me: MeResponse;
+    try {
+      me = await AuthApi.me();
+    } catch (e) {
+      setActingRole(before);
+      throw e;
+    }
+    // taken from him meanwhile: the server answers with his main role, and that is where he goes
+    await setWorkRole(me.role);
+    await setStaffMode('staff');
+    setActingRole(me.role);
+    setUser(me);
+    rejoinSocket();
+  }, []);
+
   const logout = useCallback(async () => {
     // first, while the session still counts: this phone must not ring for him any more
     await deactivateDeviceToken().catch(() => undefined);
@@ -172,6 +193,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     // ⚠️ Forget which side of the app was in use. The shop's phone is shared — a rider logging
     // in after the owner must not be dropped into whatever the owner last had open.
     await setStaffMode(null);
+    await setWorkRole(null);
+    setActingRole(null);
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -184,9 +207,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       verifyOtp,
       passLock,
       logout,
+      workAs,
       refreshMe: () => loadMe().then(() => undefined),
     }),
-    [status, user, justRegistered, sendOtp, verifyOtp, passLock, logout, loadMe],
+    [status, user, justRegistered, sendOtp, verifyOtp, passLock, logout, workAs, loadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

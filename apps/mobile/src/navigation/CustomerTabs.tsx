@@ -1,3 +1,5 @@
+import { CARE_BOX } from '../components/CareBox';
+import { TABS_LOOK, UnderClock, useKeyboardUp, useStackLook } from './edges';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardKind, JoinRole } from '@fb/shared-types';
@@ -75,6 +77,7 @@ import ChatScreen from '../screens/customer/Chat';
 import SetupScreen from '../screens/customer/Setup';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
+import { NotifyAsk } from '../components/NotifyAsk';
 import { gated } from '../components/AppGate';
 
 /** C241 — health categories the owner can take out of the app */
@@ -102,7 +105,7 @@ export type CustomerStackParamList = {
   Tabs: NavigatorScreenParams<CustomerTabParamList> | undefined;
   /** `slug` opens that category's products directly — the rail and every section head do this. */
   Categories: { slug?: string } | undefined;
-  Search: undefined;
+  Search: { q?: string } | undefined;
   Product: { slug: string };
   Service: { slug: string };
   Checkout: undefined;
@@ -195,10 +198,13 @@ function CartTabIcon({ color }: { color: string }): React.JSX.Element {
 function Tabs(): React.JSX.Element {
   const hi = useT();
   const tabBarStyle = useTabBarStyle();
+  const typing = useKeyboardUp();
   return (
     <Tab.Navigator
-      // the bag has its own pay bar there
-      tabBar={(p) => (
+      // Home has its own header
+      screenLayout={({ route, children }) => (route.name === 'Home' ? <>{children}</> : <UnderClock>{children}</UnderClock>)}
+      // the bag has its own pay bar there; nothing of this stands above the keyboard
+      tabBar={(p) => typing ? null : (
         <View onLayout={(e) => setBottomBar(e.nativeEvent.layout.height)}>
           <BagBar place="tabs" />
           {p.state.routes[p.state.index]?.name === 'Cart' ? null : <ShopStrip onShop={(s) => (p.navigation.navigate as (n: string, q: object) => void)('Shop', { slug: s.slug })} />}
@@ -248,18 +254,15 @@ export function CustomerNavigator(): React.JSX.Element {
    * is exactly the moment the decision has to be made, so this is the right place for it.
    */
   const { justRegistered } = useAuth();
+  const look = useStackLook();
   const site = useSite();
   return (
     <View style={{ flex: 1 }}>
       <Stack.Navigator
         initialRouteName={justRegistered ? 'Setup' : 'Tabs'}
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.card },
-          headerTintColor: colors.ink,
-          headerTitleStyle: { fontSize: 16 },
-        }}
+        screenOptions={look}
       >
-        <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+        <Stack.Screen name="Tabs" component={Tabs} options={TABS_LOOK} />
         <Stack.Screen name="Setup" component={SetupScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Otp" component={OtpScreen} options={{ headerShown: false }} />
@@ -321,7 +324,7 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Plans" component={PlansScreen} options={{ title: hi.plans.title }} />
         <Stack.Screen name="MyPlans" component={MyPlansScreen} options={{ title: hi.plans.mine }} />
         <Stack.Screen name="PlanDetail" component={PlanDetailScreen} options={{ title: hi.plans.mine }} />
-        <Stack.Screen name="Help" component={HelpScreen} options={{ title: hi.support.title }} />
+        <Stack.Screen name="Help" component={HelpScreen} options={CARE_BOX} />
         <Stack.Screen name="Chats" component={ChatsScreen} options={{ title: hi.support.chats }} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ title: '' }} />
       </Stack.Navigator>
@@ -330,6 +333,7 @@ export function CustomerNavigator(): React.JSX.Element {
           which screen is on top, not a copy pasted into every screen. */}
       <BagBar place="page" />
       <CareFab />
+      <NotifyAsk />
     </View>
   );
 }

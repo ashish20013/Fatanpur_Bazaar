@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, isFeatureOn, type MeResponse, type Permission } from '@fb/shared-types';
+import { JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, isFeatureOn, ROLE_HOME, roleWords, type MeResponse, type Permission } from '@fb/shared-types';
 import { StaffNav, type StaffLink } from '@/components/admin/StaffNav';
 import { BagBar } from '@/components/BagBar';
 import { CareFab } from '@/components/CareFab';
@@ -18,7 +18,8 @@ import { PresencePing } from '@/components/PresencePing';
 import { RiderBeacon } from '@/components/delivery/RiderBeacon';
 import { CallSlot } from '@/components/call/CallSlot';
 import { dict, type Lang } from '@/lib/i18n';
-import { getShell, staffHome } from '@/lib/shell';
+import { panelsOf, roleOfPath } from '@/lib/panels';
+import { getShell } from '@/lib/shell';
 import { staffLang } from '@/lib/session';
 import { StaffLangToggle } from '@/components/admin/StaffLangToggle';
 
@@ -119,6 +120,8 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
     // v2 P2.2 — the owner's switchboard. Only the global admin sees it; the API enforces the same.
     ...(me.isGlobalAdmin
       ? [
+          // C292 — who works as what
+          { href: '/admin/roles', label: roleWords[lang].menu, icon: 'users-group', group: 'Team' },
           { href: '/admin/features', label: 'Features (owner)', icon: 'bolt', group: 'System' },
           { href: '/admin/maps', label: 'Maps (owner)', icon: 'map-2', group: 'System' },
           // v2 P2.4 (A32) — change any UI wording, Hindi or English.
@@ -162,6 +165,9 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
    */
   const path = (await headers()).get('x-fb-path') ?? '';
   const inCustomerArea = path === '/mera' || path.startsWith('/mera/');
+  // his login still names a role that has just been taken from him (C292): on to the panel he does have
+  const area = roleOfPath(path);
+  if (area && me.role !== area) redirect(ROLE_HOME[me.role]);
 
   // Only real staff get the staff shell. A SELLER / WORKER (v2) keeps the customer shell until
   // their own panels exist — the staff sidebar would only show them links the API refuses.
@@ -183,6 +189,8 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
           who={`${me.name ?? ''} · ${me.phone}`}
           langToggle={<StaffLangToggle lang={slang} title={st.staff.langToggle} />}
           labels={labels}
+          switchTitle={roleWords[slang].switchTo}
+          panels={panelsOf(me.roles.filter((r) => r !== me.role), slang)}
         />
         <main id="main" className="min-w-0 flex-1 px-3 py-5 pb-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1180px]">
@@ -191,7 +199,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
             {children}
           </div>
         </main>
-        {me.role === 'DELIVERY_BOY' && isFeatureOn(staffRaw, 'support_chat') ? <CareFab lang={slang} href="/delivery/help" /> : null}
+        {me.role === 'DELIVERY_BOY' && isFeatureOn(staffRaw, 'support_chat') ? <CareFab lang={slang} /> : null}
       </div>
     );
   }
@@ -209,7 +217,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         addressId={s.addressId}
         isLoggedIn
         userName={me.name}
-        staffHome={staffHome(me.role)}
+        panels={panelsOf(me.roles, s.lang)}
         supportPhone={s.settings.supportPhone}
         whatsapp={s.settings.whatsapp}
         deliveryWindow={s.settings.deliveryWindow}

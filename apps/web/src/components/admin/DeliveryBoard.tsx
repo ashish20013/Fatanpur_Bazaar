@@ -42,13 +42,13 @@ export function DeliveryBoard({ lang, board, now }: { lang: Lang; board: BoardDa
     const refresh = (): void => router.refresh();
     async function connect(): Promise<void> {
       try {
-        const { token } = await fetch('/api/socket-token', { credentials: 'same-origin' })
+        const auth = await fetch('/api/socket-token', { credentials: 'same-origin' })
           .then((r) => r.json())
           .then((j: { data?: { token: string } }) => j.data ?? { token: '' });
-        if (!token || stopped) return startPolling();
+        if (!auth.token || stopped) return startPolling();
         const { io } = await import('socket.io-client');
         if (stopped) return;
-        const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], auth: { token }, reconnectionAttempts: 5 });
+        const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], auth, reconnectionAttempts: 5 });
         socket = s;
         s.on('pool.order.new', refresh);
         s.on('pool.order.gone', refresh);

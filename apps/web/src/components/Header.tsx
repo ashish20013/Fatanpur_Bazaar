@@ -1,3 +1,4 @@
+import type { PanelLink } from '@/lib/panels';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { JoinRole, MenuDoor, RootCategory } from '@fb/shared-types';
@@ -28,7 +29,7 @@ export function Header({
   addressId,
   isLoggedIn,
   userName,
-  staffHome = null,
+  panels = [],
   supportPhone,
   whatsapp,
   deliveryWindow,
@@ -48,7 +49,7 @@ export function Header({
   isLoggedIn: boolean;
   userName: string | null;
   /** Staff only: the panel this person belongs to, so they can get back to it while shopping. */
-  staffHome?: string | null;
+  panels?: PanelLink[];
   supportPhone: string;
   whatsapp: string;
   deliveryWindow: string;
@@ -95,7 +96,7 @@ export function Header({
             </Link>
             {isLoggedIn ? <PresencePing /> : null}
             {isLoggedIn && callsOn ? <CallSlot lang={lang} /> : null}
-            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} staffHome={staffHome} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} joins={joins} doors={doors} />
+            <ProfileMenu lang={lang} userName={userName} isLoggedIn={isLoggedIn} panels={panels} supportPhone={supportPhone} whatsapp={whatsapp} showBlog={showBlog} joins={joins} doors={doors} />
             {cartCount > 0 ? (
               <span className="pointer-events-none absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold leading-none text-white tabular-nums lg:hidden">
                 {cartCount > 99 ? '99+' : cartCount}

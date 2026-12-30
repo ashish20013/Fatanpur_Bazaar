@@ -77,10 +77,7 @@ export function GuestChatView({ welcome, hours, initialText = '', onLogin }: { w
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.head}>
-        <Text style={styles.title}>{w.care}</Text>
-        {hours ? <Text style={styles.sub}>{w.hours(hours)}</Text> : null}
-      </View>
+      {hours ? <Text style={styles.sub}>{w.hours(hours)}</Text> : null}
       <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space[2], padding: space[3] }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
         {welcome ? <Text style={chatStyles.welcome}>{welcome}</Text> : null}
         {v ? <ChatLog messages={v.messages} lang={lang} right={(m) => m.mine === true} ticks={w} /> : null}
@@ -108,9 +105,7 @@ export function GuestChatView({ welcome, hours, initialText = '', onLogin }: { w
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  head: { paddingHorizontal: space[4], paddingTop: space[3] },
-  title: { fontSize: t.md, fontWeight: '700', color: colors.ink },
-  sub: { fontSize: t.sm, color: colors.ink3 },
+  sub: { paddingHorizontal: space[3], paddingTop: space[2], fontSize: t.sm, color: colors.ink3 },
   login: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', marginHorizontal: space[4], marginBottom: space[1], borderRadius: radius.md },
   loginText: { fontSize: t.base, fontWeight: '700', color: colors.em700 },
   name: { paddingHorizontal: space[3], paddingTop: space[2], backgroundColor: colors.card },

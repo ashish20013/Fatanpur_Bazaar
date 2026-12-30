@@ -20,6 +20,8 @@ const subscribe = (f: () => void): (() => void) => {
   return () => subs.delete(f);
 };
 
+export const useBottomBar = (): typeof bars => useSyncExternalStore(subscribe, () => bars);
+
 /** the chat screens themselves */
 const HIDE_ON = new Set(['Help', 'Chat', 'RiderChat', 'WorkerChat', 'SellerChat', 'DoctorChat']);
 const TABS = new Set(['Home', 'Cart', 'Orders', 'Profile', 'Dashboard', 'Assigned', 'History', 'Earnings']);
@@ -31,7 +33,7 @@ export function CareFab(): React.JSX.Element | null {
   const { supportChatOn } = useSettings();
   const label = useT().support.withCare;
   const insets = useSafeAreaInsets();
-  const bar = useSyncExternalStore(subscribe, () => bars);
+  const bar = useBottomBar();
   const [active, setActive] = useState('Home');
   const [typing, setTyping] = useState(false);
   useEffect(() => {

@@ -96,7 +96,7 @@ export class SearchService {
         })
         .orderBy('p.sold_count', 'desc')
         .limit(8)
-        .select('p.slug', 'p.name', 'p.name_hi as nameHi')) as { slug: string; name: string; nameHi: string | null }[];
+        .select('p.slug', 'p.name', 'p.name_hi as nameHi', 'p.item_type as itemType')) as { slug: string; name: string; nameHi: string | null; itemType: string }[];
     });
   }
 

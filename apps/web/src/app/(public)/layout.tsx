@@ -12,7 +12,8 @@ import { DevApiWarning } from '@/components/DevApiWarning';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { AutoLocate } from '@/components/AutoLocate';
 import { isFeatureOn, JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, otherBazaarLink } from '@fb/shared-types';
-import { getShell, staffHome } from '@/lib/shell';
+import { panelsOf } from '@/lib/panels';
+import { getShell } from '@/lib/shell';
 import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
 
 /** Public shell: header (+ category rail) · page · bag bar · thin black footer. All SSR (SEO). */
@@ -38,7 +39,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         addressId={s.addressId}
         isLoggedIn={Boolean(s.me)}
         userName={s.me?.name ?? null}
-        staffHome={staffHome(s.me?.role)}
+        panels={panelsOf(s.me?.roles, s.lang)}
         supportPhone={s.settings.supportPhone}
         whatsapp={s.settings.whatsapp}
         deliveryWindow={s.settings.deliveryWindow}

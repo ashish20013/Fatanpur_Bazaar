@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { deskShop } from '../../common/shop-kind';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -30,9 +31,9 @@ export class SellerCatalogService {
   ) {}
 
   private async shop(u: AuthUser): Promise<{ id: number; name: string }> {
-    const s = (await this.db('sellers').where({ user_id: u.id }).whereNot('status', 'ARCHIVED').first('id', 'name')) as { id: number; name: string } | undefined;
+    const s = await deskShop(this.db, u.id);
     if (!s) throw notFound();
-    return { id: Number(s.id), name: s.name };
+    return s;
   }
 
   /** Catalog search for "सामान लिस्ट करें": goods only (services take no offers), with this shop's own offer state. */
