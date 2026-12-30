@@ -9,7 +9,7 @@ type Strings = { pending: string; checking: string; payAgain: string; checkAgain
 
 /**
  * v2 P4 — an online order still waiting for its money. "Check" asks OUR server, which asks Cashfree;
- * the page never decides "paid" itself. "Pay again" makes a fresh session for the same order/amount.
+ * the page never decides "paid" itself. "Pay again" opens the same Cashfree order once more.
  */
 export function GatewayPay({ orderNumber, autoCheck, s }: { orderNumber: string; autoCheck: boolean; s: Strings }): React.ReactNode {
   const router = useRouter();
@@ -36,8 +36,8 @@ export function GatewayPay({ orderNumber, autoCheck, s }: { orderNumber: string;
       const r = await call<{ paymentSessionId: string; mode: string }>(`/payments/gateway/session/${orderNumber}`, { method: 'POST', body: {} });
       router.push(`/pay/s?sid=${encodeURIComponent(r.paymentSessionId)}&m=${r.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(orderNumber)}`);
     } catch {
+      await check(); // perhaps he has paid already: then the page reloads as paid
       setErr(true);
-      setBusy(null);
     }
   };
   return (

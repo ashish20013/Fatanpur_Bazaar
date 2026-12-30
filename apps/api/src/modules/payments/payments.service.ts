@@ -17,7 +17,7 @@ import { OrderStateService, SYSTEM_ACTOR, type TransitionCtx } from '../orders/o
 import { PaymentRecordsService } from './payment-records.service';
 import { PaymentMethodsService, type GatewayState } from './payment-methods.service';
 import { CronService } from '../jobs/cron.service';
-import { CashfreeProvider, RazorpayProvider, type IPaymentProvider, type WebhookEvent } from './gateway.provider';
+import { CashfreeProvider, GatewayOrderPaid, RazorpayProvider, type IPaymentProvider, type WebhookEvent } from './gateway.provider';
 import { excessPaise, heldPaise } from '../../domain/payment-money';
 
 const NEGATIVE: OrderStatus[] = ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED', 'DELIVERY_FAILED'];
@@ -102,6 +102,7 @@ export class PaymentsService implements OnModuleInit {
     try {
       return await p.createOrder(i);
     } catch (e) {
+      if (e instanceof GatewayOrderPaid) throw conflict('आपका भुगतान हो चुका है। दोबारा पैसे न दें, "भुगतान दोबारा जाँचें" दबाएं', undefined, 'Your payment has already gone through. Do not pay again, press "Check payment again"');
       Log.error('payment.gateway_session_failed', { ref: i.orderNumber, err: String(e) });
       throw new AppError('PAYMENT_METHOD_UNAVAILABLE', { reason: 'भुगतान का पेज अभी नहीं खुला — थोड़ी देर बाद दोबारा कोशिश करें', reasonEn: 'The payment page did not open — please try again a little later' });
     }

@@ -49,6 +49,9 @@ export class RazorpayProvider implements IPaymentProvider {
   }
 }
 
+/** The customer asked to pay again, but Cashfree already has his money: our webhook is only late. */
+export class GatewayOrderPaid extends Error {}
+
 /**
  * Cashfree — the gateway this shop is actually applying for.
  *
@@ -179,8 +182,20 @@ export class CashfreeProvider implements IPaymentProvider {
       signal: AbortSignal.timeout(15_000),
     });
     const body = (await res.json().catch(() => ({}))) as { payment_session_id?: string; cf_order_id?: string | number; message?: string };
+    // "Pay again": they never take the same order id twice, so the page of the first try is opened once more
+    if (res.status === 409) return this.reopenOrder(input.orderNumber, input.amountPaise);
     if (!res.ok || !body.payment_session_id) throw new Error(`cashfree order failed ${res.status}${body.message ? `: ${body.message}` : ''}`);
     return { paymentSessionId: body.payment_session_id, cfOrderId: String(body.cf_order_id ?? input.orderNumber) };
+  }
+
+  private async reopenOrder(orderNumber: string, amountPaise: number): Promise<{ paymentSessionId: string; cfOrderId: string }> {
+    const res = await fetch(`${this.base()}/orders/${encodeURIComponent(orderNumber)}`, { headers: this.headers(), signal: AbortSignal.timeout(15_000) });
+    const o = (await res.json().catch(() => ({}))) as { order_status?: string; order_amount?: number; payment_session_id?: string; cf_order_id?: string | number };
+    if (!res.ok) throw new Error(`cashfree order read failed ${res.status}`);
+    if (o.order_status === 'PAID') throw new GatewayOrderPaid(orderNumber);
+    if (o.order_status !== 'ACTIVE' || !o.payment_session_id) throw new Error(`cashfree order is ${o.order_status ?? 'unknown'}`);
+    if (Math.round(Number(o.order_amount) * 100) !== amountPaise) throw new Error('cashfree order has another amount');
+    return { paymentSessionId: o.payment_session_id, cfOrderId: String(o.cf_order_id ?? orderNumber) };
   }
 
   /** Are the keys good? Asks for an order that does not exist: 404 = the keys were accepted, 401 / 403 = refused. */

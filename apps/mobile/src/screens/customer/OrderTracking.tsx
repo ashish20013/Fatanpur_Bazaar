@@ -237,7 +237,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
                 setPayBusy('pay');
                 setPayErr(false);
                 void openGatewayPayment(orderNumber)
-                  .catch(() => setPayErr(true))
+                  .catch(() => checkPay().finally(() => setPayErr(true))) // perhaps he has paid already: then this card goes away
                   .finally(() => setPayBusy(null));
               }}
             />

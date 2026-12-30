@@ -19,6 +19,8 @@ describe('Cashfree (P4)', () => {
   /** their answer to a refund: null = taken; a status = refused, though an earlier one may be there */
   let refundPost: number | null = null;
   let refundThere: unknown = null;
+  /** the order Cashfree already holds: like the real one, it refuses to make it again (409) */
+  let orderThere: { order_status: string; order_amount: number; payment_session_id: string } | null = null;
   before(async () => {
     t = await createTestApp();
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -29,6 +31,8 @@ describe('Cashfree (P4)', () => {
       if (url.endsWith('/payments')) return new Response(JSON.stringify(paymentsReply), { status: 200 });
       if (url.endsWith('/refunds')) return new Response('{}', { status: refundPost ?? 200 });
       if (url.includes('/refunds/')) return refundThere ? new Response(JSON.stringify(refundThere), { status: 200 }) : new Response('{}', { status: 404 });
+      if (orderThere && init?.method === 'POST') return new Response(JSON.stringify({ message: 'order with same id is already present' }), { status: 409 });
+      if (orderThere) return new Response(JSON.stringify({ ...orderThere, cf_order_id: 555 }), { status: 200 });
       return new Response(JSON.stringify({ payment_session_id: 'session_test_123', cf_order_id: 555 }), { status: 200 });
     }) as typeof fetch;
   });
@@ -40,6 +44,7 @@ describe('Cashfree (P4)', () => {
     await resetDb(t.db, t.cache, process.env.DB_NAME as string);
     calls = [];
     paymentsReply = [];
+    orderThere = null;
   });
 
   const SECRET = 'cf_secret_test_key';
@@ -215,6 +220,30 @@ describe('Cashfree (P4)', () => {
     assert.equal(Number(w?.balance ?? 0), total);
     const p = await t.db('payments as p').join('orders as o', 'o.id', 'p.order_id').where('o.order_number', no).first('p.gateway_payment_id as id', 'p.status');
     assert.deepEqual([String(p.id), p.status], ['9001', 'PAID']);
+  });
+
+  test('CF-07 (C290) "pay again" opens the page of the first try; already paid says so; expired or another amount is refused', async () => {
+    await gatewayOn(await owner());
+    const s = await shop();
+    const no = await placeGateway(s);
+    const again = () => post<{ paymentSessionId: string; amount: string }>(t, `/payments/gateway/session/${no}`, { token: s.token });
+    const first = await again();
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    const amount = Number(first.body.data!.amount);
+
+    orderThere = { order_status: 'ACTIVE', order_amount: amount, payment_session_id: 'session_first_try' };
+    const second = await again();
+    assert.equal(second.status, 200, JSON.stringify(second.body));
+    assert.equal(second.body.data!.paymentSessionId, 'session_first_try');
+
+    orderThere.order_amount = amount + 1;
+    assert.equal((await again()).status, 422, 'never a page that asks for another amount');
+    orderThere = { ...orderThere, order_amount: amount, order_status: 'EXPIRED' };
+    assert.equal((await again()).status, 422);
+    orderThere.order_status = 'PAID';
+    const paid = await again();
+    assert.equal(paid.status, 409);
+    assert.match(JSON.stringify(paid.body), /भुगतान हो चुका है/);
   });
 
   test('CF-20 (C269) our side stumbled after "received": the message is worked through again, once; a paid order left behind is confirmed', async () => {

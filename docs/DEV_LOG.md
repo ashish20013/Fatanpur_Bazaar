@@ -17,6 +17,12 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-30 23:42 IST — "फिर से भुगतान करें" har baar fail hota tha
+Kya maanga gaya: owner 30 Dec: online bhugtan theek karo.
+Kya kiya: C290. Live log me asli wajah: Cashfree ek order number dobara nahi leta. Ab wahi purana page khulta hai. Page na khule to website aur app pehle poochhte hain ki paisa mil to nahi gaya.
+DB: koi migration nahi.
+Test: naya test bina fix ke live wali hi galti se fail, fix ke saath pass. unit 232 · integration 413 · home JS 159.9 KB. Play bundle sandbox me bana: target 36, 16 KB 16/16, live API. Nahi jaancha: asli Cashfree par dobara bhugtan (live deploy ke baad).
+
 ## 2026-12-30 23:18 IST — Live Cashfree theek; raasta/call/Google/sawari ek script; Play build ki taiyari
 Kya maanga gaya: owner 30 Dec 22:55 aur 23:14: Cashfree nahi chal raha, baaki seva jodni hain, app Play par bhejna hai (build owner khud karega).
 Kya kiya: live panel me Cashfree API version 2026-09-01 se 2025-01-01 (owner ke kehne par, unke browser se), phir panel ki jaanch: Cashfree ne key maan li. C289.
