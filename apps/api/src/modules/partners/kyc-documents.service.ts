@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cleanPaperNumber, kycNumberError, type KycDocKind, type KycDocument } from '@fb/shared-types';
-import { holdsRole } from '../../common/held-role';
+import { holdsRole, notOwn } from '../../common/held-role';
 import { deskShop } from '../../common/shop-kind';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
@@ -101,6 +101,7 @@ export class KycDocumentsService {
   async review(id: number, status: 'ACCEPTED' | 'REJECTED', note: string | undefined, actor: AuthUser, ip: string): Promise<void> {
     const d = await this.db('kyc_documents').where({ id }).first('id', 'user_id', 'status', 'kind');
     if (!d) throw notFound();
+    notOwn(actor, d.user_id as number);
     const worker = await this.db('users').where({ id: d.user_id }).where(holdsRole('users', 'WORKER')).first('id');
     if (status === 'REJECTED' && (note ?? '').trim().length < 3) throw new AppError('VALIDATION_FAILED', {}, { field: 'note' });
     await this.db('kyc_documents').where({ id }).update({ status, review_note: note?.trim().slice(0, 255) || null, reviewed_by: actor.id, reviewed_at: this.db.fn.now() });

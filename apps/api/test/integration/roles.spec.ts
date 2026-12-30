@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ROLE_HEADER, type PersonWorks, type Role, type Work, type WorkState } from '@fb/shared-types';
 import { createTestApp, get, post, put, type ApiResponse, type TestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
-import { createCustomer, createStaff, issueToken, setSetting } from '../helpers/fixtures';
+import { createCustomer, createStaff, grantPermission, issueToken, setSetting } from '../helpers/fixtures';
 import { NotificationService } from '../../src/modules/notifications/notification.service';
 
 /** C292 — one mobile number, several kinds of work; the Global Admin gives and takes them. */
@@ -115,6 +115,26 @@ describe('roles: several per person', () => {
     await give(c.id, 'SELLER');
     const now = await t.db('sellers').where({ user_id: c.id }).select('id', 'status');
     assert.deepEqual(now.map((x) => [x.id, x.status]), [[shop.id, 'ACTIVE']]);
+  });
+
+  test('a manager who also delivers cannot sign off his own cash, pay or application; the owner can', async () => {
+    const m = await createStaff(t.db, 'ADMIN', { globalAdmin: false });
+    for (const p of ['delivery.settle_cod', 'payouts.manage', 'partners.review'] as const) await grantPermission(t.db, m.id, p, true, ownerId);
+    const [mt, ct] = [await token(m), await createCustomer(t.db)];
+    const cash = (riderId: number, tok: string): Promise<ApiResponse<unknown>> => post(t, '/admin/cod/settle', { token: tok, body: { riderId, amount: '50.00' } });
+    for (const u of [m.id, ownerId, ct.id]) {
+      assert.equal(stateOf(await give(u, 'DELIVERY_BOY'), 'DELIVERY_BOY'), 'ON');
+      await t.db('staff_profiles').where({ user_id: u }).update({ cod_in_hand: '100.00' });
+    }
+    assert.equal((await cash(m.id, mt)).status, 403);
+    assert.equal(Number((await t.db('staff_profiles').where({ user_id: m.id }).first('cod_in_hand')).cod_in_hand), 100);
+    assert.ok((await cash(ct.id, mt)).status < 300, 'somebody else’s cash is his job');
+    assert.ok((await cash(ownerId, owner)).status < 300, 'the owner has nobody above him');
+    const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    assert.equal((await post(t, '/admin/payouts', { token: mt, body: { party: 'RIDER', partyId: m.id, amount: '10.00', method: 'CASH', paidOn: today } })).status, 403);
+    const id = (await post<{ id: number }>(t, '/partners/applications', { token: mt, body: { requestedRole: 'WORKER', fullName: 'Ram Kumar', villageText: 'Fatanpur' } })).body.data!.id;
+    assert.equal((await post(t, `/admin/partners/${id}/approve`, { token: mt, body: {} })).status, 403);
+    assert.equal((await post(t, `/admin/partners/${id}/approve`, { token: owner, body: {} })).status, 201);
   });
 
   test('C293 at night nothing goes to a phone and nobody can be called; the notice still waits in the list', async () => {

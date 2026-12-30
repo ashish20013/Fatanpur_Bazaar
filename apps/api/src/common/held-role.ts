@@ -1,5 +1,7 @@
 import type { Knex } from 'knex';
 import { sortRoles, type Role } from '@fb/shared-types';
+import { AppError } from './errors';
+import { isGlobalAdmin, type AuthUser } from './types';
 
 /** SQL for "this account has one of these roles", as its main one or beside it (C292). `alias` = how the query calls `users`. */
 export function holdsRole(alias: string, ...roles: Role[]): (b: Knex.QueryBuilder) => void {
@@ -30,4 +32,9 @@ export async function writeRoles(trx: Knex.Transaction, userId: number, roles: r
   await trx('user_roles').where({ user_id: userId }).whereNotIn('role', beside.length ? beside : ['']).delete();
   if (beside.length) await trx('user_roles').insert(beside.map((role) => ({ user_id: userId, role, granted_by: by }))).onConflict(['user_id', 'role']).ignore();
   return { before, after };
+}
+
+/** C292 — a manager may be a rider or a shop as well: nobody but the owner signs off his own money, papers or application. */
+export function notOwn(actor: AuthUser, userId: number | null | undefined): void {
+  if (Number(userId) === actor.id && !isGlobalAdmin(actor)) throw new AppError('FORBIDDEN', { reason: 'यह आपका अपना है, इसे कोई दूसरा एडमिन देखेगा', reasonEn: 'This is your own; another admin has to decide it' });
 }

@@ -3,7 +3,7 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { ReturnReason } from '@fb/shared-types';
 import type { Knex } from 'knex';
 import { CLAIMABLE_STATUSES, isClaimableStatus, type AvailableOrder } from '@fb/shared-types';
-import { heldRoles, holdsRole } from '../../common/held-role';
+import { heldRoles, holdsRole, notOwn } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, CommitThenThrow, conflict, forbidden, notFound } from '../../common/errors';
 import { Log } from '../../common/logger';
@@ -548,6 +548,7 @@ export class DeliveryService implements OnModuleInit {
   async settleCod(riderId: number, amountStr: string, reference: string | undefined, note: string | undefined, actor: AuthUser, ip: string): Promise<unknown> {
     const amount = toPaise(amountStr);
     if (amount <= 0) throw new AppError('VALIDATION_FAILED', {}, { field: 'amount' });
+    notOwn(actor, riderId);
     return this.db.transaction(async (trx) => {
       const s = await trx('staff_profiles').where({ user_id: riderId }).forUpdate().first('cod_in_hand');
       if (!s) throw notFound();

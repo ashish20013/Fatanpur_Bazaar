@@ -4,6 +4,7 @@ import { localPhone } from '../../common/utils/phone';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, notFound } from '../../common/errors';
 import { slugify } from '../../common/utils/translit';
+import { notOwn } from '../../common/held-role';
 import { AuditService } from '../audit/audit.service';
 import { SettingsService } from '../settings/settings.service';
 import { OffersService } from './offers.service';
@@ -224,6 +225,7 @@ export class SellersAdminService {
   async review(id: number, action: 'approve' | 'reject' | 'remove', reason: string | undefined, actor: AuthUser, ip: string): Promise<unknown> {
     const before = await this.db('seller_offers').where({ id }).first();
     if (!before) throw notFound();
+    if (action === 'approve') notOwn(actor, (await this.db('sellers').where({ id: before.seller_id }).first('user_id'))?.user_id as number | null);
     const allowed: Record<string, string[]> = { approve: ['PENDING', 'REJECTED'], reject: ['PENDING'], remove: ['PENDING', 'APPROVED', 'REJECTED'] };
     if (!allowed[action].includes(String(before.status))) {
       throw new AppError('BUSINESS_RULE', { reason: 'इस ऑफ़र पर यह काम अभी नहीं हो सकता', reasonEn: 'This action is not possible on this offer now' });

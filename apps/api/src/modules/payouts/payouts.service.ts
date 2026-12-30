@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
 import type { PayoutBank, PayoutDue, PayoutInput, PayoutRecord, SellerMoney, SellerStatementRow } from '@fb/shared-types';
-import { holdsRole } from '../../common/held-role';
+import { holdsRole, notOwn } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
@@ -118,6 +118,7 @@ export class PayoutsService implements OnModuleInit {
       if (input.party === 'SELLER') {
         const s = await trx('sellers').where({ id: input.partyId }).forUpdate().first('id', 'name', 'user_id');
         if (!s) throw notFound();
+        notOwn(actor, s.user_id as number | null);
         const rows = (await trx('seller_ledger').where({ seller_id: s.id }).whereNull('payout_id').forUpdate().select('id', 'net')) as { id: number; net: string }[];
         const due = rows.reduce((a, r) => a + toPaise(r.net), 0);
         // A shop is paid everything it is owed in one go; a changed total (a new sale meanwhile) is refused, not guessed.
@@ -133,6 +134,7 @@ export class PayoutsService implements OnModuleInit {
       if (input.party === 'RIDER') {
         const u = await trx('users').where({ id: input.partyId }).where(holdsRole('users', 'DELIVERY_BOY', 'WORKER', 'DOCTOR')).first('id', 'name');
         if (!u) throw notFound();
+        notOwn(actor, u.id as number);
         // Wallet debit refuses more than the balance (it locks the wallet row).
         await this.wallet.debit(trx, u.id, amount, 'PAYOUT', null, `बैंक में भेजा${input.reference ? ` · ${input.reference.slice(0, 40)}` : ''}`, actor.id);
         const [pid] = await trx('payouts').insert({ party: 'RIDER', party_id: u.id, amount: fromPaise(amount), method: input.method, reference: input.reference?.trim().slice(0, 80) || null, paid_on: input.paidOn, note: input.note?.trim().slice(0, 255) || null, paid_by: actor.id });

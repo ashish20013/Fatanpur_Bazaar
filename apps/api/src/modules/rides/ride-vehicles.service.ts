@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PAPERS_WITH_NUMBER, RIDE_DOC_KINDS, RIDE_DOCS_WITH_EXPIRY, RIDE_MAX_SEATS, RIDE_PERSON_DOCS, cleanPaperNumber, paperNumberError, type RideDocKind, type RideLegalCheck, type RideVehicle, type RideVehicleDoc, type RideVehicleKind } from '@fb/shared-types';
-import { holdsRole } from '../../common/held-role';
+import { holdsRole, notOwn } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
@@ -263,6 +263,7 @@ export class RideVehiclesService implements OnModuleInit {
   async reviewVehicle(id: number, status: 'APPROVED' | 'REJECTED' | 'ARCHIVED', note: string | undefined, actor: AuthUser, ip: string): Promise<void> {
     const v = await this.db('ride_vehicles').where({ id }).first('id', 'rider_id', 'status', 'reg_no');
     if (!v) throw notFound();
+    notOwn(actor, Number(v.rider_id));
     if (status !== 'APPROVED' && (note ?? '').trim().length < 3) throw bad('note', 'वजह लिखें (राइडर को दिखेगी)', 'Write a reason (the rider sees it)');
     await this.db('ride_vehicles').where({ id }).update({ status, review_note: note?.trim().slice(0, 255) || null, reviewed_by: actor.id, reviewed_at: this.db.fn.now() });
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: `ride_vehicle.${status.toLowerCase()}`, entityType: 'ride_vehicle', entityId: id, before: { status: v.status }, after: { status }, reason: note, ip });
@@ -273,6 +274,7 @@ export class RideVehiclesService implements OnModuleInit {
   async reviewDoc(id: number, status: 'ACCEPTED' | 'REJECTED', note: string | undefined, actor: AuthUser, ip: string): Promise<void> {
     const d = await this.db('ride_vehicle_docs').where({ id }).first('id', 'rider_id', 'status', 'kind');
     if (!d) throw notFound();
+    notOwn(actor, Number(d.rider_id));
     if (status === 'REJECTED' && (note ?? '').trim().length < 3) throw bad('note', 'वजह लिखें (राइडर को दिखेगी)', 'Write a reason (the rider sees it)');
     await this.db('ride_vehicle_docs').where({ id }).update({ status, review_note: note?.trim().slice(0, 255) || null, reviewed_by: actor.id, reviewed_at: this.db.fn.now() });
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: `ride_doc.${status.toLowerCase()}`, entityType: 'ride_vehicle_doc', entityId: id, before: { status: d.status }, after: { status }, reason: note, ip });

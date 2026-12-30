@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { careLawPapers, type CareType, type PartnerRole, type Role } from '@fb/shared-types';
-import { heldRoles, writeRoles } from '../../common/held-role';
+import { heldRoles, writeRoles, notOwn } from '../../common/held-role';
 import { kindOfShop, type ShopKind } from '../../common/shop-kind';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
@@ -240,6 +240,7 @@ export class PartnersService {
   async approve(id: number, actor: AuthUser, note: string | undefined, ip: string, linkSellerId?: number): Promise<void> {
     const userId = await this.db.transaction(async (trx) => {
       const app = await this.lockPending(trx, id);
+      notOwn(actor, app.user_id);
       // v2 P9d-1 — a doctor is let in only by someone who checks the council register (doctors.verify), not by
       // whoever reviews shops and riders.
       if (app.requested_role === 'DOCTOR' && !isGlobalAdmin(actor) && !actor.permissions.has('doctors.verify')) throw new AppError('FORBIDDEN');

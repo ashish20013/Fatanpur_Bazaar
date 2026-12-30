@@ -10,6 +10,7 @@ import { localPhone } from '../../common/utils/phone';
 import { dateOnly, istDate } from '../../common/utils/time';
 import { slugify } from '../../common/utils/translit';
 import { isGlobalAdmin, type AuthUser } from '../../common/types';
+import { notOwn } from '../../common/held-role';
 import { AuditService } from '../audit/audit.service';
 import { ImagesService } from '../catalog/images.service';
 import { CronService } from '../jobs/cron.service';
@@ -397,6 +398,7 @@ export class BoardService implements OnModuleInit {
   async decidePoster(id: number, action: 'approve' | 'reject' | 'stop', reason: string | undefined, actor: AuthUser, ip: string): Promise<void> {
     const p = (await this.db('board_posters').where({ id }).first()) as Row | undefined;
     if (!p) throw notFound();
+    notOwn(actor, Number(p.user_id));
     const from = { approve: ['PENDING', 'REJECTED', 'STOPPED'], reject: ['PENDING'], stop: ['APPROVED'] }[action];
     if (!from.includes(String(p.status))) throw conflict('इस पर यह काम अभी नहीं हो सकता', undefined, 'This is not possible now');
     if (action !== 'approve' && !reason) throw new AppError('BUSINESS_RULE', { reason: 'वजह लिखें', reasonEn: 'Write the reason' }, { field: 'reason' });

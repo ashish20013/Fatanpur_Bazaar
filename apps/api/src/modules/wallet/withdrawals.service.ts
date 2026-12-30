@@ -7,6 +7,7 @@ import type { AuthUser } from '../../common/types';
 import { fromPaise, toPaise } from '../../common/utils/money';
 import { moneyNumber } from '../../common/utils/money-number';
 import { openBank, sealBank } from '../../common/utils/secretbox';
+import { notOwn } from '../../common/held-role';
 import { AuditService } from '../audit/audit.service';
 import { CronService } from '../jobs/cron.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -120,6 +121,7 @@ export class WithdrawalsService implements OnModuleInit {
     await this.db.transaction(async (trx) => {
       const r = (await trx('wallet_withdrawals').where({ request_number: number }).forUpdate().first()) as Row | undefined;
       if (!r) throw notFound();
+      notOwn(actor, r.user_id);
       if (r.status !== 'REQUESTED') throw conflict('यह रिक्वेस्ट पहले ही बंद हो चुकी है', undefined, 'This request is already closed');
       await trx('wallet_withdrawals').where({ id: r.id }).update({ status: b.paid ? 'PAID' : 'REJECTED', reference: b.paid ? b.reference : null, note: b.paid ? null : b.reason, handled_by: actor.id, handled_at: trx.fn.now() });
       if (!b.paid) await this.back(trx, r, actor.id, 'बैंक में नहीं भेजा जा सका: पैसा वापस');
