@@ -346,6 +346,8 @@
 | C283 | SSH me password band, sirf chaabi; script pehle PC ki chaabi ka login dekhti hai aur 5 minute me pakka na ho to khud wapas | Owner bahar na rah jaaye |
 | C284 | "ऑर्डर कैसे करें" ke neeche teen YouTube video. Link Global Admin → Settings → वेबसाइट सामग्री me; website aur app usi panne par chalate hain, aur "YouTube पर देखें" alag. Tasveer hamari apni chhoti copy (20 KB tak); dabane se pehle YouTube ko koi call nahi | Owner 30 Dec. Home halka rahe aur grahak ki jaankari bina dabaye bahar na jaaye. Website me iske liye koi script nahi (`details` + lazy iframe): home ka JS 159.9 KB hi raha. App me `react-native-webview` |
 | C285 | C272 wapas: desktop card phir pehle jaisa (naam/daam, phir matra/dukan, phir kharidein) | Owner 30 Dec: "reverse kar do" |
+| C286 | Live par: vakil aur sawari website aur app dono me; doctor, medical store, jaanch kendra, aspatal sirf website par, app me band | Owner 30 Dec: sarkari daftar se baat ki, abhi shuru kar sakte hain, zaroorat hui to manzoori lenge. Sawari ka "Legal check" record owner khud bharta hai; uske bina switch nahi khulta (C162 waisa hi) |
+| C287 | Referral ₹10, apne aap wallet me; roz ki seema 3 se 50 | Owner 30 Dec. Baaki niyam (A22) wahi: dost ka pehla deliver aur paid order, kam se kam ₹199, ek hi pata ya IP ho to rukta hai |
 
 ## G. Khule sawaal (10 Dec)
 

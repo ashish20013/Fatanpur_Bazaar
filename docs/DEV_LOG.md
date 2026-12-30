@@ -17,6 +17,12 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-30 15:58 IST — Live deploy aur feature kholne ki script, dono ka rehearsal
+Kya maanga gaya: owner 30 Dec 15:42: vakil, sawari chalu; medical wale sirf website par; referral ₹10.
+Kya kiya: C286, C287. Deploy script me category ke naam code me likhe the, live par alag hain: ab live se padhti hai. Feature script panel wali hi jaanch aur audit se likhti hai.
+Test (sandbox, Docker): deploy, wapas, feature khulna, legal check ke bina sawari ka mana hona. App me chaaron medical band, website par khule.
+DB: koi migration nahi. Nahi jaancha: live. Owner ko karna hai: legal check bharna, dono script chalana.
+
 ## 2026-12-30 14:39 IST — Desktop card wapas; "ऑर्डर कैसे करें" ke neeche teen video; live deploy ki taiyari
 Kya maanga gaya: owner 30 Dec 14:25: card pehle jaisa, teen YouTube video panel se, aur sab theek ho to live.
 Kya kiya: C284, C285. Settings me 10 nayi pankti, website aur app ka player, server par video ki tasveer ki chhoti copy.
