@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Inject,
   Param,
   ParseIntPipe,
   Patch,
@@ -18,6 +19,7 @@ import { z } from 'zod';
 import { CurrentUser, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
+import { ENV, type Env } from '../../config/config.module';
 import { AppError } from '../../common/errors';
 import { Log } from '../../common/logger';
 import { clientIp, isGlobalAdmin, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
@@ -202,6 +204,7 @@ export class AdminSettingsController {
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
     private readonly maps: MapsService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   /**
@@ -221,7 +224,7 @@ export class AdminSettingsController {
         return '';
       }
     })();
-    const otpDriver = (await s.str('otp_driver', '')) || process.env.OTP_DRIVER || 'null';
+    const otpDriver = this.env.SMS_DRIVER; // what login really uses; the settings row is locked and never read
     return [
       { key: 'otp', status: otpDriver !== 'null' ? 'ON' : 'OFF', source: 'env', detail: otpDriver !== 'null' ? otpDriver : '', editable: false },
       {

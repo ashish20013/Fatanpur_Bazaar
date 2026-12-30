@@ -98,6 +98,7 @@ describe('control plane (settings registry, secrets, number privacy)', () => {
       const wp = ints.find((i) => i.key === 'webpush');
       assert.deepEqual([wp?.status, wp?.source], ['SET', 'panel']);
       assert.equal(ints.find((i) => i.key === 'settings_key')?.status, 'SET');
+      assert.equal(ints.find((i) => i.key === 'otp')?.status, process.env.SMS_DRIVER === 'minimoth' ? 'ON' : 'OFF');
       const audit = JSON.stringify(await t.db('audit_logs').where({ action: 'settings.change' }).select('after_json'));
       assert.ok(!audit.includes('private-test-key-123'), 'the audit log never holds a secret');
       assert.equal((await get<{ key: string }>(t, '/notifications/vapid-public-key')).body.data?.key, 'BPUBLICKEYFORTEST', 'browser subscribes with the panel key');

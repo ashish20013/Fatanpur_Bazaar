@@ -17,6 +17,13 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-30 18:01 IST — Panel par OTP ka haal sahi; live jaanch aur sawari ki script
+Kya maanga gaya: owner 30 Dec 17:56: sawari chalu, panel ki jaanch, kaun si chaabi kahan.
+Kya kiya: C288. Integrations card OTP ka haal `OTP_DRIVER` se padhta tha jo kahin set nahi hota, isliye hamesha OFF dikhta. Ab login wala hi `SMS_DRIVER`. OTP ki setting nahi badli.
+Files: admin.controller.ts, control-plane.spec.ts. DB: koi migration nahi.
+Test: control-plane 7/7. Script live wali image me chali (sandbox DB). Nahi jaancha: live panel.
+Owner ko karna hai: script chalana, chaabiyan bharna.
+
 ## 2026-12-30 15:58 IST — Live deploy aur feature kholne ki script, dono ka rehearsal
 Kya maanga gaya: owner 30 Dec 15:42: vakil, sawari chalu; medical wale sirf website par; referral ₹10.
 Kya kiya: C286, C287. Deploy script me category ke naam code me likhe the, live par alag hain: ab live se padhti hai. Feature script panel wali hi jaanch aur audit se likhti hai.
