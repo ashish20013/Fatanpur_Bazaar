@@ -169,7 +169,12 @@ stack_tight() {
     printf '[mysqld]\ninnodb_buffer_pool_size = 96M\nmax_connections = 40\ntable_open_cache = 400\n' >"$cnf"; chmod 644 "$cnf"
     say "4/5 staging database: 256 MB se 96 MB"
   fi
+  local geo=''; grep -q georoute "$d/compose.override.yaml" 2>/dev/null && geo=1 # georoute.sh attach uses the same file
   limits_yaml "$p" >"$d/compose.override.yaml"
+  if [[ -n $geo ]]; then
+    sed -i 's/^    networks: \[front\]$/    networks: [front, georoute]/' "$d/compose.override.yaml"
+    echo '  georoute: { external: true } # georoute-attach' >>"$d/compose.override.yaml"
+  fi
   if ! dc "$d" --profile app config -q; then rm -f "$d/compose.override.yaml"; die "$p: compose jaanch fail, kuch nahi badla"; fi
   [[ $p == fbstaging ]] && dc "$d" restart db >/dev/null 2>&1
   dc "$d" --profile app up -d >/dev/null 2>&1 || true

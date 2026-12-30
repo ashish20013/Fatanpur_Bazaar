@@ -349,6 +349,7 @@
 | C286 | Live par: vakil aur sawari website aur app dono me; doctor, medical store, jaanch kendra, aspatal sirf website par, app me band | Owner 30 Dec: sarkari daftar se baat ki, abhi shuru kar sakte hain, zaroorat hui to manzoori lenge. Sawari ka "Legal check" record owner khud bharta hai; uske bina switch nahi khulta (C162 waisa hi) |
 | C287 | Referral ₹10, apne aap wallet me; roz ki seema 3 se 50 | Owner 30 Dec. Baaki niyam (A22) wahi: dost ka pehla deliver aur paid order, kam se kam ₹199, ek hi pata ya IP ho to rukta hai |
 | C288 | Live par sawari chalu, owner ki zimmedari par | Owner 30 Dec: "owner risk par on kar do", adhikari se maukhik baat. Panel ka "Legal check" record jaisa hai waisa zaroori rahega; usme saaf likha hai ki likhit aadesh nahi hai, 180 din tak maanya. Niyam aaye to manzoori |
+| C289 | Cashfree API version panel me sirf jaancha hua version (2025-01-01) | 30 Dec: panel me 2026-09-01 likh gaya tha, jo Cashfree me hai hi nahi, isse har online bhugtan 400 par ruk gaya. Naya version code me jaanch kar hi list me judega |
 
 ## G. Khule sawaal (10 Dec)
 

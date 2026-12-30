@@ -17,6 +17,13 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-30 23:18 IST — Live Cashfree theek; raasta/call/Google/sawari ek script; Play build ki taiyari
+Kya maanga gaya: owner 30 Dec 22:55 aur 23:14: Cashfree nahi chal raha, baaki seva jodni hain, app Play par bhejna hai (build owner khud karega).
+Kya kiya: live panel me Cashfree API version 2026-09-01 se 2025-01-01 (owner ke kehne par, unke browser se), phir panel ki jaanch: Cashfree ne key maan li. C289.
+georoute.sh attach aur vps-ram.sh ek hi override file par takrate the: ab dono saath chalte hain. Naya live-jodo.sh (sab jodna, wapas) aur live-jaanch.sh (sirf padhna). versionCode 10.
+DB: koi migration nahi.
+Test: shared 119/119. live-jodo ka rehearsal Docker me: pehli baar, dobara, wapas, anjaan file. Nahi jaancha: live par script, asli bhugtan, Play upload.
+
 ## 2026-12-30 18:01 IST — Panel par OTP ka haal sahi; live jaanch aur sawari ki script
 Kya maanga gaya: owner 30 Dec 17:56: sawari chalu, panel ki jaanch, kaun si chaabi kahan.
 Kya kiya: C288. Integrations card OTP ka haal `OTP_DRIVER` se padhta tha jo kahin set nahi hota, isliye hamesha OFF dikhta. Ab login wala hi `SMS_DRIVER`. OTP ki setting nahi badli.

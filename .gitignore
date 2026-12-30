@@ -40,3 +40,4 @@ apps/mobile/scripts/patch-native-modules.sh
 _*-check.tgz
 _ci-scripts.tgz
 _ci-check.tgz
+apps/mobile/android/.kotlin/

@@ -226,7 +226,8 @@ export const SETTINGS_REGISTRY: Readonly<Record<string, SettingSpec>> = {
   pay_opt_card: S('payment', 'bool', 'ऑनलाइन: डेबिट / क्रेडिट कार्ड', 'Online: debit / credit card'),
   pay_opt_netbanking: S('payment', 'bool', 'ऑनलाइन: नेटबैंकिंग', 'Online: netbanking'),
   pay_opt_wallet: S('payment', 'bool', 'ऑनलाइन: वॉलेट (Paytm, PhonePe आदि)', 'Online: wallets'),
-  cashfree_api_version: S('payment', 'string', 'Cashfree API version', 'Cashfree API version', { pattern: '^\\d{4}-\\d{2}-\\d{2}$', globalOnly: true, helpHi: 'बिना ज़रूरत न बदलें (अभी 2025-01-01)', helpEn: 'Do not change without need (2025-01-01)' }),
+  // only the version this code is tested with: a date Cashfree does not know stops every online payment
+  cashfree_api_version: S('payment', 'string', 'Cashfree API version', 'Cashfree API version', { options: ['2025-01-01'], globalOnly: true, helpHi: 'बिना ज़रूरत न बदलें (अभी 2025-01-01)', helpEn: 'Do not change without need (2025-01-01)' }),
   upi_direct_keep_after_live: S('payment', 'bool', 'Cashfree चालू होने के बाद भी पुराना UPI (UTR) रखें', 'Keep old UPI (UTR) after Cashfree is live', { confirm: true, helpHi: 'मालिक का फ़ैसला: Cashfree (PROD) चालू होते ही पुराना UPI बंद। पुराने UPI ऑर्डर की जाँच स्क्रीन रहेगी', helpEn: "Owner's decision: old UPI closes once Cashfree (PROD) is live. Old UPI orders keep their check screen" }),
   cashfree_return_url: S('payment', 'string', 'भुगतान के बाद वापसी लिंक', 'Return link after payment', { pattern: URL_HTTPS }),
   prepaid_required_before_pickup: S('payment', 'bool', 'ऑनलाइन ऑर्डर: पिकअप से पहले भुगतान पक्का', 'Online orders: paid before pickup'),

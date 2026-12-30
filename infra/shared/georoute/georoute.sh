@@ -88,8 +88,10 @@ case "${1:-}" in
     o=/srv/$p/compose.override.yaml
     if [[ $1 == attach ]]; then
       net
-      if [[ -f $o ]] && ! grep -q 'georoute-attach' "$o"; then die "$o pehle se hai (kisi aur kaam ka) — haath se jodein"; fi
-      cat > "$o" <<'YML'
+      if [[ -f $o ]] && grep -q '^# vps-ram.sh' "$o"; then # its memory limits stay, only the network is added
+        grep -q 'georoute' "$o" || { sed -i 's/^    networks: \[front\]$/    networks: [front, georoute]/' "$o"; echo '  georoute: { external: true } # georoute-attach' >> "$o"; }
+      elif [[ -f $o ]] && ! grep -q 'georoute-attach' "$o"; then die "$o pehle se hai (kisi aur kaam ka) — haath se jodein"
+      else cat > "$o" <<'YML'
 # georoute-attach — written by georoute.sh: the API reaches the shared road-routing service at http://georoute:8002
 services:
   api:
@@ -97,6 +99,8 @@ services:
 networks:
   georoute: { external: true }
 YML
+      fi
+    elif grep -q '^# vps-ram.sh' "$o" 2>/dev/null; then sed -i 's/\[front, georoute\]/[front]/; /# georoute-attach$/d' "$o"
     else
       grep -q 'georoute-attach' "$o" 2>/dev/null && rm -f "$o"
     fi
