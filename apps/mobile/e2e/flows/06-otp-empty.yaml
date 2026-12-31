@@ -1,0 +1,6 @@
+# Code kaat liya: ab sirf clipboard me hai. Iske bina agli jaanch kuch saabit nahi karti.
+appId: com.fatanpurbazaar.app
+name: 06 otp empty
+---
+- assertVisible: "000000"
+- assertNotVisible: "246810"

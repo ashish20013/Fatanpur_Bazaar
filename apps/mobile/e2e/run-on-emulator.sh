@@ -65,6 +65,7 @@ if [[ -n ${OTP:-} ]]; then
     run_flow "06 OTP from an SMS" "$FLOWS/06-otp-sms.yaml"
     # WhatsApp ka "Copy code": code clipboard me, app se bahar jaakar wapas
     adb shell input keycombination 113 29; adb shell input keycombination 113 52; sleep 1
+    run_flow "06 OTP box is empty again" "$FLOWS/06-otp-empty.yaml"
     adb shell input keyevent KEYCODE_HOME; sleep 2
     adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3
     run_flow "06 OTP from the clipboard" "$FLOWS/06-otp-copied.yaml"
