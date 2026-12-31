@@ -200,10 +200,11 @@ describe('delivery pool (broadcast + self-claim)', () => {
 
   test('POOL C244: ours first; not taken in time → it opens to ride-only riders and rings them; given back → ours again', async () => {
     const delivery = t.app.get(DeliveryService);
-    const { orderNumber } = await confirmedCodOrder();
     const ours = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
     const out = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
     await t.db('staff_profiles').where({ user_id: out.id }).update({ ride_only: 1 });
+    // the order comes after its riders: placement rings them by itself, whenever it gets to it
+    const { orderNumber } = await confirmedCodOrder();
     const tok = (await issueToken(t.app, out)).accessToken;
     const oursTok = (await issueToken(t.app, ours)).accessToken;
     await delivery.announceToPool(orderNumber); // placement does this a moment after its answer
