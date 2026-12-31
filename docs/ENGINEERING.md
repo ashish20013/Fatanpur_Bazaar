@@ -762,3 +762,11 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - App: `OtpModule.kt` (SMS User Consent of Play services, no SMS permission) and `services/otpFill.ts`. `sendOtp` in `store/auth.tsx` starts the listening before the code is asked for; `useOtpFill` on the code page takes it. On coming back to the app only text copied after the request is looked at, and only six bare digits are used.
 - Website: `LoginForm.tsx`: `autocomplete="one-time-code"`, WebOTP, paste button. WebOTP asks only when the SMS ends in `@fatanpurbazaar.com #123456`; today's provider writes its own text.
 - Reading a code out of a text: shared `otp-text.ts`. Tests: `otp-text.test.js`, harness `flow-otp.cjs`, emulator `06-otp-*.yaml` (a real SMS is sent to the emulator).
+
+## Login by email (C305)
+- `modules/mail/mail.service.ts`: one mailbox over SMTP (nodemailer), settings `smtp_*`, owner only. `problem()` logs in without sending; it is also the guard of the switch `feature_mail_login_enabled`.
+- `modules/auth/mail-code.service.ts`: the codes (`mail_otps`), limits, the letter. `contact.service.ts`: joining a number and an email, and the only place where two accounts become one. A new table with customer data goes into its `USED` list.
+- `users.phone` of an account without a number holds `MAIL…` (`common/utils/phone.ts`: `noPhoneMark`, `hasPhone`, `localPhone` → ''). Never print `users.phone` without `localPhone()`.
+- `users.login_email` opens the account; `users.email` is what we show.
+- Web: `LoginForm`, `ContactAdd` (after login and in the profile), `/api/auth/mail-*` and `link-phone`; the open proxy refuses the routes that answer with tokens. App: `ContactAdd.tsx`, `AskContact.tsx`, `Phone.tsx`, `Otp.tsx`. Words: shared `contact-words.ts`; address rules: shared `email.ts`.
+- Tests: `mail-login.spec.ts`, shared `email.test.js`, harness `flow-mail.cjs` (needs `FB_MAILBOX`).

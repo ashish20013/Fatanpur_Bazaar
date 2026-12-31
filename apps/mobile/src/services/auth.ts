@@ -1,4 +1,4 @@
-import type { AuthResponse, MeResponse, MfaChallenge, MfaSetup, OtpSendResponse, Role } from '@fb/shared-types';
+import type { AuthResponse, LinkPhoneResult, MeResponse, MfaChallenge, MfaSetup, OtpSendResponse, Role } from '@fb/shared-types';
 import { api, setTokens } from './api';
 import { getOrCreateDeviceId } from './storage';
 import { deactivateDeviceToken } from './fcm';
@@ -26,11 +26,41 @@ export const AuthApi = {
       name: name || undefined,
       referralCode: referralCode || undefined,
       referralSource: referralCode ? referralSource : undefined,
+      canAsk: true,
       deviceId,
       platform: 'ANDROID',
     });
     if ('mfa' in res) return res;
     await keepSession(res);
+    return { ...res, user: withRoles(res.user) };
+  },
+
+  // ── C305: the same two steps by email, and joining a number and an email in one account ──
+  sendMail(email: string): Promise<OtpSendResponse> {
+    return api.post<OtpSendResponse>('/auth/mail/send', { email });
+  },
+  async verifyMail(email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<AuthResponse | MfaChallenge> {
+    const deviceId = await getOrCreateDeviceId();
+    const res = await api.post<AuthResponse | MfaChallenge>('/auth/mail/verify', { email, otp, referralCode, referralSource: referralCode ? referralSource : undefined, canAsk: true, deviceId, platform: 'ANDROID' });
+    if ('mfa' in res) return res;
+    await keepSession(res);
+    return { ...res, user: withRoles(res.user) };
+  },
+  linkSend(to: { email: string } | { phone: string }): Promise<OtpSendResponse> {
+    return api.post<OtpSendResponse>('email' in to ? '/auth/link/mail/send' : '/auth/link/phone/send', to);
+  },
+  linkMail(email: string, otp: string): Promise<{ email: string }> {
+    return api.post<{ email: string }>('/auth/link/mail/verify', { email, otp });
+  },
+  unlinkMail(): Promise<unknown> {
+    return api.delete('/auth/link/mail');
+  },
+  /** The number may already have an account: then this is a login to that one. */
+  async linkPhone(phone: string, otp: string): Promise<LinkPhoneResult> {
+    const deviceId = await getOrCreateDeviceId();
+    const res = await api.post<LinkPhoneResult>('/auth/link/phone/verify', { phone, otp, deviceId, platform: 'ANDROID' });
+    if (!res.switched) return res;
+    await setTokens({ accessToken: res.accessToken, refreshToken: res.refreshToken ?? '' });
     return { ...res, user: withRoles(res.user) };
   },
 

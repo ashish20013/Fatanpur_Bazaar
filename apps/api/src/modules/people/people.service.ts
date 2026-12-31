@@ -1,12 +1,13 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { emailKey, maskEmail } from '@fb/shared-types';
 import type { AccountActionResult, AccountHold, BlockedNumber, PersonRow, Role, UserStatus } from '@fb/shared-types';
 import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
 import { Log } from '../../common/logger';
-import { localPhone, maskPhone } from '../../common/utils/phone';
+import { hasPhone, localPhone, maskPhone } from '../../common/utils/phone';
 import { isGlobalAdmin, type AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
 import { DeliveryService } from '../delivery/delivery.service';
@@ -14,6 +15,7 @@ import { IdentityService } from '../identity/identity.service';
 import { CronService } from '../jobs/cron.service';
 import { MedTripsService } from '../medical/med-trips.service';
 import { RidesService } from '../rides/rides.service';
+import { ContactService } from '../auth/contact.service';
 import { TokenService } from '../auth/token.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { UsersService } from '../users/users.service';
@@ -23,6 +25,7 @@ import { numberHash } from './blocked-number';
 interface Target {
   id: number;
   phone: string;
+  login_email: string | null;
   role: Role;
   status: UserStatus;
   is_global_admin: number;
@@ -59,6 +62,7 @@ export class PeopleService implements OnModuleInit {
     private readonly medTrips: MedTripsService,
     private readonly workers: WorkersService,
     private readonly cron: CronService,
+    private readonly contacts: ContactService,
   ) {}
 
   onModuleInit(): void {
@@ -71,7 +75,7 @@ export class PeopleService implements OnModuleInit {
     if (!this.may(actor, 'staff.view')) base.where('u.role', 'CUSTOMER');
     if (q.role) base.where(q.role === 'CUSTOMER' ? (b) => b.where('u.role', 'CUSTOMER') : holdsRole('u', q.role));
     if (q.status) base.where('u.status', q.status);
-    if (q.q) base.where((w) => w.where('u.name', 'like', `%${q.q}%`).orWhere('u.phone', 'like', `%${q.q}%`));
+    if (q.q) base.where((w) => w.where('u.name', 'like', `%${q.q}%`).orWhere('u.email', 'like', `%${q.q}%`).orWhere('u.login_email', emailKey(q.q!.toLowerCase())).orWhere((p) => p.where('u.phone', 'like', `%${q.q}%`).where('u.phone', 'like', '91%')));
     const [{ total }] = (await base.clone().count({ total: '*' })) as { total: number }[];
     const rows = (await base
       .clone()
@@ -79,7 +83,7 @@ export class PeopleService implements OnModuleInit {
       .orderBy('u.id', 'desc')
       .limit(q.perPage)
       .offset((q.page - 1) * q.perPage)
-      .select('u.id', 'u.name', 'u.phone', 'u.role', 'u.status', 'u.is_global_admin', 'u.created_at', 'u.last_login_at', 'u.disabled_at', 'u.disable_reason', 'u.removal_requested_at', 'b.name as blocked_by')
+      .select('u.id', 'u.name', 'u.phone', 'u.email', 'u.login_email', 'u.login_email_at', 'u.role', 'u.status', 'u.is_global_admin', 'u.created_at', 'u.last_login_at', 'u.disabled_at', 'u.disable_reason', 'u.removal_requested_at', 'b.name as blocked_by')
       .select(this.db.raw("(SELECT COUNT(*) FROM orders o WHERE o.customer_id = u.id AND o.status IN ('DELIVERED','COMPLETED')) AS delivered"))) as (Target & Record<string, unknown>)[];
     const date = (d: unknown): string | null => (d ? new Date(d as string).toISOString() : null);
     return {
@@ -88,6 +92,8 @@ export class PeopleService implements OnModuleInit {
         id: Number(r.id),
         name: (r.name as string | null) ?? null,
         phone: localPhone(r.phone),
+        email: r.login_email ? ((r.email as string | null) ?? r.login_email) : null,
+        emailProved: Boolean(r.login_email_at),
         role: r.role,
         status: r.status,
         isOwner: Number(r.is_global_admin) === 1,
@@ -100,6 +106,7 @@ export class PeopleService implements OnModuleInit {
         removalAskedAt: date(r.removal_requested_at),
         canBlock: this.refusal(r, actor) === null,
         canRemove: this.refusal(r, actor) === null && this.may(actor, 'accounts.remove'),
+        canLinkEmail: this.mailRefusal(r, actor) === null,
       })),
     };
   }
@@ -141,7 +148,8 @@ export class PeopleService implements OnModuleInit {
   async remove(id: number, b: { reason: string; blockNumber: boolean }, actor: AuthUser, ip: string): Promise<AccountActionResult> {
     const target = await this.target(id, actor);
     const blocked = await this.block(id, b.reason, actor, ip);
-    if (b.blockNumber) await this.blockNumber(target.phone, b.reason, actor, ip);
+    if (b.blockNumber && hasPhone(target.phone)) await this.blockContact(target.phone, maskPhone(target.phone), b.reason, actor, ip);
+    if (b.blockNumber && target.login_email) await this.blockContact(target.login_email, maskEmail(target.login_email).slice(-20), b.reason, actor, ip);
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'account.remove_ask', entityType: 'user', entityId: id, after: { role: target.role, phone: maskPhone(target.phone), waitingFor: blocked.holds }, reason: b.reason, ip });
     if (blocked.holds.length) {
       await this.db('users').where({ id }).update({ removal_requested_at: this.db.fn.now(), removal_requested_by: actor.id });
@@ -149,6 +157,20 @@ export class PeopleService implements OnModuleInit {
     }
     await this.erase(target, b.reason);
     return { ...blocked, status: 'DELETED' };
+  }
+
+  /** C305 — which email opens this account. An admin may decide it for customers and partners, only the owner for the panel's own people. */
+  async setEmail(id: number, email: string | null, actor: AuthUser, ip: string): Promise<void> {
+    const target = await this.target(id, actor, (t) => this.mailRefusal(t, actor));
+    await this.contacts.setByAdmin(target, email, actor, ip);
+    this.identity.invalidate(id);
+  }
+
+  private mailRefusal(t: { id: number; role: Role; is_global_admin: number }, actor: AuthUser): AppError | null {
+    if (isGlobalAdmin(actor)) return Number(t.is_global_admin) === 1 && Number(t.id) !== actor.id ? new AppError('FORBIDDEN') : null;
+    if (!actor.permissions.has('accounts.link_email')) return new AppError('FORBIDDEN');
+    if (t.role === 'ADMIN' || t.role === 'SUPERVISOR') return new AppError('FORBIDDEN', {}, { hi: 'एडमिन और सुपरवाइज़र के खाते में ईमेल सिर्फ़ मुख्य एडमिन जोड़ सकते हैं', en: 'Only the main admin can set the email of an admin or a supervisor' });
+    return this.refusal(t, actor);
   }
 
   async blockedNumbers(): Promise<BlockedNumber[]> {
@@ -164,7 +186,7 @@ export class PeopleService implements OnModuleInit {
   }
 
   async removeWaiting(): Promise<number> {
-    const rows = (await this.db('users').where({ status: 'DISABLED' }).whereNotNull('removal_requested_at').limit(50).select('id', 'phone', 'role', 'status', 'is_global_admin', 'disable_reason')) as (Target & { disable_reason: string | null })[];
+    const rows = (await this.db('users').where({ status: 'DISABLED' }).whereNotNull('removal_requested_at').limit(50).select('id', 'phone', 'login_email', 'role', 'status', 'is_global_admin', 'disable_reason')) as (Target & { disable_reason: string | null })[];
     let n = 0;
     for (const r of rows) {
       if ((await this.holds(r.id)).length) continue;
@@ -190,10 +212,10 @@ export class PeopleService implements OnModuleInit {
     return new AppError('FORBIDDEN');
   }
 
-  private async target(id: number, actor: AuthUser): Promise<Target> {
-    const t = (await this.db('users').where({ id }).first('id', 'phone', 'role', 'status', 'is_global_admin')) as Target | undefined;
+  private async target(id: number, actor: AuthUser, refuse = (t: Target): AppError | null => this.refusal(t, actor)): Promise<Target> {
+    const t = (await this.db('users').where({ id }).first('id', 'phone', 'login_email', 'role', 'status', 'is_global_admin')) as Target | undefined;
     if (!t || t.status === 'DELETED') throw notFound();
-    const no = this.refusal(t, actor);
+    const no = refuse(t);
     if (no) throw no;
     return t;
   }
@@ -268,9 +290,9 @@ export class PeopleService implements OnModuleInit {
     Log.warn('people.removed', { userId: t.id, role: t.role });
   }
 
-  private async blockNumber(phone: string, reason: string, actor: AuthUser, ip: string): Promise<void> {
-    const hint = maskPhone(phone);
-    await this.db('blocked_numbers').insert({ phone_hash: numberHash(phone, this.env), hint, reason, blocked_by: actor.id }).onConflict('phone_hash').merge(['reason', 'blocked_by']);
+  /** A number or an email address: neither may open an account again. */
+  private async blockContact(value: string, hint: string, reason: string, actor: AuthUser, ip: string): Promise<void> {
+    await this.db('blocked_numbers').insert({ phone_hash: numberHash(value, this.env), hint, reason, blocked_by: actor.id }).onConflict('phone_hash').merge(['reason', 'blocked_by']);
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'account.number_block', entityType: 'user', after: { hint }, reason, ip });
   }
 }

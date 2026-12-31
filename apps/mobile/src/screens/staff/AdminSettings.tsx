@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { isMapSetting, SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type GatewayTest, type SettingGroup } from '@fb/shared-types';
+import { isMapSetting, mailTestWords, SETTING_GROUPS, SETTING_GROUP_LABELS, settingSpec, type GatewayTest, type SettingGroup } from '@fb/shared-types';
 import { useAuth } from '../../store/auth';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
@@ -42,6 +42,9 @@ const CF_SAYS: Record<GatewayTest['result'], string> = {
 };
 const INT_NAMES: Record<string, string> = { otp: 'OTP / SMS', cashfree: 'Cashfree', fcm: 'Firebase (app push)', webpush: 'Web Push', maps: 'Map tiles', smtp: 'Email (SMTP, P6)', turn: 'In-app calls (TURN, P6)', settings_key: 'Settings key' };
 
+/** what the mail server answered to the test letter */
+type MailAnswer = { sent: boolean; problem: { en: string; detail: string | null } | null };
+
 /**
  * v2 P2.6 — names, help, groups and the "are you sure" come from the shared settings registry (the same list the
  * website and the API use). Owner-only rows (privacy numbers, login lifetimes, maintenance…) show to the owner.
@@ -57,6 +60,8 @@ export function SettingRows({ title, keep, head }: { title: string; keep: (key: 
   const [ints, setInts] = useState<Integration[] | null>(null);
   const [rows, setRows] = useState<SettingRow[] | null>(null);
   const [cf, setCf] = useState<GatewayTest | null>(null);
+  const [mailTo, setMailTo] = useState('');
+  const [mailSays, setMailSays] = useState<MailAnswer | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const { busy, err, ok, setErr, run } = useAdminAction();
 
@@ -119,6 +124,9 @@ export function SettingRows({ title, keep, head }: { title: string; keep: (key: 
             {cf.lastWebhookAt ? `Last message from Cashfree: ${new Date(cf.lastWebhookAt).toLocaleString('en-IN')}` : 'No message from Cashfree has arrived yet.'}
           </Text>
         ) : null}
+        <TextField label={mailTestWords.en.to} value={mailTo} onChangeText={setMailTo} placeholder={mailTestWords.en.to} keyboardType="email-address" />
+        <Btn label={mailTestWords.en.button} tone="secondary" busy={busy === 'mail-test'} disabled={!mailTo.trim()} onPress={() => void run('mail-test', async () => setMailSays(await api.post<MailAnswer>('/admin/mail/test', { to: mailTo })), undefined)} />
+        {mailSays ? <Text selectable style={{ color: mailSays.problem ? colors.danger : colors.em700 }}>{mailSays.problem ? [mailSays.problem.en, mailSays.problem.detail].filter(Boolean).join(' — ') : mailTestWords.en.sent(mailTo)}</Text> : null}
       </Card>)}
       {groups.map((g) => (
         <View key={g} style={{ gap: space[2] }}>

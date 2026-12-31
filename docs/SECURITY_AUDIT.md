@@ -317,3 +317,19 @@ Abhi ye **design audit** hai. Code aane ke baad ye check hone hain:
 | Packages | `ws` ki 2 kamzori (server aur app) band; `npm audit` 0 |
 
 **Nahi hua:** bahar ke visheshagya ka pentest, live server par hamla-jaanch (live par koi likhne wali jaanch nahi ki), asli phone.
+
+## 16. 31 Dec 2026 — email se login (C305)
+
+| Hamla | Bachaav, aur kahan jaancha (`mail-login.spec.ts`) |
+|---|---|
+| Code ka andaaza | 5 koshish, compare se pehle gini jaati hai (ek saath 7 bheji: sab band), 10 min, ek baar (ML-03) |
+| Kaun grahak hai, yeh poochna | bhejne ka jawab hamesha ek jaisa (ML-03) |
+| Doosre ka email ya number apne khaate me | usi par aaya code zaroori, code usi user aur usi kaam ka; profile form se login wali email nahi badalti (ML-03, ML-06) |
+| Hamara `contact@` mailbox padh kar panel me ghusna | staff ko doosra taala zaroori; taala abhi laga na ho to bhi mana, warna padhne wala khud laga leta (ML-07) |
+| Admin kisi bade khaate me apni email jode | ijaazat ka tick, staff ke khaate sirf malik, audit aur us aadmi ko soochna (ML-08) |
+| Hataya hua aadmi doosre darwaze se | number aur email dono band; naye email khaate me wahi number pate par ho to order nahi (ML-09) |
+| Mail server badal kar code apne paas mangana | `smtp_*` sirf malik (ML-01) |
+| Mailbox ki had khatam karna | din ki had, IP ki had, malik ko ek khabar (ML-10) |
+| Email me header ghusana | pata sakht niyam se, `\r\n` mana (ML-03) |
+
+**Dhyan:** Zoho ke mailbox par do-charan wala login aur mazboot password zaroori hai; wahan "Sent" me code dikhte hain.

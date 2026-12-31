@@ -16,6 +16,7 @@ export function Input({
   autoFocus = false,
   secureTextEntry = false,
   oneTimeCode = false,
+  email = false,
 }: {
   label?: string;
   value: string;
@@ -31,6 +32,7 @@ export function Input({
   secureTextEntry?: boolean;
   /** a login code: the keyboard offers the one that has just come by SMS */
   oneTimeCode?: boolean;
+  email?: boolean;
 }): React.JSX.Element {
   return (
     <View style={styles.wrap}>
@@ -45,7 +47,7 @@ export function Input({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.ink3}
-        keyboardType={keyboardType}
+        keyboardType={email ? 'email-address' : keyboardType}
         maxLength={maxLength}
         multiline={multiline}
         editable={editable}
@@ -53,6 +55,7 @@ export function Input({
         secureTextEntry={secureTextEntry}
         accessibilityLabel={label}
         {...(oneTimeCode ? { autoComplete: 'sms-otp' as const, textContentType: 'oneTimeCode' as const, importantForAutofill: 'yes' as const } : {})}
+        {...(email ? { autoComplete: 'email' as const, autoCapitalize: 'none' as const, autoCorrect: false } : {})}
         style={[styles.input, multiline && styles.multiline, Boolean(error) && styles.inputError, !editable && styles.disabled]}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}

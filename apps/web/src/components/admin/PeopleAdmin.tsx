@@ -6,10 +6,12 @@ import type { AccountActionResult, AccountHold, BlockedNumber, PersonRow, Role }
 import { call, callPaged, errText } from '@/lib/client';
 import { formatDate } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
+import { cleanEmail } from '@fb/shared-types/dist/email';
+import { TypoHint } from '../ContactAdd';
 import { Badge, buttonClass } from '../ui';
 import { Check, Field, inputCls, Notice } from './form-kit';
 
-type Ask = { id: number; what: 'block' | 'remove' };
+type Ask = { id: number; what: 'block' | 'remove' | 'email' };
 
 /** C267 — everybody with an account: find, block, unblock, remove. What a button may do is decided by the server per person. */
 export function PeopleAdmin({ lang, canRemove }: { lang: Lang; canRemove: boolean }): React.ReactNode {
@@ -55,6 +57,20 @@ export function PeopleAdmin({ lang, canRemove }: { lang: Lang; canRemove: boolea
       setBusy(false);
     }
   }
+  async function saveEmail(id: number, email: string | null): Promise<void> {
+    setBusy(true);
+    setMsg({ err: null, ok: null });
+    try {
+      await call(`/admin/people/${id}/email`, email ? { method: 'POST', body: { email } } : { method: 'DELETE' });
+      setMsg({ err: null, ok: email ? t.emailSaved : t.emailGone });
+      setAsk(null);
+      await load(1, f);
+    } catch (e) {
+      setMsg({ err: errText(e, lang), ok: null });
+    } finally {
+      setBusy(false);
+    }
+  }
   const change = (k: 'role' | 'status', v: string): void => {
     const next = { ...f, [k]: v };
     setF(next);
@@ -71,7 +87,7 @@ export function PeopleAdmin({ lang, canRemove }: { lang: Lang; canRemove: boolea
         }}
       >
         <Field label={t.search}>
-          <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} maxLength={40} className={inputCls} />
+          <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} maxLength={160} className={inputCls} />
         </Field>
         <Field label={t.roleLabel}>
           <select value={f.role} onChange={(e) => change('role', e.target.value)} className={inputCls}>
@@ -103,8 +119,13 @@ export function PeopleAdmin({ lang, canRemove }: { lang: Lang; canRemove: boolea
             <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-56">
                 <p className="font-semibold">
-                  {p.name ?? '—'} <span className="font-normal tabular-nums text-ink-2">{p.phone}</span>
+                  {p.name ?? '—'} <span className="font-normal tabular-nums text-ink-2">{p.phone || t.noPhone}</span>
                 </p>
+                {p.email ? (
+                  <p className="break-all text-base text-ink-2">
+                    {p.email} {p.emailProved ? null : <span className="text-sm text-ink-3">({t.emailWaiting})</span>}
+                  </p>
+                ) : null}
                 <p className="text-sm text-ink-3">
                   {p.isOwner ? t.owner : t.roles[p.role]} · {t.orders(p.deliveredOrders)} · {t.joined} {formatDate(p.joinedAt, lang)} · {t.lastLogin} {p.lastLoginAt ? formatDate(p.lastLoginAt, lang) : t.never}
                 </p>
@@ -122,6 +143,11 @@ export function PeopleAdmin({ lang, canRemove }: { lang: Lang; canRemove: boolea
                 ) : null}
               </div>
               <Badge tone={p.status === 'ACTIVE' ? 'ok' : 'danger'}>{t.status[p.status]}</Badge>
+              {p.canLinkEmail ? (
+                <button type="button" className={buttonClass('ghost', 'sm')} onClick={() => setAsk({ id: p.id, what: 'email' })}>
+                  {p.email ? t.emailChange : t.emailAdd}
+                </button>
+              ) : null}
               {p.canBlock ? (
                 <div className="flex flex-wrap gap-2">
                   {p.status === 'ACTIVE' ? (
@@ -141,7 +167,8 @@ export function PeopleAdmin({ lang, canRemove }: { lang: Lang; canRemove: boolea
                 </div>
               ) : null}
             </div>
-            {ask?.id === p.id ? <AskReason key={ask.what} lang={lang} what={ask.what} busy={busy} onCancel={() => setAsk(null)} onGo={(b) => void act(p.id, ask.what, b)} /> : null}
+            {ask?.id === p.id && ask.what === 'email' ? <AskEmail lang={lang} now={p.email} busy={busy} onCancel={() => setAsk(null)} onGo={(e) => void saveEmail(p.id, e)} /> : null}
+            {ask?.id === p.id && ask.what !== 'email' ? <AskReason key={ask.what} lang={lang} what={ask.what} busy={busy} onCancel={() => setAsk(null)} onGo={(b) => void act(p.id, ask.what as 'block' | 'remove', b)} /> : null}
           </li>
         ))}
       </ul>
@@ -155,7 +182,7 @@ export function PeopleAdmin({ lang, canRemove }: { lang: Lang; canRemove: boolea
   );
 }
 
-function AskReason({ lang, what, busy, onCancel, onGo }: { lang: Lang; what: Ask['what']; busy: boolean; onCancel: () => void; onGo: (body: object) => void }): React.ReactNode {
+function AskReason({ lang, what, busy, onCancel, onGo }: { lang: Lang; what: 'block' | 'remove'; busy: boolean; onCancel: () => void; onGo: (body: object) => void }): React.ReactNode {
   const t = peopleWords[lang];
   const [reason, setReason] = useState('');
   const [blockNumber, setBlockNumber] = useState(false);
@@ -177,6 +204,40 @@ function AskReason({ lang, what, busy, onCancel, onGo }: { lang: Lang; what: Ask
         <button type="submit" disabled={busy || reason.trim().length < 3} className={buttonClass('danger', 'sm')}>
           {removing ? t.remove : t.block}
         </button>
+        <button type="button" onClick={onCancel} className={buttonClass('ghost', 'sm')}>
+          {t.cancel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function AskEmail({ lang, now, busy, onCancel, onGo }: { lang: Lang; now: string | null; busy: boolean; onCancel: () => void; onGo: (email: string | null) => void }): React.ReactNode {
+  const t = peopleWords[lang];
+  const [email, setEmail] = useState('');
+  const clean = cleanEmail(email);
+  return (
+    <form
+      className="space-y-3 border-l-2 border-em-600 pl-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (clean) onGo(clean);
+      }}
+    >
+      <p className="max-w-prose text-base">{t.emailNote}</p>
+      <Field label={t.email}>
+        <input autoFocus type="email" autoCapitalize="none" spellCheck={false} maxLength={160} value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
+      </Field>
+      <TypoHint value={email} lang={lang} onFix={setEmail} />
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={busy || !clean} className={buttonClass('primary', 'sm')}>
+          {t.emailSave}
+        </button>
+        {now ? (
+          <button type="button" disabled={busy} onClick={() => onGo(null)} className={buttonClass('danger', 'sm')}>
+            {t.emailRemove}
+          </button>
+        ) : null}
         <button type="button" onClick={onCancel} className={buttonClass('ghost', 'sm')}>
           {t.cancel}
         </button>

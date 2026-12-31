@@ -70,6 +70,27 @@ roleHome: CUSTOMER=/mera ADMIN=/admin SUPERVISOR=/supervisor DELIVERY_BOY=/deliv
      sirf do env-gated apvaad: PLAY_REVIEW_* (ek number) aur staging TEST_LOGIN_* (live par boot error).
 ```
 
+### A3b — Email se login, number aur email ek khaate me (C305)
+
+```
+BHEJO  POST /auth/mail/send {email}
+1. feature mail_login band → 404. Email saaf karo (chhote akshar), gmail: bindi aur +… hata kar key
+2. had: key 4/15 min, IP 30/15 min, 60 s ka intezaar, din me kul `mail_otp_daily_max`
+3. code crypto.randomInt, sirf bcrypt hash mail_otps me, 10 min. Mail na jaye → code radd + 502 "मोबाइल नंबर से लॉगिन करें"
+4. jawab hamesha ek jaisa (khaata hai ya nahi, pata nahi chalta)
+JAANCHO POST /auth/mail/verify {email, otp, canAsk?}
+1. sabse naya code usi email + usi kaam ka (user_id NULL = login). Koshish compare se PEHLE gini jaati hai, 5 ke baad band
+2. login_email = key wala khaata FOR UPDATE; na ho to CUSTOMER banao: phone = 'MAIL…' nishaan, phone_verified 0
+3. ADMIN/SUPERVISOR: doosra taala chalu na ho to 403 MAIL_STAFF_LOCK, warna taale ka ticket
+4. canAsk aur contact_asked_at khaali → jo kami ho (PHONE | EMAIL) `ask` me, aur wahi ek baar
+JODO   POST /auth/link/{mail|phone}/{send|verify}  (login ke baad)
+1. code us email/number par, aur (email me) isi user ke naam
+2. kisi ka nahi → jod do. Kisi aur ka → "khaali" = CUSTOMER, wallet 0, USED list ki kisi table me kuch nahi
+   email judte waqt: doosra khaata bina number ka aur khaali ho to woh band, warna 409
+   number judte waqt: mera khaata khaali ho to woh band, email us number wale khaate me, naya session wahin; warna 409
+3. band hone wale ka cart aur pata aage jaata hai; phone 'DEL…', status DELETED, session radd
+```
+
 ### A4 — JWT + refresh rotation
 
 ```

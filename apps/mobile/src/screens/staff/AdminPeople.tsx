@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ACCOUNT_HOLDS, peopleWords, type AccountActionResult, type AccountHold, type BlockedNumber, type PersonRow, type Role } from '@fb/shared-types';
+import { ACCOUNT_HOLDS, cleanEmail, peopleWords, type AccountActionResult, type AccountHold, type BlockedNumber, type PersonRow, type Role } from '@fb/shared-types';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Check, Chips, Empty, Field, Pill, TextField } from '../../components/admin/AdminKit';
+import { TypoHint } from '../../components/ContactAdd';
 import { useAuth } from '../../store/auth';
 import { useLang } from '../../store/lang';
 import { colors, space, type as t } from '../../theme/tokens';
 
-type Ask = { id: number; what: 'block' | 'remove' };
+type Ask = { id: number; what: 'block' | 'remove' | 'email' };
 type Status = 'ALL' | 'ACTIVE' | 'DISABLED';
 const day = (iso: string): string => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -59,6 +60,14 @@ export default function AdminPeopleScreen(): React.JSX.Element {
     });
   };
 
+  const saveEmail = (id: number, email: string | null): void => {
+    void run(`email:${id}`, () => (email ? api.post(`/admin/people/${id}/email`, { email }) : api.delete(`/admin/people/${id}/email`)), undefined, () => {
+      setOk(email ? w.emailSaved : w.emailGone);
+      setAsk(null);
+      void load(1, { q, role, status });
+    });
+  };
+
   return (
     <AdminScreen title={w.title} err={err} ok={ok} loading={rows === null}>
       <Field label={w.search}>
@@ -88,7 +97,8 @@ export default function AdminPeopleScreen(): React.JSX.Element {
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{p.name ?? '—'}</Text>
-              <Text style={styles.phone}>{p.phone}</Text>
+              <Text style={styles.phone}>{p.phone || w.noPhone}</Text>
+              {p.email ? <Text style={styles.phone}>{p.email}{p.emailProved ? '' : ` (${w.emailWaiting})`}</Text> : null}
             </View>
             <Pill text={w.status[p.status]} tone={p.status === 'ACTIVE' ? 'ok' : 'danger'} />
           </View>
@@ -107,8 +117,13 @@ export default function AdminPeopleScreen(): React.JSX.Element {
               {w.holds}: {holds[p.id]!.map((h) => ACCOUNT_HOLDS[h][lang]).join(', ')}
             </Text>
           ) : null}
-          {ask?.id === p.id ? (
-            <AskReason key={ask.what} words={w} what={ask.what} busy={busy !== null} onCancel={() => setAsk(null)} onGo={(b) => act(p.id, ask.what, b)} />
+          {ask?.id === p.id && ask.what === 'email' ? (
+            <AskEmail words={w} now={p.email} busy={busy !== null} onCancel={() => setAsk(null)} onGo={(e) => saveEmail(p.id, e)} />
+          ) : p.canLinkEmail ? (
+            <Btn label={p.email ? w.emailChange : w.emailAdd} tone="secondary" onPress={() => setAsk({ id: p.id, what: 'email' })} />
+          ) : null}
+          {ask?.id === p.id && ask.what === 'email' ? null : ask?.id === p.id ? (
+            <AskReason key={ask.what} words={w} what={ask.what as 'block' | 'remove'} busy={busy !== null} onCancel={() => setAsk(null)} onGo={(b) => act(p.id, ask.what as 'block' | 'remove', b)} />
           ) : p.canBlock ? (
             <View style={styles.row}>
               {p.status === 'ACTIVE' ? <Btn label={w.block} tone="secondary" onPress={() => setAsk({ id: p.id, what: 'block' })} /> : <Btn label={w.unblock} busy={busy === `unblock:${p.id}`} onPress={() => act(p.id, 'unblock', {})} />}
@@ -136,7 +151,7 @@ export default function AdminPeopleScreen(): React.JSX.Element {
   );
 }
 
-function AskReason({ words: w, what, busy, onCancel, onGo }: { words: (typeof peopleWords)['hi']; what: Ask['what']; busy: boolean; onCancel: () => void; onGo: (body: object) => void }): React.JSX.Element {
+function AskReason({ words: w, what, busy, onCancel, onGo }: { words: (typeof peopleWords)['hi']; what: 'block' | 'remove'; busy: boolean; onCancel: () => void; onGo: (body: object) => void }): React.JSX.Element {
   const [reason, setReason] = useState('');
   const [blockNumber, setBlockNumber] = useState(false);
   const removing = what === 'remove';
@@ -150,6 +165,25 @@ function AskReason({ words: w, what, busy, onCancel, onGo }: { words: (typeof pe
       {removing ? <Check label={w.blockNumber} checked={blockNumber} onChange={setBlockNumber} /> : null}
       <View style={styles.row}>
         <Btn label={removing ? w.remove : w.block} tone="danger" busy={busy} disabled={why.length < 3} onPress={() => onGo(removing ? { reason: why, blockNumber, confirm: 'REMOVE' } : { reason: why })} />
+        <Btn label={w.cancel} tone="secondary" onPress={onCancel} />
+      </View>
+    </View>
+  );
+}
+
+function AskEmail({ words: w, now, busy, onCancel, onGo }: { words: (typeof peopleWords)['hi']; now: string | null; busy: boolean; onCancel: () => void; onGo: (email: string | null) => void }): React.JSX.Element {
+  const [email, setEmail] = useState('');
+  const clean = cleanEmail(email);
+  return (
+    <View style={[styles.ask, { borderLeftColor: colors.em700 }]}>
+      <Text style={styles.body}>{w.emailNote}</Text>
+      <Field label={w.email}>
+        <TextField label={w.email} value={email} onChangeText={setEmail} keyboardType="email-address" />
+      </Field>
+      <TypoHint value={email} onFix={setEmail} />
+      <View style={styles.row}>
+        <Btn label={w.emailSave} busy={busy} disabled={!clean} onPress={() => onGo(clean)} />
+        {now ? <Btn label={w.emailRemove} tone="danger" onPress={() => onGo(null)} /> : null}
         <Btn label={w.cancel} tone="secondary" onPress={onCancel} />
       </View>
     </View>

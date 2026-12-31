@@ -7,7 +7,10 @@ import type { AuthStackParamList } from '../../navigation/RootNavigator';
 import { useAuth } from '../../store/auth';
 import { errText } from '../../services/api';
 import { useSettings } from '../../store/settings';
+import { cleanEmail, contactWords } from '@fb/shared-types';
 import { Button } from '../../components/Button';
+import { TypoHint } from '../../components/ContactAdd';
+import { Input } from '../../components/Input';
 import { Icon } from '../../components/Icon';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { useKeyboardUp } from '../../navigation/edges';
@@ -29,7 +32,10 @@ const PHONE_RE = /^[6-9]\d{9}$/;
 export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Phone'>): React.JSX.Element {
   const site = useSite();
   const { lang } = useLang();
-  const { sendOtp } = useAuth();
+  const { sendOtp, sendMail } = useAuth();
+  const w = contactWords[lang === 'en' ? 'en' : 'hi'];
+  const [mail, setMail] = useState(false);
+  const [email, setEmail] = useState('');
   const typing = useKeyboardUp();
   const settings = useSettings();
   const [phone, setPhone] = useState('');
@@ -39,15 +45,16 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
   const digits = phone.replace(/\D/g, '');
 
   const submit = async (): Promise<void> => {
-    if (!PHONE_RE.test(digits)) {
-      setError(site.addr2.phoneWrong);
+    const address = mail ? cleanEmail(email) : null;
+    if (mail ? !address : !PHONE_RE.test(digits)) {
+      setError(mail ? w.emailWrong : site.addr2.phoneWrong);
       return;
     }
     setError(null);
     setLoading(true);
     try {
-      const res = await sendOtp(digits, 'LOGIN');
-      navigation.navigate('Otp', { phone: digits, purpose: 'LOGIN', expiresIn: res.expiresIn, resendAfter: res.resendAfter });
+      const res = address ? await sendMail(address) : await sendOtp(digits, 'LOGIN');
+      navigation.navigate('Otp', { to: address ?? digits, mail: address !== null, resendAfter: res.resendAfter });
     } catch (e) {
       setError(errText(e));
     } finally {
@@ -67,10 +74,17 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
         <ScrollView contentContainerStyle={[styles.content, typing && { justifyContent: 'flex-start', paddingVertical: space[3] }]} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{site.auth.login}</Text>
           {/* The line the website leads with: no password, and where the code will arrive. */}
-          <Text style={styles.lead}>{site.auth.lead}</Text>
+          <Text style={styles.lead}>{mail ? w.mailLead : site.auth.lead}</Text>
           {/* with the keyboard up the room goes to the number and its button */}
-          {typing ? null : <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].phone} style={{ marginBottom: space[4] }} />}
+          {typing || mail ? null : <GuideBar text={voiceGuideDict[lang === 'en' ? 'en' : 'hi'].phone} style={{ marginBottom: space[4] }} />}
 
+          {mail ? (
+            <>
+              <Input label={w.email} value={email} onChangeText={(v) => { setEmail(v); setError(null); }} placeholder="naam@gmail.com" maxLength={160} email autoFocus />
+              <TypoHint value={email} onFix={setEmail} />
+            </>
+          ) : (
+          <>
           <Text style={styles.label}>{site.auth.phone}</Text>
           {/* +91 is shown as a fixed prefix, as on the website — the box takes ten digits only,
               so nobody types a country code and gets told their number is wrong. */}
@@ -93,10 +107,25 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
             />
           </View>
           {typing ? null : <Text style={styles.hint}>{site.auth.phoneHint}</Text>}
+          </>
+          )}
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={{ height: space[4] }} />
-          <Button label={site.auth.sendOtp} onPress={() => void submit()} loading={loading} disabled={digits.length !== 10} />
+          <Button label={mail ? w.sendCode : site.auth.sendOtp} onPress={() => void submit()} loading={loading} disabled={mail ? !email.trim() : digits.length !== 10} />
+          {settings.mailLoginOn ? (
+            <Pressable
+              accessibilityRole="button"
+              style={styles.other}
+              onPress={() => {
+                setMail(!mail);
+                setError(null);
+              }}
+            >
+              <Icon name={mail ? 'phone' : 'mail'} size={16} color={colors.em700} />
+              <Text style={styles.helpText}>{mail ? w.byPhone : w.byMail}</Text>
+            </Pressable>
+          ) : null}
 
           <View style={styles.perks}>
             {perks.map((p) => (
@@ -153,5 +182,6 @@ const styles = StyleSheet.create({
   perkText: { flex: 1, fontSize: t.base, color: colors.ink2 },
   terms: { fontSize: t.sm, color: colors.ink3, marginTop: space[5] },
   help: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[4] },
+  other: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], minHeight: 48, marginTop: space[1] },
   helpText: { fontSize: t.base, color: colors.em700, fontFamily: font.bodySemi },
 });

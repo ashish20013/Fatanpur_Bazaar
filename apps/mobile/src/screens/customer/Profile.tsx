@@ -1,4 +1,5 @@
 import { WorkSwitch } from '../../components/WorkSwitch';
+import { LoginContacts } from '../../components/ContactAdd';
 import { ContactButtons } from '../../components/ContactButtons';
 import { RingSetupLink } from '../../components/RingSetup';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -469,6 +470,8 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
           ))}
         </View>
       )}
+
+      <LoginContacts />
 
       <View style={styles.rowBetween}>
         <Text style={styles.section}>{site.account.addresses}</Text>

@@ -9,6 +9,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { GatewayTestBox } from './GatewayTestBox';
+import { MailTest } from './MailTest';
 import { RelayTest } from './RelayTest';
 import { Badge, buttonClass } from '../ui';
 import { Icon } from '../icons';
@@ -197,6 +198,7 @@ export function SettingsAdmin({ lang, rows, owner = false, part = false }: { lan
               );
             })}
             {list.some((x) => x.key === 'cashfree_secret_key') ? <GatewayTestBox lang={lang} /> : null}
+            {list.some((x) => x.key === 'smtp_host') ? <MailTest lang={lang} /> : null}
             {list.some((x) => x.key === 'turn_url') ? <RelayTest lang={lang} /> : null}
           </div>
         </section>

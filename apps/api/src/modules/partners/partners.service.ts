@@ -5,8 +5,8 @@ import { heldRoles, writeRoles, notOwn } from '../../common/held-role';
 import { kindOfShop, type ShopKind } from '../../common/shop-kind';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
-import { AppError, conflict, notFound } from '../../common/errors';
-import { localPhone, normalizePhone } from '../../common/utils/phone';
+import { AppError, conflict, notFound, rule } from '../../common/errors';
+import { hasPhone, localPhone, normalizePhone } from '../../common/utils/phone';
 import { sealBank } from '../../common/utils/secretbox';
 import { LocationService } from '../location/location.service';
 import { isGlobalAdmin, type AuthUser } from '../../common/types';
@@ -64,6 +64,7 @@ export class PartnersService {
 
   async apply(user: AuthUser, dto: ApplyDto, ip: string): Promise<{ id: number; status: 'PENDING' }> {
     await this.assertOpen();
+    if (!hasPhone(user.phone)) throw rule('पहले अपने खाते में मोबाइल नंबर जोड़ें (मेरा खाता → प्रोफ़ाइल)। काम के लिए आपसे उसी पर बात होगी।', undefined, 'Add a mobile number to your account first (My account → Profile). It is needed for this work.');
     const kyc = dto.requestedRole === 'SELLER' && dto.shop ? await this.kycColumns(user.id, dto.shop) : {};
     const doc = dto.requestedRole === 'DOCTOR' ? await this.doctorColumns(dto) : {};
     // v2 P9b — an unknown slug is simply dropped (it only tells the reviewer where the shop came from)

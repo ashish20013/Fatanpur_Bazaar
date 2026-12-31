@@ -103,6 +103,7 @@ export function TextField({
       placeholder={placeholder}
       placeholderTextColor={colors.ink3}
       keyboardType={keyboardType}
+      autoCapitalize={keyboardType === 'email-address' ? 'none' : undefined}
       multiline={multiline}
       editable={editable}
       style={[styles.input, multiline && styles.inputMulti, !editable && styles.inputOff]}

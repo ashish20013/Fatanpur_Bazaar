@@ -12,13 +12,15 @@ import { RidesModule } from '../rides/rides.module';
 import { TrackingModule } from '../tracking/tracking.module';
 import { UsersModule } from '../users/users.module';
 import { WorkersModule } from '../workers/workers.module';
+import { emailField } from '../mail/mail.controller';
 import { PeopleService } from './people.service';
 
 const ROLES = ['CUSTOMER', 'ADMIN', 'SUPERVISOR', 'DELIVERY_BOY', 'SELLER', 'WORKER', 'DOCTOR'] as const satisfies readonly Role[];
 const reason = z.string().trim().min(3, 'वजह लिखें').max(255);
 const BlockSchema = z.object({ reason });
 const RemoveSchema = z.object({ reason, blockNumber: z.boolean().default(false), confirm: z.literal('REMOVE') });
-const ListSchema = z.object({ q: z.string().trim().max(40).optional(), role: z.enum(ROLES).optional(), status: z.enum(['ACTIVE', 'DISABLED']).optional() });
+const EmailSchema = z.object({ email: emailField });
+const ListSchema = z.object({ q: z.string().trim().max(160).optional(), role: z.enum(ROLES).optional(), status: z.enum(['ACTIVE', 'DISABLED']).optional() });
 
 /** C267 — everybody with an account, in one list. Which of them this admin may touch is decided per person in the service. */
 @Controller('admin/people')
@@ -60,6 +62,22 @@ export class PeopleController {
   @RequireAnyPermission('customers.manage', 'staff.manage', 'staff.manage_riders')
   unblock(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<AccountActionResult> {
     return this.people.unblock(id, u, clientIp(req));
+  }
+
+  @Post(':id/email')
+  @HttpCode(200)
+  @RequirePermission('accounts.link_email')
+  @RateLimit({ bucket: 'account-email', by: 'user', limit: 60, windowSec: 3600 })
+  async email(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(EmailSchema)) b: z.infer<typeof EmailSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.people.setEmail(id, b.email, u, clientIp(req));
+    return { ok: true };
+  }
+
+  @Delete(':id/email')
+  @RequirePermission('accounts.link_email')
+  async noEmail(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.people.setEmail(id, null, u, clientIp(req));
+    return { ok: true };
   }
 
   @Post(':id/remove')

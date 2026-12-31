@@ -37,6 +37,13 @@ export const FEATURES = [
     hintEn: 'Referral code in the customer account; new sign-ups with a code are recorded and rewarded.',
   },
   {
+    key: 'mail_login',
+    defaultOn: false,
+    labelHi: 'ईमेल से लॉगिन',
+    labelEn: 'Login with email',
+    hintEn: 'The code goes by email instead of SMS. Switches on only when Settings → Email works. While off, accounts without a mobile number cannot log in.',
+  },
+  {
     key: 'plans',
     defaultOn: false,
     labelHi: 'साप्ताहिक / मासिक प्लान',

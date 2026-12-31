@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { AuthResponse, MfaChallenge, MfaSetup, OtpSendResponse } from '@fb/shared-types';
+import type { AuthResponse, LinkPhoneResult, MfaChallenge, MfaSetup, OtpSendResponse } from '@fb/shared-types';
 import { API_INTERNAL_URL } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
 import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE, clearedCookies, sessionCookies } from '@/lib/session';
@@ -11,9 +11,9 @@ import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE, clearedCookies, sessionCookies } fr
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ACTIONS = new Set(['otp-send', 'otp-verify', 'mfa-setup', 'mfa-verify', 'mfa-confirm', 'logout']);
+const ACTIONS = new Set(['otp-send', 'otp-verify', 'mail-send', 'mail-verify', 'link-phone', 'mfa-setup', 'mfa-verify', 'mfa-confirm', 'logout']);
 /** steps that end in a session, and the API route behind each */
-const LOGIN_STEPS: Record<string, string> = { 'otp-verify': '/auth/otp/verify', 'mfa-verify': '/auth/mfa/verify', 'mfa-confirm': '/auth/mfa/setup/confirm' };
+const LOGIN_STEPS: Record<string, string> = { 'otp-verify': '/auth/otp/verify', 'mail-verify': '/auth/mail/verify', 'mfa-verify': '/auth/mfa/verify', 'mfa-confirm': '/auth/mfa/setup/confirm' };
 
 interface ApiEnvelope<T> {
   ok: boolean;
@@ -60,9 +60,18 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const ip = clientIpFrom(req.headers);
 
-  if (action === 'otp-send') {
-    const { status, json } = await callApi<OtpSendResponse>('/auth/otp/send', body, ip);
+  if (action === 'otp-send' || action === 'mail-send') {
+    const { status, json } = await callApi<OtpSendResponse>(action === 'otp-send' ? '/auth/otp/send' : '/auth/mail/send', body, ip);
     return NextResponse.json(json, { status });
+  }
+
+  // C305 — the number may already have an account; then the answer is a login to that one, and only its cookies change
+  if (action === 'link-phone') {
+    const { status, json } = await callApi<LinkPhoneResult>('/auth/link/phone/verify', { ...body, platform: 'WEB' }, ip, req.cookies.get(AT_COOKIE)?.value);
+    if (!json.ok || !json.data?.switched) return NextResponse.json(json, { status });
+    const out = NextResponse.json({ ok: true, data: { switched: true, user: json.data.user, redirect: json.data.redirect } });
+    for (const c of sessionCookies(json.data)) out.cookies.set({ name: c.name, value: c.value, ...c.options });
+    return out;
   }
 
   if (action === 'mfa-setup') {
@@ -78,7 +87,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
     if ('mfa' in json.data) return NextResponse.json({ ok: true, data: json.data });
     const auth = json.data;
     // Token cookie me; client ko sirf user + redirect milta hai.
-    const out = NextResponse.json({ ok: true, data: { user: auth.user, redirect: auth.redirect, isNewUser: auth.isNewUser, backupCodes: auth.backupCodes } });
+    const out = NextResponse.json({ ok: true, data: { user: auth.user, redirect: auth.redirect, isNewUser: auth.isNewUser, ask: auth.ask ?? null, backupCodes: auth.backupCodes } });
     for (const c of sessionCookies(auth)) out.cookies.set({ name: c.name, value: c.value, ...c.options });
     // A11 — guest cart login ke turant baad merge hota hai.
     const guest = req.cookies.get(GUEST_COOKIE)?.value;

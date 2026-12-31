@@ -4,7 +4,8 @@ import QRCode from 'qrcode';
 import type { GatewayTest, OrderStatus } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
-import { AppError, conflict, isDuplicateKey, notFound } from '../../common/errors';
+import { hasPhone, localPhone } from '../../common/utils/phone';
+import { AppError, conflict, isDuplicateKey, notFound, rule } from '../../common/errors';
 import { Log } from '../../common/logger';
 import { fromPaise, toPaise } from '../../common/utils/money';
 import type { AuthUser } from '../../common/types';
@@ -108,19 +109,28 @@ export class PaymentsService implements OnModuleInit {
     }
   }
 
+  /** The payment page wants a mobile number. An account opened by email has none: then the one on his newest address (C305). */
+  private async payer(userId: number): Promise<{ name: string | null; phone10: string }> {
+    const u = (await this.db('users').where({ id: userId }).first('name', 'phone')) as { name: string | null; phone: string };
+    if (hasPhone(u.phone)) return { name: u.name, phone10: localPhone(u.phone) };
+    const a = (await this.db('addresses').where({ user_id: userId }).orderBy('id', 'desc').first('phone')) as { phone: string } | undefined;
+    if (!a) throw rule('ऑनलाइन भुगतान के लिए पहले अपना मोबाइल नंबर या पता जोड़ें (मेरा खाता)।', undefined, 'To pay online, first add your mobile number or an address (My account).');
+    return { name: u.name, phone10: a.phone.replace(/\D/g, '').slice(-10) };
+  }
+
   /** A Cashfree checkout session for an external reference (plan). Never marks anything paid. */
   async externalSession(i: { ref: string; amount: string; userId: number; returnUrl: string }): Promise<{ driver: string; mode: string; paymentSessionId: string; amount: string }> {
     const ready = await this.gatewayReady();
     if (!ready.ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE', { reason: 'ऑनलाइन भुगतान अभी चालू नहीं है', reasonEn: 'Online payment is not switched on yet' });
     const provider = await this.provider();
     if (!(provider instanceof CashfreeProvider)) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
-    const customer = await this.db('users').where({ id: i.userId }).first('name', 'phone');
+    const customer = await this.payer(i.userId);
     const session = await this.openSession(provider, {
       orderNumber: i.ref,
       amountPaise: toPaise(i.amount),
       customerId: `fb-${i.userId}`,
-      phone10: String(customer?.phone ?? '').replace(/^91/, ''),
-      name: customer?.name ?? null,
+      phone10: customer.phone10,
+      name: customer.name,
       returnUrl: i.returnUrl,
       paymentMethods: await this.onlineMethods(),
     });
@@ -274,13 +284,13 @@ export class PaymentsService implements OnModuleInit {
     const provider = await this.provider();
     if (!(provider instanceof CashfreeProvider)) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
     const amount = String(order.final_grand_total ?? order.grand_total);
-    const customer = await this.db('users').where({ id: userId }).first('name', 'phone');
+    const customer = await this.payer(userId);
     const session = await this.openSession(provider, {
       orderNumber,
       amountPaise: toPaise(amount),
       customerId: `fb-${userId}`,
-      phone10: String(customer?.phone ?? '').replace(/^91/, ''),
-      name: customer?.name ?? null,
+      phone10: customer.phone10,
+      name: customer.name,
       // web: back to the order page, which asks the server to check; app: a page that says "go back to the app"
       returnUrl:
         client === 'app'

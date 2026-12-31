@@ -6,6 +6,8 @@ import { ROLE_HOME, type PlaceOrderResponse } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, isDuplicateKey } from '../../common/errors';
+import { hasPhone } from '../../common/utils/phone';
+import { isNumberBlocked } from '../people/blocked-number';
 import { Log } from '../../common/logger';
 import { fromPaise, mulQty, toPaise } from '../../common/utils/money';
 import { orderNumber as makeOrderNumber } from '../../common/utils/ids';
@@ -111,6 +113,9 @@ export class OrderPlacementService {
         reasonEn: 'The review account can only use Cash on Delivery',
       });
     }
+    // C305 — a number the shop has shut out must not come back through an email account
+    const address = input.addressId ? ((await this.db('addresses as a').join('users as u', 'u.id', 'a.user_id').where({ 'a.id': input.addressId, 'a.user_id': userId }).first('a.phone', 'u.phone as own')) as { phone: string; own: string } | undefined) : undefined;
+    if (address && !hasPhone(address.own) && (await isNumberBlocked(this.db, `91${address.phone.slice(-10)}`, this.env))) throw new AppError('ACCOUNT_DISABLED');
     // 6. payment method availability
     if (input.paymentMethod === 'COD' && !(await this.settings.bool('cod_enabled', true))) throw new AppError('PAYMENT_METHOD_UNAVAILABLE');
     // P4 — one rule for both (PaymentMethodsService): UPI direct closes once Cashfree is live; gateway needs keys + an option on

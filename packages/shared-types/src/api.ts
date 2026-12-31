@@ -70,6 +70,7 @@ export interface OtpVerifyRequest {
 export interface AuthUser {
   id: number;
   name: string | null;
+  /** '' when the account was opened with an email address and has no number yet */
   phone: string;
   /** the one this answer was given for */
   role: Role;
@@ -84,7 +85,12 @@ export interface AuthResponse {
   refreshToken?: string;
   redirect: string;
   isNewUser: boolean;
+  /** C305 — what this account lacks, once in its life; only when the client said it can ask (`canAsk`) */
+  ask?: ContactAsk | null;
 }
+export type ContactAsk = 'PHONE' | 'EMAIL';
+/** The number was proved. `switched`: it already had an account, which now has this email too, and the login moved there. */
+export type LinkPhoneResult = { switched: false; phone: string } | ({ switched: true } & AuthResponse);
 /** Staff with the second lock (C268): the OTP was right, but no session is given until the app's code is. */
 export interface MfaChallenge {
   mfa: 'CODE' | 'SETUP';
@@ -106,6 +112,8 @@ export interface MeResponse extends AuthUser {
   permissions: Permission[];
   referralCode: string | null;
   phoneVerified: boolean;
+  /** the address that opens this account */
+  email: string | null;
   /**
    * The owner's own account. True for exactly one person.
    *

@@ -28,6 +28,9 @@ export interface PersonRow {
   id: number;
   name: string | null;
   phone: string;
+  /** the address that opens the account; `emailProved` once its owner has used it */
+  email: string | null;
+  emailProved: boolean;
   role: Role;
   status: UserStatus;
   isOwner: boolean;
@@ -42,6 +45,7 @@ export interface PersonRow {
   /** what this admin may do to this person */
   canBlock: boolean;
   canRemove: boolean;
+  canLinkEmail: boolean;
 }
 
 export interface AccountActionResult {
@@ -65,7 +69,7 @@ const ROLE_EN: Record<Role, string> = { CUSTOMER: 'Customer', ADMIN: 'Admin', SU
 
 const peopleHi = {
   title: 'सभी लोग',
-  search: 'नाम या मोबाइल नंबर',
+  search: 'नाम, मोबाइल नंबर या ईमेल',
   find: 'खोजें',
   everyone: 'सभी',
   status: { ALL: 'चालू और बंद', ACTIVE: 'चालू', DISABLED: 'बंद', DELETED: 'हटाया गया' } as Record<UserStatus | 'ALL', string>,
@@ -86,7 +90,7 @@ const peopleHi = {
   reason: 'वजह (रिकॉर्ड में रहेगी)',
   blockNote: 'इसी पल हर फ़ोन और कंप्यूटर से बाहर हो जाएंगे और दोबारा लॉगिन नहीं कर पाएंगे। जो काम शुरू नहीं हुआ, वह दूसरों को चला जाएगा। दुकान हो तो वह भी बंद रहेगी।',
   removeNote: 'नाम, नंबर, पता, चैट और फ़ोटो मिट जाएंगे और वापस नहीं आएंगे। ऑर्डर, भुगतान और काग़ज़ का रिकॉर्ड कानून के लिए बिना नाम के रहता है।',
-  blockNumber: 'यह नंबर दोबारा खाता न बना सके',
+  blockNumber: 'यह नंबर और ईमेल दोबारा खाता न बना सके',
   blockedBy: (who: string, when: string): string => `${who} ने ${when} को बंद किया`,
   waiting: 'हटाना बाकी — नीचे लिखा काम पूरा होते ही अपने-आप हट जाएंगे',
   done: { DISABLED: 'खाता बंद हो गया।', ACTIVE: 'खाता फिर से चालू है।', DELETED: 'खाता हटा दिया गया।' } as Record<UserStatus, string>,
@@ -95,11 +99,21 @@ const peopleHi = {
   numbers: 'रोके हुए नंबर',
   numbersNone: 'कोई नंबर रोका हुआ नहीं है।',
   free: 'रोक हटाएँ',
+  noPhone: 'मोबाइल नंबर नहीं है',
+  email: 'लॉगिन वाली ईमेल',
+  emailAdd: 'ईमेल जोड़ें',
+  emailChange: 'ईमेल बदलें',
+  emailRemove: 'ईमेल हटाएँ',
+  emailSave: 'जोड़ें',
+  emailNote: 'इस ईमेल पर आया कोड डालकर इसी खाते में लॉगिन होगा। ग्राहक से पूछकर, ठीक-ठीक लिखें। उन्हें सूचना भी जाएगी।',
+  emailWaiting: 'अभी इस्तेमाल नहीं हुई',
+  emailSaved: 'ईमेल जुड़ गई।',
+  emailGone: 'ईमेल हट गई।',
 };
 type PeopleWords = typeof peopleHi;
 const peopleEn: PeopleWords = {
   title: 'People',
-  search: 'Name or mobile number',
+  search: 'Name, mobile number or email',
   find: 'Search',
   everyone: 'Everybody',
   status: { ALL: 'Active and blocked', ACTIVE: 'Active', DISABLED: 'Blocked', DELETED: 'Removed' },
@@ -120,7 +134,7 @@ const peopleEn: PeopleWords = {
   reason: 'Reason (kept in the record)',
   blockNote: 'They are logged out of every phone and computer at once and cannot log in again. Work not yet started goes to others. Their shop closes too.',
   removeNote: 'Name, number, address, chats and photos are erased and cannot be brought back. Orders, payments and papers stay without the name, as the law asks.',
-  blockNumber: 'Do not let this number open an account again',
+  blockNumber: 'Do not let this number or email open an account again',
   blockedBy: (who, when) => `Blocked by ${who} on ${when}`,
   waiting: 'Removal is waiting: the account goes by itself once the work below is finished',
   done: { DISABLED: 'The account is blocked.', ACTIVE: 'The account is active again.', DELETED: 'The account is removed.' },
@@ -129,6 +143,16 @@ const peopleEn: PeopleWords = {
   numbers: 'Blocked numbers',
   numbersNone: 'No number is blocked.',
   free: 'Unblock number',
+  noPhone: 'no mobile number',
+  email: 'Login email',
+  emailAdd: 'Add email',
+  emailChange: 'Change email',
+  emailRemove: 'Remove email',
+  emailSave: 'Add',
+  emailNote: 'A code sent to this address will open this account. Ask the person and type it exactly. They are told about it.',
+  emailWaiting: 'not used yet',
+  emailSaved: 'The email is added.',
+  emailGone: 'The email is removed.',
 };
 export const peopleWords = { hi: peopleHi, en: peopleEn };
 

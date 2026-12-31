@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import type { AuthUser, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
+import type { AuthUser, ContactAsk, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
+import { contactWords } from '@fb/shared-types/dist/contact-words';
+import { cleanEmail } from '@fb/shared-types/dist/email';
 import { copiedOtp } from '@fb/shared-types/dist/otp-text';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
@@ -12,21 +14,24 @@ import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { safeNext } from '@/lib/safe-next';
 import { GuideBar } from './GuideBar';
+import { TypoHint } from './ContactAdd';
 import { panelsOf } from '@/lib/panels';
 import { Icon } from './icons';
 import { buttonClass } from './ui';
 
 /**
- * Phone + OTP. ⚠️ Yahan `role` naam ka koi field hai hi nahi — public registration
+ * Phone + OTP, or email + code (C305). ⚠️ Yahan `role` naam ka koi field hai hi nahi — public registration
  * sirf CUSTOMER banata hai (§2). OTP kabhi response me nahi aata; dev me server log me jaata hai.
  */
 interface VerifyOut {
   user: AuthUser;
   redirect: string;
   isNewUser: boolean;
+  ask?: ContactAsk | null;
 }
 
 const LockStep = dynamic(() => import('./LockStep').then((m) => m.LockStep));
+const AskContact = dynamic(() => import('./ContactAdd').then((m) => m.AskContact));
 
 export async function post<T>(action: string, body: Record<string, unknown>): Promise<T> {
   let res: Response;
@@ -51,9 +56,14 @@ export async function post<T>(action: string, body: Record<string, unknown>): Pr
   return json.data;
 }
 
-export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: string; guideOn?: boolean }): React.ReactNode {
+export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lang: Lang; next?: string; guideOn?: boolean; mailOn?: boolean }): React.ReactNode {
   const t = pickNs(lang, { auth: nsAuth, common: nsCommon, v: nsVoiceGuide });
+  const w = contactWords[lang];
   const router = useRouter();
+  const [by, setBy] = useState<'phone' | 'mail'>('phone');
+  const mail = by === 'mail';
+  const [email, setEmail] = useState('');
+  const [ask, setAsk] = useState<{ kind: ContactAsk; to: string } | null>(null);
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -100,7 +110,7 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
   // C304 — the code fills itself. The keyboard's own offer needs only autocomplete; this is Chrome's one-tap question,
   // which Chrome asks when the SMS ends in "@fatanpurbazaar.com #123456".
   useEffect(() => {
-    if (step !== 'otp' || !('OTPCredential' in window)) return;
+    if (step !== 'otp' || mail || !('OTPCredential' in window)) return;
     const stop = new AbortController();
     navigator.credentials.get({ otp: { transport: ['sms'] }, signal: stop.signal } as CredentialRequestOptions).then(
       (c) => {
@@ -110,24 +120,26 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
       () => undefined,
     );
     return () => stop.abort();
-  }, [step, sent]);
+  }, [step, sent, mail]);
 
-  /** A code that came on WhatsApp and was copied there. */
+  /** A code that was copied in WhatsApp or in the mail. */
   async function paste(): Promise<void> {
     const code = copiedOtp(await navigator.clipboard.readText().catch(() => ''));
-    setErr(code ? null : t.auth.pasteNone);
+    setErr(code ? null : mail ? w.pasteNone : t.auth.pasteNone);
     if (code) setOtp(code);
   }
 
   async function send(): Promise<void> {
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      setErr(t.auth.phoneHint);
+    const address = mail ? cleanEmail(email) : null;
+    if (mail ? !address : !/^[6-9]\d{9}$/.test(phone)) {
+      setErr(mail ? w.emailWrong : t.auth.phoneHint);
       return;
     }
     setBusy(true);
     setErr(null);
     try {
-      const r = await post<OtpSendResponse>('otp-send', { phone });
+      const r = await (address ? post<OtpSendResponse>('mail-send', { email: address }) : post<OtpSendResponse>('otp-send', { phone }));
+      if (address) setEmail(address);
       setCooldown(r.resendAfter ?? 60);
       setStep('otp');
       setSent((n) => n + 1);
@@ -148,9 +160,10 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
     setBusy(true);
     setErr(null);
     try {
-      const r = await post<VerifyOut | MfaChallenge>('otp-verify', {
-        phone,
+      const r = await post<VerifyOut | MfaChallenge>(mail ? 'mail-verify' : 'otp-verify', {
+        ...(mail ? { email } : { phone }),
         otp,
+        canAsk: true,
         referralCode: referral.trim() || undefined,
         referralSource: referral.trim() ? (refFromLink ? 'LINK' : 'CODE') : undefined,
       });
@@ -161,8 +174,9 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
       // ⚠️ Redirect backend ke role se aata hai — client apna role tay nahi karta.
       // ⚠️ `next` is sanitised: only same-site paths (no //host, no scheme) — no open redirect.
       if (r.user.role === 'CUSTOMER') {
-        router.replace(safeNext(next) ?? r.redirect);
-        router.refresh();
+        const to = safeNext(next) ?? r.redirect;
+        if (r.ask) setAsk({ kind: r.ask, to });
+        else go(to);
         return;
       }
       // Staff choose. This is presentation only — which screens they may actually open is decided
@@ -183,6 +197,18 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
     router.refresh();
   }
 
+  if (ask && !choice) {
+    return (
+      <AskContact
+        kind={ask.kind}
+        lang={lang}
+        onDone={({ switched }) => {
+          if (switched && switched.user.role !== 'CUSTOMER') setChoice(switched);
+          else go(ask.to);
+        }}
+      />
+    );
+  }
   if (lock && !choice) return <LockStep lang={lang} challenge={lock} onDone={(r) => setChoice(r)} onBack={() => { setLock(null); setStep('phone'); setOtp(''); }} />;
 
   if (choice) {
@@ -224,9 +250,9 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
     <div className="space-y-4">
       <div>
         <h1 className="fb-display text-3xl text-ink">{t.auth.login}</h1>
-        <p className="mt-1 text-base text-ink-2">{t.auth.lead}</p>
+        <p className="mt-1 text-base text-ink-2">{mail ? w.mailLead : t.auth.lead}</p>
       </div>
-      {guideOn ? <GuideBar lang={lang} text={step === 'phone' ? t.v.phone : t.v.otp} step={step} words={t.v} /> : null}
+      {guideOn && !mail ? <GuideBar lang={lang} text={step === 'phone' ? t.v.phone : t.v.otp} step={step} words={t.v} /> : null}
 
       {step === 'phone' ? (
         <form
@@ -236,10 +262,29 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
             void send();
           }}
         >
-          <label className="block text-base font-semibold" htmlFor="fb-phone-login">
-            {t.auth.phone}
+          <label className="block text-base font-semibold" htmlFor={mail ? 'fb-mail-login' : 'fb-phone-login'}>
+            {mail ? w.email : t.auth.phone}
           </label>
-          <div className="flex h-12 items-center overflow-hidden rounded border border-line-2 bg-card focus-within:border-em-600">
+          {mail ? (
+            <>
+              <input
+                id="fb-mail-login"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={160}
+                autoFocus
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="naam@gmail.com"
+                className={field}
+              />
+              <TypoHint value={email} lang={lang} onFix={setEmail} />
+            </>
+          ) : null}
+          <div className={mail ? 'hidden' : 'flex h-12 items-center overflow-hidden rounded border border-line-2 bg-card focus-within:border-em-600'}>
             <span className="grid h-full place-items-center border-r border-line bg-paper-2 px-3 text-body font-semibold text-ink-2">
               +91
             </span>
@@ -255,8 +300,21 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
             />
           </div>
           <button type="submit" disabled={busy} className={buttonClass('primary', 'lg', true)}>
-            {t.auth.sendOtp} <Icon name="arrow-right" size={18} />
+            {mail ? w.sendCode : t.auth.sendOtp} <Icon name="arrow-right" size={18} />
           </button>
+          {mailOn ? (
+            <button
+              type="button"
+              onClick={() => {
+                setBy(mail ? 'phone' : 'mail');
+                setErr(null);
+                setCooldown(0);
+              }}
+              className="mx-auto flex min-h-12 items-center gap-1.5 text-base font-semibold text-em-700"
+            >
+              <Icon name={mail ? 'phone' : 'mail'} size={16} /> {mail ? w.byPhone : w.byMail}
+            </button>
+          ) : null}
         </form>
       ) : (
         <form
@@ -267,7 +325,7 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
           }}
         >
           <p className="flex flex-wrap items-center gap-2 text-base text-ink-2">
-            {t.auth.otpSent(`+91 ${phone}`)}
+            {mail ? w.codeSent(email) : t.auth.otpSent(`+91 ${phone}`)}
             <button
               type="button"
               onClick={() => {
@@ -277,11 +335,11 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
               }}
               className="font-semibold text-em-700 underline underline-offset-2"
             >
-              {t.auth.changeNumber}
+              {mail ? w.changeEmail : t.auth.changeNumber}
             </button>
           </p>
           <label className="block text-base font-semibold" htmlFor="fb-otp">
-            {t.auth.otp}
+            {mail ? w.code : t.auth.otp}
           </label>
           <input
             id="fb-otp"
@@ -294,6 +352,7 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
             placeholder="• • • • • •"
             className={`${field} h-14 text-center text-2xl tabular-nums tracking-[0.5em]`}
           />
+          {mail ? <p className="text-sm text-ink-3">{w.lookInSpam}</p> : null}
           {canPaste ? (
             <button type="button" onClick={() => void paste()} className={buttonClass('secondary', 'md', true)}>
               {t.auth.paste}

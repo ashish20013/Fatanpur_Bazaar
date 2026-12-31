@@ -4,9 +4,11 @@ import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { AppError } from '../../common/errors';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { AuthService } from './auth.service';
+import { ContactService } from './contact.service';
+import { MailCodeService } from './mail-code.service';
 import { TokenService, type DeviceInfo } from './token.service';
 import { MfaService } from './mfa.service';
-import { MfaCodeSchema, MfaLoginSchema, MfaTicketSchema, OtpSendSchema, OtpVerifySchema, RefreshSchema, type OtpSendDto, type OtpVerifyDto } from './auth.schemas';
+import { LinkMailSchema, LinkPhoneSchema, LinkPhoneSendSchema, MailSendSchema, MailVerifySchema, MfaCodeSchema, MfaLoginSchema, MfaTicketSchema, OtpSendSchema, OtpVerifySchema, RefreshSchema, type MailVerifyDto, type OtpSendDto, type OtpVerifyDto } from './auth.schemas';
 import type { z } from 'zod';
 
 /**
@@ -19,6 +21,8 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly tokens: TokenService,
     private readonly mfa: MfaService,
+    private readonly mailCodes: MailCodeService,
+    private readonly contacts: ContactService,
   ) {}
 
   @Public()
@@ -37,6 +41,57 @@ export class AuthController {
   @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 90, windowSec: 900 })
   verify(@Body(new ZodPipe(OtpVerifySchema)) dto: OtpVerifyDto, @Req() req: AppRequest): Promise<unknown> {
     return this.auth.verifyOtp(dto, deviceOf(req, dto));
+  }
+
+  // ── C305: the same two steps with an email address ──
+  @Public()
+  @Post('mail/send')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 90, windowSec: 900 })
+  mailSend(@Body(new ZodPipe(MailSendSchema)) b: z.infer<typeof MailSendSchema>, @Req() req: AppRequest): Promise<unknown> {
+    return this.mailCodes.send(b.email, null, clientIp(req));
+  }
+
+  @Public()
+  @Post('mail/verify')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 90, windowSec: 900 })
+  mailVerify(@Body(new ZodPipe(MailVerifySchema)) b: MailVerifyDto, @Req() req: AppRequest): Promise<unknown> {
+    return this.auth.verifyMail(b, deviceOf(req, b));
+  }
+
+  // ── joining the two in one account, for somebody logged in ──
+  @Post('link/mail/send')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'link-contact', by: 'user', limit: 20, windowSec: 3600 })
+  linkMailSend(@Body(new ZodPipe(MailSendSchema)) b: z.infer<typeof MailSendSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.mailCodes.send(b.email, u.id, clientIp(req));
+  }
+
+  @Post('link/mail/verify')
+  @HttpCode(200)
+  linkMail(@Body(new ZodPipe(LinkMailSchema)) b: z.infer<typeof LinkMailSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.contacts.addMail(u, b.email, b.otp, clientIp(req));
+  }
+
+  @Delete('link/mail')
+  async unlinkMail(@CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.contacts.removeMail(u, clientIp(req));
+    return { ok: true };
+  }
+
+  @Post('link/phone/send')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'link-contact', by: 'user', limit: 20, windowSec: 3600 })
+  linkPhoneSend(@Body(new ZodPipe(LinkPhoneSendSchema)) b: z.infer<typeof LinkPhoneSendSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.contacts.askPhone(u, b.phone, clientIp(req));
+  }
+
+  /** May answer with a new login: the number already had an account, and this person has now proved it is his. */
+  @Post('link/phone/verify')
+  @HttpCode(200)
+  linkPhone(@Body(new ZodPipe(LinkPhoneSchema)) b: z.infer<typeof LinkPhoneSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.contacts.addPhone(u, b, deviceOf(req, b));
   }
 
   /** Second step of a staff login (C268). The ticket was given by /otp/verify and is no session by itself. */

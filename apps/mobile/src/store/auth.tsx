@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, type AppStateStatus } from 'react-native';
-import type { AuthResponse, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
+import type { AuthResponse, ContactAsk, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
 import { getWorkRole, setStaffMode, setWorkRole } from '../services/storage';
 import { expectOtp } from '../services/otpFill';
 import { AuthApi } from '../services/auth';
@@ -14,6 +14,8 @@ export interface VerifyResult {
   user: MeResponse;
   /** True when the server created the account on this very verify (A3 step 7). */
   isNewUser: boolean;
+  /** C305 — asked once in the life of an account */
+  ask: ContactAsk | null;
 }
 
 interface AuthContextValue {
@@ -33,6 +35,10 @@ interface AuthContextValue {
   /** A2 send OTP. Throws ApiError on failure — the screen shows `messageHi` directly. */
   sendOtp: (phone: string, purpose?: 'LOGIN' | 'STAFF_LOGIN') => Promise<{ expiresIn: number; resendAfter: number }>;
   verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge>;
+  sendMail: (email: string) => Promise<{ expiresIn: number; resendAfter: number }>;
+  verifyMail: (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge>;
+  /** Adds a proved number. True when that number already had an account and he is in it now. */
+  linkPhone: (phone: string, otp: string) => Promise<boolean>;
   /** C268 — staff with the second lock: the code from the authenticator app. Not logged in until `enter` is called. */
   passLock: (challenge: MfaChallenge, code: string) => Promise<{ backupCodes?: string[]; enter: () => Promise<VerifyResult> }>;
   logout: () => Promise<void>;
@@ -126,7 +132,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       ...res.user,
       permissions: [],
       referralCode: null,
-      phoneVerified: true,
+      phoneVerified: Boolean(res.user.phone),
+      email: null,
       isGlobalAdmin: false,
     };
     setUser(provisional);
@@ -138,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     setJustRegistered(res.isNewUser);
     const me = await AuthApi.me().catch(() => null);
     if (me) setUser(me);
-    return { user: me ?? provisional, isNewUser: res.isNewUser };
+    return { user: me ?? provisional, isNewUser: res.isNewUser, ask: res.ask ?? null };
   }, []);
 
   /**
@@ -163,6 +170,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     const res = await AuthApi.verifyOtp(phone, otp, name, referralCode, referralSource);
     return 'mfa' in res ? res : enter(res);
   }, [enter]);
+
+  const sendMail = useCallback(async (email: string) => {
+    await expectOtp(); // for the code copied in the mail app
+    return AuthApi.sendMail(email);
+  }, []);
+  const verifyMail = useCallback(async (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult | MfaChallenge> => {
+    const res = await AuthApi.verifyMail(email, otp, referralCode, referralSource);
+    return 'mfa' in res ? res : enter(res);
+  }, [enter]);
+  const linkPhone = useCallback(async (phone: string, otp: string): Promise<boolean> => {
+    const res = await AuthApi.linkPhone(phone, otp);
+    if (res.switched) {
+      disconnectSocket();
+      await enter({ ...res, isNewUser: false });
+    } else await loadMe();
+    return res.switched;
+  }, [enter, loadMe]);
 
   const passLock = useCallback(async (challenge: MfaChallenge, code: string) => {
     const res = await AuthApi.passLock(challenge.ticket, code, challenge.mfa === 'SETUP');
@@ -209,12 +233,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       clearJustRegistered: () => setJustRegistered(false),
       sendOtp,
       verifyOtp,
+      sendMail,
+      verifyMail,
+      linkPhone,
       passLock,
       logout,
       workAs,
       refreshMe: () => loadMe().then(() => undefined),
     }),
-    [status, user, justRegistered, sendOtp, verifyOtp, passLock, logout, workAs, loadMe],
+    [status, user, justRegistered, sendOtp, verifyOtp, sendMail, verifyMail, linkPhone, passLock, logout, workAs, loadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

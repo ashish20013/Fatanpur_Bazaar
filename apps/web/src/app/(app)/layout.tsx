@@ -187,7 +187,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         <StaffNav
           links={staffLinks(me, slang, isFeatureOn(staffRaw, 'support_chat'), isFeatureOn(staffRaw, 'rides'))}
           title={title}
-          who={`${me.name ?? ''} · ${me.phone}`}
+          who={[me.name, me.phone || me.email].filter(Boolean).join(' · ')}
           langToggle={<StaffLangToggle lang={slang} title={st.staff.langToggle} />}
           labels={labels}
           switchTitle={roleWords[slang].switchTo}

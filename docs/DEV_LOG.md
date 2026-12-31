@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-31 23:56 IST — Email se bhi login, ek hi khaata (C305); OTP ka apne aap bharna Android par saabit
+Kya maanga gaya: owner 31 Dec 23:20: OTP auto fill poora karo; login page par chhota "email se login"; number aur email ek hi khaate me; jo kami ho woh ek baar poochho; admin khaate me email jod sake; mail `contact@` se (Zoho).
+Kya kiya: C305. Website aur app dono. Panel: Settings → email jaanch ka button; Features → Email se login; People → email jodna. Emulator ki jaanch me "cut" wali galti jaanch ki apni thi (keyboard ka sujhav bhi wahi ank dikhata hai), theek ki. SMS aur copy, dono raaste emulator ki photo me bhare hue dikhe.
+Wapas liya: Razorpay jodne ka sandbox kaam (owner: message galti se paste hua tha). Kabhi push nahi hua tha; code, table, chaabi sab hata diye.
+Mila, chhua nahi: online bhugtaan ki ek koshish fail ya band ho jaaye to order wahin khatam ho jaata hai, "phir se bhugtaan" nahi chalta. Owner se poochna hai.
+Files: api modules/mail, auth (mail-code, contact), people, payments, orders; shared email.ts, contact-words.ts; web LoginForm, ContactAdd, ProfileForm, PeopleAdmin, MailTest; app ContactAdd, AskContact, Phone, Otp, AdminPeople, AdminSettings. Naya package: nodemailer (MIT-0), `npm audit` 0.
+DB: 092 — users.login_email, login_email_at, contact_asked_at, table mail_otps (additive). Backup deploy script leti hai.
+Test: unit 232/232 · integration 447/447 · shared 135/135 · web E2E 26/26 · website par email ka poora safar 13/13 · app flow 8/8 · asli SMTP (TLS, login) sandbox ke mail server par.
+Nahi jaancha: Zoho ka asli login, Gmail me pahunchna, asli phone.
+Owner ko karna hai: panel me server `smtppro.zoho.in`, DKIM, staging, email jaanch, phir live.
+
 ## 2026-12-31 20:59 IST — OTP apne aap bharta hai (website aur app)
 Kya maanga gaya: owner 31 Dec 20:48: OTP website aur app me auto fill ho.
 Kya kiya: C304. App me ek chhota native hissa (Google ki free library), WhatsApp ke liye copy kiya code. Website par paste button. versionCode 13 (2.2).

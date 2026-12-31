@@ -15,7 +15,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Kuch raaste sirf apne dedicated handler se jaayein (cookie set karte hain). */
-const BLOCKED = [/^\/v1\/auth\/(otp|refresh|logout)/i, /^\/v1\/webhooks\//i];
+const BLOCKED = [/^\/v1\/auth\/(otp|refresh|logout|mail|link\/phone\/verify)/i, /^\/v1\/webhooks\//i];
 
 /*
  * Body caps. The API enforces its own (1 MB JSON, 8 MB uploads), but by then this server has

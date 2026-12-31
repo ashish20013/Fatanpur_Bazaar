@@ -47,6 +47,8 @@ export interface PublicSettings {
   acceptOrdersWhenClosed: boolean;
   /** v2 P2.2 — owner's feature flag: Refer & earn exists at all. */
   referralOn: boolean;
+  /** C305 — login by email */
+  mailLoginOn: boolean;
   /** v2 P5d — weekly / monthly plans (feature flag) and their slot words. */
   plansOn: boolean;
   /** v2 P6a — customer care chat (feature flag) and its words. */
@@ -130,6 +132,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   showUpcomingCategories: true,
   acceptOrdersWhenClosed: false,
   referralOn: true,
+  mailLoginOn: false,
   plansOn: false,
   supportChatOn: false,
   voiceCallOn: false,
@@ -202,6 +205,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     showUpcomingCategories: s('show_upcoming_categories', '1') === '1',
     acceptOrdersWhenClosed: s('accept_orders_when_closed', '0') === '1',
     referralOn: isFeatureOn(raw, 'referral'),
+    mailLoginOn: isFeatureOn(raw, 'mail_login'),
     plansOn: isFeatureOn(raw, 'plans'),
     supportChatOn: isFeatureOn(raw, 'support_chat'),
     voiceCallOn: isFeatureOn(raw, 'support_chat') && isFeatureOn(raw, 'voice_call'),

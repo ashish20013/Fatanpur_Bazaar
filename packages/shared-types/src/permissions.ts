@@ -33,6 +33,7 @@ export const PERMISSIONS = [
   { code: 'staff.manage', group: 'staff', dangerous: true, labelHi: 'स्टाफ चालू/बंद', labelEn: 'Enable / disable any staff' },
   { code: 'staff.manage_riders', group: 'staff', dangerous: true, labelHi: 'डिलीवरी पार्टनर जोड़ना/बंद करना', labelEn: 'Add / disable delivery partners only' },
   { code: 'accounts.remove', group: 'staff', dangerous: true, labelHi: 'खाता हमेशा के लिए हटाना और नंबर रोकना', labelEn: 'Remove an account for good and block its number' },
+  { code: 'accounts.link_email', group: 'staff', dangerous: true, labelHi: 'खाते में लॉगिन वाली ईमेल जोड़ना/हटाना', labelEn: 'Add or remove the email that opens an account' },
   { code: 'permissions.manage', group: 'staff', dangerous: true, labelHi: 'अनुमति देना/लेना', labelEn: 'Grant / revoke permissions' },
   { code: 'partners.review', group: 'staff', dangerous: true, labelHi: 'सेलर/वर्कर/राइडर आवेदन मंज़ूर करना', labelEn: 'Approve seller / worker / rider applications' },
   { code: 'doctors.verify', group: 'staff', dangerous: true, labelHi: 'डॉक्टर का रजिस्ट्रेशन जाँचना और फ़ीस बदलना', labelEn: 'Verify doctors (registration number) and change their fee' },

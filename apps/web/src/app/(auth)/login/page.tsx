@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildMetadata({
   title: 'लॉगिन',
-  description: 'फ़ोन नंबर और OTP से लॉगिन करें',
+  description: 'मोबाइल नंबर या ईमेल पर आए कोड से लॉगिन करें',
   path: '/login',
   noindex: true,
 });
@@ -73,7 +73,7 @@ export default async function LoginPage({
       <section className="flex items-start justify-center px-4 py-8 sm:items-center">
         <div className="w-full max-w-[420px] space-y-5">
           <div className="fb-card p-5 shadow-2 sm:p-7">
-            <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} />
+            <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} mailOn={isFeatureOn(settings.raw, 'mail_login')} />
           </div>
           {settings.supportPhone ? (
             <p className="text-base text-ink-2">

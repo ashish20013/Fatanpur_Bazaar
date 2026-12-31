@@ -116,7 +116,7 @@ export function RoleNavigator(): React.JSX.Element | null {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.greeting}>{site.auth.welcomeBack(user.name || user.phone)}</Text>
+        <Text style={styles.greeting}>{site.auth.welcomeBack(user.name || user.phone || user.email || '')}</Text>
         <Text style={styles.title}>{site.auth.choose}</Text>
 
         {user.roles.map((r) => (

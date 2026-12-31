@@ -105,7 +105,7 @@ export class SystemTasks implements OnModuleInit {
    * activity_logs (P2.3) follows settings.activity_log_retention_days, clamped to 30–730.
    */
   private static readonly CLEANUP_TABLES = new Set([
-    'otp_requests', 'auth_sessions', 'rate_limits', 'order_idempotency',
+    'otp_requests', 'mail_otps', 'auth_sessions', 'rate_limits', 'order_idempotency',
     'delivery_locations', 'search_logs', 'jobs', 'webhook_events', 'tracking_sessions', 'ride_locations', 'location_fixes',
   ]);
   private async cleanup(): Promise<string> {
@@ -116,6 +116,7 @@ export class SystemTasks implements OnModuleInit {
     };
     const out: Record<string, number> = {
       otp: await del('otp_requests', 'created_at < NOW() - INTERVAL 7 DAY'),
+      mailOtp: await del('mail_otps', 'created_at < NOW() - INTERVAL 7 DAY'),
       sessions: await del('auth_sessions', '(revoked_at IS NOT NULL OR expires_at < NOW()) AND COALESCE(revoked_at, expires_at) < NOW() - INTERVAL 30 DAY'),
       rate: await del('rate_limits', 'window_start < NOW() - INTERVAL 1 DAY'),
       idem: await del('order_idempotency', 'created_at < NOW() - INTERVAL 1 DAY'),

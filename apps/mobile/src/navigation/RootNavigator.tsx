@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import type { ContactAsk } from '@fb/shared-types';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './ref';
 import { linking } from './linking';
@@ -14,7 +15,9 @@ const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c
 
 export type AuthStackParamList = {
   Phone: undefined;
-  Otp: { phone: string; purpose: 'LOGIN' | 'STAFF_LOGIN'; expiresIn: number; resendAfter: number };
+  /** `to` is the number, or the address when `mail` is set */
+  Otp: { to: string; mail: boolean; resendAfter: number };
+  AskContact: { kind: ContactAsk; isNewUser: boolean };
 };
 
 function Splash(): React.JSX.Element {

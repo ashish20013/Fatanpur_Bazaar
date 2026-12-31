@@ -35,3 +35,5 @@ export * from './board';
 export * from './board-form';
 export * from './board-words';
 export * from './otp-text';
+export * from './email';
+export * from './contact-words';

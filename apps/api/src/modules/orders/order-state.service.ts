@@ -178,7 +178,7 @@ export class OrderStateService {
     if ((NEGATIVE_TERMINAL_STATUSES as readonly OrderStatus[]).includes(to)) await this.unwind(ctx);
     // 12. success → phone becomes trusted; review request later
     if ((SUCCESS_STATUSES as readonly OrderStatus[]).includes(to)) {
-      await trx('users').where({ id: order.customer_id, phone_verified: 0 }).update({ phone_verified: 1 });
+      await trx('users').where({ id: order.customer_id, phone_verified: 0 }).where('phone', 'like', '91%').update({ phone_verified: 1 });
       const delay = (await this.settings.int('review_request_delay_min', 30)) * 60;
       await this.queue.push('order.review_request', { orderNumber }, { trx, delaySec: delay, priority: 8 });
     }

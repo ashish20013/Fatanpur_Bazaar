@@ -46,6 +46,10 @@ X-Idempotency-Key: <uuid>                     # order create pe zaroori
 |---|---|---|---|
 | POST | `/auth/otp/send` | public | OTP bhejo |
 | POST | `/auth/otp/verify` | public | OTP verify + login/register |
+| POST | `/auth/mail/send` | public | `{email}` → code by email (C305); 404 while `mail_login` is off |
+| POST | `/auth/mail/verify` | public | `{email, otp, canAsk?, referralCode?}` → same answer as `/otp/verify`; `ask: 'PHONE' \| 'EMAIL' \| null` |
+| POST | `/auth/link/mail/send` · `/verify` | user | add or replace the email that opens my account; DELETE `/auth/link/mail` removes it (409 without a number) |
+| POST | `/auth/link/phone/send` · `/verify` | user | add a number. `{switched: false, phone}` or `{switched: true, accessToken, …}`: the number had an account and this login is now in it |
 | POST | `/auth/refresh` | refresh cookie | Naya access token (rotating) |
 | POST | `/auth/logout` | user | Ye session revoke |
 | POST | `/auth/logout-all` | user | Saare devices |
@@ -889,6 +893,7 @@ The same `/care` routes; a list without `kind` means test centres only.
 
 ## People, second lock, notification choices (C267, C268, C271 — migrations 085–087)
 - `GET /admin/people?q&role&status&page` (`customers.view`; staff rows need `staff.view`) · `POST /admin/people/:id/block {reason}` · `/unblock` · `/remove {reason, blockNumber?, confirm: 'REMOVE'}` (`accounts.remove`, 30/h) · `GET | DELETE /admin/people/blocked-numbers[/:id]`. Each answers `{status, handedBack, holds}`; `holds` = what still stands in the way of removing; the hourly job `accounts:remove-waiting` finishes the waiting ones. The older `/admin/staff/:id/disable|enable` and `/admin/customers/:id/status` do the same work.
+- `POST | DELETE /admin/people/:id/email` (`accounts.link_email`; admins and supervisors only by the owner). `POST /admin/mail/test {to}` (`settings.manage`, 10 per 10 min) → `{sent, problem: {code, hi, en, detail} | null}`.
 - A blocked person gets `ACCOUNT_DISABLED` on the next request; the app then forgets the login.
 - After `POST /auth/otp/verify` a staff login with a second lock answers `{mfa: 'CODE' | 'SETUP', ticket, expiresIn}` instead of tokens. Then `POST /auth/mfa/verify {ticket, code}`, or `/auth/mfa/setup {ticket}` → `/setup/confirm {ticket, code}`. Own lock: `GET /auth/mfa` · `POST /auth/mfa/start | enable | backup-codes | disable`. Owner: `POST /admin/staff/:id/mfa-reset`.
 - `GET /users/me/notification-choices` → `[{topic, on}]` for the caller's role · `PATCH` the same path `{topic, on}`. Topics: shared `NOTIFY_TOPICS`; anything else is 400.

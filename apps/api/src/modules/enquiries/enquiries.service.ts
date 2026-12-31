@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { notFound } from '../../common/errors';
+import { localPhone } from '../../common/utils/phone';
 import { sha256 } from '../../common/utils/hash';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../../common/types';
@@ -64,7 +65,7 @@ export class EnquiriesService {
         status: r.status,
         staffNote: r.staff_note ?? null,
         // staff-only screen (customers.view), same as the customers list
-        phone: r.user_phone ?? null,
+        phone: r.user_phone ? localPhone(String(r.user_phone)) || null : null,
         product: r.product_id ? { id: Number(r.product_id), name: r.product_name, nameHi: r.product_name_hi ?? null, slug: r.product_slug } : null,
         createdAt: new Date(r.created_at as string).toISOString(),
       })),

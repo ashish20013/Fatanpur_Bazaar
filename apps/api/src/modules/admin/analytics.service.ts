@@ -60,7 +60,7 @@ export class AnalyticsService {
     } else {
       const q = this.done(from, to);
       if (by === 'village') q.groupBy('o.ship_village').select(raw("COALESCE(o.ship_village, '—') as k"), raw("COALESCE(o.ship_village, '—') as label"));
-      if (by === 'customer') q.leftJoin('users as u', 'u.id', 'o.customer_id').groupBy('o.customer_id', 'u.name', 'u.phone').select('o.customer_id as k', raw("COALESCE(u.name, '—') as label"), raw('RIGHT(u.phone, 4) as last4'));
+      if (by === 'customer') q.leftJoin('users as u', 'u.id', 'o.customer_id').groupBy('o.customer_id', 'u.name', 'u.phone').select('o.customer_id as k', raw("COALESCE(u.name, '—') as label"), raw("IF(u.phone LIKE '91%', RIGHT(u.phone, 4), NULL) as last4"));
       if (by === 'hour') q.groupBy(raw('HOUR(o.placed_at)')).select(raw('HOUR(o.placed_at) as k'), raw("LPAD(HOUR(o.placed_at), 2, '0') as label"));
       if (by === 'day') q.groupBy(raw('DATE(o.placed_at)')).select(raw("DATE_FORMAT(o.placed_at, '%Y-%m-%d') as k"), raw("DATE_FORMAT(o.placed_at, '%Y-%m-%d') as label"));
       q.select(raw('COUNT(*) as orders'), raw(`SUM(${ORDER_AMOUNT}) as amount`));

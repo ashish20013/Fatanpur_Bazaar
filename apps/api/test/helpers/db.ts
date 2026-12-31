@@ -92,6 +92,8 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     map_day_limit: '1800',
     map_switch_url: 'http://127.0.0.1:9',
     // P5d — plans off by default, the shipped choices
+    feature_mail_login_enabled: '0',
+    mail_otp_daily_max: '300',
     feature_plans_enabled: '0',
     feature_support_chat_enabled: '0',
     feature_voice_call_enabled: '0',

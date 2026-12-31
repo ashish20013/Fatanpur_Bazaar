@@ -56,17 +56,19 @@ export class UsersService {
   ) {}
 
   async profile(userId: number): Promise<unknown> {
-    const u = await this.db('users').where({ id: userId }).first('id', 'name', 'phone', 'email', 'role', 'language', 'referral_code as referralCode', 'phone_verified as phoneVerified', 'created_at as createdAt');
-    return { ...u, phone: localPhone(u.phone) };
+    const u = await this.db('users').where({ id: userId }).first('id', 'name', 'phone', 'email', 'login_email', 'role', 'language', 'referral_code as referralCode', 'phone_verified as phoneVerified', 'created_at as createdAt');
+    const { login_email: login, ...rest } = u as { login_email: string | null; phone: string };
+    return { ...rest, phone: localPhone(u.phone), loginEmail: Boolean(login) };
   }
 
   /** PATCH /users/me — name/email/language only. `role` is not in the schema, so it can't arrive here. */
   async updateProfile(userId: number, b: { name?: string; email?: string | null; language?: 'hi' | 'en' }): Promise<unknown> {
     const patch: Record<string, unknown> = {};
     if (b.name !== undefined) patch.name = b.name;
-    if (b.email !== undefined) patch.email = b.email;
     if (b.language !== undefined) patch.language = b.language;
     if (Object.keys(patch).length) await this.db('users').where({ id: userId }).update(patch);
+    // the address that opens the account changes only with a code (auth/link/mail)
+    if (b.email !== undefined) await this.db('users').where({ id: userId }).whereNull('login_email').update({ email: b.email });
     return this.profile(userId);
   }
 
@@ -321,6 +323,8 @@ export class UsersService {
         phone: `DEL${userId}`,
         name: null,
         email: null,
+        login_email: null,
+        login_email_at: null,
         avatar_url: null,
         phone_verified: 0,
         status: 'DELETED',

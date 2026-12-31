@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 /** Indian mobile: 10 digits starting 6–9. Stored as '91' + 10 digits. */
 export const PHONE_RE = /^[6-9]\d{9}$/;
 
@@ -7,8 +9,21 @@ export function normalizePhone(input: string): string | null {
   return PHONE_RE.test(ten) ? `91${ten}` : null;
 }
 
-/** '919876543210' → '9876543210' */
+/**
+ * C305 — an account opened with an email address has no number, but `users.phone` is NOT NULL and unique and half the shop
+ * reads it. So the column holds a mark no phone can be, and everything that shows a number goes through localPhone().
+ */
+const NO_PHONE = 'MAIL';
+export function noPhoneMark(): string {
+  return `${NO_PHONE}${randomBytes(5).toString('hex')}`;
+}
+export function hasPhone(stored: string | null | undefined): boolean {
+  return Boolean(stored) && /^91\d{10}$/.test(stored!);
+}
+
+/** the ten digits without 91; '' for an account without a number */
 export function localPhone(stored: string): string {
+  if (stored.startsWith(NO_PHONE)) return '';
   return stored.startsWith('91') && stored.length === 12 ? stored.slice(2) : stored;
 }
 
@@ -16,5 +31,6 @@ export function localPhone(stored: string): string {
 export function maskPhone(stored: string | null | undefined): string {
   if (!stored) return '';
   const p = localPhone(stored);
+  if (!p) return '';
   return p.length === 10 ? `${p.slice(0, 4)}XXXX${p.slice(8)}` : 'XXXX';
 }
