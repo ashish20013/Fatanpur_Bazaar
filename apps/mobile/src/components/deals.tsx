@@ -1,3 +1,4 @@
+import { talkWords } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { DealListItem, DealView, RideVehicleCard, RideVehicleKind } from '@fb/shared-types';
@@ -12,6 +13,8 @@ import { colors, font, layout, radius, space, type as t } from '../theme/tokens'
 import { Button } from './Button';
 import { DayPicker, istDay, longDay } from './DayPicker';
 import { MapPin } from './MapPin';
+import { TalkButtons } from './TalkButtons';
+import { startCall } from '../services/callBus';
 
 type L = 'hi' | 'en';
 type Pt = { lat: number; lng: number };
@@ -41,12 +44,14 @@ export function RideLater({ lang, onOpen, onLogin, loggedIn }: { lang: L; onOpen
   }, []);
   if (!cards) return null;
   const kinds = [...new Set(cards.map((c) => c.kind))];
-  const talk = async (id: number): Promise<void> => {
+  const talk = async (id: number, ring = false): Promise<void> => {
     if (!loggedIn) return onLogin();
     setErr(null);
     setBusy(id);
     try {
-      onOpen((await api.post<DealView>('/deals', { vehicleId: id })).dealNumber);
+      const no = (await api.post<DealView>('/deals', { vehicleId: id })).dealNumber;
+      if (ring) startCall({ conversationId: (await api.post<{ id: number }>(`/chats/deal/${no}`, {})).id });
+      else onOpen(no);
     } catch (e) {
       setErr(errText(e));
     } finally {
@@ -84,6 +89,7 @@ export function RideLater({ lang, onOpen, onLogin, loggedIn }: { lang: L; onOpen
           <CardPhoto photo={c.photo} alt={`${r.kind[c.kind]} ${c.model}`} />
           <ServiceReviews lang={lang} subject="RIDER" id={c.riderId} rating={c.rating} />
           <Button label={d.talk} variant="secondary" loading={busy === c.vehicleId} disabled={busy !== null} onPress={() => void talk(c.vehicleId)} />
+          {c.talk?.call ? <Button label={talkWords[lang].callBtn} variant="secondary" disabled={busy !== null} onPress={() => void talk(c.vehicleId, true)} /> : null}
         </View>
       ))}
     </View>
@@ -211,7 +217,7 @@ export function DealRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
           </Text>
         ) : null}
       </View>
-      {chatOn ? <Button label={d.chat} variant="secondary" loading={busy} onPress={() => void act(async () => onChat((await api.post<{ id: number }>(`/chats/deal/${number}`, {})).id))} /> : null}
+      {chatOn ? <TalkButtons lang={lang} what="deal" refNo={number} label={d.chat} onChat={onChat} /> : null}
       <View style={styles.card}>
         <Text style={styles.h2}>{d.offerTitle}</Text>
         {v.price && v.startsAt ? (

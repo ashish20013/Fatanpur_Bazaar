@@ -3,6 +3,7 @@ import { RequirePermission, Roles } from '../../common/decorators';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { pageArgs } from '../../common/types';
 import { ESCALATION_KINDS, EscalationsService, type EscalationKind } from './escalations.service';
+import { RingsService } from './rings.service';
 
 /** v2 P9c (C155) — escalation record + chart for ops (admin, supervisor with orders.view). */
 @Controller('admin/escalations')
@@ -27,5 +28,5 @@ export class EscalationsController {
 }
 
 @Global()
-@Module({ controllers: [EscalationsController], providers: [EscalationsService], exports: [EscalationsService] })
+@Module({ controllers: [EscalationsController], providers: [EscalationsService, RingsService], exports: [EscalationsService, RingsService] })
 export class EscalationsModule {}

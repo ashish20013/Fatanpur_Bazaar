@@ -9,6 +9,7 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shopPanel } from '@/lib/i18n/ns/shopPanel';
 import { useLive } from '@/lib/use-live';
+import { TalkButtons } from '../chat/TalkButtons';
 import { buttonClass } from '../ui';
 import { ShopPinField, type ShopPin } from '../ShopPinField';
 import { KycDocs } from '../KycDocs';
@@ -209,6 +210,7 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
               {r.status === 'NEW' && r.acceptMinutesLeft !== null ? (
                 <p suppressHydrationWarning className={`text-sm font-semibold ${r.acceptMinutesLeft > 0 ? 'text-au-700' : 'text-danger'}`}>{t.minutesLeft(r.acceptMinutesLeft)}</p>
               ) : null}
+              {tab === 'open' ? <TalkButtons lang={lang} what="shop" refNo={r.orderNumber} base="/seller/chat" /> : null}
               {tab === 'open' ? (
                 <div className="flex flex-wrap gap-2">
                   {r.status === 'NEW' ? (

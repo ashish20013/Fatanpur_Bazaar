@@ -15,7 +15,7 @@ import { Badge, EmptyState, buttonClass } from '../ui';
 import { Icon } from '../icons';
 import { DoorReturn } from './DoorReturn';
 import { RiderMaps } from './RiderMaps';
-import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { TalkButtons } from '../chat/TalkButtons';
 import { PlaceLink } from '../map/PlaceLink';
 
 /**
@@ -283,7 +283,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = fa
 
               {isDelivery && ['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status) ? <RiderMaps lang={lang} assignmentId={a.id} status={a.status} map={map} /> : null}
               {/* v2 P6a-2 — rider ↔ customer only while this delivery is on; no phone numbers */}
-              {chatOn && ['ACCEPTED', 'PICKED_UP'].includes(a.status) ? <OpenOrderChat lang={lang} orderNumber={a.orderNumber} base="/delivery/chat" label={lang === 'en' ? 'Talk to the customer' : 'ग्राहक से बात करें'} /> : null}
+              {chatOn && ['ACCEPTED', 'PICKED_UP'].includes(a.status) ? <TalkButtons lang={lang} what="order" refNo={a.orderNumber} base="/delivery/chat" label={lang === 'en' ? 'Talk to the customer' : 'ग्राहक से बात करें'} /> : null}
 
               <div className="flex flex-wrap gap-2">
                 <PlaceLink way to={c} className={buttonClass('secondary', 'sm')}>

@@ -30,6 +30,13 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
   const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const pin = async (p, i, at) => {
     await p.getByText(/^(नक्शे पर चुनें|जगह लग गई — बदलें)$/).filter({ visible: true }).nth(i).click();
+    await p.waitForTimeout(1500);
+    // a Google link is only taken while the Google map is on; here the map itself is moved
+    if (!(await p.getByText('Google Maps का लिंक है?', { exact: true }).filter({ visible: true }).count())) {
+      const { width: x, height: y } = p.viewportSize();
+      await p.mouse.move(x / 2, y / 2); await p.mouse.down(); await p.mouse.move(x / 2 - 60 - i * 60, y / 2 + 60 + i * 60, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(700);
+      await tap(p, 'यही सही जगह है'); await p.waitForTimeout(500); return;
+    }
     await p.getByText('Google Maps का लिंक है?', { exact: true }).filter({ visible: true }).last().click();
     await p.getByLabel(/Google Maps का लिंक चिपकाएँ/).fill(`https://www.google.com/maps?q=${at}`); await tap(p, 'लगाएँ'); await p.waitForTimeout(1000); await tap(p, 'यही सही जगह है'); await p.waitForTimeout(500);
   };

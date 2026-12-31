@@ -21,6 +21,8 @@ import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { WalletService } from '../wallet/wallet.service';
 import { EscalationsService } from '../escalations/escalations.service';
+import { RingsService } from '../escalations/rings.service';
+import { TalkService } from '../chat/talk.service';
 import { WorkService } from '../work/work.service';
 
 type Row = Record<string, unknown>;
@@ -63,6 +65,8 @@ export class DealsService implements OnModuleInit {
     private readonly rides: RidesService,
     private readonly work: WorkService,
     private readonly escalations: EscalationsService,
+    private readonly rings: RingsService,
+    private readonly talk: TalkService,
     private readonly feedback: FeedbackService,
   ) {}
 
@@ -106,7 +110,7 @@ export class DealsService implements OnModuleInit {
       onDuty: Number(r.is_available) === 1,
       updatedAt: iso(r.updated_at)!,
     }));
-    return this.feedback.dress(cards, ['VEHICLE', (c) => c.vehicleId], ['RIDER', (c) => c.riderId]);
+    return this.talk.buttons('LATER_RIDE', await this.feedback.dress(cards, ['VEHICLE', (c) => c.vehicleId], ['RIDER', (c) => c.riderId]), (c) => ({ partner: c.riderId, category: c.kind }));
   }
 
   // ── talk and agree ──
@@ -526,6 +530,12 @@ export class DealsService implements OnModuleInit {
       n++;
     }
     const mins = await this.settings.int('work_reply_minutes', 30);
+    for (const r of (await this.db('deals').where({ kind: 'WORK', status: 'TALK' }).whereNull('wait_alert_at').where('waiting_since', '>=', this.db.raw('NOW() - INTERVAL ? MINUTE', [mins])).limit(100)) as Row[]) {
+      const turn = await this.rings.next('worker', 'WORK_REPLY', Number(r.id), r.waiting_since as string, mins * 60);
+      if (!turn) continue;
+      await this.tell(r, 'PROVIDER', 'deal.offer', '⏰ ग्राहक आपके जवाब के इंतज़ार में', `₹${Number(r.price)} · ${when(r.starts_at)} — ठीक लगे तो "मंज़ूर है" दबाएँ`, `v${Number(r.offer_version)}:${turn}`, true);
+      n++;
+    }
     const quiet = (await this.db('deals').where({ kind: 'WORK', status: 'TALK' }).whereNull('wait_alert_at').where('waiting_since', '<', this.db.raw('NOW() - INTERVAL ? MINUTE', [mins])).limit(100)) as Row[];
     for (const r of quiet) {
       if (!(await this.db('deals').where({ id: r.id }).whereNull('wait_alert_at').update({ wait_alert_at: this.db.fn.now() }))) continue;

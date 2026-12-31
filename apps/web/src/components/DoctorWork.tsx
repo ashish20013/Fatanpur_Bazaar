@@ -10,7 +10,7 @@ import { doctorPanel } from '@/lib/i18n/ns/doctorPanel';
 import Link from 'next/link';
 import { startCall } from '@/lib/call-bus';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
-import { OpenOrderChat } from './chat/OpenOrderChat';
+import { TalkButtons } from './chat/TalkButtons';
 import { useContact } from './ContactContext';
 import { buttonClass } from './ui';
 
@@ -128,7 +128,7 @@ export function DoctorWork({ lang, slotMinutes, today }: { lang: Lang; slotMinut
                     {t.video}
                   </button>
                 ) : null}
-                {c.status === 'CONFIRMED' && contact.chat ? <OpenOrderChat lang={lang} orderNumber={c.number} endpoint={`/chats/consult/${c.number}`} base="/doctor-panel/chat" label={pickNs(lang, { s: nsSupport }).s.talkPatient} /> : null}
+                {c.status === 'CONFIRMED' && contact.chat ? <TalkButtons lang={lang} what="consult" refNo={c.number} base="/doctor-panel/chat" label={pickNs(lang, { s: nsSupport }).s.talkPatient} /> : null}
                 {(c.canFinish || c.status === 'COMPLETED') && rxFor !== c.number ? (
                   <button type="button" className={buttonClass('secondary', 'md')} onClick={() => void openRx(c.number)}>
                     {c.hasRx || hasRx[c.number] ? t.rxEdit : t.rxWrite}

@@ -1830,6 +1830,21 @@ app judi par peeche: socket se order / call → wahi native entry (push se pehle
 jaanch(kaun, kya): pehle Google se "sirf dekho" (validate_only) → kya kami hai turant · sab theek → 8 s baad asli
 ```
 
+### A73b — Kitni ghanti, aage ki sawari, kaun kisse baat kare (C299–C301)
+
+```
+ginti(kaam) = ring_times_<kaam> || ring_times (4) · antar = us kaam ka intezaar ÷ ginti
+sweep (30 s): beeta ≥ k×antar ∧ request_rings me k < ginti → phir ghanti, sirf unhe jinhone "vyast" nahi kaha · intezaar poora → admin (A62)
+order: apne har minute · beeta ≥ pool_outside_minutes (2) ya apna koi free nahi → bahar wale bhi · alert_escalation_sec (240) → admin
+sawari: ride_ring_delivery_times (2) × gap (2 min) → ride_ring_only_times (2) × gap (1 min) → admin
+"vyast hoon" → job_declines(kaam, ref, user): suchi se hata, dobara nahi bajta · us group me koi na bacha → agla group abhi
+aage ki sawari: abhi + 30 min ≤ starts_at ≤ abhi + ride_days_ahead din, warna 422 · rider/grahak ki doosri sawari 60 min ke andar → 409
+  lead (30 min) se pehle: location nahi li jaati, rider doosra kaam le sakta hai · lead par dono ko yaad · 10 min der → rider + admin
+baat(service, shreniyan, vyakti): LISTING → CATEGORY (apni, phir upar wali) → ALL → shuru ka niyam; kai shreni wale order me jitna kisi ek me khula
+  chat/call ∈ BOTH | CUSTOMER | PARTNER | OFF · jise likha gaya wo jawab de sakta hai · server har message aur call par phir dekhta hai
+  watch ALWAYS → customer care ki list me, aur dono ko likha dikhta hai ki team dekh sakti hai · handler_id → usi staff ke naam
+```
+
 ### A74 — Notice board: kaun daale, kab dikhe, kab jaaye (C273–C278)
 ```
 daalna(kind, kaun): switch band → 404 · SCHEME/JOB aur (admin nahi, manzoor nahi) → 403

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ORDER_STATUS_LABEL_EN, sayWhen, spokenMoney, type ChatListItem, type OrderDetail, type TrackingSnapshot } from '@fb/shared-types';
+import { ORDER_STATUS_LABEL_EN, sayWhen, spokenMoney, type ChatListItem, type OrderDetail, type TrackingSnapshot, talkWords } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, ApiError } from '../../services/api';
 import { onAlert, onSocketEvent } from '../../services/socket';
@@ -21,6 +21,7 @@ import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { useLang, useName, useT } from '../../store/lang';
 import { RateOrder } from '../../components/ServiceFeedback';
 import { ComplaintBox } from '../../components/ComplaintBox';
+import { TalkButtons } from '../../components/TalkButtons';
 
 const STALE_MS = 90_000;
 
@@ -199,23 +200,17 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
           ))}
         </View>
       ) : null}
-      {/* C229 — whoever took this order, rider or worker; also when an older chat belongs to somebody who gave it back */}
-      {supportChatOn && order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_PROGRESS'].includes(order.status) && !chats.some((c) => c.kind === 'ORDER_RIDER' && c.active) ? (
-        <View style={styles.chatRow}>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.chatBtn}
-            onPress={() =>
-              void api
-                .post<{ id: number }>(`/chats/order/${orderNumber}/rider`, {})
-                .then((v) => navigation.navigate('Chat', { id: v.id }))
-                .catch((e: unknown) => Alert.alert(hi.common.somethingWrong, e instanceof Error ? e.message : String(e)))
-            }
-          >
-            <Text style={styles.chatText}>{order.rider.name ? hi.support.talkTo(order.rider.name) : hi.support.talkRider}</Text>
-          </Pressable>
+      {/* C229, C301 — whoever took this order, rider or worker; the chat that is already on has its own button above */}
+      {order.rider && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_PROGRESS'].includes(order.status) ? (
+        <View style={styles.talk}>
+          <TalkButtons lang={lang === 'en' ? 'en' : 'hi'} what="order" refNo={orderNumber} callOnly={chats.some((c) => c.kind === 'ORDER_RIDER' && c.active)} label={order.rider.name ? hi.support.talkTo(order.rider.name) : hi.support.talkRider} onChat={(id) => navigation.navigate('Chat', { id })} />
         </View>
       ) : null}
+      {(order.shops ?? []).map((x) => (
+        <View key={x.id} style={styles.talk}>
+          <TalkButtons lang={lang === 'en' ? 'en' : 'hi'} what="shop" refNo={`${orderNumber}.${x.id}`} label={talkWords[lang === 'en' ? 'en' : 'hi'].shop(x.name)} onChat={(id) => navigation.navigate('Chat', { id })} />
+        </View>
+      ))}
       {order.slotLabel ? (
         // P5a — the slot chosen at checkout and the time it was promised by
         <Text style={styles.slotLine}>
@@ -324,6 +319,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   upiCard: { marginBottom: space[4], borderRadius: radius.md, overflow: 'hidden' },
   awaiting: { color: colors.warn, fontWeight: '600', marginBottom: space[3] },
+  talk: { marginBottom: space[3] },
   chatRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginBottom: space[3] },
   chatBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
   chatDot: { width: 8, height: 8, borderRadius: radius.sm },

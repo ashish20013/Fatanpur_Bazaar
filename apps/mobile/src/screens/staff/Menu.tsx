@@ -87,6 +87,7 @@ const LINKS: StaffLink[] = [
 
   { route: 'AdminPeople', label: 'People: block / remove', icon: 'users', group: 'Team', perm: 'customers.view' },
   // C292 — one number, several kinds of work
+  { route: 'AdminTalk', label: 'Who talks to whom', icon: 'message', group: 'Team', adminOnly: true, globalOnly: true },
   { route: 'AdminRoles', label: 'Roles', icon: 'user-plus', group: 'Team', adminOnly: true, globalOnly: true },
   { route: 'AdminStaff', label: 'Staff & access', icon: 'users-group', group: 'Team', adminOnly: true, perm: 'staff.view' },
   { route: 'AdminPartners', label: 'Partner applications', icon: 'user-plus', group: 'Team', adminOnly: true, perm: 'partners.review' },

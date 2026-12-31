@@ -902,3 +902,11 @@ The same `/care` routes; a list without `kind` means test centres only.
 - `POST /chats/land/:id` → `ChatView` (kind `LAND`). When the land is gone: `canSend: false, blocked: 'POST_GONE'`.
 - Staff, permission `board.manage`: `GET /admin/board?status&kind` · `POST /admin/board/:id/approve | reject {reason}` · `GET /admin/board/posters?status` · `POST /admin/board/posters/:id/approve | reject | stop` · `GET /admin/board/papers/:userId` and `POST …/:id/review` (only the three papers above, never a bank proof).
 - Settings: `board_khad_days` 30, `board_result_days` 30, `board_land_days` 0 (= stays), `board_posts_per_day` 3, `board_report_limit` 3, `board_land_accuracy_m` 100, `board_link_hosts`, `board_{csc,other,lawyer}_docs_required`.
+
+## Rings, a ride for later, who talks to whom (C299–C301, migration 091)
+- `POST /rides` takes `startsAt?` (ISO; at least `ride_lead_minutes` ahead, at most `ride_days_ahead` days) · `RideView.startsAt`, `daysAhead` in the public ride settings · rider board `upcoming[]`.
+- `POST /rider/rides/:no/decline` · `POST /rider/med/trips/:id/decline` (`DELIVERY_BOY`) → that job leaves his list and does not ring him again. Not offered to him → 404.
+- `GET /chats/can/:what/:ref` → `{chat, call}`; `what` = `order | shop | ride | deal | med | med-rider | care | consult | land`. Somebody else's, finished or unknown: both false.
+- `POST /chats/<what>/:ref` opens the talk. `shop`: the customer sends `FB-….<sellerId>`, the shop `FB-…`. 409 `{reason: 'OFF'}` when neither chat nor call is allowed.
+- `ChatView.watched`; `ChatView.blocked` also `OFF` and `THEY_START`.
+- `GET /admin/talk-rules` (Global Admin) → `TalkAdminView` · `GET /admin/talk-rules/person/:id` and `PUT /admin/talk-rules {service, scope: ALL | CATEGORY | LISTING, refKey, chat, call, watch, handlerId}` (`partners.review`; other scopes than LISTING only the Global Admin). All four empty = the rule goes.

@@ -36,7 +36,7 @@ interface Def {
  * The defaults the task set out, in one place:
  *   rider incoming-order alert — persistent until an action or expiry
  *   admin / supervisor info alert — 10 seconds
- *   unassigned escalation — 2 minutes
+ *   unassigned escalation — 4 minutes (four rings a minute apart, C299)
  * all of them changeable from the panel.
  */
 const DEFS: Def[] = [
@@ -52,7 +52,7 @@ const DEFS: Def[] = [
   // ── timing (seconds) ──
   { key: 'alert_offer_expiry_sec', type: 'int', value: '120', label: 'Incoming order alert expires after (s, 0 = never)' },
   { key: 'alert_info_dismiss_sec', type: 'int', value: '10', label: 'Admin / supervisor alert auto-dismiss (s)' },
-  { key: 'alert_escalation_sec', type: 'int', value: '120', label: 'Escalate an unassigned order after (s)' },
+  { key: 'alert_escalation_sec', type: 'int', value: '240', label: 'Escalate an unassigned order after (s)' },
   { key: 'alert_escalation_repeat_sec', type: 'int', value: '300', label: 'Repeat the escalation every (s, 0 = once)' },
   { key: 'alert_escalation_stop_hours', type: 'int', value: '6', label: 'Stop repeating after an order has waited (hours, 0 = never stop)' },
   { key: 'alert_escalation_ack_quiet_min', type: 'int', value: '30', label: 'Stay quiet after someone says they are arranging it (minutes)' },

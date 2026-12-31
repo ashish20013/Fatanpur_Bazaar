@@ -28,6 +28,7 @@ export * from './care';
 export * from './accounts';
 export * from './roles';
 export * from './quiet-hours';
+export * from './talk';
 export * from './plain-code';
 export * from './notify-topics';
 export * from './board';

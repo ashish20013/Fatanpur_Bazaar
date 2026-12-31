@@ -8,7 +8,8 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { jobChanged, useMyPlace } from '@/lib/my-place';
 import { useLive } from '@/lib/use-live';
-import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { TalkButtons } from '../chat/TalkButtons';
+import { rideWhen } from '@fb/shared-types/dist/when';
 import { LiveMap, type MapMarker, type Tiles } from '../map/LiveMap';
 import { PlaceLink } from '../map/PlaceLink';
 import { buttonClass } from '../ui';
@@ -68,6 +69,7 @@ export function RiderMedTrips({ lang, initial, map, chatOn }: { lang: Lang; init
           <p className="flex justify-between gap-2"><b>{m.kind[t.kind]}</b><b className="shrink-0 text-em-700">{m.earn(String(Number(t.earning)))}</b></p>
           <p>{place(t.store.name, t.store.address)} → {t.drop.village ?? '—'}</p>
           <button type="button" disabled={busy} onClick={() => void act(t.id, 'take', {}, t.kind === 'RETURN' ? m.takenBack : m.taken)} className={buttonClass('primary', 'lg', true)}>{m.take}</button>
+          <button type="button" disabled={busy} onClick={() => void act(t.id, 'decline', {}, rideWhen(lang).busyDone)} className={buttonClass('ghost', 'md', true)}>{rideWhen(lang).busy}</button>
         </article>
       ))}
     </section>
@@ -97,7 +99,7 @@ function Trip({ t, m, lang, map, busy, chatOn, here, act }: { t: MedTripView; m:
       {stop(m.from, t.store.name, t.store.address ?? '', t.store)}
       {stop(m.to, t.drop.name, place(t.drop.line1, t.drop.landmark, t.drop.village), t.drop)}
       <p className="rounded bg-g-100 px-3 py-2">{m.noCash}</p>
-      {chatOn ? <OpenOrderChat lang={lang} orderNumber={t.medNumber} endpoint={`/chats/med-rider/${t.medNumber}`} base="/delivery/chat" label={m.talk} /> : null}
+      {chatOn ? <TalkButtons lang={lang} what="med-rider" refNo={t.medNumber} base="/delivery/chat" label={m.talk} /> : null}
       {t.status === 'TAKEN' ? (
         <>
           <button type="button" disabled={busy} onClick={() => void act(t.id, 'picked', {})} className={buttonClass('primary', 'lg', true)}>{t.kind === 'DELIVER' ? m.got : t.kind === 'RETURN' ? m.gotBack : m.gotNew}</button>

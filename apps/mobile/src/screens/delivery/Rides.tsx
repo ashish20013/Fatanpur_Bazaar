@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { rideKm, type RideVehicleKind, type RiderRideView } from '@fb/shared-types';
+import { rideKm, rideWhen, sayStamp, type RideVehicleKind, type RiderRideView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
 import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
@@ -11,14 +11,14 @@ import { RideSos } from '../../components/RideSos';
 import { LocationTracker, useTracker } from '../../services/location';
 import { LiveMap } from '../../components/map/LiveMap';
 import { RiderBeacon } from '../../components/RiderBeacon';
-import { useSettings } from '../../store/settings';
 import { useLang } from '../../store/lang';
 import { ridesDict } from '../../i18n/rides';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { openWay } from '../../store/mapMode';
+import { TalkButtons } from '../../components/TalkButtons';
 
 type Props = NativeStackScreenProps<DeliveryStackParamList, 'Rides'>;
-type Board = { offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
+type Board = { upcoming?: RiderRideView[]; offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
 
 /** v2 P10b (C163) — the rider's ride board, same steps as the website (/delivery/rides). */
 export default function RidesScreen({ navigation }: Props): React.JSX.Element {
@@ -31,7 +31,6 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const settings = useSettings();
   const seen = useRef<Set<string> | null>(null);
   const load = useCallback(async () => {
     try {
@@ -75,6 +74,22 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
 
   const a = b?.active ?? null;
   const { here } = useTracker();
+  const l = staffLang === 'en' ? 'en' : 'hi';
+  const w = rideWhen(l);
+  const [leaving, setLeaving] = useState<{ no: string; why: string } | null>(null);
+  const offers = (b?.offers ?? []).map((o) => (
+    <View key={o.rideNumber} style={styles.card}>
+      {o.startsAt ? <Text style={styles.h2}>{sayStamp(o.startsAt, l)}</Text> : null}
+      <Text style={styles.body}>
+        {r.kind[o.kind]} · {rideKm(o)} km · {r.earn(o.earning)}
+      </Text>
+      <Text style={styles.body}>
+        {o.pickup.label} → {o.drop.label}
+      </Text>
+      <Button label={r.take} loading={busy} onPress={() => void act(`/rider/rides/${o.rideNumber}/accept`, {}, r.taken)} />
+      <Button label={w.busy} variant="ghost" disabled={busy} onPress={() => void act(`/rider/rides/${o.rideNumber}/decline`, {}, w.busyDone)} />
+    </View>
+  ));
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], gap: space[3] }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}>
       <RiderBeacon lang={staffLang === 'en' ? 'en' : 'hi'} />
@@ -114,18 +129,7 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
           </Text>
           <Button label={`${r.openMap} — ${r.drop}`} variant="secondary" onPress={() => openWay(a.drop)} />
           {a.note ? <Text style={styles.help}>“{a.note}”</Text> : null}
-          {settings.supportChatOn ? (
-            <Button
-              label={r.talkCustomer}
-              variant="secondary"
-              onPress={() =>
-                void api
-                  .post<{ id: number }>(`/chats/ride/${a.rideNumber}`, {})
-                  .then((c) => navigation.navigate('RiderChat', { id: c.id }))
-                  .catch((e: unknown) => setMsg({ ok: false, text: errText(e) }))
-              }
-            />
-          ) : null}
+          <TalkButtons lang={l} what="ride" refNo={a.rideNumber} label={r.talkCustomer} onChat={(id) => navigation.navigate('RiderChat', { id })} />
           {a.status === 'ACCEPTED' ? <Button label={r.arrived} loading={busy} onPress={() => void act(`/rider/rides/${a.rideNumber}/arrived`, {})} /> : null}
           {a.status === 'ACCEPTED' || a.status === 'ARRIVED' ? (
             <>
@@ -150,19 +154,35 @@ export default function RidesScreen({ navigation }: Props): React.JSX.Element {
         <>
           <Text style={styles.h2}>{r.offers}</Text>
           {b && b.offers.length === 0 ? <Text style={styles.body}>{r.noOffers}</Text> : null}
-          {(b?.offers ?? []).map((o) => (
-            <View key={o.rideNumber} style={styles.card}>
+          {offers}
+        </>
+      )}
+      {a ? offers : null}
+      {b?.upcoming?.length ? (
+        <>
+          <Text style={styles.h2}>{w.upcoming}</Text>
+          {b.upcoming.map((x) => (
+            <View key={x.rideNumber} style={styles.card}>
+              {x.startsAt ? <Text style={styles.h2}>{sayStamp(x.startsAt, l)}</Text> : null}
               <Text style={styles.body}>
-                {r.kind[o.kind]} · {rideKm(o)} km · {r.earn(o.earning)}
+                {r.kind[x.kind]} · {x.pickup.label} → {x.drop.label} · {r.earn(x.earning)}
               </Text>
-              <Text style={styles.body}>
-                {o.pickup.label} → {o.drop.label}
-              </Text>
-              <Button label={r.take} loading={busy} onPress={() => void act(`/rider/rides/${o.rideNumber}/accept`, {}, r.taken)} />
+              {x.customerName ? <Text style={styles.body}>{r.customer}: {x.customerName}</Text> : null}
+              {x.note ? <Text style={styles.help}>“{x.note}”</Text> : null}
+              <TalkButtons lang={l} what="ride" refNo={x.rideNumber} label={r.talkCustomer} onChat={(id) => navigation.navigate('RiderChat', { id })} />
+              {leaving?.no === x.rideNumber ? (
+                <>
+                  <Text style={styles.label}>{r.giveBackReason}</Text>
+                  <TextInput style={styles.input} value={leaving.why} onChangeText={(why) => setLeaving({ no: x.rideNumber, why })} maxLength={255} accessibilityLabel={r.giveBackReason} />
+                  <Button label={w.leave} variant="secondary" disabled={leaving.why.trim().length < 3} loading={busy} onPress={() => void act(`/rider/rides/${x.rideNumber}/give-back`, { reason: leaving.why.trim() }).then(() => setLeaving(null))} />
+                </>
+              ) : (
+                <Button label={w.leave} variant="ghost" onPress={() => setLeaving({ no: x.rideNumber, why: '' })} />
+              )}
             </View>
           ))}
         </>
-      )}
+      ) : null}
       {b?.history.length ? (
         <>
           <Text style={styles.h2}>{r.history}</Text>

@@ -17,6 +17,8 @@ export interface WorkAlert {
   link?: string;
   /** only tells, does not ring */
   quiet?: boolean;
+  /** a ride that is still looking for a rider: he may say that he is busy */
+  ride?: string;
 }
 /** how long a card rings when the sender did not say */
 const RING_SEC = 45;
@@ -315,7 +317,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       const tag = String(data.orderNumber ?? data.rideNumber ?? link ?? title);
       if (isTest(tag)) return true; // the phone itself rings for a test
       const o = String(data.actions ?? '').includes('ACCEPT') && isRider ? parseOrder(data) : null;
-      if (!o) showWork({ tag, title, body, link });
+      if (!o) showWork({ tag, title, body, link, ...(data.kind === 'ride_offer' && data.rideNumber && data.taken !== '1' ? { ride: String(data.rideNumber) } : {}) });
       // two pushes and the live connection may all tell of one order
       else if (incoming?.orderNumber !== o.orderNumber && !(o.expiresAt && new Date(o.expiresAt).getTime() <= Date.now())) showIncoming(o);
       return true;

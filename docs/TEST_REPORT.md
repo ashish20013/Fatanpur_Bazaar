@@ -922,3 +922,16 @@ E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
 | Website 360 aur 1366 px | dabane se pehle YouTube ko 0 call, dabane par player usi jagah, console error 0, h-scroll nahi |
 | App 360 px (harness) | 6/6: player usi screen par, ek waqt me ek video |
 
+## 2026-12-31 — Ghanti, aage ki sawari, kaun kisse baat kare, poori jaanch
+
+| Kya | Kahan | Nateeja |
+|---|---|---|
+| shared / API unit | sandbox | 128/128 · 232/232 |
+| API integration | MariaDB | 435 me 434; bacha 1 purani ginti (3 ghanti) ka test tha, badal kar pass. Uske baad jode test wali suite: seller 6, pool 11, medical 10, rides 22 pass |
+| Website E2E / role jaanch | Playwright 360 aur desktop | 26/26 · PASS |
+| Naya flow: kal ki sawari, vyast, panel se band, mistri card, website | app + website | 22/22 |
+| App ke baaki flow | harness 360 px | ring 24, ride-rider 11, ride-book, work, call, help, header, notify, join, seller-apply, people, settings, med 31, care 32, hospital 33, consult, deal 17, location 8 pass |
+| Home JS | website | 159.9 KB (had 160) |
+
+Jaanch me nikla aur theek hua: pate ki galti button se door likhi aati thi (app) · kiraya ka button bina wajah band dikhta tha (dono) · C303.
+Nahi chala: consult-video (teesra test number chahiye), roles flow (sandbox me doctor ka switch band tha; website par wahi jaanch pass). Asli phone nahi.

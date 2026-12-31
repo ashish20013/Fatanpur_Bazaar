@@ -328,6 +328,11 @@ export class MedTripsController {
   take(@Param('id', ParseIntPipe) tripId: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.trips.take(u, tripId, clientIp(req));
   }
+  @Post('trips/:id/decline')
+  @HttpCode(200)
+  decline(@Param('id', ParseIntPipe) tripId: number, @CurrentUser() u: AuthUser): Promise<{ ok: true }> {
+    return this.trips.decline(u, tripId);
+  }
   @Post('trips/:id/give-back')
   @HttpCode(200)
   async giveBack(@Param('id', ParseIntPipe) tripId: number, @Body(new ZodPipe(Reason)) b: z.infer<typeof Reason>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {

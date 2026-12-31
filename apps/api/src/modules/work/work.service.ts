@@ -7,6 +7,7 @@ import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
 import { FeedbackService } from '../feedback/feedback.service';
+import { TalkService } from '../chat/talk.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -32,6 +33,7 @@ export class WorkService {
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
     private readonly feedback: FeedbackService,
+    private readonly talk: TalkService,
   ) {}
 
   async gate(): Promise<void> {
@@ -92,7 +94,7 @@ export class WorkService {
     return {
       type,
       total: Number(n),
-      items: await this.feedback.dress(rows.map((r) => ({ ...this.ad(r), workerId: Number(r.worker_id), workerName: String(r.name ?? 'कारीगर').trim().split(/\s+/)[0]!, village: villages.get(Number(r.worker_id)) ?? null, jobsDone: done.get(Number(r.worker_id)) ?? 0 })), ['WORK_AD', (c) => c.id], ['WORKER', (c) => c.workerId]),
+      items: await this.talk.buttons('WORK', await this.feedback.dress(rows.map((r) => ({ ...this.ad(r), workerId: Number(r.worker_id), workerName: String(r.name ?? 'कारीगर').trim().split(/\s+/)[0]!, village: villages.get(Number(r.worker_id)) ?? null, jobsDone: done.get(Number(r.worker_id)) ?? 0 })), ['WORK_AD', (c) => c.id], ['WORKER', (c) => c.workerId]), (c) => ({ partner: c.workerId, category: String(type.id) })),
     };
   }
 

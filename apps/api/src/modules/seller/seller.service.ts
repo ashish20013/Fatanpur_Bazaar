@@ -8,6 +8,7 @@ import type { AuthUser } from '../../common/types';
 import { Log } from '../../common/logger';
 import { CronService } from '../jobs/cron.service';
 import { EscalationsService } from '../escalations/escalations.service';
+import { RingsService } from '../escalations/rings.service';
 import { NotificationService } from '../notifications/notification.service';
 import { OrderEvents } from '../orders/order-events';
 import { OrderStateService } from '../orders/order-state.service';
@@ -49,6 +50,7 @@ export class SellerService implements OnModuleInit {
     private readonly state: OrderStateService,
     private readonly cron: CronService,
     private readonly escalations: EscalationsService,
+    private readonly rings: RingsService,
     private readonly location: LocationService,
     private readonly audit: AuditService,
   ) {}
@@ -89,21 +91,25 @@ export class SellerService implements OnModuleInit {
     const village = ((await this.db('orders').where({ id: orderId }).first('ship_village')) as { ship_village: string | null } | undefined)?.ship_village ?? null;
     for (const p of parts) {
       if (!pending.some((t) => Number(t.seller_id) === Number(p.seller_id) && t.status === 'NEW')) continue;
-      await this.notify
-        .send({
-          userId: Number(p.user_id),
-          type: 'seller.new_order',
-          title: '🛎️ नया ऑर्डर — पैक करें',
-          body: `${orderNumber}${village ? ` · ${village}` : ''} · ${Number(p.n)} सामान`,
-          linkUrl: '/seller',
-          channels: ['IN_APP', 'PUSH'],
-          data: { ...SELLER_PUSH, orderNumber },
-          dedupeKey: `seller:new:${orderNumber}:${p.seller_id}`,
-        })
-        .catch((e: unknown) => Log.warn('seller.notify_failed', { orderNumber, err: String(e) }));
-      this.gateway.emitChat(Number(p.user_id), 'seller.order', { orderNumber, kind: 'NEW' });
+      await this.ringShop(Number(p.user_id), Number(p.seller_id), orderNumber, village, Number(p.n));
     }
     return pending.length > 0;
+  }
+
+  private async ringShop(userId: number, sellerId: number, orderNumber: string, village: string | null, items: number, turn = 1): Promise<void> {
+    await this.notify
+      .send({
+        userId,
+        type: 'seller.new_order',
+        title: turn > 1 ? '⏰ ऑर्डर आपके इंतज़ार में है' : '🛎️ नया ऑर्डर — पैक करें',
+        body: `${orderNumber}${village ? ` · ${village}` : ''} · ${items} सामान`,
+        linkUrl: '/seller',
+        channels: ['IN_APP', 'PUSH'],
+        data: { ...SELLER_PUSH, orderNumber },
+        dedupeKey: `seller:new:${orderNumber}:${sellerId}${turn > 1 ? `:${turn}` : ''}`,
+      })
+      .catch((e: unknown) => Log.warn('seller.notify_failed', { orderNumber, err: String(e) }));
+    this.gateway.emitChat(userId, 'seller.order', { orderNumber, kind: 'NEW' });
   }
 
   /** Is any shop still packing this order? (pool list / claim gate) */
@@ -236,13 +242,28 @@ export class SellerService implements OnModuleInit {
   /** Cron: a shop that has not started packing within seller_accept_minutes → customer care is told, once. */
   async escalate(): Promise<string> {
     const mins = await this.settings.int('seller_accept_minutes', 20);
+    const since = 'GREATEST(t.created_at, COALESCE(o.starts_at, t.created_at))'; // C238: the shop's minutes run from its opening
+    const waiting = (await this.db('order_seller_tasks as t')
+      .join('orders as o', 'o.id', 't.order_id')
+      .join('sellers as s', 's.id', 't.seller_id')
+      .where('t.status', 'NEW')
+      .whereNull('t.escalated_at')
+      .whereNotNull('s.user_id')
+      .whereIn('o.status', OPEN_ORDER)
+      .whereRaw(`${since} >= NOW() - INTERVAL ? MINUTE AND ${since} <= NOW()`, [mins])
+      .limit(100)
+      .select('t.id', 't.seller_id', 't.item_count', 's.user_id', 'o.order_number', 'o.ship_village', this.db.raw(`${since} AS since`))) as { id: number; seller_id: number; item_count: number; user_id: number; order_number: string; ship_village: string | null; since: Date }[];
+    for (const w of waiting) {
+      const turn = await this.rings.next('seller', 'SELLER_PACK', Number(w.id), w.since, mins * 60);
+      if (turn) await this.ringShop(Number(w.user_id), Number(w.seller_id), w.order_number, w.ship_village, Number(w.item_count), turn);
+    }
     const late = (await this.db('order_seller_tasks as t')
       .join('orders as o', 'o.id', 't.order_id')
       .join('sellers as s', 's.id', 't.seller_id')
       .where('t.status', 'NEW')
       .whereNull('t.escalated_at')
       .whereIn('o.status', OPEN_ORDER)
-      .whereRaw('GREATEST(t.created_at, COALESCE(o.starts_at, t.created_at)) < NOW() - INTERVAL ? MINUTE', [mins]) // C238: the shop's minutes run from its opening
+      .whereRaw(`${since} < NOW() - INTERVAL ? MINUTE`, [mins])
       .limit(50)
       .select('t.id', 't.created_at', 'o.order_number', 's.name')) as { id: number; created_at: Date; order_number: string; name: string }[];
     for (const r of late) {

@@ -493,6 +493,8 @@ export interface OrderSummary {
   village: string | null;
 }
 export interface OrderDetail extends OrderSummary {
+  /** C301 — shops with a login that pack a part of it (customer only): the rules say whether he may write to them */
+  shops: { id: number; name: string }[];
   items: OrderItemView[];
   itemsTotal: MoneyString;
   deliveryFee: MoneyString;
@@ -913,8 +915,10 @@ export interface ChatView {
   canCall: boolean;
   /** C240 — my own talk with customer care: 'ASK' = I may ask to be called, 'ASKED' = I have, they will call; null = not here. */
   callMe: 'ASK' | 'ASKED' | null;
-  /** Why not: OFFLINE · ORDER_OVER · CLOSED_FOR_YOU */
-  blocked: 'OFFLINE' | 'ORDER_OVER' | 'POST_GONE' | null;
+  /** Why not: the other is away · it is over · the post is gone · switched off by the admin · the other side begins */
+  blocked: 'OFFLINE' | 'ORDER_OVER' | 'POST_GONE' | 'OFF' | 'THEY_START' | null;
+  /** C301 — customer care reads along from the start; both are told so */
+  watched: boolean;
   messages: SupportMessage[];
   hasMore: boolean;
 }
@@ -1240,6 +1244,8 @@ export interface RideQuote {
   ridersOnline: number;
 }
 export interface RideOptionsView {
+  /** 0 = only now */
+  daysAhead: number;
   on: boolean;
   kinds: { kind: RideVehicleKind; ratePerKm: string }[];
   minFare: string;
@@ -1263,6 +1269,8 @@ export interface RideView {
   rider?: { name: string; vehicleNo: string; vehicleModel: string; colour: string | null } | null;
   /** v2 P10c — the rider's last position while the ride is on (exact DB value); stale = older than the tracking limit */
   riderAt?: { lat: string; lng: string; at: string; accuracyM: number | null; stale: boolean } | null;
+  /** the day and hour he booked it for; null = now */
+  startsAt: string | null;
   createdAt: string;
   acceptedAt: string | null;
   startedAt: string | null;
@@ -1285,6 +1293,7 @@ export interface RiderRideView {
   /** after accepting only */
   customerName?: string | null;
   note?: string | null;
+  startsAt: string | null;
   createdAt: string;
 }
 
@@ -1349,6 +1358,8 @@ export const REVIEW_SUBJECTS = ['WORKER', 'RIDER', 'DOCTOR', 'SELLER', 'LISTING'
 export type ReviewSubject = (typeof REVIEW_SUBJECTS)[number];
 /** on every service card */
 export interface CardExtras {
+  /** C301 — which buttons this person's card has */
+  talk?: { chat: boolean; call: boolean };
   /** 600×600 and 300×300; null = no accepted photo */
   photo: { url: string; sm: string } | null;
   /** null = nobody has said anything yet */

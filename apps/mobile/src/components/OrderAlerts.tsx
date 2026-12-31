@@ -291,8 +291,15 @@ function WorkCard({ w }: { w: WorkAlert }): React.JSX.Element {
           </View>
           <Text style={styles.workBody}>{w.body}</Text>
           <View style={styles.actions}>
-            <Pressable style={[styles.btn, styles.rejectBtn]} onPress={dismissWork} accessibilityRole="button">
-              <Text style={styles.rejectText}>{w.quiet ? d.ok : d.later}</Text>
+            <Pressable
+              style={[styles.btn, styles.rejectBtn]}
+              onPress={() => {
+                dismissWork();
+                if (w.ride) void api.post(`/rider/rides/${w.ride}/decline`, {}).catch(() => undefined); // the next rider is asked sooner
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.rejectText}>{w.quiet ? d.ok : w.ride ? d.busy : d.later}</Text>
             </Pressable>
             {w.link ? (
               <Pressable

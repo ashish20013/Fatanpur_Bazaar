@@ -23,6 +23,7 @@ import { shopKycDict } from '../../i18n/shopKyc';
 import { ShopPinField, type ShopPin } from '../../components/ShopPinField';
 import { KycDocs } from '../../components/KycDocs';
 import { SellerItems } from '../../components/seller/SellerItems';
+import { TalkButtons } from '../../components/TalkButtons';
 
 /**
  * v2 P7a — the shop's panel: new orders (the phone rings through the push alert, and here it vibrates
@@ -213,6 +214,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
             {r.status === 'NEW' && r.acceptMinutesLeft !== null ? (
               <Text style={[styles.left, r.acceptMinutesLeft <= 0 && styles.late]}>{d.minutesLeft(r.acceptMinutesLeft)}</Text>
             ) : null}
+            {tab === 'open' ? <TalkButtons lang={lang === 'en' ? 'en' : 'hi'} what="shop" refNo={r.orderNumber} onChat={(id) => navigation.navigate('SellerChat', { id })} /> : null}
             {tab === 'open' ? (
               <View style={styles.actions}>
                 {r.status === 'NEW' ? <Button variant="secondary" label={d.start} loading={busy === r.orderNumber + 'start'} disabled={busy !== null} onPress={() => void act(r.orderNumber, 'start')} /> : null}

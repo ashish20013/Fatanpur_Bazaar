@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { dayWord, istIso, laterDays, laterTimes, rideWhen, sayTime } from '@fb/shared-types';
 import type { RideOptionsView, RideQuote, RideVehicleKind, RideView, VillageOption } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
@@ -40,6 +41,10 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
   const [drop, setDrop] = useState<{ lat: number; lng: number } | null>(null);
   const [dropName, setDropName] = useState('');
   const [note, setNote] = useState('');
+  const l = lang === 'en' ? 'en' : 'hi';
+  const w = rideWhen(l);
+  const days = laterDays(opts?.daysAhead ?? 0);
+  const [later, setLater] = useState<{ day: string; time: string } | null>(null);
   const [mapFor, setMapFor] = useState<'pickup' | 'drop' | null>(null);
   const [mapStart, setMapStart] = useState(CENTER);
   const [finding, setFinding] = useState(false);
@@ -146,7 +151,7 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
     setBusy(true);
     try {
       const p = thePickup();
-      const v = await api.post<RideView>('/rides', { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, routeToken: quote.routeToken, note: note.trim() || undefined });
+      const v = await api.post<RideView>('/rides', { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, routeToken: quote.routeToken, ...(later ? { startsAt: istIso(later.day, later.time) } : {}), note: note.trim() || undefined });
       if (v.status === 'PENDING_PAYMENT') await openRidePayment(v.rideNumber);
       navigation.replace('RideDetail', { number: v.rideNumber });
     } catch (e) {
@@ -230,8 +235,44 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
         <TextInput style={styles.input} value={note} onChangeText={setNote} maxLength={200} accessibilityLabel={r.note} />
       </View>
 
+      {days.length ? (
+        <View style={styles.card}>
+          <Text style={styles.h2}>{w.when}</Text>
+          <View style={styles.row}>
+            {[false, true].map((x) => (
+              <Pressable key={String(x)} accessibilityRole="radio" accessibilityState={{ selected: Boolean(later) === x }} onPress={() => setLater(x ? (later ?? { day: days[0]!, time: laterTimes(days[0]!)[0]! }) : null)} style={[styles.chip, Boolean(later) === x && styles.chipOn]}>
+                <Text style={[styles.chipText, Boolean(later) === x && styles.chipTextOn]}>{x ? w.later : w.now}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {later ? (
+            <>
+              <Text style={styles.label}>{w.day}</Text>
+              <View style={styles.row}>
+                {days.map((d) => (
+                  <Pressable key={d} accessibilityRole="radio" accessibilityState={{ selected: later.day === d }} onPress={() => setLater({ day: d, time: laterTimes(d).includes(later.time) ? later.time : laterTimes(d)[0]! })} style={[styles.chip, later.day === d && styles.chipOn]}>
+                    <Text style={[styles.chipText, later.day === d && styles.chipTextOn]}>{dayWord(d, l)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={styles.label}>{w.time}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
+                {laterTimes(later.day).map((x) => (
+                  <Pressable key={x} accessibilityRole="radio" accessibilityState={{ selected: later.time === x }} onPress={() => setLater({ ...later, time: x })} style={[styles.chip, later.time === x && styles.chipOn]}>
+                    <Text style={[styles.chipText, later.time === x && styles.chipTextOn]}>{sayTime(x, l)}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+
       {!quote ? (
-        <Button label={r.getFare} disabled={!body()} loading={busy} onPress={() => void getQuote()} />
+        <>
+          <Button label={r.getFare} disabled={!body()} loading={busy} onPress={() => void getQuote()} />
+          {body() ? null : <Text style={styles.help}>{!thePickup() ? w.needFrom : drop ? w.needName : w.needTo}</Text>}
+        </>
       ) : (
         <View style={[styles.card, { borderColor: colors.g600 }]}>
           <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -241,7 +282,7 @@ export default function RideBookScreen({ navigation }: Props): React.JSX.Element
             <Text style={styles.fare}>₹{quote.fare}</Text>
           </View>
           {quote.distanceKind === 'STRAIGHT' ? <Text style={styles.help}>{r.straight}</Text> : null}
-          <Text style={quote.ridersOnline ? styles.ok : styles.help}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</Text>
+          {later ? <Text style={styles.label}>{dayWord(later.day, l)} · {sayTime(later.time, l)}</Text> : <Text style={quote.ridersOnline ? styles.ok : styles.help}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</Text>}
           {user ? (
             <>
               <Pressable accessibilityRole="radio" accessibilityState={{ selected: pay === 'WALLET' }} onPress={() => setPay('WALLET')} style={[styles.addr, pay === 'WALLET' && styles.chipOn]}>

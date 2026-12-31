@@ -143,13 +143,16 @@ describe('delivery pool (broadcast + self-claim)', () => {
     const alerts = t.app.get(AlertsService);
     await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true }); // with nobody on duty the order also escalates by itself, at the same moment
     const forgotten = await confirmedCodOrder();
-    assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), true, 'a fresh wait rings');
+    assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), false, 'its rings are not over yet');
+    const poolSince = (min: number) => t.db('orders').where({ order_number: forgotten.orderNumber }).update({ pool_since: t.db.raw('NOW() - INTERVAL ? MINUTE', [min]) });
+    await poolSince(5);
+    assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), true, 'nobody took it: the admin');
     await t.db('notifications').where('type', 'alert.order_unassigned').del();
     await t.db('orders').where({ order_number: forgotten.orderNumber }).update({ placed_at: t.db.raw('NOW() - INTERVAL 7 HOUR'), confirmed_at: t.db.raw('NOW() - INTERVAL 7 HOUR'), ready_at: null });
     assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), false, 'seven hours old: no more ringing');
     assert.ok((await alerts.unassigned()).some((o) => o.orderNumber === forgotten.orderNumber), 'it is still on the board');
 
-    await t.db('orders').where({ order_number: forgotten.orderNumber }).update({ ready_at: t.db.fn.now() });
+    await t.db('orders').where({ order_number: forgotten.orderNumber }).update({ ready_at: t.db.fn.now(), pool_since: t.db.raw('NOW() - INTERVAL 5 MINUTE') });
     assert.equal(await alerts.escalate(forgotten.orderNumber, 'TIMEOUT'), true, 'packed just now: the wait starts at packing');
 
     const claimed = await confirmedCodOrder();
@@ -233,6 +236,51 @@ describe('delivery pool (broadcast + self-claim)', () => {
     await delivery.announceToPool(later.orderNumber);
     await t.db('orders').where({ order_number: later.orderNumber }).update({ starts_at: t.db.raw('NOW() + INTERVAL 5 HOUR') });
     assert.equal(await delivery.callOutside(), 0);
+  });
+
+  test('POOL C299: four rings a minute apart, then the admin; all of ours busy → the outside riders at once', async () => {
+    const delivery = t.app.get(DeliveryService);
+    const alerts = t.app.get(AlertsService);
+    await createStaff(t.db, 'ADMIN', { globalAdmin: true });
+    const [a, b, out] = [await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true }), await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true }), await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true })];
+    await t.db('staff_profiles').where({ user_id: out.id }).update({ ride_only: 1 });
+    const { orderNumber } = await confirmedCodOrder();
+    await delivery.announceToPool(orderNumber);
+    const n = async (id: number, type: string): Promise<number> => Number((await t.db('notifications').where({ user_id: id, type }).count({ n: '*' }))[0]!.n);
+    const waited = async (sec: number): Promise<void> => {
+      await t.db('orders').where({ order_number: orderNumber }).update({ pool_since: t.db.raw('NOW() - INTERVAL ? SECOND', [sec]) });
+      await t.db('request_rings').update({ since: t.db.raw('(SELECT pool_since FROM orders WHERE order_number = ?)', [orderNumber]) });
+      await Promise.all([delivery.ringPool(), delivery.ringPool()]);
+      await alerts.sweep();
+    };
+    const esc = async (): Promise<boolean> => Boolean(await t.db('escalations').where({ kind: 'ORDER_RIDER', ref_label: orderNumber }).first('id'));
+    const rings: number[] = [];
+    for (const s of [30, 70, 130, 190]) {
+      await waited(s);
+      rings.push(await n(a.id, 'alert.incoming_order'));
+      assert.equal(await esc(), false, `${s} s`);
+    }
+    assert.deepEqual(rings, [1, 2, 3, 4]);
+    await waited(245);
+    assert.equal(await esc(), true, 'the fifth turn is the admin’s');
+    assert.equal(await n(a.id, 'alert.incoming_order'), 4);
+    // a second order: both of ours say no
+    const second = (await confirmedCodOrder()).orderNumber;
+    await delivery.announceToPool(second);
+    const before = await n(out.id, 'pool.new');
+    const say = async (u: { id: number }) => post<{ escalated: boolean }>(t, `/delivery/decline/${second}`, { token: (await issueToken(t.app, u as never)).accessToken, body: { reason: 'व्यस्त' } });
+    assert.equal((await say(out)).status, 404, 'an outside rider cannot refuse what he was not asked');
+    assert.equal((await say(a)).status, 200);
+    assert.equal(await n(out.id, 'pool.new'), before);
+    assert.equal((await say(b)).body.data!.escalated, false);
+    assert.equal(await n(out.id, 'pool.new'), before + 1, 'his phone rings now, not after two minutes');
+    assert.equal((await say(out)).body.data!.escalated, true, 'nobody at all: the admin');
+    // a finished order takes no more answers
+    const late = await t.db('delivery_assignments').where({ status: 'REJECTED' }).count({ n: '*' });
+    await t.db('orders').where({ order_number: second }).update({ status: 'DELIVERED' });
+    const c = await createStaff(t.db, 'DELIVERY_BOY', { isAvailable: true });
+    assert.equal((await say(c)).status, 409);
+    assert.deepEqual(await t.db('delivery_assignments').where({ status: 'REJECTED' }).count({ n: '*' }), late);
   });
 
   test('POOL C246: two orders in one bag — one position from the phone, both customers see it, exactly', async () => {

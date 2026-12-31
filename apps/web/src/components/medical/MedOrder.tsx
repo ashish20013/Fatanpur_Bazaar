@@ -13,7 +13,7 @@ import { bffFile } from '../KycDocs';
 import { buttonClass } from '../ui';
 import { medTripWords } from '@fb/shared-types/dist/med-trip-words';
 import { useLive } from '@/lib/use-live';
-import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { TalkButtons } from '../chat/TalkButtons';
 import { LiveMap, type Tiles } from '../map/LiveMap';
 import { MonthPick, istWhen, mmYyyy, monthOk, rs } from './bits';
 
@@ -199,7 +199,7 @@ function TripCard({ lang, v, map, chatOn }: { lang: Lang; v: MedOrderView; map?:
           <LiveMap lang={lang} map={map} label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} trip={v.side === 'CUSTOMER' ? { kind: 'MED', no: v.medNumber, leg: t.status } : undefined} />
         </>
       ) : null}
-      {v.side === 'CUSTOMER' && chatOn ? <OpenOrderChat lang={lang} orderNumber={v.medNumber} endpoint={`/chats/med-rider/${v.medNumber}`} base="/mera/chats" label={w.talkRider} /> : null}
+      {v.side === 'CUSTOMER' && chatOn ? <TalkButtons lang={lang} what="med-rider" refNo={v.medNumber} base="/mera/chats" label={w.talkRider} /> : null}
     </section>
   );
 }

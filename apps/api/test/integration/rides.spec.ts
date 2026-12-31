@@ -300,7 +300,7 @@ describe('rides (P10b)', () => {
     assert.equal((await post(t, '/rides/quote', { body: far })).status, 422);
   });
 
-  test('RD-14 turns (C191): delivery riders twice, 2 min apart → ride-only riders 3 times, 1 min apart → the admin once', async () => {
+  test('RD-14 turns (C191): delivery riders twice, 2 min apart → outside riders twice, 1 min apart → the admin once', async () => {
     const s = await setup();
     const a = await readyRider();
     const only = await readyRider('BIKE', true);
@@ -326,8 +326,93 @@ describe('rides (P10b)', () => {
       await later();
       seen.push(await bells());
     }
-    assert.deepEqual(seen, [[2, 0, 0], [2, 1, 0], [2, 2, 0], [2, 3, 0], [2, 3, 1], [2, 3, 1]]);
+    assert.deepEqual(seen, [[2, 0, 0], [2, 1, 0], [2, 2, 0], [2, 2, 1], [2, 2, 1], [2, 2, 1]]);
     assert.deepEqual([await offers(a.token), await offers(only.token)], [1, 1], 'still open to whoever is free');
+  });
+
+  test('RD-24 "I am busy" (C299): his phone is left alone; when all of ours are busy the outside riders ring at once, then the admin', async () => {
+    const s = await setup();
+    const [a, b, only] = [await readyRider(), await readyRider(), await readyRider('BIKE', true)];
+    const boss = await createStaff(t.db, 'ADMIN', { globalAdmin: true });
+    const stranger = (await issueToken(t.app, await createStaff(t.db, 'DELIVERY_BOY'))).accessToken;
+    const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
+    const r = (await post<RideView>(t, '/rides', { token: s.cus.token, body: { ...s.body, payMethod: 'WALLET', quotedFare: q.fare } })).body.data!;
+    const n = async (id: number, type = 'ride.offer'): Promise<number> => Number((await t.db('notifications').where({ user_id: id, type }).count({ n: '*' }))[0]!.n);
+    const no = (token: string) => post(t, `/rider/rides/${r.rideNumber}/decline`, { token });
+    const offers = async (token: string): Promise<number> => (await get<{ offers: unknown[] }>(t, '/rider/rides', { token })).body.data!.offers.length;
+    assert.equal((await no(stranger)).status, 404, 'a rider without a ride vehicle has nothing to decline');
+    assert.equal((await no(s.cus.token)).status, 403);
+    assert.equal((await no(a.token)).status, 200);
+    assert.deepEqual([await offers(a.token), await offers(b.token), await n(only.id)], [0, 1, 0], 'the other one of ours still has his turn');
+    assert.equal((await no(b.token)).status, 200);
+    assert.deepEqual([await n(a.id), await n(b.id), await n(only.id)], [1, 1, 1], 'nobody of ours is left: the outside rider rings now');
+    assert.equal((await no(only.token)).status, 200);
+    assert.equal(await n(boss.id, 'ride.escalated'), 1, 'everybody is busy: the admin');
+    // whoever becomes free may still take it
+    assert.equal((await post(t, `/rider/rides/${r.rideNumber}/accept`, { token: a.token })).status, 200);
+    // he gives it back: the others are asked again, he is not
+    await new Promise((f) => setTimeout(f, 1100)); // a new search is told apart by its second
+    assert.equal((await post(t, `/rider/rides/${r.rideNumber}/give-back`, { token: a.token, body: { reason: 'गाड़ी ख़राब' } })).status, 200);
+    assert.deepEqual([await n(a.id), await n(b.id), await n(only.id)], [1, 2, 1]);
+  });
+
+  test('RD-25 a ride for a day and hour (C300): same fare, same turns, blocks nobody until shortly before, reminder, late alert', async () => {
+    const s = await setup();
+    const a = await readyRider();
+    const boss = await createStaff(t.db, 'ADMIN', { globalAdmin: true });
+    const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
+    const at = (min: number): string => new Date(Date.now() + min * 60_000).toISOString();
+    const book = (startsAt?: string) => post<RideView>(t, '/rides', { token: s.cus.token, body: { ...s.body, payMethod: 'WALLET', quotedFare: q.fare, ...(startsAt ? { startsAt } : {}) } });
+    for (const bad of [at(5), at(8 * 1440)]) assert.equal((await book(bad)).status, 422);
+    assert.equal((await book('कल')).status, 400);
+    const r = await book(at(300));
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const no = r.body.data!.rideNumber;
+    assert.ok(r.body.data!.startsAt);
+    assert.equal((await book(at(320))).status, 409, 'he cannot ride twice at the same hour');
+    assert.equal((await book(at(500))).status, 201, 'another hour is fine');
+    assert.equal((await post(t, `/rider/rides/${no}/accept`, { token: a.token })).status, 200);
+    type Board = { offers: RiderRideView[]; active: RiderRideView | null; upcoming: RiderRideView[] };
+    let board = (await get<Board>(t, '/rider/rides', { token: a.token })).body.data!;
+    assert.deepEqual([board.active, board.upcoming.map((x) => x.rideNumber), board.offers.length], [null, [no], 1]);
+    assert.equal((await post(t, `/rider/rides/${no}/arrived`, { token: a.token })).status, 409, 'hours too early');
+    assert.equal((await post<{ active: number }>(t, '/rider/position', { token: a.token, body: { lat: STORE_CENTER.lat, lng: STORE_CENTER.lng, accuracy: 9, ts: Date.now() } })).body.data!.active, 0, 'nobody watches him before the hour');
+    // a ride for now is still his to take
+    const now = await book();
+    assert.equal(now.status, 201, JSON.stringify(now.body));
+    assert.equal((await post(t, `/rider/rides/${now.body.data!.rideNumber}/accept`, { token: a.token })).status, 200);
+    await t.db('rides').where({ ride_number: now.body.data!.rideNumber }).update({ status: 'COMPLETED' });
+    // the hour comes
+    const svc = t.app.get(RidesService);
+    const n = async (id: number, type: string): Promise<number> => Number((await t.db('notifications').where({ user_id: id, type }).count({ n: '*' }))[0]!.n);
+    await t.db('rides').where({ ride_number: no }).update({ starts_at: t.db.raw('NOW() + INTERVAL 20 MINUTE') });
+    await Promise.all([svc.sweep(), svc.sweep()]);
+    assert.deepEqual([await n(a.id, 'ride.soon'), await n(s.cus.id, 'ride.soon'), await n(boss.id, 'ride.late')], [1, 1, 0]);
+    board = (await get<Board>(t, '/rider/rides', { token: a.token })).body.data!;
+    assert.equal(board.active?.rideNumber, no);
+    await t.db('rides').where({ ride_number: no }).update({ starts_at: t.db.raw('NOW() - INTERVAL 11 MINUTE') });
+    await svc.sweep();
+    await svc.sweep();
+    assert.equal(await n(boss.id, 'ride.late'), 1);
+    assert.equal((await post(t, `/rider/rides/${no}/arrived`, { token: a.token })).status, 200);
+  });
+
+  test('RD-26 a ride for tomorrow booked at night does not go by silently: it rings when the night is over', async () => {
+    const s = await setup();
+    const a = await readyRider();
+    const q = (await post<RideQuote>(t, '/rides/quote', { body: s.body })).body.data!;
+    const hhmm = (min: number): string => new Date(Date.now() + 330 * 60_000 + min * 60_000).toISOString().slice(11, 16);
+    await set('quiet_hours_enabled', '1');
+    await set('quiet_hours_from', hhmm(-60));
+    await set('quiet_hours_till', hhmm(120));
+    const r = (await post<RideView>(t, '/rides', { token: s.cus.token, body: { ...s.body, payMethod: 'WALLET', quotedFare: q.fare, startsAt: new Date(Date.now() + 600 * 60_000).toISOString() } })).body.data!;
+    const row = await t.db('rides').where({ ride_number: r.rideNumber }).first('ring_step', 'escalated_at', t.db.raw('TIMESTAMPDIFF(MINUTE, NOW(), next_ring_at) AS m'));
+    await set('quiet_hours_enabled', '0');
+    await set('quiet_hours_from', '23:00');
+    await set('quiet_hours_till', '04:00');
+    assert.deepEqual([row.ring_step, row.escalated_at], [0, null]);
+    assert.ok(row.m >= 117 && row.m <= 120, String(row.m));
+    assert.equal(await t.db('notifications').where({ user_id: a.id, type: 'ride.offer' }).first('id'), undefined);
   });
 
   test('RD-18 nobody on duty: the booking is taken and goes to the admin at once; he can call a rider who is off duty', async () => {

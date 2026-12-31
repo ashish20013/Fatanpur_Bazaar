@@ -287,7 +287,8 @@ export function AddressForm({
       )}
       <Err k="loc" />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {/* also here: the field with the mistake may be far above the button */}
+      {(error ?? Object.values(errs)[0]) ? <Text style={styles.error} accessibilityRole="alert">{error ?? Object.values(errs)[0]}</Text> : null}
       <View style={{ height: space[4] }} />
       <Button label={site.addr2.saveAndUse} onPress={() => void save()} loading={saving} />
       <View style={{ height: space[2] }} />

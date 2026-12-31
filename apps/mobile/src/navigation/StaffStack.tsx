@@ -18,6 +18,7 @@ import MenuScreen from '../screens/staff/Menu';
 import AdminPaymentsScreen from '../screens/staff/AdminPayments';
 import AdminPeopleScreen from '../screens/staff/AdminPeople';
 import AdminRolesScreen from '../screens/staff/AdminRoles';
+import AdminTalkScreen from '../screens/staff/AdminTalk';
 import MyLockScreen from '../screens/staff/MyLock';
 import AdminProductsScreen from '../screens/staff/AdminProducts';
 import AdminCategoriesScreen from '../screens/staff/AdminCategories';
@@ -85,6 +86,7 @@ export type StaffStackParamList = {
   AdminPayments: undefined;
   AdminPeople: undefined;
   AdminRoles: undefined;
+  AdminTalk: undefined;
   MyLock: undefined;
   AdminProducts: undefined;
   AdminCategories: undefined;
@@ -194,6 +196,7 @@ const PAGES: { name: keyof StaffStackParamList; component: React.ComponentType; 
   { name: 'AdminPayments', component: AdminPaymentsScreen, title: 'Payments & finance' },
   { name: 'AdminPeople', component: AdminPeopleScreen, title: 'People' },
   { name: 'AdminRoles', component: AdminRolesScreen, title: 'Roles' },
+  { name: 'AdminTalk', component: AdminTalkScreen, title: 'Who talks to whom' },
   { name: 'MyLock', component: MyLockScreen, title: 'Second lock' },
   { name: 'AdminProducts', component: AdminProductsScreen, title: 'Products' },
   { name: 'AdminCategories', component: AdminCategoriesScreen, title: 'Categories' },

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RideView } from '@fb/shared-types';
+import { sayStamp, type RideView } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api } from '../../services/api';
 import { DealList } from '../../components/deals';
@@ -38,6 +38,7 @@ export default function MyRidesScreen({ navigation }: Props): React.JSX.Element 
           <Text style={styles.help} numberOfLines={1}>
             {v.pickup.label} → {v.drop.label}
           </Text>
+          {v.startsAt ? <Text style={styles.body}>{sayStamp(v.startsAt, lang === 'en' ? 'en' : 'hi')}</Text> : null}
         </Pressable>
       ))}
     </ScrollView>

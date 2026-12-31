@@ -4,12 +4,14 @@ import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import { KycReview } from '../../components/admin/KycReview';
+import { TalkForPerson } from './AdminTalk';
 import { type as t, colors, font, radius, space } from '../../theme/tokens';
 import { istDateTime } from '../../utils/format';
 
 type Status = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
 interface AppRow {
   id: number;
+  userId: number;
   phone: string;
   currentRole: string;
   requestedRole: 'SELLER' | 'WORKER' | 'DELIVERY_BOY' | 'DOCTOR';
@@ -170,6 +172,7 @@ export default function AdminPartnersScreen(): React.JSX.Element {
                   </View>
                 </Field>
               ) : null}
+              <TalkForPerson userId={r.userId} work={r.requestedRole} />
               <Btn
                 label="Approve"
                 icon="user-check"

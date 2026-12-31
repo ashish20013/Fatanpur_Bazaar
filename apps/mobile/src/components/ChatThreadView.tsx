@@ -1,3 +1,4 @@
+import { talkWords } from '@fb/shared-types';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ChatView, SupportMessage } from '@fb/shared-types';
@@ -149,9 +150,10 @@ export function ChatThreadView({ w, source, welcome, hours, initialText = '', bo
         {v ? <ChatLog messages={v.messages} lang={lang === 'en' ? 'en' : 'hi'} right={(m) => m.mine === true} who={(m) => (m.side === 'STAFF' && v.kind !== 'SUPPORT' ? w.care : null)} ticks={w} /> : null}
       </ScrollView>
       {v?.canSend && !v.peerOnline ? <Text style={chatStyles.note}>{v.kind === 'SUPPORT' ? w.careLater : w.peerLater}</Text> : null}
+      {v?.watched ? <Text style={chatStyles.note}>{talkWords[lang === 'en' ? 'en' : 'hi'].watched}</Text> : null}
       {v?.callMe === 'ASKED' ? <Text style={chatStyles.note} accessibilityRole="alert">{w.callAsked}</Text> : null}
       {err ? <Text style={chatStyles.err} accessibilityRole="alert">{err}</Text> : null}
-      {v && !v.canSend ? <Text style={styles.blocked} accessibilityRole="text">{v.blocked === 'POST_GONE' ? w.blockedGone : v.blocked === 'ORDER_OVER' ? w.blockedOver : w.blockedOffline}</Text> : null}
+      {v && !v.canSend ? <Text style={styles.blocked} accessibilityRole="text">{v.blocked === 'OFF' ? talkWords[lang === 'en' ? 'en' : 'hi'].blockedOff : v.blocked === 'THEY_START' ? talkWords[lang === 'en' ? 'en' : 'hi'].blockedStart : v.blocked === 'POST_GONE' ? w.blockedGone : v.blocked === 'ORDER_OVER' ? w.blockedOver : w.blockedOffline}</Text> : null}
       <View style={chatStyles.compose}>
         <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 1000))} placeholder={w.placeholder} accessibilityLabel={w.placeholder} multiline maxLength={1000} editable={Boolean(v?.canSend)} style={[chatStyles.input, !v?.canSend && { opacity: 0.6 }]} placeholderTextColor={colors.ink3} />
         <Button label={w.send} onPress={() => void send()} loading={busy} disabled={!text.trim() || !v?.canSend} fullWidth={false} />

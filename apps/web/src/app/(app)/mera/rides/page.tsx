@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { DealListItem, RideView } from '@fb/shared-types';
+import { sayStamp, type DealListItem, type RideView } from '@fb/shared-types';
 import { DealList } from '@/components/deals/DealList';
 import { authed } from '@/lib/data';
 import { pickNs } from '@/lib/i18n/pick';
@@ -38,6 +38,7 @@ export default async function Page(): Promise<ReactNode> {
               <span className="block truncate text-ink-2">
                 {v.pickup.label} → {v.drop.label}
               </span>
+              {v.startsAt ? <span className="block">{sayStamp(v.startsAt, lang === 'en' ? 'en' : 'hi')}</span> : null}
             </Link>
           </li>
         ))}

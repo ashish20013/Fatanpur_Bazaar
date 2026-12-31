@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
-import { isQuiet, medTripWords, type MedTripView } from '@fb/shared-types';
+import { isQuiet, medTripWords, type MedTripView, rideWhen } from '@fb/shared-types';
 import { api, errText } from '../services/api';
 import { LocationTracker, useTracker } from '../services/location';
 import { onAlert } from '../services/socket';
@@ -10,6 +10,7 @@ import { Button } from './Button';
 import { LiveMap } from './map/LiveMap';
 import type { MapMarker } from './map/marks';
 import { openWay } from '../store/mapMode';
+import { TalkButtons } from './TalkButtons';
 
 type Board = { offers: MedTripView[]; active: MedTripView[] };
 type Act = (id: number, what: string, body: Record<string, unknown>, ok?: string) => Promise<void>;
@@ -61,13 +62,14 @@ export function RiderMedTrips({ lang, onChat }: { lang: 'hi' | 'en'; onChat: (id
       <Text style={styles.h}>{b.active.length ? m.mine : m.title}</Text>
       {msg ? <Text style={msg.ok ? styles.ok : styles.err} accessibilityRole={msg.ok ? 'text' : 'alert'}>{msg.text}</Text> : null}
       {b.active.map((x) => (
-        <Trip key={x.id} x={x} m={m} busy={busy} act={act} onChat={onChat} onErr={(e) => setMsg({ ok: false, text: errText(e, lang === 'en') })} />
+        <Trip key={x.id} x={x} m={m} lang={lang} busy={busy} act={act} onChat={onChat} />
       ))}
       {b.offers.map((x) => (
         <View key={x.id} style={styles.card}>
           <Head x={x} m={m} />
           <Text style={styles.text}>{place(x.store.name, x.store.address)} → {x.drop.village ?? '—'}</Text>
           <Button label={m.take} size="lg" loading={busy} onPress={() => void act(x.id, 'take', {}, x.kind === 'RETURN' ? m.takenBack : m.taken)} />
+          <Button label={rideWhen(lang).busy} variant="ghost" disabled={busy} onPress={() => void act(x.id, 'decline', {}, rideWhen(lang).busyDone)} />
         </View>
       ))}
     </View>
@@ -83,9 +85,8 @@ function Head({ x, m }: { x: MedTripView; m: Words }): React.JSX.Element {
   );
 }
 
-function Trip({ x, m, busy, act, onChat, onErr }: { x: MedTripView; m: Words; busy: boolean; act: Act; onChat: (id: number) => void; onErr: (e: unknown) => void }): React.JSX.Element {
+function Trip({ x, m, lang, busy, act, onChat }: { lang: 'hi' | 'en'; x: MedTripView; m: Words; busy: boolean; act: Act; onChat: (id: number) => void }): React.JSX.Element {
   const { here } = useTracker();
-  const { supportChatOn } = useSettings();
   const [otp, setOtp] = useState('');
   const [why, setWhy] = useState<string | null>(null);
   const marks: MapMarker[] = [
@@ -110,7 +111,7 @@ function Trip({ x, m, busy, act, onChat, onErr }: { x: MedTripView; m: Words; bu
       {stop(m.from, x.store.name, x.store.address ?? '', x.store)}
       {stop(m.to, x.drop.name, place(x.drop.line1, x.drop.landmark, x.drop.village), x.drop)}
       <Text style={styles.paid}>{m.noCash}</Text>
-      {supportChatOn ? <Button label={m.talk} variant="secondary" onPress={() => void api.post<{ id: number }>(`/chats/med-rider/${x.medNumber}`, {}).then((c) => onChat(c.id), onErr)} /> : null}
+      <TalkButtons lang={lang} what="med-rider" refNo={x.medNumber} label={m.talk} onChat={onChat} />
       {x.status === 'TAKEN' ? (
         <>
           <Button label={x.kind === 'DELIVER' ? m.got : x.kind === 'RETURN' ? m.gotBack : m.gotNew} size="lg" loading={busy} onPress={() => void act(x.id, 'picked', {})} />

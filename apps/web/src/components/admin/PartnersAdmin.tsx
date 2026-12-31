@@ -8,6 +8,7 @@ import { formatDate } from '@/lib/format';
 import { EmptyState, Badge, buttonClass } from '../ui';
 import { useAdminAction } from './admin-client';
 import { Notice, inputCls } from './form-kit';
+import { TalkForPerson } from './TalkAdmin';
 
 export interface PartnerAppRow {
   id: number;
@@ -170,6 +171,7 @@ export function PartnersAdmin({ rows, status, total, freeShops = [] }: { rows: P
                       </select>
                     </label>
                   ) : null}
+                  <TalkForPerson userId={r.userId} work={r.requestedRole} />
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"

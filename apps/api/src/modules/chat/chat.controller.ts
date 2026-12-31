@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Body, Controller, Get, Headers, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
+import { TALK_WHAT, type TalkWhat } from '@fb/shared-types';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { notFound } from '../../common/errors';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
@@ -18,6 +19,19 @@ const OrderNo = z.string().regex(/^FB-\d{8}-\d{4,}$/);
 const before = (v?: string): number | null => (v && /^\d{1,18}$/.test(v) ? Number(v) : null);
 const orderNo = (v: string): string => {
   if (!OrderNo.safeParse(v).success) throw notFound();
+  return v;
+};
+
+const REF: Record<TalkWhat, RegExp> = {
+  order: /^FB-\d{8}-\d{4,}$/, shop: /^FB-\d{8}-\d{4,}(\.\d{1,10})?$/, ride: /^RD-\d{8}-\d{4,6}$/, deal: /^DL-\d{8}-\d{4,6}$/, med: /^MD-\d{8}-\d{4,6}$/, 'med-rider': /^MD-\d{8}-\d{4,6}$/,
+  care: /^CB-\d{8}-\d{4,6}$/, consult: /^DC-\d{8}-\d{4,6}$/, land: /^\d{1,10}$/,
+};
+const talkWhat = (v: string): TalkWhat => {
+  if (!(TALK_WHAT as readonly string[]).includes(v)) throw notFound();
+  return v as TalkWhat;
+};
+const talkRef = (what: TalkWhat, v: string): string => {
+  if (!REF[what].test(v)) throw notFound();
   return v;
 };
 
@@ -86,73 +100,29 @@ export class ChatController {
     return { chat: await this.chat.guestSend(key, b.name, b.body), ...(own ? {} : { key }) };
   }
 
-  /** C229 — patient ↔ doctor of a confirmed consultation. */
-  @Post('chats/consult/:number')
-  @HttpCode(200)
-  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
-  openConsult(@Param('number') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    if (!/^DC-\d{8}-\d{4,6}$/.test(n)) throw notFound();
-    return this.chat.openConsultChat(u, n);
+  /** C301 — the two buttons of a page: may this person write, may he call. Never says why not, nor whether it exists. */
+  @Get('chats/can/:what/:ref')
+  @RateLimit({ bucket: 'chat_can', by: 'user', limit: 300, windowSec: 600 })
+  can(@Param('what') w: string, @Param('ref') r: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    const what = talkWhat(w);
+    return this.chat.can(what, talkRef(what, r), u);
   }
 
-  @Post('chats/land/:id')
-  @HttpCode(200)
-  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
-  openLand(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.chat.openLandChat(u, id);
-  }
-
-  /** Rider ↔ customer of an active delivery — either side opens it (C135). No seller ↔ customer chat. */
+  /** Rider ↔ customer of an active delivery: either side opens it. */
   @Post('chats/order/:orderNumber/rider')
   @HttpCode(200)
   @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
   openRider(@Param('orderNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.chat.openRiderChat(u, orderNo(n));
+    return this.chat.open('order', orderNo(n), u);
   }
 
-  /** v2 P10c — rider ↔ customer of an active ride (either side opens it). */
-  @Post('chats/ride/:rideNumber')
+  /** A shop's order, a ride, a booking, medicine, a test, a doctor, land: one of its two people opens the talk. */
+  @Post(TALK_WHAT.filter((w) => w !== 'order').map((w) => `chats/${w}/:ref`))
   @HttpCode(200)
   @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
-  openRide(@Param('rideNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    if (!/^RD-\d{8}-\d{4,6}$/.test(n)) throw notFound();
-    return this.chat.openRideChat(u, n);
-  }
-
-  /** v2 P14d — customer ↔ rider of a booking for later. */
-  @Post('chats/deal/:dealNumber')
-  @HttpCode(200)
-  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
-  openDeal(@Param('dealNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    if (!/^DL-\d{8}-\d{4,6}$/.test(n)) throw notFound();
-    return this.chat.openDealChat(u, n);
-  }
-
-  /** v2 P14g — customer ↔ medical store of a paid medicine order. */
-  @Post('chats/med/:medNumber')
-  @HttpCode(200)
-  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
-  openMed(@Param('medNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    if (!/^MD-\d{8}-\d{4,6}$/.test(n)) throw notFound();
-    return this.chat.openMedChat(u, n);
-  }
-
-  /** C245 — customer ↔ the rider bringing (or fetching) the medicine. */
-  @Post('chats/med-rider/:medNumber')
-  @HttpCode(200)
-  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
-  openMedRider(@Param('medNumber') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    if (!/^MD-\d{8}-\d{4,6}$/.test(n)) throw notFound();
-    return this.chat.openMedRiderChat(u, n);
-  }
-
-  /** v2 P14h — customer ↔ test centre of a paid booking. */
-  @Post('chats/care/:bookingNo')
-  @HttpCode(200)
-  @RateLimit({ bucket: 'chat_open', by: 'user', limit: 30, windowSec: 600 })
-  openCare(@Param('bookingNo') n: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    if (!/^CB-\d{8}-\d{4,6}$/.test(n)) throw notFound();
-    return this.chat.openCareChat(u, n);
+  open(@Param('ref') r: string, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    const what = talkWhat(req.path.split('/chats/')[1]?.split('/')[0] ?? '');
+    return this.chat.open(what, talkRef(what, r), u);
   }
 
   /** Customer: the rider chat of this order, if there is one. */

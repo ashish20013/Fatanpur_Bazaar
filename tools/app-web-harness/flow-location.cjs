@@ -60,10 +60,11 @@ const otpFor = (p) => {
     await page.getByText('यही सही जगह है', { exact: true }).first().click();
     if (process.env.FB_GOOGLE) check(await vis('जगह पक्की हो गई'), 'the linked spot is taken');
     const inputs = page.locator('input:visible');
-    await inputs.nth(0).fill('राम'); await inputs.nth(1).fill('जाँच ऐप'); await inputs.nth(2).fill(phone);
+    for (const [k, v] of [['सामान लेने वाले का नाम', 'राम'], ['पिता / पति / अभिभावक का नाम', 'जाँच ऐप'], ['मोबाइल', phone]]) await page.getByLabel(k, { exact: true }).filter({ visible: true }).fill(v);
     const ov1 = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(ov1 <= 0, `no horizontal overflow (${ov1})`);
     await page.getByText('यह पता सहेजें', { exact: true }).last().click();
+    if (!(await vis(/जाँच ऐप का घर/, 5000))) console.log('  said:', (await page.getByRole('alert').allInnerTexts()).join(' | '), (await inputs.evaluateAll((x) => x.map((i) => i.getAttribute('aria-label')))).join(' , '));
     check(await vis(/जाँच ऐप का घर/), 'saved; the guardian names the house');
     await shot(page, dir, 'addr_saved');
     // too weak a reading (>500 m) is never used

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { SellerHome, SellerTask } from '@fb/shared-types';
 import { get, post, type TestApp, createTestApp, idemKey } from '../helpers/app';
 import { resetDb } from '../helpers/db';
+import { RingsService } from '../../src/modules/escalations/rings.service';
 import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, createVillage, issueToken, setSetting } from '../helpers/fixtures';
 import { DeliveryService } from '../../src/modules/delivery/delivery.service';
 import { SellerService } from '../../src/modules/seller/seller.service';
@@ -186,5 +187,27 @@ describe('shop packing (P7a)', () => {
     const pool = await get<{ orderNumber: string }[]>(t, '/delivery/pool', { token: (await issueToken(t.app, rider)).accessToken });
     assert.ok(pool.body.data!.some((o) => o.orderNumber === res.body.data!.orderNumber));
     assert.equal(await t.db('order_seller_tasks').count({ n: '*' }).first().then((r) => Number((r as { n: number }).n)), 0);
+  });
+
+  test('RINGS C299: the number of rings is the panel’s, spread over the minutes; one kind may have its own; two clocks ring once', async () => {
+    const rings = t.app.get(RingsService);
+    const turns = async (group: 'seller' | 'worker', id: number, wait: number, at: number[]): Promise<(number | null)[]> => {
+      const out: (number | null)[] = [];
+      for (const sec of at) out.push(await rings.next(group, 'TEST', id, new Date(Date.now() - sec * 1000), wait));
+      return out;
+    };
+    // four rings in 20 minutes: at 0 (the caller's own), 5, 10 and 15
+    assert.equal(await rings.gapSec('seller', 1200), 300);
+    assert.deepEqual(await turns('seller', 1, 1200, [200]), [null]);
+    assert.deepEqual(await turns('seller', 2, 1200, [310]), [2]);
+    assert.deepEqual(await turns('seller', 3, 1200, [1190]), [4]);
+    await setSetting(t.db, () => undefined, 'ring_times', '2');
+    await setSetting(t.db, () => undefined, 'ring_times_worker', '3');
+    await t.cache.delPrefix('');
+    assert.deepEqual([await rings.gapSec('seller', 1200), await rings.gapSec('worker', 1200)], [600, 400]);
+    assert.deepEqual(await turns('seller', 4, 1200, [310]), [null]);
+    const since = new Date(Date.now() - 650_000);
+    const both = await Promise.all([rings.next('seller', 'TEST', 5, since, 1200), rings.next('seller', 'TEST', 5, since, 1200)]);
+    assert.deepEqual(both.filter(Boolean), [2]);
   });
 });

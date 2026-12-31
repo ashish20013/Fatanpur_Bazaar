@@ -1,3 +1,4 @@
+import { ChatModule } from '../chat/chat.module';
 import { Body, Controller, Get, HttpCode, Module, Param, ParseIntPipe, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { DEAL_STATUSES, RIDE_VEHICLE_KINDS } from '@fb/shared-types';
@@ -160,7 +161,7 @@ export class AdminDealsController {
 }
 
 @Module({
-  imports: [PaymentsModule, TrackingModule, RidesModule, WorkModule, FeedbackModule],
+  imports: [PaymentsModule, TrackingModule, RidesModule, WorkModule, FeedbackModule, ChatModule],
   controllers: [RideLaterController, DealsController, AdminDealsController],
   providers: [DealsService],
   exports: [DealsService],

@@ -59,7 +59,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
         <Card key={v.id}>
           <Row label={v.kind} value={`${v.regNo} · ${v.model}${v.colour ? ` · ${v.colour}` : ''}`} strong />
           <Row label="Rider" value={v.riderName ?? `#${v.riderId}`} />
-          <Btn label={v.rideOnly ? 'Only rides — allow deliveries too' : 'Deliveries + rides — make him ride-only'} tone="secondary" busy={busy === `w${v.id}`} onPress={() => act(`w${v.id}`, `/admin/ride-vehicles/riders/${v.riderId}/work`, { rideOnly: !v.rideOnly }, 'Saved')} />
+          <Btn label={v.rideOnly ? 'Rider (part time): make delivery boy + rider' : 'Delivery boy + rider: make part-time rider'} tone="secondary" busy={busy === `w${v.id}`} onPress={() => act(`w${v.id}`, `/admin/ride-vehicles/riders/${v.riderId}/work`, { rideOnly: !v.rideOnly }, 'Saved')} />
           <Row label="Status" value={<Pill text={v.status} tone={v.status === 'APPROVED' ? 'ok' : v.status === 'PENDING' ? 'warn' : 'muted'} />} />
           <Text style={[styles.verdict, { color: v.ready ? colors.ok : colors.danger }]}>{v.ready ? 'Ready for rides' : v.missing.length ? `Missing / out of date: ${v.missing.join(', ')}` : 'Papers OK — approve the vehicle'}</Text>
           {v.expiringSoon.map((e) => (

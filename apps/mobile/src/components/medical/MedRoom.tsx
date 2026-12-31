@@ -11,6 +11,7 @@ import { space } from '../../theme/tokens';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Choice, MonthInput, RxView, Tick, istWhen, mmYyyy, moneyText, monthOk, rs, styles, type L } from './bits';
+import { TalkButtons } from '../TalkButtons';
 
 const HOT = { CUSTOMER: ['UNPAID', 'OUT'], STORE: ['OPEN', 'PLACED', 'TAKEN', 'ACCEPTED', 'READY', 'OUT'], ADMIN: [] as string[] };
 
@@ -142,7 +143,7 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
           <Text style={styles.code}>{v.otp}</Text>
         </View>
       ) : null}
-      {v.trip ? <TripCard lang={lang} v={v} busy={busy} onChat={chatOn && !store ? () => void act(async () => onChat((await api.post<{ id: number }>(`/chats/med-rider/${number}`, {})).id)) : undefined} /> : null}
+      {v.trip ? <TripCard lang={lang} v={v} onChat={chatOn && !store ? onChat : undefined} /> : null}
       {store && v.ship && !v.byRider ? (
         <View style={styles.card}>
           <Text style={styles.strong}>{v.ship.name}</Text>
@@ -167,7 +168,7 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
 
       <Returns m={m} v={v} busy={busy} act={act} />
       {v.returnBy ? <AskReturn lang={lang} v={v} busy={busy} onSend={(b) => act(() => api.post(`${path}/return`, b))} /> : null}
-      {chatOn && v.chat ? <Button label={m.chat} variant="secondary" disabled={busy} onPress={() => void act(async () => onChat((await api.post<{ id: number }>(`/chats/med/${number}`, {})).id))} /> : null}
+      {chatOn && v.chat ? <TalkButtons lang={lang} what="med" refNo={number} label={m.chat} onChat={onChat} /> : null}
       {canCancel ? (
         sure ? (
           <View style={styles.card}>
@@ -185,7 +186,7 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
 }
 
 /** C245 — who fetches or brings it, and where he is right now (same as the website). */
-function TripCard({ lang, v, busy, onChat }: { lang: L; v: MedOrderView; busy: boolean; onChat?: () => void }): React.JSX.Element {
+function TripCard({ lang, v, onChat }: { lang: L; v: MedOrderView; onChat?: (id: number) => void }): React.JSX.Element {
   const w = medTripWords[lang];
   const t = v.trip!;
   const name = t.riderName ?? w.rider;
@@ -208,7 +209,7 @@ function TripCard({ lang, v, busy, onChat }: { lang: L; v: MedOrderView; busy: b
           <LiveMap label={w.where} height={260} markers={[...(v.ship?.lat && v.ship.lng ? [{ lat: v.ship.lat, lng: v.ship.lng, kind: 'pin' as const, label: w.home }] : []), { lat: at.lat, lng: at.lng, kind: 'rider', label: name, stale: at.stale }]} trip={v.side === 'CUSTOMER' ? { kind: 'MED', no: v.medNumber, leg: t.status } : undefined} />
         </>
       ) : null}
-      {onChat ? <Button label={w.talkRider} variant="secondary" disabled={busy} onPress={onChat} /> : null}
+      {onChat ? <TalkButtons lang={lang} what="med-rider" refNo={v.medNumber} label={w.talkRider} onChat={onChat} /> : null}
     </View>
   );
 }

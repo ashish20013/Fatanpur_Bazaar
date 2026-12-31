@@ -11,7 +11,7 @@ const hi = {
   forCategory: (c: string) => `श्रेणी: ${c}`,
   rideAsk: 'कौन सा काम करेंगे?',
   rideBoth: 'सामान की डिलीवरी और सवारी, दोनों',
-  rideOnly: 'सिर्फ़ सवारी (बाइक, ऑटो, कार)',
+  rideOnly: 'राइडर: सिर्फ़ सवारी, अपने समय पर (बाइक, ऑटो, कार)',
   rideNeed: 'पहले बताएँ कि कौन सा काम करेंगे',
   otherWork: 'कुछ और बनना है? सभी रजिस्ट्रेशन देखें',
   /** the small button on a service's own page (C186) */
@@ -29,7 +29,7 @@ const en: Words = {
   forCategory: (c) => `Category: ${c}`,
   rideAsk: 'Which work will you do?',
   rideBoth: 'Deliveries and rides, both',
-  rideOnly: 'Rides only (bike, auto, car)',
+  rideOnly: 'Rider: only rides, in your own time (bike, auto, car)',
   rideNeed: 'First choose which work you will do',
   otherWork: 'Something else? See every registration',
   small: { SELLER: 'Register', DELIVERY_BOY: 'Rider registration', WORKER: 'Worker registration', DOCTOR: 'Doctor registration', SCHOOL: 'School / coaching registration', CSC: 'CSC registration' },

@@ -16,6 +16,7 @@ import { Log } from '../../common/logger';
 import { AuditService } from '../audit/audit.service';
 import { CronService } from '../jobs/cron.service';
 import { EscalationsService, type EscalationKind } from '../escalations/escalations.service';
+import { RingsService } from '../escalations/rings.service';
 import { rule, type Row } from '../medical/medical.service';
 import { shipFor } from '../medical/ship';
 import { NotificationService } from '../notifications/notification.service';
@@ -70,6 +71,7 @@ export class CareBookingsService implements OnModuleInit {
     private readonly cron: CronService,
     private readonly gateway: TrackingGateway,
     private readonly escalations: EscalationsService,
+    private readonly rings: RingsService,
     private readonly rides: RidesService,
     private readonly rx: PrescriptionsService,
   ) {}
@@ -406,9 +408,15 @@ export class CareBookingsService implements OnModuleInit {
     const t = (): Knex.QueryBuilder => this.db('care_bookings');
     const ago = (m: number): Knex.Raw => this.db.raw('NOW() - INTERVAL ? MINUTE', [m]);
     const ahead = (m: number): Knex.Raw => this.db.raw('NOW() + INTERVAL ? MINUTE', [m]);
-    let n = await this.due('rung_at', t().where({ status: 'BOOKED' }).whereRaw('paid_at < NOW() - INTERVAL IF(is_now = 1, 2, 5) MINUTE'), (r) => this.tellCentre(r, 'care.booked', '⏰ बुकिंग का जवाब बाकी है', `${String(r.booking_no)} — अभी जवाब दें`, 'again', true));
-    n += await this.due('accept_alert_at', t().where({ status: 'BOOKED' }).where('paid_at', '<', ago(await this.settings.int('care_accept_minutes', 15))), (r) => this.lateFor('CARE_ACCEPT', r, 'जाँच केंद्र / अस्पताल ने जवाब नहीं दिया', 'NOT_ACCEPTED', r.paid_at));
-    const rush = await this.settings.int('care_ambulance_minutes', 5);
+    const [acceptMin, rush] = [await this.settings.int('care_accept_minutes', 15), await this.settings.int('care_ambulance_minutes', 5)];
+    let n = 0;
+    for (const r of (await t().where({ status: 'BOOKED' }).whereNull('accept_alert_at').where('paid_at', '>=', ago(acceptMin)).limit(100)) as Row[]) {
+      const turn = await this.rings.next('medical', 'CARE_ACCEPT', Number(r.id), r.paid_at as string, (Number(r.is_now) === 1 ? Math.min(rush, acceptMin) : acceptMin) * 60);
+      if (!turn) continue;
+      await this.tellCentre(r, 'care.booked', '⏰ बुकिंग का जवाब बाकी है', `${String(r.booking_no)} — अभी जवाब दें`, `again${turn}`, true);
+      n++;
+    }
+    n += await this.due('accept_alert_at', t().where({ status: 'BOOKED' }).where('paid_at', '<', ago(acceptMin)), (r) => this.lateFor('CARE_ACCEPT', r, 'जाँच केंद्र / अस्पताल ने जवाब नहीं दिया', 'NOT_ACCEPTED', r.paid_at));
     n += await this.due('go_alert_at', t().whereIn('status', ['BOOKED', 'ACCEPTED']).where({ is_now: 1 }).where('paid_at', '<', ago(rush)), async (r) => {
       await this.tellCentre(r, 'care.late', '🚑 गाड़ी अभी तक नहीं निकली', `${String(r.booking_no)} — अभी भेजें, एडमिन को ख़बर हो गई है`, 'rush', true);
       await this.lateFor('CARE_GO', r, '🚑 अस्पताल ने गाड़ी नहीं भेजी — अभी इंतज़ाम करें', 'NOT_LEFT', r.paid_at);

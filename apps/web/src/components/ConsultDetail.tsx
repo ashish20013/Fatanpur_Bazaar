@@ -10,7 +10,7 @@ import { consult as nsConsult } from '@/lib/i18n/ns/consult';
 import Link from 'next/link';
 import { startCall } from '@/lib/call-bus';
 import { RateService } from './service/RateService';
-import { OpenOrderChat } from './chat/OpenOrderChat';
+import { TalkButtons } from './chat/TalkButtons';
 import { useContact } from './ContactContext';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
 import { Badge, buttonClass } from './ui';
@@ -98,7 +98,7 @@ export function ConsultDetail({ lang, initial, check }: { lang: Lang; initial: C
           <button type="button" disabled={!room?.open} className={buttonClass('primary', 'md', true)} onClick={() => startCall({ consultNumber: c.number })}>
             {t.video}
           </button>
-          {contact.chat ? <OpenOrderChat lang={lang} orderNumber={c.number} endpoint={`/chats/consult/${c.number}`} base="/mera/chats" label={pickNs(lang, { s: nsSupport }).s.talkDoctor} /> : null}
+          {contact.chat ? <TalkButtons lang={lang} what="consult" refNo={c.number} base="/mera/chats" label={pickNs(lang, { s: nsSupport }).s.talkDoctor} /> : null}
         </div>
       ) : null}
       {c.status === 'COMPLETED' ? <RateService lang={lang} refNo={c.number} /> : null}

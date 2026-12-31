@@ -11,13 +11,14 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { buttonClass } from '../ui';
-import { OpenOrderChat } from '../chat/OpenOrderChat';
+import { TalkButtons } from '../chat/TalkButtons';
+import { rideWhen, sayStamp } from '@fb/shared-types/dist/when';
 import { jobChanged, useMyPlace } from '@/lib/my-place';
 import { LiveMap, type Tiles } from '../map/LiveMap';
 import { PlaceLink } from '../map/PlaceLink';
 import { RideSos } from '../RideSos';
 
-export type RiderBoard = { offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
+export type RiderBoard = { upcoming: RiderRideView[]; offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean };
 
 /** v2 P10b (C163) — the rider's ride board: offers (first to take wins), the current ride step by step, history. */
 export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang; initial: RiderBoard; chatOn?: boolean; map?: Tiles }): React.ReactNode {
@@ -69,6 +70,24 @@ export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang;
   }
 
   const a = b.active;
+  const w = rideWhen(lang);
+  const offers = b.offers.map((o) => (
+    <div key={o.rideNumber} className="space-y-2 rounded border border-line bg-card p-4">
+      {o.startsAt ? <p className="text-lg font-bold">{sayStamp(o.startsAt, lang)}</p> : null}
+      <p className="text-base">
+        <b>{r.kind[o.kind]}</b> · {rideKm(o)} km · <b className="text-em-700">{r.earn(o.earning)}</b>
+      </p>
+      <p className="text-base">
+        {o.pickup.label} → {o.drop.label}
+      </p>
+      <button type="button" disabled={busy} className={buttonClass('primary', 'lg', true)} onClick={() => void act(`/rider/rides/${o.rideNumber}/accept`, {}, r.taken)}>
+        {r.take}
+      </button>
+      <button type="button" disabled={busy} className={buttonClass('ghost', 'md', true)} onClick={() => void act(`/rider/rides/${o.rideNumber}/decline`, {}, w.busyDone)}>
+        {w.busy}
+      </button>
+    </div>
+  ));
   return (
     <div className="space-y-4">
       {msg ? (
@@ -134,7 +153,7 @@ export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang;
             </PlaceLink>
           </p>
           {a.note ? <p className="text-base text-ink-2">“{a.note}”</p> : null}
-          {chatOn ? <OpenOrderChat lang={lang} orderNumber={a.rideNumber} endpoint={`/chats/ride/${a.rideNumber}`} base="/delivery/chat" label={r.talkCustomer} /> : null}
+          {chatOn ? <TalkButtons lang={lang} what="ride" refNo={a.rideNumber} base="/delivery/chat" label={r.talkCustomer} /> : null}
           {a.status === 'ACCEPTED' ? (
             <button type="button" disabled={busy} className={buttonClass('primary', 'lg', true)} onClick={() => void act(`/rider/rides/${a.rideNumber}/arrived`, {})}>
               {r.arrived}
@@ -179,21 +198,19 @@ export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang;
             {r.offers}
           </h2>
           {b.offers.length === 0 ? <p className="rounded border border-line bg-card p-4 text-base">{r.noOffers}</p> : null}
-          {b.offers.map((o) => (
-            <div key={o.rideNumber} className="space-y-2 rounded border border-line bg-card p-4">
-              <p className="text-base">
-                <b>{r.kind[o.kind]}</b> · {rideKm(o)} km · <b className="text-em-700">{r.earn(o.earning)}</b>
-              </p>
-              <p className="text-base">
-                {o.pickup.label} → {o.drop.label}
-              </p>
-              <button type="button" disabled={busy} className={buttonClass('primary', 'lg', true)} onClick={() => void act(`/rider/rides/${o.rideNumber}/accept`, {}, r.taken)}>
-                {r.take}
-              </button>
-            </div>
-          ))}
+          {offers}
         </section>
       )}
+      {a && offers.length ? <section className="space-y-2" aria-label={r.offers}>{offers}</section> : null}
+
+      {b.upcoming.length ? (
+        <section className="space-y-2" aria-labelledby="rr-up">
+          <h2 id="rr-up" className="text-lg font-bold">{w.upcoming}</h2>
+          {b.upcoming.map((x) => (
+            <Upcoming key={x.rideNumber} x={x} lang={lang} chatOn={chatOn} busy={busy} onLeave={(why) => void act(`/rider/rides/${x.rideNumber}/give-back`, { reason: why })} />
+          ))}
+        </section>
+      ) : null}
 
       {b.history.length ? (
         <section className="space-y-2" aria-labelledby="rr-old">
@@ -214,6 +231,34 @@ export function RiderRides({ lang, initial, chatOn = false, map }: { lang: Lang;
           </ul>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+/** A ride he has taken for later: when, where, a word with the customer, or giving it back in time. */
+function Upcoming({ x, lang, chatOn, busy, onLeave }: { x: RiderRideView; lang: Lang; chatOn: boolean; busy: boolean; onLeave: (why: string) => void }): React.ReactNode {
+  const r = pickNs(lang, { r: nsRides }).r;
+  const [why, setWhy] = useState<string | null>(null);
+  return (
+    <div className="space-y-2 rounded border border-line bg-card p-4 text-base">
+      <p className="text-lg font-bold">{x.startsAt ? sayStamp(x.startsAt, lang) : ''}</p>
+      <p>
+        {r.kind[x.kind]} · {x.pickup.label} → {x.drop.label} · <b className="text-em-700">{r.earn(x.earning)}</b>
+      </p>
+      {x.customerName ? <p>{r.customer}: <b>{x.customerName}</b></p> : null}
+      {x.note ? <p className="text-ink-2">“{x.note}”</p> : null}
+      {chatOn ? <TalkButtons lang={lang} what="ride" refNo={x.rideNumber} base="/delivery/chat" label={r.talkCustomer} /> : null}
+      {why === null ? (
+        <button type="button" className={buttonClass('ghost', 'md', true)} onClick={() => setWhy('')}>{rideWhen(lang).leave}</button>
+      ) : (
+        <>
+          <label className="block">
+            {r.giveBackReason}
+            <input className="mt-1 h-12 w-full rounded border border-line-2 bg-card px-3 text-body" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={255} />
+          </label>
+          <button type="button" disabled={busy || why.trim().length < 3} className={`${buttonClass('secondary', 'md', true)} text-danger`} onClick={() => onLeave(why.trim())}>{rideWhen(lang).leave}</button>
+        </>
+      )}
     </div>
   );
 }

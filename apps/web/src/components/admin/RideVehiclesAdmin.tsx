@@ -80,7 +80,7 @@ export function RideVehiclesAdmin({ rows: initial, legal: initialLegal, isOwner 
             <span>Rider: {v.riderName ?? `#${v.riderId}`}</span>
             <label className="inline-flex min-h-11 items-center gap-2">
               <input type="checkbox" checked={v.rideOnly ?? false} disabled={busy} onChange={(e) => void act(`/admin/ride-vehicles/riders/${v.riderId}/work`, { rideOnly: e.target.checked }, e.target.checked ? 'Only rides from now on' : 'Deliveries and rides')} />
-              Only rides, no deliveries
+              Rider (part time): rides first, no deliveries of ours
             </label>
           </div>
           <p className={`text-base font-semibold ${v.ready ? 'text-em-700' : 'text-danger'}`}>

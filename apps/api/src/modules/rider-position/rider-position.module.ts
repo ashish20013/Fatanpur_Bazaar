@@ -8,7 +8,7 @@ import { KNEX } from '../../database/knex.provider';
 import { MedicalModule } from '../medical/medical.module';
 import { MedTripsService } from '../medical/med-trips.service';
 import { RidesModule } from '../rides/rides.module';
-import { RidesService } from '../rides/rides.service';
+import { RidesService, rideOnNow } from '../rides/rides.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { TrackingModule } from '../tracking/tracking.module';
 
@@ -30,9 +30,10 @@ export class RiderPositionService {
   ) {}
 
   private async jobs(riderId: number): Promise<{ orders: number[]; rides: string[]; trips: number[] }> {
+    const lead = await this.rides.lead();
     const [orders, rides, trips] = await Promise.all([
       this.db('delivery_assignments').where({ rider_id: riderId }).whereIn('status', ['ACCEPTED', 'PICKED_UP']).pluck('id') as Promise<number[]>,
-      this.db('rides').where({ rider_id: riderId }).whereIn('status', ['ACCEPTED', 'ARRIVED', 'STARTED']).pluck('ride_number') as Promise<string[]>,
+      this.db('rides').where({ rider_id: riderId }).whereIn('status', ['ACCEPTED', 'ARRIVED', 'STARTED']).where((w) => rideOnNow(w, lead)).pluck('ride_number') as Promise<string[]>,
       this.db('med_trips').where({ rider_id: riderId }).whereIn('status', ['TAKEN', 'PICKED']).pluck('id') as Promise<number[]>,
     ]);
     return { orders, rides, trips };

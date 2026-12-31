@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { rideKm, metresApart, type RideView } from '@fb/shared-types';
+import { rideKm, metresApart, type RideView, rideWhen, sayStamp } from '@fb/shared-types';
 import { RateService } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
@@ -10,7 +10,7 @@ import { Button } from '../../components/Button';
 import { LiveMap } from '../../components/map/LiveMap';
 import { onAlert } from '../../services/socket';
 import { RideSos } from '../../components/RideSos';
-import { useSettings } from '../../store/settings';
+import { TalkButtons } from '../../components/TalkButtons';
 import { useLang } from '../../store/lang';
 import { ridesDict } from '../../i18n/rides';
 import { colors, font, layout, radius, space, type as t } from '../../theme/tokens';
@@ -23,7 +23,6 @@ const pt = (p: { lat: string; lng: string }): { lat: number; lng: number } => ({
 /** v2 P10b (C163) — one ride: status, the 4-digit code, the rider, cancel with the fee shown first (same as the website). */
 export default function RideDetailScreen({ route, navigation }: Props): React.JSX.Element {
   const { lang } = useLang();
-  const settings = useSettings();
   const r = ridesDict[lang === 'en' ? 'en' : 'hi'];
   const no = route.params.number;
   const [v, setV] = useState<RideView | null>(null);
@@ -74,17 +73,25 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
     }
   };
 
+  const l = lang === 'en' ? 'en' : 'hi';
+  // booked for later: nobody is on the way yet, there is nothing to watch on a map
+  const ahead = v !== null && v.status === 'ACCEPTED' && v.startsAt !== null && Date.parse(v.startsAt) - Date.now() > 45 * 60_000;
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: layout.bagBarH + space[8], gap: space[3] }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}>
       {v ? (
         <>
           <Text style={styles.help}>{v.rideNumber}</Text>
-          <Text style={styles.h1}>{r.status[v.status]}</Text>
+          <Text style={styles.h1}>{ahead ? rideWhen(l).booked : r.status[v.status]}</Text>
           {v.status === 'COMPLETED' ? <RateService lang={lang === 'en' ? 'en' : 'hi'} refNo={v.rideNumber} /> : null}
           <View style={styles.card}>
             <Text style={styles.body}>
               {r.kind[v.kind]} · {rideKm(v)} km · ₹{v.fare}
             </Text>
+            {v.startsAt ? (
+              <Text style={styles.strong}>
+                {rideWhen(l).at}: {sayStamp(v.startsAt, l)}
+              </Text>
+            ) : null}
             <Text style={styles.body}>
               {r.pickup}: {v.pickup.label}
             </Text>
@@ -113,7 +120,8 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
               </Text>
             </View>
           ) : null}
-          {ON.includes(v.status) ? (
+          {ahead ? <TalkButtons lang={l} what="ride" refNo={v.rideNumber} label={r.talkRider} onChat={(id) => navigation.navigate('Chat', { id })} /> : null}
+          {ON.includes(v.status) && !ahead ? (
             <View style={styles.card} accessibilityLiveRegion="polite">
               <Text style={styles.strong}>{r.where}</Text>
               {v.riderAt ? (
@@ -135,21 +143,10 @@ export default function RideDetailScreen({ route, navigation }: Props): React.JS
                   ...(v.riderAt ? [{ lat: v.riderAt.lat, lng: v.riderAt.lng, kind: 'rider' as const, label: r.rider, stale: v.riderAt.stale }] : []),
                 ]}
               />
-              {settings.supportChatOn ? (
-                <Button
-                  label={r.talkRider}
-                  variant="secondary"
-                  onPress={() =>
-                    void run(async () => {
-                      const c = await api.post<{ id: number }>(`/chats/ride/${v.rideNumber}`, {});
-                      navigation.navigate('Chat', { id: c.id });
-                    })
-                  }
-                />
-              ) : null}
+              <TalkButtons lang={l} what="ride" refNo={v.rideNumber} label={r.talkRider} onChat={(id) => navigation.navigate('Chat', { id })} />
             </View>
           ) : null}
-          {ON.includes(v.status) ? <RideSos lang={lang === 'en' ? 'en' : 'hi'} rideNumber={v.rideNumber} /> : null}
+          {ON.includes(v.status) && !ahead ? <RideSos lang={lang === 'en' ? 'en' : 'hi'} rideNumber={v.rideNumber} /> : null}
           {v.status === 'PENDING_PAYMENT' ? <Button label={r.payNow} loading={busy} onPress={() => void run(() => openRidePayment(v.rideNumber))} /> : null}
           {v.canCancel ? (
             sure ? (

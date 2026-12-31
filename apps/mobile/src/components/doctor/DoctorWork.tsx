@@ -11,6 +11,7 @@ import type { DoctorStackParamList } from '../../navigation/DoctorStack';
 import { useRiderDict } from '../../store/lang';
 import { useSettings } from '../../store/settings';
 import { doctorDict } from '../../i18n/doctor';
+import { TalkButtons } from '../TalkButtons';
 
 type MySlot = { id: number; date: string; start: string; status: string };
 type DocConsult = { number: string; status: string; date: string; start: string; end: string; patientName: string; patientAge: number; patientGender: string; problem: string; share: string; canFinish: boolean; hasRx?: boolean };
@@ -23,7 +24,7 @@ const ymd = (days: number): string => new Date(Date.now() + 5.5 * 3_600_000 + da
 /** v2 P9d-2 (C158) — the doctor's consultations (finish / cancel with reason) and slots (make / remove free ones). */
 export function DoctorWork({ lang, reloadKey, onSlots }: { lang: 'hi' | 'en'; reloadKey: number; onSlots: () => void }): React.JSX.Element {
   const d = doctorDict[lang];
-  const { doctorSlotMinutes: minutes, supportChatOn } = useSettings();
+  const { doctorSlotMinutes: minutes } = useSettings();
   const talk = useRiderDict().support;
   const navigation = useNavigation<NavigationProp<DoctorStackParamList>>();
   const [slots, setSlots] = useState<MySlot[]>([]);
@@ -103,7 +104,7 @@ export function DoctorWork({ lang, reloadKey, onSlots }: { lang: 'hi' | 'en'; re
               {c.number} · {d.share(c.share)}
             </Text>
             {c.status === 'CONFIRMED' ? <Button label={d.video} onPress={() => startCall({ consultNumber: c.number })} /> : null}
-            {c.status === 'CONFIRMED' && supportChatOn ? <Button variant="secondary" label={talk.talkPatient} onPress={() => void api.post<{ id: number }>(`/chats/consult/${c.number}`, {}).then((v) => navigation.navigate('DoctorChat', { id: v.id }), (e: unknown) => setErr(errText(e)))} /> : null}
+            {c.status === 'CONFIRMED' ? <TalkButtons lang={lang === 'en' ? 'en' : 'hi'} what="consult" refNo={c.number} label={talk.talkPatient} onChat={(id) => navigation.navigate('DoctorChat', { id })} /> : null}
             {(c.canFinish || c.status === 'COMPLETED') && rxFor !== c.number ? <Button variant="secondary" label={c.hasRx ? d.rxEdit : d.rxWrite} disabled={busy} onPress={() => void openRx(c.number)} /> : null}
             {rxFor === c.number ? (
               <View style={styles.rx}>

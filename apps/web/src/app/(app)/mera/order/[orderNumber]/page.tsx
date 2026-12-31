@@ -7,7 +7,8 @@ import { Icon } from '@/components/icons';
 import { OrderActions } from '@/components/OrderActions';
 import { RateOrder } from '@/components/service/RateService';
 import { ComplaintBox } from '@/components/ComplaintBox';
-import { OpenOrderChat } from '@/components/chat/OpenOrderChat';
+import { TalkButtons } from '@/components/chat/TalkButtons';
+import { talkWords } from '@fb/shared-types';
 import { OrderTracking } from '@/components/OrderTracking';
 import { ProductVisual } from '@/components/ProductVisual';
 import { UpiPay } from '@/components/UpiPay';
@@ -124,12 +125,9 @@ export default async function OrderDetailPage({
           ))}
         </nav>
       ) : null}
-      {/* C229 — whoever took this order, rider or worker; also when an older chat belongs to somebody who gave it back */}
-      {chatOn && order.rider && live && !chats.some((c) => c.kind === 'ORDER_RIDER' && c.active) ? (
-        <div>
-          <OpenOrderChat lang={lang} orderNumber={order.orderNumber} label={order.rider.name ? pickNs(lang, { s: nsSupport }).s.talkTo(order.rider.name) : pickNs(lang, { s: nsSupport }).s.talkRider} base="/mera/chats" />
-        </div>
-      ) : null}
+      {/* C229, C301 — whoever took this order, rider or worker; the chat that is already on has its own button above */}
+      {chatOn && order.rider && live ? <TalkButtons lang={lang} what="order" refNo={order.orderNumber} callOnly={chats.some((c) => c.kind === 'ORDER_RIDER' && c.active)} label={order.rider.name ? pickNs(lang, { s: nsSupport }).s.talkTo(order.rider.name) : pickNs(lang, { s: nsSupport }).s.talkRider} base="/mera/chats" /> : null}
+      {chatOn && live ? order.shops.map((x) => <TalkButtons key={x.id} lang={lang} what="shop" refNo={`${order.orderNumber}.${x.id}`} label={talkWords[lang].shop(x.name)} base="/mera/chats" />) : null}
 
       {/* Owner's rule: 30 min green → 30 min yellow → "delivered" the moment the rider marks it. */}
       <DeliveryTimer

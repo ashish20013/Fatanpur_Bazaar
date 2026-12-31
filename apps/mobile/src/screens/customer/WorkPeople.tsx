@@ -1,3 +1,4 @@
+import { talkWords } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -14,6 +15,7 @@ import { workDict, type WorkWords } from '../../i18n/work';
 import { useAuth } from '../../store/auth';
 import { useLang } from '../../store/lang';
 import { colors, font, layout, radius, space, type as t } from '../../theme/tokens';
+import { startCall } from '../../services/callBus';
 
 type Listed = { type: WorkType; items: WorkAdCard[]; total: number };
 const NONE = { side: 'CUSTOMER', pickup: null, drop: null, startsAt: null, price: null, note: null } as const;
@@ -60,6 +62,20 @@ export default function WorkPeopleScreen({ route, navigation }: NativeStackScree
     if (a.priceMode === 'FIXED') return setOpen(open === a.id ? null : a.id);
     void go(a.id, () => api.post<DealView>('/deals', { adId: a.id }));
   };
+  /** C301 — his card has a call button: the talk about this job is opened, and rung from here. */
+  const ring = async (a: WorkAdCard): Promise<void> => {
+    if (!user) return navigation.navigate('Phone');
+    setErr(null);
+    setBusy(true);
+    try {
+      const d = await api.post<DealView>('/deals', { adId: a.id });
+      startCall({ conversationId: (await api.post<{ id: number }>(`/chats/deal/${d.dealNumber}`, {})).id });
+    } catch (e) {
+      setErr({ id: a.id, text: errText(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
   const more = async (): Promise<void> => {
     if (!data) return;
     const x = await api.get<Listed>(`/work/types/${slug}?page=${Math.floor(data.items.length / 24) + 1}`).catch(() => null);
@@ -92,7 +108,21 @@ export default function WorkPeopleScreen({ route, navigation }: NativeStackScree
           </Text>
           <Text style={styles.small}>{updatedText(w, a.updatedAt, lang)}</Text>
           <ServiceReviews lang={lang} subject="WORKER" id={a.workerId} rating={a.rating} />
-          <Button label={open === a.id ? w.close : a.priceMode === 'FIXED' ? w.book : w.talk} variant={a.priceMode === 'FIXED' && open !== a.id ? 'primary' : 'secondary'} loading={busy} onPress={() => tap(a)} />
+          <Button label={open === a.id ? w.close : a.priceMode === 'FIXED' ? w.book : a.talk?.chat === false ? w.askPrice : w.talk} variant={a.priceMode === 'FIXED' && open !== a.id ? 'primary' : 'secondary'} loading={busy} onPress={() => tap(a)} />
+          {(a.talk?.chat && a.priceMode === 'FIXED') || a.talk?.call ? (
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              {a.talk.chat && a.priceMode === 'FIXED' ? (
+                <View style={{ flex: 1 }}>
+                  <Button label={talkWords[lang].chatBtn} variant="secondary" disabled={busy} onPress={() => (user ? void go(a.id, () => api.post<DealView>('/deals', { adId: a.id })) : navigation.navigate('Phone'))} />
+                </View>
+              ) : null}
+              {a.talk.call ? (
+                <View style={{ flex: 1 }}>
+                  <Button label={talkWords[lang].callBtn} variant="secondary" disabled={busy} onPress={() => void ring(a)} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           {open === a.id && a.price ? <OfferForm lang={lang} v={NONE} job fixed={{ price: Number(a.price), qtyLabel: w.qty[a.unit], one: a.unit === 'JOB' }} busy={busy} onSend={(b) => void go(a.id, () => api.post<DealView>('/deals/book', { ...b, adId: a.id }))} /> : null}
           {err?.id === a.id ? <Text style={styles.err}>{err.text}</Text> : null}
         </View>

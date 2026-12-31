@@ -366,12 +366,13 @@ describe('medical stores (P14g)', () => {
     const id = offer!.id;
     const go = (u: P, what: string, body: unknown = {}) => post<MedTripView>(t, `/rider/med/trips/${id}/${what}`, { token: u.token, body });
     assert.equal((await go(b, 'take')).status, 404, 'not his turn');
+    assert.equal((await go(b, 'decline')).status, 404, 'nor can he refuse it yet');
     const due = () => t.db('med_trips').where({ id }).update({ next_ring_at: t.db.raw('NOW() - INTERVAL 1 MINUTE') });
     for (let i = 0; i < 2; i++) { await due(); await trips.sweep(); }
     assert.deepEqual([await rung(a), await rung(b)], [2, 1], 'twice ours, then the others');
     assert.equal((await board(b)).offers.length, 1);
     for (let i = 0; i < 3; i++) { await due(); await trips.sweep(); }
-    assert.equal(await rung(b), 3);
+    assert.equal(await rung(b), 2);
     assert.equal((await t.db('escalations').where({ kind: 'MED_RIDER', ref_id: id, open_slot: 1 })).length, 1, 'then the admin');
     // two press together
     const both = await Promise.all([go(a, 'take'), go(b, 'take')]);

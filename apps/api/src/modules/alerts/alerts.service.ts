@@ -48,7 +48,7 @@ export interface OrderSummary {
  * queried here, and are already append-only.
  */
 /** Waiting starts at the last of: confirmed, packed by the shop, or the hour the shop opens (C238). */
-const WAITED_MIN = `TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(confirmed_at, placed_at), COALESCE(ready_at, placed_at), COALESCE(starts_at, placed_at)), NOW()) AS waited_min`;
+const WAITED_MIN = `TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(confirmed_at, placed_at), COALESCE(ready_at, placed_at), COALESCE(starts_at, placed_at)), NOW()) AS waited_min, TIMESTAMPDIFF(SECOND, GREATEST(COALESCE(pool_since, confirmed_at, placed_at), COALESCE(starts_at, pool_since, confirmed_at, placed_at)), NOW()) AS waited_sec`;
 
 @Injectable()
 export class AlertsService implements OnModuleDestroy {
@@ -99,8 +99,11 @@ export class AlertsService implements OnModuleDestroy {
   }
 
   /** The loud one: a card that stays up until it is answered. */
-  private async ringRiders(o: OrderSummary, config: AlertConfig): Promise<void> {
-    const riders = await this.riderRecipients(config);
+  private async ringRiders(o: OrderSummary, config: AlertConfig, again?: { key: string; skip: Set<number> }): Promise<void> {
+    const riders = (await this.riderRecipients(config)).filter((id) => !again?.skip.has(id));
+    if (again && !riders.length) return;
+    // nobody of ours is on duty: the outside riders are rung at once (C244), the admin only when there are none either
+    if (riders.length === 0 && (await this.outsideRiders()).length) return;
     if (riders.length === 0) {
       // Nobody is on duty. That is itself an escalation — there is no point waiting two minutes
       // to discover it, and the owner would rather hear now while he can still call someone.
@@ -126,10 +129,30 @@ export class AlertsService implements OnModuleDestroy {
         linkUrl: '/delivery',
         channels: ['IN_APP', 'PUSH'],
         data,
-        dedupeKey: `alert:new:${o.orderNumber}:${userId}`,
+        dedupeKey: `alert:new:${o.orderNumber}:${userId}${again ? `:${again.key}` : ''}`,
       });
     }
     this.gateway.emitAlert('ops:pool', 'alert.incoming_order', { ...o, expiresAt, actions: ['ACCEPT', 'REJECT'], ringtone: config.ringtone, vibration: config.vibration });
+  }
+
+  /** Riders who only take rides, on duty, while the panel lets orders go to them at all. */
+  private async outsideRiders(): Promise<number[]> {
+    if ((await this.settings.int('pool_outside_minutes', 2)) <= 0) return [];
+    return ((await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE', 's.is_available': 1, 's.ride_only': 1 }).where(holdsRole('u', 'DELIVERY_BOY')).pluck('u.id')) as number[]).map(Number);
+  }
+
+  /** How long an order may wait for a rider before the admin is asked; 0 = that clock is off. */
+  async waitSec(): Promise<number> {
+    const c = await this.cfg.read();
+    return c.enabled ? c.escalationSec : 0;
+  }
+
+  /** C299 — the second, third … ring for our own riders who have not said no. */
+  async ringAgain(orderNumber: string, key: string): Promise<void> {
+    const [config, order] = await Promise.all([this.cfg.read(), this.summary(orderNumber)]);
+    if (!config.enabled || !order) return;
+    const no = new Set(((await this.db('delivery_assignments as d').join('orders as o', 'o.id', 'd.order_id').where({ 'o.order_number': orderNumber, 'd.status': 'REJECTED' }).pluck('d.rider_id')) as number[]).map(Number));
+    await this.ringRiders(order, config, { key, skip: no });
   }
 
   /**
@@ -175,8 +198,8 @@ export class AlertsService implements OnModuleDestroy {
    * for it, and the shop's rejection history gains a row in the table that already holds the
    * admin-assigned rejections.
    */
-  async decline(orderNumber: string, rider: AuthUser, reason: string): Promise<{ declined: true; escalated: boolean }> {
-    const order = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status');
+  async decline(orderNumber: string, rider: AuthUser, reason: string, openOutside: () => Promise<boolean>): Promise<{ declined: true; escalated: boolean }> {
+    const order = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status', 'outside_at');
     if (!order) throw notFound();
     const taken = await this.db('delivery_assignments').where({ order_id: order.id }).whereIn('status', ACTIVE_ASSIGNMENT).first('id');
     if (taken) throw conflict('यह ऑर्डर किसी और ने ले लिया', undefined, 'Another delivery partner already took this order');
@@ -197,12 +220,14 @@ export class AlertsService implements OnModuleDestroy {
 
     // Everyone who could have taken it has now said no → do not make the shop wait out the timer.
     const config = await this.cfg.read();
-    const remaining = (await this.riderRecipients(config)).filter((id) => id !== rider.id);
+    const remaining = [...(await this.riderRecipients(config)), ...(order.outside_at ? await this.outsideRiders() : [])].filter((id) => id !== rider.id);
     const declinedIds = new Set(
       ((await this.db('delivery_assignments').where({ order_id: order.id, status: 'REJECTED' }).pluck('rider_id')) as number[]).map(Number),
     );
     const anyoneLeft = remaining.some((id) => !declinedIds.has(id));
     if (!anyoneLeft) {
+      // all of ours are busy: the outside riders' turn comes now, not after the minutes
+      if (!order.outside_at && (await this.outsideRiders()).length && (await openOutside())) return { declined: true, escalated: false };
       // Report what actually happened: `escalate` returns false when this order already has an
       // alert out in the current window, and telling the rider's app "escalated" when nothing
       // was sent would put a status on his screen that no admin ever saw.
@@ -271,6 +296,8 @@ export class AlertsService implements OnModuleDestroy {
     if (taken) return false;
     if (!['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'SCHEDULED'].includes(String(row.status))) return false;
 
+    // the shop opens later, or a rider gave it back a moment ago: its rings are not over yet
+    if (cause === 'TIMEOUT' && Number(row.waited_sec) < config.escalationSec - 2) return false;
     if (cause === 'TIMEOUT' && (await this.repeatIsNoise(orderNumber, Number(row.waited_min), config))) return false;
 
     // One alert per order per repeat window. With repeats off, cycle is always 0 → exactly one.
@@ -426,7 +453,8 @@ export class AlertsService implements OnModuleDestroy {
     const rows = (await this.db('orders as o')
       .where('o.order_type', 'DELIVERY')
       .whereIn('o.status', ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP'])
-      .whereRaw('COALESCE(o.confirmed_at, o.placed_at) < NOW() - INTERVAL ? SECOND', [config.escalationSec])
+      .whereNotNull('o.pool_since') // a shop is still packing: nobody has been rung yet
+      .whereRaw('GREATEST(o.pool_since, COALESCE(o.starts_at, o.pool_since)) < NOW() - INTERVAL ? SECOND', [config.escalationSec])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE_ASSIGNMENT))
       .limit(50)
       .select('o.order_number')) as { order_number: string }[];

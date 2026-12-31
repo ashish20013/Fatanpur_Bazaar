@@ -105,8 +105,10 @@ const login = async (phone) => {
     await app(true, { action: 'SHOW', callId: null, tag: 'RD-1', title: '🏍 नई सवारी', body: 'रानीगंज → सुवंसा', data: JSON.stringify({ kind: 'ride_offer', rideNumber: 'RD-1', link: '/delivery/rides' }) });
     check(await sees('🏍 नई सवारी') && (await asked('startRinging')).length === 1, 'over the lock screen: card, still ringing');
     await shot(page, dir, 'ring-work');
-    await press('अभी नहीं');
-    check((await asked('stopRinging')).length > 0, 'not now: silent');
+    const told = page.waitForRequest((r) => r.url().endsWith('/rider/rides/RD-1/decline'), { timeout: 5000 }).then(() => true, () => false);
+    await press('व्यस्त हूँ');
+    check(await told, 'busy: the server hears it and asks the next rider');
+    check((await asked('stopRinging')).length > 0, 'and his phone is silent');
     // the same news by push while the app is open (words only in data)
     await page.evaluate(() => globalThis.__fbPush('fg', { data: { kind: 'worker_offer', orderNumber: 'X-9', title: 'नया काम आया', body: 'बिजली का काम', link: '/worker' } }));
     check(await sees('नया काम आया'), 'push with the app open: same card');

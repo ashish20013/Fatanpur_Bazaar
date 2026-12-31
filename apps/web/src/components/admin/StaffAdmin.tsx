@@ -163,7 +163,7 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
                   </button>
                   {s.roles.includes('DELIVERY_BOY') ? (
                     <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={post(`/admin/ride-vehicles/riders/${s.id}/work`, { rideOnly: !s.rideOnly })}>
-                      {s.rideOnly ? 'Rides only → allow deliveries' : 'Deliveries → make rides only'}
+                      {s.rideOnly ? 'Rider (part time) → make delivery boy + rider' : 'Delivery boy + rider (full time) → make part-time rider'}
                     </button>
                   ) : null}
                   {s.role !== 'DELIVERY_BOY' ? (

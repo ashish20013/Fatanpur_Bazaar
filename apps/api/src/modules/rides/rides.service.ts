@@ -1,18 +1,19 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { RIDE_VEHICLE_KINDS, type RideOptionsView, type RideQuote, type RideStatus, type RideVehicleKind, type RideView, type RiderRideView } from '@fb/shared-types';
+import { RIDE_VEHICLE_KINDS, quietEnds, type RideOptionsView, type RideQuote, type RideStatus, type RideVehicleKind, type RideView, type RiderRideView } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound } from '../../common/errors';
 import { fromPaise, percentOf, toPaise } from '../../common/utils/money';
 import { signToken, verifyToken } from '../../common/utils/hash';
 import { fourDigitCode } from '../../common/utils/ids';
-import { istDate, istYmd } from '../../common/utils/time';
+import { istDate, istYmd, toSqlDateTime } from '../../common/utils/time';
 import type { AuthUser } from '../../common/types';
 import { Log } from '../../common/logger';
 import { AuditService } from '../audit/audit.service';
 import { CronService } from '../jobs/cron.service';
 import { EscalationsService } from '../escalations/escalations.service';
+import { RingsService } from '../escalations/rings.service';
 import { LocationService, assertPointInIndia } from '../location/location.service';
 import { RoutingService, haversineM, type Leg, type RouteResult } from '../location/routing.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -35,7 +36,14 @@ export type PointIn = { lat: number; lng: number; label: string };
 /** what the fare needs of a route */
 type Way = Pick<RouteResult, 'kind' | 'by' | 'straightM' | 'roadM'>;
 export type QuoteInput = { kind: RideVehicleKind; pickup: PointIn & { villageId?: number | null }; drop: PointIn; routeToken?: string };
-export type BookInput = QuoteInput & { pickupFixId?: number | null; payMethod: 'WALLET' | 'ONLINE'; quotedFare: string; note?: string };
+export type BookInput = QuoteInput & { pickupFixId?: number | null; payMethod: 'WALLET' | 'ONLINE'; quotedFare: string; note?: string; /** null = now */ startsAt?: Date | null };
+
+/** Two booked rides of one rider (or one customer) are at least this far apart. */
+const APART_MIN = 60;
+const rideWhen = (v: unknown): string => new Date(v as string).toLocaleString('hi-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+
+/** C300 — a ride booked for later is nobody's work until shortly before its hour: it blocks nothing and shows no position. */
+export const rideOnNow = (q: Knex.QueryBuilder, leadMin: number): void => void q.whereRaw("(starts_at IS NULL OR status <> 'ACCEPTED' OR starts_at <= NOW() + INTERVAL ? MINUTE)", [leadMin]);
 
 /**
  * v2 P10b (C161, C163, A69) — bike / auto / taxi rides.
@@ -67,6 +75,7 @@ export class RidesService implements OnModuleInit {
     private readonly wallet: WalletService,
     private readonly cron: CronService,
     private readonly escalations: EscalationsService,
+    private readonly rings: RingsService,
     private readonly routing: RoutingService,
     private readonly location: LocationService,
     private readonly area: ServiceAreaService,
@@ -99,6 +108,7 @@ export class RidesService implements OnModuleInit {
       if (x.on) kinds.push({ kind: k, ratePerKm: x.rate });
     }
     return {
+      daysAhead: await this.settings.int('ride_days_ahead', 7),
       on: on && kinds.length > 0,
       kinds: on ? kinds : [],
       minFare: Number(await this.settings.str('ride_min_fare', '20')).toFixed(2),
@@ -119,11 +129,31 @@ export class RidesService implements OnModuleInit {
     return haversineM(p, { lat: Number(v.lat), lng: Number(v.lng) }) <= Math.max(0, await this.settings.num('ride_pickup_village_km', 5)) * 1000;
   }
 
-  /** Riders who could take a ride of this kind now: on duty, vehicle ready, not on a ride, not the person booking. */
-  private async freeRiders(kind: RideVehicleKind, customerId: number | null, anyDuty = false): Promise<{ riderId: number; vehicleId: number; rideOnly: boolean }[]> {
+  /** How long before its hour a booked ride becomes the rider's work. */
+  lead(): Promise<number> {
+    return this.settings.int('ride_lead_minutes', 30);
+  }
+
+  /** Booked rides near this hour: he cannot be in two places. */
+  private near(q: Knex.QueryBuilder, at: Date): Knex.QueryBuilder {
+    return q.whereNotNull('starts_at').whereRaw('ABS(TIMESTAMPDIFF(MINUTE, starts_at, ?)) < ?', [toSqlDateTime(at), APART_MIN]);
+  }
+
+  /** Why this rider cannot take the ride: `ON_RIDE` = he is on another now, `BOOKED` = another one near that hour. */
+  private async clash(conn: Knex | Knex.Transaction, riderId: number, startsAt: Date | null): Promise<'ON_RIDE' | 'BOOKED' | null> {
+    const mine = (): Knex.QueryBuilder => conn('rides').where({ rider_id: riderId }).whereIn('status', ACTIVE_RIDER);
+    const lead = await this.lead();
+    const later = startsAt !== null && startsAt.getTime() - Date.now() > lead * 60_000;
+    if (!later && (await mine().where((w) => rideOnNow(w, lead)).first('id'))) return 'ON_RIDE';
+    return (await this.near(mine(), startsAt ?? new Date()).first('id')) ? 'BOOKED' : null;
+  }
+
+  /** Riders who could take a ride of this kind: on duty, vehicle ready, no other ride at that time, not the person booking. */
+  private async freeRiders(kind: RideVehicleKind, customerId: number | null, anyDuty = false, startsAt: Date | null = null): Promise<{ riderId: number; vehicleId: number; rideOnly: boolean }[]> {
     const ready = await this.vehicles.readyRiders(kind, undefined, this.db, anyDuty);
-    const busy = new Set(((await this.db('rides').whereIn('status', ACTIVE_RIDER).whereNotNull('rider_id').pluck('rider_id')) as number[]).map(Number));
-    return ready.filter((x) => !busy.has(x.riderId) && x.riderId !== customerId);
+    const out: { riderId: number; vehicleId: number; rideOnly: boolean }[] = [];
+    for (const x of ready) if (x.riderId !== customerId && !(await this.clash(this.db, x.riderId, startsAt))) out.push(x);
+    return out;
   }
 
   /** Our own estimate of the road from the straight line. */
@@ -177,6 +207,8 @@ export class RidesService implements OnModuleInit {
     const q = await this.quote(b, u.id);
     if (q.fare !== Number(b.quotedFare).toFixed(2)) throw conflict(`किराया बदल गया है — अब ₹${q.fare}। दोबारा देखकर पक्का करें`, { fare: q.fare }, `The fare changed — now ₹${q.fare}. Check and confirm again`);
     if (b.payMethod === 'ONLINE' && !(await this.payments.gatewayReady()).ready) throw new AppError('PAYMENT_METHOD_UNAVAILABLE', { reason: 'ऑनलाइन भुगतान अभी चालू नहीं है — वॉलेट से दें', reasonEn: 'Online payment is not on yet — pay from the wallet' });
+    const at = b.startsAt ?? null;
+    if (at) await this.assertTime(at);
     const pin = await this.location.decidePin(u.id, { lat: b.pickup.lat, lng: b.pickup.lng, deviceFixId: b.pickupFixId ?? null }, 'pickup');
     const pct = Math.min(50, Math.max(0, Number(await this.settings.str('ride_commission_pct', '0')) || 0));
     const fare = toPaise(q.fare);
@@ -187,7 +219,9 @@ export class RidesService implements OnModuleInit {
     const no = await this.db.transaction(async (trx) => {
       // C165 — one booking at a time per person: lock the person first, then look (a double tap waits here and is refused)
       await trx('users').where({ id: u.id }).forUpdate().first('id');
-      const open = await trx('rides').where({ customer_id: u.id }).whereIn('status', ['PENDING_PAYMENT', 'SEARCHING', ...ACTIVE_RIDER]).first('ride_number');
+      const mine = (): Knex.QueryBuilder => trx('rides').where({ customer_id: u.id }).whereIn('status', ['PENDING_PAYMENT', 'SEARCHING', ...ACTIVE_RIDER]);
+      if (Number(((await mine().whereNotNull('starts_at').count({ n: '*' })) as { n: number }[])[0]!.n) >= 5) throw conflict('आपकी 5 सवारी पहले से बुक हैं। एक पूरी या रद्द होने पर नई बुक करें', undefined, 'You already have 5 booked rides. Finish or cancel one first');
+      const open = await (at ? this.near(mine(), at) : mine().where((w) => w.whereNull('starts_at').orWhere('starts_at', '<=', trx.raw('NOW() + INTERVAL ? MINUTE', [APART_MIN])))).first('ride_number');
       if (open) throw conflict(`आपकी एक सवारी पहले से चल रही है (${String(open.ride_number)})`, { rideNumber: open.ride_number }, `You already have a ride going (${String(open.ride_number)})`);
       await trx.raw('INSERT INTO ride_number_seq (day, n) VALUES (?, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE n = LAST_INSERT_ID(n + 1)', [istDate()]);
       const seq = Number(((await trx.raw('SELECT LAST_INSERT_ID() AS n')) as [{ n: number }[]])[0][0].n);
@@ -220,12 +254,13 @@ export class RidesService implements OnModuleInit {
         status: paidNow ? 'SEARCHING' : 'PENDING_PAYMENT',
         ride_otp: fourDigitCode(),
         passenger_note: b.note?.trim() || null,
+        starts_at: at ? toSqlDateTime(at) : null,
         paid_at: paidNow ? trx.fn.now() : null,
         searching_since: paidNow ? trx.fn.now() : null,
       });
       return number;
     });
-    await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.book', entityType: 'ride', entityId: no, after: { kind: b.kind, fare: q.fare, distanceM: q.distanceM, pay: b.payMethod } });
+    await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.book', entityType: 'ride', entityId: no, after: { kind: b.kind, fare: q.fare, distanceM: q.distanceM, pay: b.payMethod, startsAt: at?.toISOString() ?? null } });
     const r = await this.row(no);
     if (r.status === 'SEARCHING') await this.ring(r);
     return this.customerView(await this.row(no));
@@ -277,24 +312,37 @@ export class RidesService implements OnModuleInit {
     }
   }
 
+  private async assertTime(at: Date): Promise<void> {
+    const days = await this.settings.int('ride_days_ahead', 7);
+    if (days <= 0) throw rule('आगे के लिए बुकिंग अभी बंद है', 'Booking for later is off right now', 'startsAt');
+    if (at.getTime() < Date.now() + 30 * 60_000) throw rule('कम से कम 30 मिनट आगे का समय चुनें, या "अभी चाहिए" दबाएँ', 'Choose a time at least 30 minutes from now, or book it for now', 'startsAt');
+    if (at.getTime() > Date.now() + days * 86_400_000) throw rule(`${days} दिन से आगे की सवारी बुक नहीं होती`, `Rides can be booked up to ${days} days ahead`, 'startsAt');
+  }
+
   private async ringPlan(): Promise<{ delivery: number; gapDelivery: number; only: number; gapOnly: number }> {
     const [delivery, gapDelivery, only, gapOnly] = await Promise.all([
       this.settings.int('ride_ring_delivery_times', 2),
       this.settings.int('ride_ring_delivery_gap', 2),
-      this.settings.int('ride_ring_only_times', 3),
+      this.settings.int('ride_ring_only_times', 2),
       this.settings.int('ride_ring_only_gap', 1),
     ]);
     return { delivery: Math.max(0, delivery), gapDelivery: Math.max(1, gapDelivery), only: Math.max(0, only), gapOnly: Math.max(1, gapOnly) };
   }
 
   /**
-   * C191 (owner 26 Dec) — whose phone rings, and when: on-duty delivery riders first (twice, 2 minutes apart), then
-   * riders who only do rides (3 times, a minute apart), then the admin. A group with nobody free is passed over at
-   * once. `ring_step` is claimed before ringing, so two runs of the clock never ring twice.
+   * C191, C299 — whose phone rings, and when: our own delivery boys on duty first (twice, 2 minutes apart), then the
+   * outside riders (twice, a minute apart), then the admin. A group with nobody free, or where everybody has said
+   * "I am busy", is passed over at once. A ride for later, booked at night, begins to ring in the morning. `ring_step` is claimed before ringing, so two runs of the clock never ring twice.
    */
   private async ring(r: Row): Promise<void> {
+    const night = r.starts_at ? await this.notify.quietNow() : null;
+    if (night) {
+      await this.db('rides').where({ id: r.id, status: 'SEARCHING' }).update({ next_ring_at: toSqlDateTime(quietEnds(night) ?? new Date()) });
+      return;
+    }
     const plan = await this.ringPlan();
-    const free = await this.freeRiders(r.vehicle_kind as RideVehicleKind, Number(r.customer_id));
+    const busy = await this.rings.declined('RIDE', Number(r.id));
+    const free = (await this.freeRiders(r.vehicle_kind as RideVehicleKind, Number(r.customer_id), false, r.starts_at ? new Date(r.starts_at as string) : null)).filter((x) => !busy.has(x.riderId));
     const was = Number(r.ring_step);
     let step = was;
     if (step < plan.delivery && !free.some((x) => !x.rideOnly)) step = plan.delivery;
@@ -308,7 +356,7 @@ export class RidesService implements OnModuleInit {
         .send({
           userId: x.riderId,
           type: 'ride.offer',
-          title: '🔔 नई सवारी',
+          title: r.starts_at ? `🔔 सवारी: ${rideWhen(r.starts_at)}` : '🔔 नई सवारी',
           body: `${String(r.pickup_label).slice(0, 60)} → ${String(r.drop_label).slice(0, 60)} — पहले लेने वाले को मिलेगी`,
           linkUrl: '/delivery/rides',
           channels: ['IN_APP', 'PUSH'],
@@ -383,7 +431,7 @@ export class RidesService implements OnModuleInit {
     if (u.role !== 'DELIVERY_BOY') throw notFound();
   }
 
-  async riderBoard(u: AuthUser): Promise<{ offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean }> {
+  async riderBoard(u: AuthUser): Promise<{ upcoming: RiderRideView[]; offers: RiderRideView[]; active: RiderRideView | null; history: RiderRideView[]; ready: { kind: RideVehicleKind; vehicleId: number }[]; onDuty: boolean }> {
     this.riderGate(u);
     const prof = await this.db('staff_profiles').where({ user_id: u.id }).first('is_available', 'ride_only');
     const kinds: { kind: RideVehicleKind; vehicleId: number }[] = [];
@@ -391,16 +439,22 @@ export class RidesService implements OnModuleInit {
       const x = (await this.vehicles.readyRiders(k, u.id))[0];
       if (x) kinds.push({ kind: k, vehicleId: x.vehicleId });
     }
-    const activeRow = (await this.db('rides').where({ rider_id: u.id }).whereIn('status', ACTIVE_RIDER).first()) as Row | undefined;
+    const lead = await this.lead();
+    const taken = (await this.db('rides').where({ rider_id: u.id }).whereIn('status', ACTIVE_RIDER).orderBy('starts_at')) as Row[];
+    const later = (r: Row): boolean => r.status === 'ACCEPTED' && r.starts_at !== null && new Date(r.starts_at as string).getTime() > Date.now() + lead * 60_000;
+    const activeRow = taken.find((r) => !later(r));
     const on = await this.settings.feature('rides');
-    if (!on && !activeRow) throw notFound();
+    if (!on && !taken.length) throw notFound();
     const firstTurn = (await this.ringPlan()).delivery;
-    const offers = on && !activeRow && kinds.length && Number(prof?.is_available) === 1 ? ((await this.db('rides').where({ status: 'SEARCHING' }).whereNot('customer_id', u.id).whereIn('vehicle_kind', kinds.map((k) => k.kind)).where((w) => {
+    const offers = on && kinds.length && Number(prof?.is_available) === 1 ? ((await this.db('rides').where({ status: 'SEARCHING' }).whereNot('customer_id', u.id).whereIn('vehicle_kind', kinds.map((k) => k.kind)).whereNotExists(this.db('job_declines as x').whereRaw("x.kind = 'RIDE' AND x.ref_id = rides.id").where('x.user_id', u.id)).where((w) => {
+      if (activeRow) w.whereNotNull('starts_at'); // on a ride: only the ones for later
+    }).where((w) => {
       // C191 — a ride-only rider sees it once it is his turn
       if (Number(prof?.ride_only) === 1) w.where('ring_step', '>', firstTurn).orWhereNotNull('escalated_at');
     }).orderBy('searching_since', 'asc').limit(20)) as Row[]) : [];
     const history = (await this.db('rides').where({ rider_id: u.id }).whereIn('status', ['COMPLETED', 'CANCELLED']).orderBy('id', 'desc').limit(20)) as Row[];
     return {
+      upcoming: await Promise.all(taken.filter(later).map((r) => this.riderActiveView(r))),
       offers: offers.map((r) => this.riderView(r, false)),
       active: activeRow ? await this.riderActiveView(activeRow) : null,
       history: history.map((r) => this.riderView(r, false)),
@@ -422,7 +476,9 @@ export class RidesService implements OnModuleInit {
       if (Number(prof?.is_available) !== 1) throw rule('पहले ड्यूटी चालू करें', 'Turn duty on first');
       const v = (await this.vehicles.readyRiders(r.vehicle_kind as RideVehicleKind, u.id, trx))[0];
       if (!v) throw rule('आपकी इस तरह की गाड़ी सवारी के लिए तैयार नहीं है — काग़ज़ देखें', 'Your vehicle of this kind is not ready for rides — check its papers');
-      if (await trx('rides').where({ rider_id: u.id }).whereIn('status', ACTIVE_RIDER).first('id')) throw conflict('पहले चल रही सवारी पूरी करें', undefined, 'Finish your current ride first');
+      const no2 = await this.clash(trx, u.id, r.starts_at ? new Date(r.starts_at as string) : null);
+      if (no2 === 'ON_RIDE') throw conflict('पहले चल रही सवारी पूरी करें', undefined, 'Finish your current ride first');
+      if (no2) throw conflict('इसी समय के आस-पास आपकी दूसरी सवारी बुक है', undefined, 'You have another ride booked near this time');
       await trx('rides').where({ id: r.id }).update({ status: 'ACCEPTED', rider_id: u.id, vehicle_id: v.vehicleId, accepted_at: trx.fn.now() });
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.accept', entityType: 'ride', entityId: no, after: { vehicleId: v.vehicleId }, ip }, trx);
       return r;
@@ -430,9 +486,22 @@ export class RidesService implements OnModuleInit {
     await this.escalations.resolve('RIDE', Number(r.id), 'ACCEPTED', u.id);
     const fresh = await this.row(no);
     const rider = await this.riderInfo(fresh);
-    await this.notify.send({ userId: Number(r.customer_id), type: 'ride.accepted', title: 'राइडर आ रहे हैं', body: `${rider?.name ?? 'राइडर'} · ${rider?.vehicleNo ?? ''} — पहुँचने पर अपना 4 अंकों का कोड बताएं`, linkUrl: `/mera/rides/${no}`, channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
+    await this.notify.send({ userId: Number(r.customer_id), type: 'ride.accepted', title: r.starts_at ? `सवारी पक्की: ${rideWhen(r.starts_at)}` : 'राइडर आ रहे हैं', body: `${rider?.name ?? 'राइडर'} · ${rider?.vehicleNo ?? ''} — पहुँचने पर अपना 4 अंकों का कोड बताएं`, linkUrl: `/mera/rides/${no}`, channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
     this.pushUpdate(fresh);
     return this.riderActiveView(fresh);
+  }
+
+  /** "I am busy": his phone stays quiet for this ride; when nobody of his group is left the next group rings at once (owner 31 Dec). */
+  async decline(u: AuthUser, no: string): Promise<{ ok: true }> {
+    this.riderGate(u);
+    const r = await this.row(no);
+    if (!(await this.vehicles.readyRiders(r.vehicle_kind as RideVehicleKind, u.id)).length) throw notFound();
+    if (r.status !== 'SEARCHING') return { ok: true };
+    if (!(await this.rings.decline('RIDE', Number(r.id), u.id)) || r.escalated_at) return { ok: true };
+    const [plan, busy, free] = await Promise.all([this.ringPlan(), this.rings.declined('RIDE', Number(r.id)), this.freeRiders(r.vehicle_kind as RideVehicleKind, Number(r.customer_id), false, r.starts_at ? new Date(r.starts_at as string) : null)]);
+    const outsideTurn = Number(r.ring_step) > plan.delivery;
+    if (!free.some((x) => x.rideOnly === outsideTurn && !busy.has(x.riderId))) await this.ring(outsideTurn ? { ...r, ring_step: plan.delivery + plan.only } : { ...r });
+    return { ok: true };
   }
 
   private async myActive(u: AuthUser, no: string, trx: Knex.Transaction): Promise<Row> {
@@ -441,11 +510,16 @@ export class RidesService implements OnModuleInit {
     return r;
   }
 
+  private async assertHour(r: Row): Promise<void> {
+    if (r.starts_at && new Date(r.starts_at as string).getTime() > Date.now() + (await this.lead()) * 60_000) throw conflict(`यह सवारी ${rideWhen(r.starts_at)} की है`, { startsAt: iso(r.starts_at) }, 'This ride is for later');
+  }
+
   async arrived(u: AuthUser, no: string): Promise<RiderRideView> {
     this.riderGate(u);
     await this.db.transaction(async (trx) => {
       const r = await this.myActive(u, no, trx);
       if (r.status !== 'ACCEPTED') throw conflict('यह कदम अभी नहीं', { status: r.status }, 'Not at this step');
+      await this.assertHour(r);
       await trx('rides').where({ id: r.id }).update({ status: 'ARRIVED', arrived_at: trx.fn.now() });
     });
     const r = await this.row(no);
@@ -459,6 +533,7 @@ export class RidesService implements OnModuleInit {
     await this.db.transaction(async (trx) => {
       const r = await this.myActive(u, no, trx);
       if (!['ACCEPTED', 'ARRIVED'].includes(String(r.status))) throw conflict('यह कदम अभी नहीं', { status: r.status }, 'Not at this step');
+      await this.assertHour(r);
       if (otp !== String(r.ride_otp)) throw rule('कोड सही नहीं — ग्राहक से दोबारा पूछें', 'Wrong code — ask the customer again', 'otp');
       await trx('rides').where({ id: r.id }).update({ status: 'STARTED', started_at: trx.fn.now(), arrived_at: r.arrived_at ?? trx.fn.now() });
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.start', entityType: 'ride', entityId: no, ip }, trx);
@@ -492,6 +567,7 @@ export class RidesService implements OnModuleInit {
       if (!['ACCEPTED', 'ARRIVED'].includes(String(r.status))) throw conflict('शुरू हुई सवारी वापस नहीं हो सकती', { status: r.status }, 'A started ride cannot be given back');
       this.forget(Number(r.id));
       await trx('rides').where({ id: r.id }).update({ status: 'SEARCHING', rider_id: null, vehicle_id: null, accepted_at: null, arrived_at: null, searching_since: trx.fn.now(), escalated_at: null, ring_step: 0, next_ring_at: null, last_lat: null, last_lng: null, last_accuracy_m: null, last_at: null });
+      await this.rings.askAgain('RIDE', Number(r.id), u.id, trx);
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'ride.give_back', entityType: 'ride', entityId: no, reason, ip }, trx);
     });
     const r = await this.row(no);
@@ -540,8 +616,9 @@ export class RidesService implements OnModuleInit {
   /** Riders the admin can hand a waiting ride to (ready vehicle of that kind, not busy); one off duty is marked — call him first. */
   async assignable(no: string): Promise<{ riderId: number; name: string | null; onDuty: boolean }[]> {
     const r = await this.row(no);
-    const free = await this.freeRiders(r.vehicle_kind as RideVehicleKind, Number(r.customer_id), true);
-    const duty = new Set((await this.freeRiders(r.vehicle_kind as RideVehicleKind, Number(r.customer_id))).map((x) => x.riderId));
+    const at = r.starts_at ? new Date(r.starts_at as string) : null;
+    const free = await this.freeRiders(r.vehicle_kind as RideVehicleKind, Number(r.customer_id), true, at);
+    const duty = new Set((await this.freeRiders(r.vehicle_kind as RideVehicleKind, Number(r.customer_id), false, at)).map((x) => x.riderId));
     if (!free.length) return [];
     const names = (await this.db('users').whereIn('id', free.map((x) => x.riderId)).select('id', 'name')) as { id: number; name: string | null }[];
     return free.map((x) => ({ riderId: x.riderId, name: names.find((n) => Number(n.id) === x.riderId)?.name ?? null, onDuty: duty.has(x.riderId) }));
@@ -556,16 +633,16 @@ export class RidesService implements OnModuleInit {
       await trx('staff_profiles').where({ user_id: riderId }).forUpdate().first('user_id');
       const v = (await this.vehicles.readyRiders(r.vehicle_kind as RideVehicleKind, riderId, trx, true))[0];
       if (!v) throw rule('इस राइडर की गाड़ी सवारी के लिए तैयार नहीं है', 'This rider’s vehicle is not ready for rides', 'riderId');
-      if (await trx('rides').where({ rider_id: riderId }).whereIn('status', ACTIVE_RIDER).first('id')) throw conflict('यह राइडर दूसरी सवारी पर है', undefined, 'This rider is on another ride');
+      if (await this.clash(trx, riderId, r.starts_at ? new Date(r.starts_at as string) : null)) throw conflict('यह राइडर दूसरी सवारी पर है', undefined, 'This rider is on another ride');
       await trx('rides').where({ id: r.id }).update({ status: 'ACCEPTED', rider_id: riderId, vehicle_id: v.vehicleId, accepted_at: trx.fn.now() });
       await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'ride.assign', entityType: 'ride', entityId: no, after: { riderId }, ip }, trx);
       return r;
     });
     await this.escalations.resolve('RIDE', Number(r.id), 'ASSIGNED', actor.id);
     const fresh = await this.row(no);
-    await this.notify.send({ userId: riderId, type: 'ride.assigned', title: '🔔 सवारी आपको दी गई', body: `${no} · ${String(fresh.pickup_label).slice(0, 60)}`, linkUrl: '/delivery/rides', channels: ['IN_APP', 'PUSH'], data: { kind: 'ride_offer', rideNumber: no, ring: '1' } }).catch(() => undefined);
+    await this.notify.send({ userId: riderId, type: 'ride.assigned', title: '🔔 सवारी आपको दी गई', body: `${no} · ${fresh.starts_at ? `${rideWhen(fresh.starts_at)} · ` : ''}${String(fresh.pickup_label).slice(0, 60)}`, linkUrl: '/delivery/rides', channels: ['IN_APP', 'PUSH'], data: { kind: 'ride_offer', rideNumber: no, ring: '1' } }).catch(() => undefined);
     const rider = await this.riderInfo(fresh);
-    await this.notify.send({ userId: Number(fresh.customer_id), type: 'ride.accepted', title: 'राइडर आ रहे हैं', body: `${rider?.name ?? 'राइडर'} · ${rider?.vehicleNo ?? ''}`, linkUrl: `/mera/rides/${no}`, channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
+    await this.notify.send({ userId: Number(fresh.customer_id), type: 'ride.accepted', title: fresh.starts_at ? `सवारी पक्की: ${rideWhen(fresh.starts_at)}` : 'राइडर आ रहे हैं', body: `${rider?.name ?? 'राइडर'} · ${rider?.vehicleNo ?? ''}`, linkUrl: `/mera/rides/${no}`, channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
     this.pushUpdate(fresh);
   }
 
@@ -607,6 +684,29 @@ export class RidesService implements OnModuleInit {
     const due = (await this.db('rides').where({ status: 'SEARCHING' }).whereNull('escalated_at').where((w) => w.whereNull('next_ring_at').orWhere('next_ring_at', '<=', this.db.fn.now())).limit(100)) as Row[];
     for (const r of due) {
       await this.ring(r);
+      n++;
+    }
+    return n + (await this.bookedClock());
+  }
+
+  /** Rides booked for later: both are reminded before the hour, and the admin hears of a rider who has not come. */
+  private async bookedClock(): Promise<number> {
+    let n = 0;
+    const lead = await this.lead();
+    const soon = (await this.db('rides').where({ status: 'ACCEPTED' }).whereNull('reminded_at').where('starts_at', '<=', this.db.raw('NOW() + INTERVAL ? MINUTE', [lead])).limit(100)) as Row[];
+    for (const r of soon) {
+      if (!(await this.db('rides').where({ id: r.id }).whereNull('reminded_at').update({ reminded_at: this.db.fn.now() }))) continue;
+      const no = String(r.ride_number);
+      await this.notify.send({ userId: Number(r.rider_id), type: 'ride.soon', title: '⏰ सवारी का समय पास है', body: `${rideWhen(r.starts_at)} · ${String(r.pickup_label).slice(0, 80)}`, linkUrl: '/delivery/rides', channels: ['IN_APP', 'PUSH'], data: { kind: 'ride_offer', rideNumber: no, ring: '1', taken: '1' }, dedupeKey: `ride:soon:${no}:r:${Number(r.rider_id)}` }).catch(() => undefined);
+      await this.notify.send({ userId: Number(r.customer_id), type: 'ride.soon', title: '⏰ आपकी सवारी आने वाली है', body: `${rideWhen(r.starts_at)} — राइडर को अपना 4 अंकों का कोड बताएं`, linkUrl: `/mera/rides/${no}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `ride:soon:${no}:c` }).catch(() => undefined);
+      n++;
+    }
+    const late = (await this.db('rides').where({ status: 'ACCEPTED' }).whereNull('late_alert_at').where('starts_at', '<', this.db.raw('NOW() - INTERVAL 10 MINUTE')).limit(100)) as Row[];
+    for (const r of late) {
+      if (!(await this.db('rides').where({ id: r.id }).whereNull('late_alert_at').update({ late_alert_at: this.db.fn.now() }))) continue;
+      const no = String(r.ride_number);
+      await this.notify.send({ userId: Number(r.rider_id), type: 'ride.late', title: '⚠️ ग्राहक आपका इंतज़ार कर रहे हैं', body: `${no} · ${String(r.pickup_label).slice(0, 80)}`, linkUrl: '/delivery/rides', channels: ['IN_APP', 'PUSH'], data: { kind: 'ride_offer', rideNumber: no, ring: '1', taken: '1' }, dedupeKey: `ride:late:${no}:r` }).catch(() => undefined);
+      await this.notify.sendToPermission('rides.verify', { type: 'ride.late', title: '⚠️ राइडर समय पर नहीं पहुँचे', body: `${no} · ${rideWhen(r.starts_at)} — राइडर से बात करें, या रद्द करके पूरा पैसा लौटाएँ`, linkUrl: '/admin/rides', channels: ['IN_APP', 'PUSH'], data: { kind: 'ride_escalated', rideNumber: no, ring: '1' }, dedupeKey: `ride:late:${no}` }).catch(() => undefined);
       n++;
     }
     return n;
@@ -652,6 +752,7 @@ export class RidesService implements OnModuleInit {
       ...(['SEARCHING', 'ACCEPTED', 'ARRIVED'].includes(status) ? { otp: String(r.ride_otp) } : {}),
       rider: ACTIVE_RIDER.includes(status) || status === 'COMPLETED' ? await this.riderInfo(r) : null,
       riderAt: ACTIVE_RIDER.includes(status) && r.last_lat !== null && r.last_at ? await this.livePoint(r) : null,
+      startsAt: iso(r.starts_at),
       createdAt: iso(r.created_at)!,
       acceptedAt: iso(r.accepted_at),
       startedAt: iso(r.started_at),
@@ -674,6 +775,7 @@ export class RidesService implements OnModuleInit {
       distanceKind: r.distance_kind as 'ROAD' | 'STRAIGHT',
       earning: String(r.status === 'CANCELLED' ? r.cancel_fee : r.rider_share),
       ...(mine ? { note: (r.passenger_note as string | null) ?? null } : {}),
+      startsAt: iso(r.starts_at),
       createdAt: iso(r.created_at)!,
     };
   }
@@ -697,9 +799,10 @@ export class RidesService implements OnModuleInit {
    */
   async riderLocation(u: AuthUser, no: string, p: { lat: number; lng: number; accuracy?: number; ts: number }): Promise<{ accepted: boolean; reason?: string }> {
     this.riderGate(u);
-    const r = (await this.db('rides').where({ ride_number: no, rider_id: u.id }).first('id', 'status', 'customer_id')) as Row | undefined;
+    const r = (await this.db('rides').where({ ride_number: no, rider_id: u.id }).first('id', 'status', 'customer_id', 'starts_at')) as Row | undefined;
     if (!r) throw notFound();
     if (!ACTIVE_RIDER.includes(r.status as RideStatus)) return { accepted: false, reason: 'NOT_ACTIVE' };
+    if (r.starts_at && r.status === 'ACCEPTED' && new Date(r.starts_at as string).getTime() > Date.now() + (await this.lead()) * 60_000) return { accepted: false, reason: 'NOT_YET' };
     if (!inIndia({ lat: p.lat, lng: p.lng })) return { accepted: false, reason: 'OUTSIDE_INDIA' };
     const id = Number(r.id);
     const st = this.track.get(id) ?? newTrackState();

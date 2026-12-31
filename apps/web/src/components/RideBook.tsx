@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AddressView, RideOptionsView, RideQuote, RideVehicleKind, RideView, VillageOption } from '@fb/shared-types';
+import { dayWord, istIso, laterDays, laterTimes, rideWhen, sayTime } from '@fb/shared-types/dist/when';
 import { acquireFix, registerFix } from '@/lib/gps';
 import { BRAND } from '@/lib/env';
 import { call, errText } from '@/lib/client';
@@ -38,6 +39,9 @@ export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: La
   const [dropName, setDropName] = useState('');
   const [pickupName, setPickupName] = useState('');
   const [note, setNote] = useState('');
+  const w = rideWhen(lang);
+  const days = laterDays(options.daysAhead);
+  const [later, setLater] = useState<{ day: string; time: string } | null>(null);
   const [mapFor, setMapFor] = useState<'pickup' | 'drop' | null>(null);
   const [mapStart, setMapStart] = useState<{ lat: number; lng: number }>({ lat: BRAND.lat, lng: BRAND.lng });
   const [quote, setQuote] = useState<RideQuote | null>(null);
@@ -126,7 +130,7 @@ export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: La
     setBusy(true);
     try {
       const p = thePickup();
-      const v = await call<RideView>('/rides', { method: 'POST', body: { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, routeToken: quote.routeToken, note: note.trim() || undefined } });
+      const v = await call<RideView>('/rides', { method: 'POST', body: { ...b, pickupFixId: from === 'other' ? (p?.fixId ?? null) : null, payMethod: pay, quotedFare: quote.fare, routeToken: quote.routeToken, note: note.trim() || undefined, ...(later ? { startsAt: istIso(later.day, later.time) } : {}) } });
       if (v.status === 'PENDING_PAYMENT') {
         const s = await call<{ paymentSessionId: string; mode: string }>(`/rides/${v.rideNumber}/pay`, { method: 'POST', body: {} });
         router.push(`/pay/s?sid=${encodeURIComponent(s.paymentSessionId)}&m=${s.mode === 'PROD' ? 'p' : 't'}&o=${encodeURIComponent(v.rideNumber)}`);
@@ -218,10 +222,42 @@ export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: La
         </label>
       </section>
 
+      {days.length ? (
+        <section className="space-y-2 rounded border border-line bg-card p-4" aria-labelledby="rb-when">
+          <h2 id="rb-when" className="text-lg font-bold">{w.when}</h2>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={w.when}>
+            {[false, true].map((x) => (
+              <button key={String(x)} type="button" role="radio" aria-checked={Boolean(later) === x} onClick={() => setLater(x ? (later ?? { day: days[0]!, time: laterTimes(days[0]!)[0]! }) : null)} className={`min-h-12 rounded border px-4 text-base ${Boolean(later) === x ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2'}`}>
+                {x ? w.later : w.now}
+              </button>
+            ))}
+          </div>
+          {later ? (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block text-base">
+                {w.day}
+                <select className="mt-1 h-12 w-full rounded border border-line-2 bg-card px-3 text-body" value={later.day} onChange={(e) => setLater({ day: e.target.value, time: laterTimes(e.target.value).includes(later.time) ? later.time : laterTimes(e.target.value)[0]! })}>
+                  {days.map((d) => <option key={d} value={d}>{dayWord(d, lang)}</option>)}
+                </select>
+              </label>
+              <label className="block text-base">
+                {w.time}
+                <select className="mt-1 h-12 w-full rounded border border-line-2 bg-card px-3 text-body" value={later.time} onChange={(e) => setLater({ ...later, time: e.target.value })}>
+                  {laterTimes(later.day).map((x) => <option key={x} value={x}>{sayTime(x, lang)}</option>)}
+                </select>
+              </label>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {!quote ? (
-        <button type="button" disabled={!ready || busy} onClick={() => void getQuote()} className={buttonClass('primary', 'lg', true)}>
-          {r.getFare}
-        </button>
+        <>
+          <button type="button" disabled={!ready || busy} onClick={() => void getQuote()} className={buttonClass('primary', 'lg', true)}>
+            {r.getFare}
+          </button>
+          {ready ? null : <p className="text-base text-ink-2">{!thePickup() ? w.needFrom : drop ? w.needName : w.needTo}</p>}
+        </>
       ) : (
         <section className="space-y-3 rounded border border-em-600 bg-card p-4" aria-live="polite">
           <div className="flex items-baseline justify-between gap-2">
@@ -231,7 +267,7 @@ export function RideBook({ lang, options, addresses, loggedIn, map }: { lang: La
             <span className="text-2xl font-bold tabular-nums">₹{quote.fare}</span>
           </div>
           {quote.distanceKind === 'STRAIGHT' ? <p className="text-sm text-ink-3">{r.straight}</p> : null}
-          <p className={`text-base ${quote.ridersOnline ? 'text-em-700' : 'text-ink-2'}`}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</p>
+          {later ? <p className="text-base font-semibold">{dayWord(later.day, lang)} · {sayTime(later.time, lang)}</p> : <p className={`text-base ${quote.ridersOnline ? 'text-em-700' : 'text-ink-2'}`}>{quote.ridersOnline ? r.ridersOn(quote.ridersOnline) : r.noRiders}</p>}
           {loggedIn ? (
             <div className="space-y-2" role="radiogroup" aria-label="Payment">
               <label className={`flex min-h-12 items-center gap-3 rounded border px-3 ${pay === 'WALLET' ? 'border-em-700 bg-em-50' : 'border-line'}`}>

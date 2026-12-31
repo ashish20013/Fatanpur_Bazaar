@@ -748,3 +748,12 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - **Customer notifications (C298):** `NotifyAsk.tsx` asks on the pages in `WAITING` only; first time the system dialog, later our one line. What cannot be switched off is decided by the server (C271), `NotifyChoices.tsx` shows the rest.
 - **Name of a new account (C297):** `UsersService.saveAddress` copies the receiver of the first address when `users.name` is empty.
 - **Heights:** a row or button with text uses `minHeight`; a fixed `height` cuts the words when the phone's font is large.
+
+## Rings, a ride for later, who talks to whom (C299–C301, migration 091)
+- `modules/escalations/rings.service.ts` counts rings for every kind of work (`request_rings`) and keeps who said "busy" (`job_declines`). A new kind of request asks it for `times()` and `next()`; it does not keep its own counter.
+- `rides.starts_at` is null for a ride now. `rideOnNow` / `lead()` / `clash()` in `rides.service.ts` decide when a booked ride counts as the rider's work: use them, never the status alone.
+- Days and times to choose, and how they are said: shared `when.ts`, for the website and the app.
+- Who talks to whom: rules and their order are in shared `talk.ts`; `modules/chat/talk.service.ts` finds the service, category and person of a talk. `ChatService.place()` is the only place that knows the two people of an order, ride, booking, deal…; `state()` asks the rule again for every message and call.
+- Buttons: `TalkButtons` (web and app) asks `GET /chats/can/:what/:ref`; cards of a list bring `talk: {chat, call}` themselves.
+- Panel: web `TalkAdmin.tsx`, app `AdminTalk.tsx`; `TalkForPerson` is the same for one partner in Partner applications.
+- Tests: `talk.spec.ts`, RD-24 to RD-26, POOL C299, shared `talk.test.js` and `when.test.js`, harness `flow-talk.cjs`.

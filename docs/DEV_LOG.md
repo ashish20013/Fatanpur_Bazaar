@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-31 20:10 IST — 4 ghanti phir admin, aage ki sawari, chat/call ka panel, bada icon, poori jaanch
+Kya maanga gaya: owner 31 Dec 06:42 ki 5 baatein: delivery boy + rider pehle, phir bahar wala rider; har kaam me 4 ghanti (panel se), phir admin; seedhi chat aur call, control Global Admin ke paas; icon ki likhawat badi; version; chaabi `D:\fb` me; poori jaanch aur suraksha jaanch.
+Kya kiya: C299–C303. Website aur app dono. Panel: Team → Kaun kisse baat kare; Settings → Order aur Rides. App 2.2 (12). `ws` ki 2 kamzori band.
+Files: rings.service, talk.service/controller, rides, med-trips, delivery, alerts, chat; shared talk.ts, when.ts; web TalkButtons, TalkAdmin, RideBook; app AdminTalk, RideBook, Rides; tools/play-art; apps/api/test/tools/strangers.ts.
+DB: 091 — request_rings, job_declines, talk_rules, rides.starts_at (additive). Backup deploy script leti hai.
+Test: TEST_REPORT 31 Dec, SECURITY_AUDIT §15.
+Chaabi: `D:\fb` aur purane folder ki file ek jaisi, dono bundle ka SHA-256 ek. Purana folder nahi chhua.
+Nahi jaancha: asli phone. Live/staging: abhi nahi.
+Owner ko karna hai: staging, phir live, phir PC par bundle, phir Play.
+
 ## 2026-12-31 05:36 IST — Emulator ki photo se do chhoti baatein: chat dabbe ka upari kinara, partner ke EN me Hindi line
 Kya maanga gaya: usi kaam ki jaanch (fbc870e, emulator run: sab 11 jaanch pass, 3-button bar ke saath).
 Kya kiya: keyboard khulne par customer care ka dabba ghadi ki patti ko thoda chhoota tha (`maxHeight` ki jagah `flexShrink`). Partner ne EN chuna ho to "soochna aur ghanti ki jaanch" bhi English me.

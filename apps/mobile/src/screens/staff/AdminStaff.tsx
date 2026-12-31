@@ -110,8 +110,8 @@ export default function AdminStaffScreen(): React.JSX.Element {
               <>
                 <Row label="Deliveries" value={s.totalDeliveries} />
                 <Row label="Cash in hand" value={`₹${s.codInHand}`} strong />
-                <Row label="Work" value={s.rideOnly ? 'Rides only' : 'Deliveries and rides'} />
-                <Btn label={s.rideOnly ? 'Allow deliveries too' : 'Make rides only'} tone="secondary" busy={busy === `w${s.id}`} onPress={() => void run(`w${s.id}`, () => api.post(`/admin/ride-vehicles/riders/${s.id}/work`, { rideOnly: !s.rideOnly }), 'Saved', () => void load())} />
+                <Row label="Work" value={s.rideOnly ? 'Rider (part time)' : 'Delivery boy + rider (full time)'} />
+                <Btn label={s.rideOnly ? 'Make delivery boy + rider' : 'Make part-time rider'} tone="secondary" busy={busy === `w${s.id}`} onPress={() => void run(`w${s.id}`, () => api.post(`/admin/ride-vehicles/riders/${s.id}/work`, { rideOnly: !s.rideOnly }), 'Saved', () => void load())} />
               </>
             ) : null}
             <Row label="Last login" value={s.lastLoginAt ? new Date(s.lastLoginAt).toLocaleString('en-IN') : 'never'} />

@@ -303,3 +303,17 @@ Abhi ye **design audit** hai. Code aane ke baad ye check hone hain:
 | Chalti site par jaanch | `tools/site-check.mjs`: kuch nahi mila (sandbox). OWASP ZAP GitHub par |
 
 **Nahi hua:** WAF aur HTTP/3 (server ka kaam, alag plan aur approval) · server ke khule port aur database ki pahunch dekhna (read-only command owner chalayega) · bahar ke kisi visheshagya ka pentest. Style me `unsafe-inline` baaki hai.
+
+## 15. 31 Dec 2026 — app Play par jaane se pehle poori jaanch
+
+| Kya | Nateeja |
+|---|---|
+| Har raasta (route) bina login, galat role se, bina ijaazat (`security-sweep.spec.ts`) | bina login 401, galat role 403; khule raaston ki list wahi jo tay hai |
+| Ajnabi ki jaanch (`apps/api/test/tools/strangers.ts`): naya customer, rider, seller, worker, doctor; doosron ke asli order, sawari, dawa, parcha, kaagaz, chat ke number | 162 raaste, 54,336 sawaal, server galti 0. Kisi aur ki koi jaankari nahi khuli |
+| Usme mila | rider kisi bhi order par "mana" likh sakta tha: band (C303) |
+| Naye raaste (C299–C301) | niyam sirf Global Admin, ek vyakti ka `partners.review`; button server ke har message aur call par dobara jaanche jaate hain |
+| Login | OTP 3 galat ke baad band, number aur IP par had, staff ka doosra taala, purana session dobara chale to poori kadi band: `auth`, `mfa`, `rbac`, `roles` |
+| Code me khoj | jodi hui SQL sirf tay shabdon se · HTML server par saaf hoti hai · bahar ki call tay pate par hi · login ke baad ka link sirf apni site ka |
+| Packages | `ws` ki 2 kamzori (server aur app) band; `npm audit` 0 |
+
+**Nahi hua:** bahar ke visheshagya ka pentest, live server par hamla-jaanch (live par koi likhne wali jaanch nahi ki), asli phone.

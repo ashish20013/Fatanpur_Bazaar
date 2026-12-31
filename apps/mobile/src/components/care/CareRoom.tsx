@@ -11,6 +11,7 @@ import { space } from '../../theme/tokens';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { RxView, istWhen, rs, styles, takePhoto, type L } from '../medical/bits';
+import { TalkButtons } from '../TalkButtons';
 
 const HOT = { CUSTOMER: ['UNPAID', 'COMING', 'REPORTED'], CENTRE: ['BOOKED', 'ACCEPTED', 'COMING', 'DONE'], ADMIN: [] as string[] };
 
@@ -213,7 +214,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
         {row(m.total, v.total, true)}
         {desk && v.earning && v.status !== 'CANCELLED' ? <Text style={styles.ok}>{m.earn(rs(v.earning))}</Text> : null}
       </View>
-      {chatOn && v.chat ? <Button label={m.chat} variant="secondary" disabled={busy} onPress={() => void act(async () => onChat((await api.post<{ id: number }>(`/chats/care/${number}`, {})).id))} /> : null}
+      {chatOn && v.chat ? <TalkButtons lang={lang} what="care" refNo={number} label={m.chat} onChat={onChat} /> : null}
       {v.canCancel ? (
         sure ? (
           <View style={styles.card}>

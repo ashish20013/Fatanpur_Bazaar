@@ -8,7 +8,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { workerPanel } from '@/lib/i18n/ns/workerPanel';
 import type { WorkMine } from '@fb/shared-types';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
-import { OpenOrderChat } from './chat/OpenOrderChat';
+import { TalkButtons } from './chat/TalkButtons';
 import { WorkerAds } from './work/WorkerAds';
 import { buttonClass } from './ui';
 
@@ -162,7 +162,7 @@ export function WorkerPanel({ lang, initial, chatOn = false, mine = null, bookin
               <p className="text-base font-semibold text-em-700">{t.done}</p>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
-                {chatOn ? <OpenOrderChat lang={lang} orderNumber={j.orderNumber} base="/worker/chat" label={pickNs(lang, { s: nsSupport }).s.talkCustomer} /> : null}
+                {chatOn ? <TalkButtons lang={lang} what="order" refNo={j.orderNumber} base="/worker/chat" label={pickNs(lang, { s: nsSupport }).s.talkCustomer} /> : null}
                 {j.status === 'ASSIGNED' ? (
                   <button type="button" className={buttonClass('secondary', 'md')} disabled={busy !== null} onClick={() => void run(`s${j.orderNumber}`, () => call(`/worker/jobs/${j.orderNumber}/start`, { method: 'POST' }), t.saved)}>
                     {t.start}

@@ -21,6 +21,13 @@ export function isQuiet(q: QuietHours, at: number = Date.now()): boolean {
   return from <= till ? now >= from && now < till : now >= from || now < till;
 }
 
+/** When this night is over; null when it is day. */
+export function quietEnds(q: QuietHours, at: number = Date.now()): Date | null {
+  if (!isQuiet(q, at)) return null;
+  const now = Math.floor(at / 60_000 + 330) % 1440;
+  return new Date(Math.floor(at / 60_000) * 60_000 + ((minutes(q.till) - now + 1440) % 1440) * 60_000);
+}
+
 const clock = (hhmm: string, hi: boolean): string => {
   const m = minutes(hhmm);
   const h = Math.floor(m / 60);

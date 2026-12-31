@@ -12,6 +12,7 @@ import { Log } from '../../common/logger';
 import { AuditService } from '../audit/audit.service';
 import { CronService } from '../jobs/cron.service';
 import { EscalationsService } from '../escalations/escalations.service';
+import { RingsService } from '../escalations/rings.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PrescriptionsService } from '../prescriptions/prescriptions.service';
@@ -60,6 +61,7 @@ export class MedOrdersService implements OnModuleInit {
     private readonly cron: CronService,
     private readonly gateway: TrackingGateway,
     private readonly escalations: EscalationsService,
+    private readonly rings: RingsService,
     private readonly rides: RidesService,
     private readonly rx: PrescriptionsService,
     private readonly trips: MedTripsService,
@@ -568,14 +570,16 @@ export class MedOrdersService implements OnModuleInit {
     let n = 0;
     const now = this.db.fn.now();
     const older = (m: number): Knex.Raw => this.db.raw('NOW() - INTERVAL ? MINUTE', [m]);
-    const again = (await this.db('med_orders').whereIn('status', ['OPEN', 'PLACED']).whereNull('rung_at').where('stage_at', '<', older(3)).limit(100)) as Row[];
+    const waitMin = await this.settings.int('med_accept_minutes', 10);
+    const again = (await this.db('med_orders').whereIn('status', ['OPEN', 'PLACED']).whereNull('alert_at').where('stage_at', '>=', older(waitMin)).limit(100)) as Row[];
     for (const r of again) {
-      if (!(await this.db('med_orders').where({ id: r.id }).whereNull('rung_at').update({ rung_at: now }))) continue;
-      if (r.status === 'OPEN') await this.ringStores(r, `again${iso(r.stage_at)}`);
-      else await this.tellStore(r, 'med.placed', '⏰ दवा का ऑर्डर बाकी है', `${String(r.med_number)} — अभी जवाब दें`, 'again', true);
+      const turn = await this.rings.next('medical', 'MED_STORE', Number(r.id), r.stage_at as string, waitMin * 60);
+      if (!turn) continue;
+      if (r.status === 'OPEN') await this.ringStores(r, `again${iso(r.stage_at)}:${turn}`);
+      else await this.tellStore(r, 'med.placed', '⏰ दवा का ऑर्डर बाकी है', `${String(r.med_number)} — अभी जवाब दें`, `again${turn}`, true);
       n++;
     }
-    const quiet = (await this.db('med_orders').whereIn('status', ['OPEN', 'PLACED']).whereNull('alert_at').where('stage_at', '<', older(await this.settings.int('med_accept_minutes', 10))).limit(100)) as Row[];
+    const quiet = (await this.db('med_orders').whereIn('status', ['OPEN', 'PLACED']).whereNull('alert_at').where('stage_at', '<', older(waitMin)).limit(100)) as Row[];
     for (const r of quiet) {
       if (!(await this.db('med_orders').where({ id: r.id }).whereNull('alert_at').update({ alert_at: now }))) continue;
       await this.tellAdmin(r, r.status === 'OPEN' ? 'पर्ची किसी दुकान ने नहीं ली' : 'मेडिकल स्टोर ने जवाब नहीं दिया', `${String(r.med_number)} — दुकान से बात करें या रद्द करके पैसा लौटाएँ`, `quiet:${iso(r.stage_at)}`);

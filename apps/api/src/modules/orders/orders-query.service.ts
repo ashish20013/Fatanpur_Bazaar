@@ -97,7 +97,9 @@ export class OrdersQueryService {
     const toReview = viewer === 'CUSTOMER' ? targets.filter((x) => inTime || x.mine) : [];
     const payable = String(order.final_grand_total ?? order.grand_total);
     const showOtp = viewer === 'CUSTOMER' && assignment && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(status);
+    const shops = viewer === 'CUSTOMER' && order.order_type === 'DELIVERY' ? ((await this.db('order_items as i').join('sellers as s', 's.id', 'i.seller_id').where({ 'i.order_id': order.id as number, 'i.is_removed': 0, 's.is_default': 0, 's.status': 'ACTIVE' }).whereNotNull('s.user_id').distinct('s.id', 's.name')) as { id: number; name: string }[]) : [];
     return {
+      shops: shops.map((s) => ({ id: Number(s.id), name: s.name })),
       orderNumber: String(order.order_number),
       status,
       statusLabelHi: ORDER_STATUS_LABEL_HI[status],

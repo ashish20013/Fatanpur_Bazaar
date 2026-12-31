@@ -12,7 +12,8 @@ import { pickNs } from '@/lib/i18n/pick';
 import { rides as nsRides } from '@/lib/i18n/ns/rides';
 import { RateService } from './service/RateService';
 import { buttonClass } from './ui';
-import { OpenOrderChat } from './chat/OpenOrderChat';
+import { TalkButtons } from './chat/TalkButtons';
+import { rideWhen, sayStamp } from '@fb/shared-types/dist/when';
 import { LiveMap, type MapMarker, type Tiles } from './map/LiveMap';
 import { RideSos } from './RideSos';
 
@@ -60,6 +61,8 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
     }
   }
 
+  // booked for later: nobody is on the way yet, there is nothing to watch on a map
+  const ahead = v.status === 'ACCEPTED' && v.startsAt !== null && Date.parse(v.startsAt) - Date.now() > 45 * 60_000;
   // before the start he is coming to the pickup; afterwards only the way to the drop matters
   const marks: MapMarker[] = [
     ...(v.status === 'STARTED' ? [] : [{ ...v.pickup, kind: 'pickup' as const, label: r.pickup }]),
@@ -70,12 +73,17 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 py-4">
       <p className="text-sm text-ink-3 tabular-nums">{v.rideNumber}</p>
-      <h1 className="text-xl font-bold">{r.status[v.status]}</h1>
+      <h1 className="text-xl font-bold">{ahead ? rideWhen(lang).booked : r.status[v.status]}</h1>
       {v.status === 'COMPLETED' ? <RateService lang={lang} refNo={v.rideNumber} /> : null}
       <section className="space-y-1 rounded border border-line bg-card p-4 text-base">
         <p>
           <b>{r.kind[v.kind]}</b> · {rideKm(v)} km · <b className="tabular-nums">₹{v.fare}</b>
         </p>
+        {v.startsAt ? (
+          <p>
+            {rideWhen(lang).at}: <b>{sayStamp(v.startsAt, lang)}</b>
+          </p>
+        ) : null}
         <p>
           {r.pickup}: {v.pickup.label}
         </p>
@@ -103,7 +111,8 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
           </p>
         </section>
       ) : null}
-      {ON.includes(v.status) ? (
+      {ahead && chatOn ? <TalkButtons lang={lang} what="ride" refNo={v.rideNumber} base="/mera/chats" label={r.talkRider} /> : null}
+      {ON.includes(v.status) && !ahead ? (
         <section className="space-y-2 rounded border border-line bg-card p-4" aria-labelledby="rd-where" aria-live="polite">
           <h2 id="rd-where" className="text-lg font-bold">
             {r.where}
@@ -117,10 +126,10 @@ export function RideDetail({ lang, initial, check, chatOn = false, map }: { lang
             <p className="text-base text-ink-2">{r.whereNone}</p>
           )}
           <LiveMap lang={lang} map={map} label={r.where} height={260} markers={marks} trip={{ kind: 'RIDE', no: v.rideNumber, leg: v.status }} />
-          {chatOn ? <OpenOrderChat lang={lang} orderNumber={v.rideNumber} endpoint={`/chats/ride/${v.rideNumber}`} base="/mera/chats" label={r.talkRider} /> : null}
+          {chatOn ? <TalkButtons lang={lang} what="ride" refNo={v.rideNumber} base="/mera/chats" label={r.talkRider} /> : null}
         </section>
       ) : null}
-      {ON.includes(v.status) ? <RideSos lang={lang} rideNumber={v.rideNumber} /> : null}
+      {ON.includes(v.status) && !ahead ? <RideSos lang={lang} rideNumber={v.rideNumber} /> : null}
       {v.status === 'PENDING_PAYMENT' ? (
         <button
           type="button"

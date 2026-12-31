@@ -10,6 +10,7 @@ import type { AuthUser } from '../../common/types';
 import { DEFAULT_TRACK_CONFIG, evaluatePing, newTrackState, type TrackState } from '../../domain/tracking-filter';
 import { AuditService } from '../audit/audit.service';
 import { EscalationsService } from '../escalations/escalations.service';
+import { RingsService } from '../escalations/rings.service';
 import type { Leg } from '../location/routing.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
@@ -37,6 +38,7 @@ export class MedTripsService {
     private readonly notify: NotificationService,
     private readonly gateway: TrackingGateway,
     private readonly escalations: EscalationsService,
+    private readonly rings: RingsService,
     private readonly wallet: WalletService,
     private readonly audit: AuditService,
   ) {}
@@ -72,7 +74,7 @@ export class MedTripsService {
   // ── whose phone rings ──
   private async plan(): Promise<{ delivery: number; gapDelivery: number; only: number; gapOnly: number }> {
     const [delivery, gapDelivery, only, gapOnly] = await Promise.all([
-      this.settings.int('ride_ring_delivery_times', 2), this.settings.int('ride_ring_delivery_gap', 2), this.settings.int('ride_ring_only_times', 3), this.settings.int('ride_ring_only_gap', 1),
+      this.settings.int('ride_ring_delivery_times', 2), this.settings.int('ride_ring_delivery_gap', 2), this.settings.int('ride_ring_only_times', 2), this.settings.int('ride_ring_only_gap', 1),
     ]);
     return { delivery: Math.max(0, delivery), gapDelivery: Math.max(1, gapDelivery), only: Math.max(0, only), gapOnly: Math.max(1, gapOnly) };
   }
@@ -86,7 +88,8 @@ export class MedTripsService {
     const t = await this.row(tripId);
     if (t.status !== 'SEARCHING' || t.escalated_at) return;
     const plan = await this.plan();
-    const free = await this.free(Number(t.customer_id));
+    const busy = await this.rings.declined('MED_RIDER', tripId);
+    const free = (await this.free(Number(t.customer_id))).filter((x) => !busy.has(x.id));
     const was = Number(t.ring_step);
     let step = was;
     if (step < plan.delivery && !free.some((x) => !x.rideOnly)) step = plan.delivery;
@@ -168,10 +171,26 @@ export class MedTripsService {
       if (t.status !== 'TAKEN') throw conflict('सामान ले लेने के बाद काम नहीं छोड़ सकते — कस्टमर केयर से बात करें', { status: t.status }, 'You already have the parcel: talk to customer care');
       this.track.delete(tripId);
       await trx('med_trips').where({ id: tripId }).update({ status: 'SEARCHING', rider_id: null, taken_at: null, ring_step: 0, next_ring_at: null, escalated_at: null, searching_since: trx.fn.now(), last_lat: null, last_lng: null, last_accuracy_m: null, last_at: null });
+      await this.rings.askAgain('MED_RIDER', tripId, u.id, trx);
       await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'med.trip_give_back', entityType: 'med_trip', entityId: tripId, reason, ip }, trx);
     });
     await this.ring(tripId);
     this.push(await this.row(tripId));
+  }
+  /** "I am busy": not rung again for this parcel; when his whole group is busy the next one rings at once. */
+  async decline(u: AuthUser, tripId: number): Promise<{ ok: true }> {
+    const t = await this.row(tripId);
+    if (t.status !== 'SEARCHING') return { ok: true };
+    const me = (await this.db('staff_profiles').where({ user_id: u.id }).first('ride_only')) as { ride_only: number } | undefined;
+    if (!me || (Number(me.ride_only) && !(await this.outsideTurn(t)))) throw notFound();
+    if (!(await this.rings.decline('MED_RIDER', tripId, u.id)) || t.escalated_at) return { ok: true };
+    const plan = await this.plan();
+    const outside = Number(t.ring_step) > plan.delivery;
+    const busy = await this.rings.declined('MED_RIDER', tripId);
+    if ((await this.free(Number(t.customer_id))).some((x) => x.rideOnly === outside && !busy.has(x.id))) return { ok: true };
+    if (outside) await this.escalate(t, plan.delivery + plan.only);
+    else await this.ring(tripId);
+    return { ok: true };
   }
   async mine(trx: Trx, u: AuthUser, tripId: number): Promise<Row> {
     const t = (await trx('med_trips').where({ id: tripId, rider_id: u.id }).forUpdate().first()) as Row | undefined;
@@ -186,7 +205,7 @@ export class MedTripsService {
     const p = (await this.db('staff_profiles').where({ user_id: u.id }).first('is_available', 'ride_only')) as { is_available: number; ride_only: number } | undefined;
     const active = (await this.base().where('t.rider_id', u.id).whereIn('t.status', ON).orderBy('t.id')) as Row[];
     let waiting: Row[] = [];
-    if (Number(p?.is_available)) waiting = (await this.base().where('t.status', 'SEARCHING').whereNot('o.customer_id', u.id).orderBy('t.id').limit(20)) as Row[];
+    if (Number(p?.is_available)) waiting = (await this.base().where('t.status', 'SEARCHING').whereNotExists(this.db('job_declines as x').whereRaw("x.kind = 'MED_RIDER' AND x.ref_id = t.id").where('x.user_id', u.id)).whereNot('o.customer_id', u.id).orderBy('t.id').limit(20)) as Row[];
     if (Number(p?.ride_only)) {
       const own = (await this.plan()).delivery;
       waiting = waiting.filter((t) => t.escalated_at !== null || Number(t.ring_step) > own);

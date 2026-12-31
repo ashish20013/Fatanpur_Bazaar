@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { DealView, RideVehicleCard, RideVehicleKind } from '@fb/shared-types';
+import type { ChatView, DealView, RideVehicleCard, RideVehicleKind } from '@fb/shared-types';
+import { talkWords } from '@fb/shared-types/dist/talk';
+import { startCall } from '@/lib/call-bus';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
@@ -22,13 +24,16 @@ export function RideLater({ lang, cards, loggedIn }: { lang: Lang; cards: RideVe
   const kinds = [...new Set(cards.map((c) => c.kind))];
   const shown = cards.filter((c) => !kind || c.kind === kind);
 
-  async function talk(id: number): Promise<void> {
+  async function talk(id: number, ring = false): Promise<void> {
     if (!loggedIn) return router.push(`/login?next=${encodeURIComponent('/sawari')}`);
     setErr(null);
     setBusy(id);
     try {
       const v = await call<DealView>('/deals', { method: 'POST', body: { vehicleId: id } });
-      router.push(`/mera/deals/${v.dealNumber}`);
+      if (ring) {
+        startCall({ conversationId: (await call<ChatView>(`/chats/deal/${v.dealNumber}`, { method: 'POST', body: {} })).id });
+        setBusy(null);
+      } else router.push(`/mera/deals/${v.dealNumber}`);
     } catch (e) {
       setErr(errText(e, lang));
       setBusy(null);
@@ -80,6 +85,7 @@ export function RideLater({ lang, cards, loggedIn }: { lang: Lang; cards: RideVe
             <button type="button" disabled={busy !== null} onClick={() => void talk(c.vehicleId)} className={buttonClass('secondary', 'md', true)}>
               {d.talk}
             </button>
+            {c.talk?.call ? <button type="button" disabled={busy !== null} onClick={() => void talk(c.vehicleId, true)} className={buttonClass('secondary', 'md', true)}>{talkWords[lang].callBtn}</button> : null}
           </li>
         ))}
       </ul>

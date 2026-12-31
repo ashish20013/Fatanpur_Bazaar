@@ -11,8 +11,8 @@ import { openConsultPayment } from '../../services/gateway';
 import { Button } from '../../components/Button';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useT } from '../../store/lang';
-import { useSettings } from '../../store/settings';
 import { consultDict } from '../../i18n/consult';
+import { TalkButtons } from '../../components/TalkButtons';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Consultation'>;
 export type ConsultView = { number: string; status: string; date: string; start: string; end: string; doctor: { name: string; qualification: string; speciality: string; regNo: string; council: string }; patientName: string; patientAge: number; patientGender: 'F' | 'M' | 'O'; problem: string; fee: string; refunded: string; cancelReason: string | null; canPay: boolean; canCancel: boolean; cancelHours: number; hasRx?: boolean };
@@ -23,7 +23,6 @@ export default function ConsultationScreen({ route, navigation }: Props): React.
   const { lang } = useLang();
   const d = consultDict[lang === 'en' ? 'en' : 'hi'];
   const talk = useT().support;
-  const { supportChatOn } = useSettings();
   const no = route.params.number;
   const [c, setC] = useState<ConsultView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,7 +94,7 @@ export default function ConsultationScreen({ route, navigation }: Props): React.
         <View style={[styles.card, { gap: space[2] }]}>
           <Text style={styles.meta}>{room?.open ? d.videoNow : d.videoWait(sayTime(room ? new Date(Date.parse(room.opensAt) + 5.5 * 3_600_000).toISOString().slice(11, 16) : c.start, lang === 'en' ? 'en' : 'hi'))}</Text>
           <Button label={d.video} disabled={!room?.open} onPress={() => startCall({ consultNumber: c.number })} />
-          {supportChatOn ? <Button variant="secondary" label={talk.talkDoctor} onPress={() => void api.post<{ id: number }>(`/chats/consult/${c.number}`, {}).then((v) => navigation.navigate('Chat', { id: v.id }), (e: unknown) => setErr(errText(e)))} /> : null}
+          <TalkButtons lang={lang === 'en' ? 'en' : 'hi'} what="consult" refNo={c.number} label={talk.talkDoctor} onChat={(id) => navigation.navigate('Chat', { id })} />
         </View>
       ) : null}
       {rx ? (

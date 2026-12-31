@@ -139,6 +139,8 @@ const BookSchema = QuoteSchema.extend({
   payMethod: z.enum(['WALLET', 'ONLINE']),
   quotedFare: z.string().regex(/^\d{1,6}(\.\d{1,2})?$/),
   note: z.string().trim().max(200).optional(),
+  /** the day and hour he wants it; nothing = now */
+  startsAt: z.iso.datetime({ offset: true }).transform((v) => new Date(v)).nullable().optional(),
 }).strict();
 const ClientQuery = z.object({ client: z.enum(['web', 'app']).default('web') });
 const CancelSchema = z.object({ reason: z.string().trim().max(255).optional() }).strict();
@@ -230,6 +232,13 @@ export class RiderRidesController {
   @Get()
   board(@CurrentUser() u: AuthUser): Promise<unknown> {
     return this.svc.riderBoard(u);
+  }
+
+  @Post(':no/decline')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'ride_decline', by: 'user', limit: 60, windowSec: 600 })
+  decline(@Param('no') no: string, @CurrentUser() u: AuthUser): Promise<{ ok: true }> {
+    return this.svc.decline(u, rideNo(no));
   }
 
   @Post(':no/accept')

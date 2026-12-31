@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, isFeatureOn, ROLE_HOME, roleWords, type MeResponse, type Permission } from '@fb/shared-types';
+import { JOIN_ROLES, MENU_DOORS, doorOpen, joinOpen, isFeatureOn, ROLE_HOME, roleWords, talkWords, type MeResponse, type Permission } from '@fb/shared-types';
 import { StaffNav, type StaffLink } from '@/components/admin/StaffNav';
 import { BagBar } from '@/components/BagBar';
 import { CareFab } from '@/components/CareFab';
@@ -122,6 +122,7 @@ function staffLinks(me: MeResponse, lang: Lang, chatOn: boolean, ridesOn = false
       ? [
           // C292 — who works as what
           { href: '/admin/roles', label: roleWords[lang].menu, icon: 'users-group', group: 'Team' },
+          { href: '/admin/talk', label: talkWords[lang].menu, icon: 'message', group: 'Team' },
           { href: '/admin/features', label: 'Features (owner)', icon: 'bolt', group: 'System' },
           { href: '/admin/maps', label: 'Maps (owner)', icon: 'map-2', group: 'System' },
           // v2 P2.4 (A32) — change any UI wording, Hindi or English.

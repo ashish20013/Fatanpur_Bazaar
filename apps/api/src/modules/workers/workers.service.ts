@@ -14,6 +14,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { OrderStateService, SYSTEM_ACTOR, type TransitionCtx } from '../orders/order-state.service';
 import { SettingsService } from '../settings/settings.service';
 import { EscalationsService } from '../escalations/escalations.service';
+import { RingsService } from '../escalations/rings.service';
 
 const ACTIVE = ['OFFERED', 'ACCEPTED', 'PICKED_UP'];
 type OrderRow = { id: number; order_number: string; status: string; customer_id: number; order_type: string; items_total: string; final_items_total: string | null; visiting_charge: string | null; ship_village: string | null; confirmed_at: Date | null };
@@ -41,6 +42,7 @@ export class WorkersService implements OnModuleInit {
     private readonly cron: CronService,
     private readonly gateway: TrackingGateway,
     private readonly escalations: EscalationsService,
+    private readonly rings: RingsService,
   ) {}
 
   onModuleInit(): void {
@@ -89,7 +91,7 @@ export class WorkersService implements OnModuleInit {
   }
 
   /** Ring every available worker with a matching skill. */
-  private async offer(orderNumber: string, cats: number[]): Promise<void> {
+  private async offer(orderNumber: string, cats: number[], turn = 1): Promise<void> {
     const workers = (await this.db('users as u')
       .join('worker_profiles as w', 'w.user_id', 'u.id')
       .join('worker_skills as s', 's.user_id', 'u.id')
@@ -107,7 +109,7 @@ export class WorkersService implements OnModuleInit {
         linkUrl: '/worker',
         channels: ['IN_APP', 'PUSH'],
         data: { kind: 'worker_offer', orderNumber, ring: '1' },
-        dedupeKey: `worker:offer:${orderNumber}:${w.id}`,
+        dedupeKey: `worker:offer:${orderNumber}:${w.id}${turn > 1 ? `:${turn}` : ''}`,
       });
       this.gateway.emitChat(Number(w.id), 'worker.offer', { orderNumber });
     }
@@ -328,6 +330,19 @@ export class WorkersService implements OnModuleInit {
   /** Cron: a paid worker booking nobody took within worker_accept_minutes → admin alert + record, once per wait. */
   async escalate(): Promise<string> {
     const mins = await this.settings.int('worker_accept_minutes', 30);
+    const young = (await this.db('orders as o')
+      .join('service_bookings as b', 'b.order_id', 'o.id')
+      .where({ 'o.status': 'SCHEDULED', 'o.order_type': 'SERVICE' })
+      .whereNull('b.worker_escalated_at')
+      .whereNull('b.technician_id')
+      .whereRaw('COALESCE(o.confirmed_at, o.placed_at) >= NOW() - INTERVAL ? MINUTE', [mins])
+      .limit(100)
+      .select('o.id', 'o.order_number', this.db.raw('COALESCE(o.confirmed_at, o.placed_at) AS since'))) as { id: number; order_number: string; since: Date }[];
+    for (const r of young) {
+      const cats = await this.orderCategories(r.id);
+      const turn = cats.length ? await this.rings.next('worker', 'WORKER_ACCEPT', Number(r.id), r.since, mins * 60) : null;
+      if (turn) await this.offer(r.order_number, cats, turn);
+    }
     const late = (await this.db('orders as o')
       .join('service_bookings as b', 'b.order_id', 'o.id')
       .where('o.status', 'SCHEDULED')
