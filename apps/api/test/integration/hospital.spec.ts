@@ -173,7 +173,7 @@ describe('hospitals (P14i)', () => {
     assert.equal((await see(late, d)).status, 'COMING');
     assert.deepEqual(await kinds(), ['CARE_GO:closed']);
     assert.equal((await t.db('notifications').where({ user_id: d.id, type: 'care.coming' })).length, 1);
-    await t.db('care_centres').update({ emergency: 0, open_from: '00:00', open_to: '00:01' });
+    await t.db('care_centres').update({ emergency: 0, off_days: '0,1,2,3,4,5,6' });
     assert.equal((await book(d, h, [opd], { ...o, addressId: d.addressId })).status, 409, 'closed now');
     // nobody at all for an hour: the money goes back by itself
     const e = await customer();
