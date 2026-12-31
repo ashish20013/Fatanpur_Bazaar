@@ -1,6 +1,6 @@
 // react-native for the browser harness = react-native-web + small stand-ins for Android-only APIs.
 export * from 'react-native-web/dist/index.js';
-import { NativeModules as WebNativeModules } from 'react-native-web/dist/index.js';
+import { DeviceEventEmitter, NativeModules as WebNativeModules } from 'react-native-web/dist/index.js';
 // The phone's speech recognition: a flow sets globalThis.__FB_SPEECH__ to the words, or to { code } for a problem.
 type Phone = { status: Record<string, unknown>; launch: unknown; calls: unknown[][] };
 /** C258 — the phone's own ringing: a flow sets what the phone allows and what was tapped, and reads what the app asked for. */
@@ -18,6 +18,15 @@ export const NativeModules = {
       const l = phone().launch;
       phone().launch = null;
       return l;
+    },
+  },
+  // C304 — __FB_COPIED__ = { at, text }: what was copied on the phone; an SMS is played with DeviceEventEmitter 'otp.sms'
+  FbOtp: {
+    listen: async (): Promise<boolean> => true,
+    stop: (): void => undefined,
+    copiedSince: async (since: number): Promise<string | null> => {
+      const c = (globalThis as { __FB_COPIED__?: { at: number; text: string } }).__FB_COPIED__;
+      return c && c.at > since ? c.text : null;
     },
   },
   // v2 P11c — what the app says is kept in __FB_SAID__; __FB_VOICE__ = 'NONE' plays a phone without a Hindi voice
@@ -52,6 +61,7 @@ export const NativeModules = {
     cancel: (): void => undefined,
   },
 };
+(globalThis as unknown as { __fbSms: (text: string) => void }).__fbSms = (text) => DeviceEventEmitter.emit('otp.sms', text);
 export const PermissionsAndroid = {
   PERMISSIONS: new Proxy({}, { get: (_t, k) => `android.permission.${String(k)}` }) as Record<string, string>,
   RESULTS: { GRANTED: 'granted', DENIED: 'denied', NEVER_ASK_AGAIN: 'never_ask_again' },

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Alert, AppState, type AppStateStatus } from 'react-native';
 import type { AuthResponse, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
 import { getWorkRole, setStaffMode, setWorkRole } from '../services/storage';
+import { expectOtp } from '../services/otpFill';
 import { AuthApi } from '../services/auth';
 import { actingRole, api, onUnauthorized, restoreTokens, setActingRole } from '../services/api';
 import { connectSocket, disconnectSocket, rejoinSocket } from '../services/socket';
@@ -113,7 +114,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     return () => sub.remove();
   }, [status, loadMe]);
 
-  const sendOtp = useCallback((phone: string, purpose: 'LOGIN' | 'STAFF_LOGIN' = 'LOGIN') => AuthApi.sendOtp(phone, purpose), []);
+  const sendOtp = useCallback(async (phone: string, purpose: 'LOGIN' | 'STAFF_LOGIN' = 'LOGIN') => {
+    await expectOtp();
+    return AuthApi.sendOtp(phone, purpose);
+  }, []);
 
   const enter = useCallback(async (res: AuthResponse): Promise<VerifyResult> => {
     // Provisional: everything /auth/me adds is either cosmetic (referral code) or permission

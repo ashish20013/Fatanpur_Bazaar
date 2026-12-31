@@ -17,6 +17,14 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-31 20:59 IST — OTP apne aap bharta hai (website aur app)
+Kya maanga gaya: owner 31 Dec 20:48: OTP website aur app me auto fill ho.
+Kya kiya: C304. App me ek chhota native hissa (Google ki free library), WhatsApp ke liye copy kiya code. Website par paste button. versionCode 13 (2.2).
+DB: kuch nahi. OTP provider, template, had: jaisa tha waisa.
+Test: shared 130/130 · app aur website flow `flow-otp` 12/12 · Kotlin compile. Emulator par asli SMS ki jaanch commit par aati hai.
+Nahi jaancha: asli phone par MiniMoth ka SMS aur WhatsApp.
+Owner ko karna hai: staging, live, phir PC par bundle.
+
 ## 2026-12-31 20:10 IST — 4 ghanti phir admin, aage ki sawari, chat/call ka panel, bada icon, poori jaanch
 Kya maanga gaya: owner 31 Dec 06:42 ki 5 baatein: delivery boy + rider pehle, phir bahar wala rider; har kaam me 4 ghanti (panel se), phir admin; seedhi chat aur call, control Global Admin ke paas; icon ki likhawat badi; version; chaabi `D:\fb` me; poori jaanch aur suraksha jaanch.
 Kya kiya: C299–C303. Website aur app dono. Panel: Team → Kaun kisse baat kare; Settings → Order aur Rides. App 2.2 (12). `ws` ki 2 kamzori band.

@@ -757,3 +757,8 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - Buttons: `TalkButtons` (web and app) asks `GET /chats/can/:what/:ref`; cards of a list bring `talk: {chat, call}` themselves.
 - Panel: web `TalkAdmin.tsx`, app `AdminTalk.tsx`; `TalkForPerson` is the same for one partner in Partner applications.
 - Tests: `talk.spec.ts`, RD-24 to RD-26, POOL C299, shared `talk.test.js` and `when.test.js`, harness `flow-talk.cjs`.
+
+## The login code fills itself (C304)
+- App: `OtpModule.kt` (SMS User Consent of Play services, no SMS permission) and `services/otpFill.ts`. `sendOtp` in `store/auth.tsx` starts the listening before the code is asked for; `useOtpFill` on the code page takes it. On coming back to the app only text copied after the request is looked at, and only six bare digits are used.
+- Website: `LoginForm.tsx`: `autocomplete="one-time-code"`, WebOTP, paste button. WebOTP asks only when the SMS ends in `@fatanpurbazaar.com #123456`; today's provider writes its own text.
+- Reading a code out of a text: shared `otp-text.ts`. Tests: `otp-text.test.js`, harness `flow-otp.cjs`, emulator `06-otp-*.yaml` (a real SMS is sent to the emulator).

@@ -32,6 +32,7 @@ export const hi = {
     otpTitle: 'OTP डालें',
     otpSubtitle: (phone: string) => `${phone} पर भेजा गया कोड डालें`,
     otpHelp: 'OTP 5 मिनट में समय सीमा खत्म',
+    otpFill: 'SMS आए और फ़ोन पूछे तो हाँ दबाएँ, कोड अपने-आप भर जाएगा। WhatsApp पर आए तो वहाँ कोड कॉपी करके यहाँ लौट आएँ।',
     verify: 'लॉगिन करें',
     resendIn: (s: number) => `${s} सेकंड बाद दोबारा भेजें`,
     resend: 'OTP दोबारा भेजें',

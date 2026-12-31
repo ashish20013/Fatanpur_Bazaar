@@ -364,6 +364,7 @@
 | C301 | Kaun kisse baat kare (§9.1 aur C135 panel ke haath) | Owner 31 Dec. Har kaam ke liye chat aur call alag: dono, sirf grahak, sirf partner, ya band. Kram: us vyakti ka niyam → shreni → poora kaam → shuru ka niyam. Kaun dekhe aur kis staff ke paas jaaye, yeh bhi wahin. Dukandar ↔ grahak shuru me band (C135), owner khol sakta hai. Doctor ki phone call aur mareez ki baat dekhna kisi niyam se nahi khulta. Partner ko manzoor karne wala staff sirf usi vyakti ka niyam rakh sakta hai, baaki sirf Global Admin |
 | C302 | Icon ki likhawat | Dono line poori chaudai, site se sawa guna oonchi aur moti, kinare par kam jagah. Naam har phone me angrezi me Fatanpur Bazaar |
 | C303 | "Vyast hoon" kaun daba sakta hai | Jaanch me mila: koi bhi rider kisi bhi order par (pura ho chuka ho tab bhi) "mana" likh sakta tha. Ab sirf us kaam par jo us waqt usi se poocha gaya hai, aur dobara dabane se aglon ki baari jaldi nahi aati |
+| C304 | OTP apne aap bhare | Owner 31 Dec. App: SMS aaye to phone khud ek baar poochta hai, haan par code bhar jaata hai (Google SMS User Consent, koi SMS permission nahi). WhatsApp ka message koi app nahi padh sakta: wahan "Copy code" dabakar lautne par bharta hai, sirf OTP maangne ke baad copy hua 6 ank ka code. Website: browser ka autofill, aur "copy kiya hua code daalen" button. Code bharne ke baad login khud nahi dabta, taaki dost ka referral code daalne ka mauka rahe. OTP bhejne ka config nahi chhua |
 
 ## G. Khule sawaal (10 Dec)
 

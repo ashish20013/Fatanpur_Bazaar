@@ -47,6 +47,7 @@ export const appEn: AppDict = {
     otpTitle: 'Enter the OTP',
     otpSubtitle: (phone: string) => `Enter the code sent to ${phone}`,
     otpHelp: 'The OTP expires in 5 minutes',
+    otpFill: 'If it comes by SMS and the phone asks, say yes and the code fills itself. If it comes on WhatsApp, copy the code there and come back here.',
     verify: 'Log in',
     resendIn: (s: number) => `Send again in ${s} seconds`,
     resend: 'Send the OTP again',

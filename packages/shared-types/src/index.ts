@@ -34,3 +34,4 @@ export * from './notify-topics';
 export * from './board';
 export * from './board-form';
 export * from './board-words';
+export * from './otp-text';

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/RootNavigator';
@@ -16,6 +16,7 @@ import { GuideBar } from '../../components/GuideBar';
 import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { useLang, useT } from '../../store/lang';
 import { useSettings } from '../../store/settings';
+import { useOtpFill } from '../../services/otpFill';
 import { clearInvite, pendingInvite, type InviteSource } from '../../services/invite';
 
 /** A3: OTP verify (+ implicit registration for a brand-new phone). Single input, paste-friendly. */
@@ -41,6 +42,11 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     });
   }, []);
   const [error, setError] = useState<string | null>(null);
+  useOtpFill((code) => {
+    setOtp(code);
+    setError(null);
+    Keyboard.dismiss();
+  });
   const [loading, setLoading] = useState(false);
   const [lock, setLock] = useState<MfaChallenge | null>(null);
   const [resendLeft, setResendLeft] = useState(resendAfter);
@@ -115,8 +121,10 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
           maxLength={8}
           error={error ?? undefined}
           autoFocus
+          oneTimeCode
         />
         <Text style={styles.help}>{hi.auth.otpHelp}</Text>
+        <Text style={styles.fill}>{hi.auth.otpFill}</Text>
 
         {/* owner 31 Dec: only the code here. The name is asked once, of a new customer, on the next page. */}
         {referralOn && !friend ? (
@@ -162,6 +170,7 @@ const styles = StyleSheet.create({
   title: { fontSize: t.xxl, fontWeight: '700', color: colors.ink, textAlign: 'center' },
   subtitle: { fontSize: t.base, color: colors.ink2, textAlign: 'center', marginTop: space[2], marginBottom: space[6] },
   help: { fontSize: t.xs, color: colors.ink3, marginTop: -space[2], marginBottom: space[2] },
+  fill: { fontSize: t.sm, color: colors.ink2, marginBottom: space[3] },
   resendRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[4] },
   resendMuted: { color: colors.ink3, fontSize: t.sm },
   resendActive: { color: colors.g700, fontWeight: '600', fontSize: t.sm },

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import type { AuthUser, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
+import { copiedOtp } from '@fb/shared-types/dist/otp-text';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { auth as nsAuth } from '@/lib/i18n/ns/auth';
@@ -67,6 +68,9 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
     }
   }, []);
   const [cooldown, setCooldown] = useState(0);
+  const [sent, setSent] = useState(0);
+  const [canPaste, setCanPaste] = useState(false);
+  useEffect(() => setCanPaste(Boolean(navigator.clipboard?.readText)), []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   /*
@@ -93,6 +97,28 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
     return () => clearTimeout(id);
   }, [cooldown]);
 
+  // C304 — the code fills itself. The keyboard's own offer needs only autocomplete; this is Chrome's one-tap question,
+  // which Chrome asks when the SMS ends in "@fatanpurbazaar.com #123456".
+  useEffect(() => {
+    if (step !== 'otp' || !('OTPCredential' in window)) return;
+    const stop = new AbortController();
+    navigator.credentials.get({ otp: { transport: ['sms'] }, signal: stop.signal } as CredentialRequestOptions).then(
+      (c) => {
+        const code = copiedOtp((c as unknown as { code?: string } | null)?.code ?? '');
+        if (code) setOtp(code);
+      },
+      () => undefined,
+    );
+    return () => stop.abort();
+  }, [step, sent]);
+
+  /** A code that came on WhatsApp and was copied there. */
+  async function paste(): Promise<void> {
+    const code = copiedOtp(await navigator.clipboard.readText().catch(() => ''));
+    setErr(code ? null : t.auth.pasteNone);
+    if (code) setOtp(code);
+  }
+
   async function send(): Promise<void> {
     if (!/^[6-9]\d{9}$/.test(phone)) {
       setErr(t.auth.phoneHint);
@@ -104,6 +130,7 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
       const r = await post<OtpSendResponse>('otp-send', { phone });
       setCooldown(r.resendAfter ?? 60);
       setStep('otp');
+      setSent((n) => n + 1);
     } catch (e) {
       setErr(e instanceof Error ? e.message : t.common.error);
     } finally {
@@ -267,6 +294,11 @@ export function LoginForm({ lang, next, guideOn = false }: { lang: Lang; next?: 
             placeholder="• • • • • •"
             className={`${field} h-14 text-center text-2xl tabular-nums tracking-[0.5em]`}
           />
+          {canPaste ? (
+            <button type="button" onClick={() => void paste()} className={buttonClass('secondary', 'md', true)}>
+              {t.auth.paste}
+            </button>
+          ) : null}
           <details open={refFromLink ? true : undefined} className="group rounded border border-line bg-paper/60 px-3 py-2">
             <summary className="cursor-pointer list-none text-base font-semibold text-em-800">
               <Icon name="user-plus" size={16} className="mr-1 inline" /> {t.auth.referralAsk}
