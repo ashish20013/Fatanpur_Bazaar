@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { otherBazaarLink } from '@fb/shared-types';
 import { safeApi } from '@/lib/api';
+import { SETTINGS_TAG } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -12,7 +13,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
  * target never comes from the request).
  */
 export default async function OtherBazaar(): Promise<never> {
-  const raw = await safeApi<Record<string, string | null>>('/content/settings', {}, 60);
+  const raw = await safeApi<Record<string, string | null>>('/content/settings', {}, 60, [SETTINGS_TAG]);
   const link = otherBazaarLink(raw);
   if (!link) notFound();
   redirect(link.url);

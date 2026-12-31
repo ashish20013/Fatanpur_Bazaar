@@ -71,12 +71,12 @@ export class AuthController {
   @Post('link/mail/verify')
   @HttpCode(200)
   linkMail(@Body(new ZodPipe(LinkMailSchema)) b: z.infer<typeof LinkMailSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
-    return this.contacts.addMail(u, b.email, b.otp, clientIp(req));
+    return this.contacts.addMail(u, b.email, b.otp, sessionIdFrom(req), clientIp(req));
   }
 
   @Delete('link/mail')
   async unlinkMail(@CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
-    await this.contacts.removeMail(u, clientIp(req));
+    await this.contacts.removeMail(u, sessionIdFrom(req), clientIp(req));
     return { ok: true };
   }
 

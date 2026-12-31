@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import type { AuthUser, ContactAsk, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
+import type { AuthUser, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
 import { contactWords } from '@fb/shared-types/dist/contact-words';
 import { cleanEmail } from '@fb/shared-types/dist/email';
 import { copiedOtp } from '@fb/shared-types/dist/otp-text';
@@ -27,11 +27,9 @@ interface VerifyOut {
   user: AuthUser;
   redirect: string;
   isNewUser: boolean;
-  ask?: ContactAsk | null;
 }
 
 const LockStep = dynamic(() => import('./LockStep').then((m) => m.LockStep));
-const AskContact = dynamic(() => import('./ContactAdd').then((m) => m.AskContact));
 
 export async function post<T>(action: string, body: Record<string, unknown>): Promise<T> {
   let res: Response;
@@ -63,7 +61,6 @@ export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lan
   const [by, setBy] = useState<'phone' | 'mail'>('phone');
   const mail = by === 'mail';
   const [email, setEmail] = useState('');
-  const [ask, setAsk] = useState<{ kind: ContactAsk; to: string } | null>(null);
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -163,7 +160,6 @@ export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lan
       const r = await post<VerifyOut | MfaChallenge>(mail ? 'mail-verify' : 'otp-verify', {
         ...(mail ? { email } : { phone }),
         otp,
-        canAsk: true,
         referralCode: referral.trim() || undefined,
         referralSource: referral.trim() ? (refFromLink ? 'LINK' : 'CODE') : undefined,
       });
@@ -174,9 +170,7 @@ export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lan
       // ⚠️ Redirect backend ke role se aata hai — client apna role tay nahi karta.
       // ⚠️ `next` is sanitised: only same-site paths (no //host, no scheme) — no open redirect.
       if (r.user.role === 'CUSTOMER') {
-        const to = safeNext(next) ?? r.redirect;
-        if (r.ask) setAsk({ kind: r.ask, to });
-        else go(to);
+        go(safeNext(next) ?? r.redirect);
         return;
       }
       // Staff choose. This is presentation only — which screens they may actually open is decided
@@ -197,18 +191,6 @@ export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lan
     router.refresh();
   }
 
-  if (ask && !choice) {
-    return (
-      <AskContact
-        kind={ask.kind}
-        lang={lang}
-        onDone={({ switched }) => {
-          if (switched && switched.user.role !== 'CUSTOMER') setChoice(switched);
-          else go(ask.to);
-        }}
-      />
-    );
-  }
   if (lock && !choice) return <LockStep lang={lang} challenge={lock} onDone={(r) => setChoice(r)} onBack={() => { setLock(null); setStep('phone'); setOtp(''); }} />;
 
   if (choice) {

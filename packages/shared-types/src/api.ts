@@ -85,10 +85,9 @@ export interface AuthResponse {
   refreshToken?: string;
   redirect: string;
   isNewUser: boolean;
-  /** C305 — what this account lacks, once in its life; only when the client said it can ask (`canAsk`) */
-  ask?: ContactAsk | null;
 }
-export type ContactAsk = 'PHONE' | 'EMAIL';
+/** The two things that can open an account (C305). */
+export type ContactKind = 'PHONE' | 'EMAIL';
 /** The number was proved. `switched`: it already had an account, which now has this email too, and the login moved there. */
 export type LinkPhoneResult = { switched: false; phone: string } | ({ switched: true } & AuthResponse);
 /** Staff with the second lock (C268): the OTP was right, but no session is given until the app's code is. */

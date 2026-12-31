@@ -17,6 +17,17 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2027-01-01 02:28 IST — Email/number jodna sirf Profile me (C306), panel ka switch turant, final suraksha jaanch
+Kya maanga gaya: owner 1 Jan 01:36: login ke waqt number/email jodne ka page kabhi nahi, sirf Profile me marzi se; "email se login" button nahi dikha; 31 Dec subah 4 baje ke baad ka kaam dobara jaancho; ant me suraksha, login aur ijaazat ka audit; phir staging, live, app.
+Kya kiya: C306. Login ke baad wala page website aur app dono se hataya; Profile me sabke liye "लॉगिन किससे". Button na dikhne ki wajah: website settings ki copy 5 minute aur ek purana page rakhti thi; ab panel me save hote hi copy hatti hai.
+Dobara padhne par mila aur theek hua (SECURITY_AUDIT §17): email hatne/badalne par us khaate ke login band; ek mailbox aur ek IP ki din ki had; activity record me email dhaki; email jaanch ka button nahi atakta; aadhe emoji wali request ka record aur notification ab nahi chhootta (`common/utils/json.ts`).
+Files: api auth (auth.service, contact, mail-code, token, controller), mail, activity, audit, jobs/queue, notifications, common/utils/json.ts, main.ts; shared api.ts, contact-words.ts; web LoginForm, ContactAdd, ProfileForm, FeaturesAdmin, lib/data, lib/api, api/bff; app ContactAdd, Otp, RootNavigator, CustomerTabs, BagBar, store/auth (AskContact hataya).
+DB: 092 me `contact_asked_at` ab nahi banta. Staging par woh column pehle se hai: khaali, kahin istemal nahi, nuksan nahi. Live par 092 abhi chali nahi.
+Test: unit 234/234 · integration 449/449 · shared 135/135 · web E2E 26/26 · website par email ka safar 12/12 · app flow mail 8, otp 12, people 12, talk 22, ring 24, sab pass · ajnabi jaanch 52,072 sawaal, server galti 0 · site-check saaf · `npm audit` 0.
+Nahi jaancha: asli phone, Gmail me pahunchna, bahar ka pentest. DKIM abhi DNS me nahi hai.
+Chhua nahi (owner ka faisla): online bhugtaan ki ek koshish fail ho to order khatam.
+Owner ko karna hai: staging build/deploy aur jaanch, phir live, phir app 2.2 (13). Live ke baad privacy policy panel se badli jaayegi (owner ki haan mil chuki).
+
 ## 2026-12-31 23:56 IST — Email se bhi login, ek hi khaata (C305); OTP ka apne aap bharna Android par saabit
 Kya maanga gaya: owner 31 Dec 23:20: OTP auto fill poora karo; login page par chhota "email se login"; number aur email ek hi khaate me; jo kami ho woh ek baar poochho; admin khaate me email jod sake; mail `contact@` se (Zoho).
 Kya kiya: C305. Website aur app dono. Panel: Settings → email jaanch ka button; Features → Email se login; People → email jodna. Emulator ki jaanch me "cut" wali galti jaanch ki apni thi (keyboard ka sujhav bhi wahi ank dikhata hai), theek ki. SMS aur copy, dono raaste emulator ki photo me bhare hue dikhe.

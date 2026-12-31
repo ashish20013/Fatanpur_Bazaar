@@ -87,7 +87,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
     if ('mfa' in json.data) return NextResponse.json({ ok: true, data: json.data });
     const auth = json.data;
     // Token cookie me; client ko sirf user + redirect milta hai.
-    const out = NextResponse.json({ ok: true, data: { user: auth.user, redirect: auth.redirect, isNewUser: auth.isNewUser, ask: auth.ask ?? null, backupCodes: auth.backupCodes } });
+    const out = NextResponse.json({ ok: true, data: { user: auth.user, redirect: auth.redirect, isNewUser: auth.isNewUser, backupCodes: auth.backupCodes } });
     for (const c of sessionCookies(auth)) out.cookies.set({ name: c.name, value: c.value, ...c.options });
     // A11 — guest cart login ke turant baad merge hota hai.
     const guest = req.cookies.get(GUEST_COOKIE)?.value;

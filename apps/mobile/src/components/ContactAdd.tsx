@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { cleanEmail, contactWords, emailTypo, type ContactAsk } from '@fb/shared-types';
+import { cleanEmail, contactWords, emailTypo, type ContactKind } from '@fb/shared-types';
 import { errText } from '../services/api';
 import { AuthApi } from '../services/auth';
 import { expectOtp, useOtpFill } from '../services/otpFill';
@@ -25,7 +25,7 @@ export function TypoHint({ value, onFix }: { value: string; onFix: (e: string) =
 }
 
 /** C305 — adds a proved number or email to the account that is logged in. `onDone(true)`: he is in his older account now. */
-export function ContactAdd({ kind, onDone, onCancel }: { kind: ContactAsk; onDone: (switched: boolean) => void; onCancel: () => void }): React.JSX.Element {
+export function ContactAdd({ kind, onDone, onCancel }: { kind: ContactKind; onDone: (switched: boolean) => void; onCancel: () => void }): React.JSX.Element {
   const w = useWords();
   const mail = kind === 'EMAIL';
   const { linkPhone, refreshMe } = useAuth();
@@ -100,11 +100,12 @@ export function ContactAdd({ kind, onDone, onCancel }: { kind: ContactAsk; onDon
             <Input label={w.phone} value={to} onChangeText={(v) => setTo(v.replace(/\D/g, '').slice(0, 10))} placeholder={w.phoneHint} keyboardType="number-pad" maxLength={10} error={err} />
           )}
           {mail ? <TypoHint value={to} onFix={setTo} /> : null}
+          {mail ? null : <Text style={[styles.small, { marginBottom: space[2] }]}>{w.oldAccount}</Text>}
           <Button label={w.sendCode} onPress={send} loading={busy} disabled={!to.trim()} />
         </>
       )}
       <View style={{ height: space[2] }} />
-      <Button label={w.skip} variant="secondary" onPress={onCancel} />
+      <Button label={w.cancel} variant="secondary" onPress={onCancel} />
     </View>
   );
 }
@@ -114,16 +115,16 @@ export function LoginContacts(): React.JSX.Element | null {
   const w = useWords();
   const { user, refreshMe } = useAuth();
   const { mailLoginOn } = useSettings();
-  const [open, setOpen] = useState<ContactAsk | null>(null);
+  const [open, setOpen] = useState<ContactKind | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   if (!user) return null;
 
   const remove = (): void =>
     Alert.alert(w.removeSure, undefined, [
-      { text: w.skip, style: 'cancel' },
+      { text: w.cancel, style: 'cancel' },
       { text: w.remove, style: 'destructive', onPress: () => void AuthApi.unlinkMail().then(refreshMe).then(() => setMsg(null), (e) => setMsg(errText(e))) },
     ]);
-  const row = (kind: ContactAsk, value: string, canChange: boolean): React.JSX.Element => (
+  const row = (kind: ContactKind, value: string, canChange: boolean): React.JSX.Element => (
     <View style={styles.item}>
       <Text style={styles.small}>{kind === 'PHONE' ? w.phone : w.email}</Text>
       <Text style={value ? styles.value : styles.small}>{value || w.none}</Text>
@@ -132,7 +133,7 @@ export function LoginContacts(): React.JSX.Element | null {
           <Pressable accessibilityRole="button" style={styles.tap} onPress={() => { setOpen(kind); setMsg(null); }}>
             <Text style={styles.link}>{value ? w.change : w.add}</Text>
           </Pressable>
-          {value ? (
+          {value && user.phone ? (
             <Pressable accessibilityRole="button" style={styles.tap} onPress={remove}>
               <Text style={styles.link}>{w.remove}</Text>
             </Pressable>

@@ -75,19 +75,20 @@ roleHome: CUSTOMER=/mera ADMIN=/admin SUPERVISOR=/supervisor DELIVERY_BOY=/deliv
 ```
 BHEJO  POST /auth/mail/send {email}
 1. feature mail_login band → 404. Email saaf karo (chhote akshar), gmail: bindi aur +… hata kar key
-2. had: key 4/15 min, IP 30/15 min, 60 s ka intezaar, din me kul `mail_otp_daily_max`
+2. had: key 4/15 min aur 12/din, IP 30/15 min aur 100/din, 60 s ka intezaar, din me kul `mail_otp_daily_max`
 3. code crypto.randomInt, sirf bcrypt hash mail_otps me, 10 min. Mail na jaye → code radd + 502 "मोबाइल नंबर से लॉगिन करें"
 4. jawab hamesha ek jaisa (khaata hai ya nahi, pata nahi chalta)
-JAANCHO POST /auth/mail/verify {email, otp, canAsk?}
+JAANCHO POST /auth/mail/verify {email, otp}
 1. sabse naya code usi email + usi kaam ka (user_id NULL = login). Koshish compare se PEHLE gini jaati hai, 5 ke baad band
 2. login_email = key wala khaata FOR UPDATE; na ho to CUSTOMER banao: phone = 'MAIL…' nishaan, phone_verified 0
 3. ADMIN/SUPERVISOR: doosra taala chalu na ho to 403 MAIL_STAFF_LOCK, warna taale ka ticket
-4. canAsk aur contact_asked_at khaali → jo kami ho (PHONE | EMAIL) `ask` me, aur wahi ek baar
+4. login ke waqt kuch aur nahi poochte. Number ya email jodna sirf Profile me, marzi par (C306)
 JODO   POST /auth/link/{mail|phone}/{send|verify}  (login ke baad)
 1. code us email/number par, aur (email me) isi user ke naam
 2. kisi ka nahi → jod do. Kisi aur ka → "khaali" = CUSTOMER, wallet 0, USED list ki kisi table me kuch nahi
    email judte waqt: doosra khaata bina number ka aur khaali ho to woh band, warna 409
    number judte waqt: mera khaata khaali ho to woh band, email us number wale khaate me, naya session wahin; warna 409
+HATAO/BADLO  email hati ya badli → us khaate ke baaki saare login band (khud kiya ho to apna wala rehta hai), purane pate par khabar
 3. band hone wale ka cart aur pata aage jaata hai; phone 'DEL…', status DELETED, session radd
 ```
 

@@ -47,6 +47,9 @@ export class MailCodeService {
     const key = emailKey(email);
     await this.limiter.hit(`mail:send:${key}`, 4, 900);
     await this.limiter.hit(`mail:send:ip:${ip}`, 30, 900);
+    // nobody may fill one mailbox, nor use up the day's letters of the whole shop from one place
+    await this.limiter.hit(`mail:day:${key}`, 12, 86_400);
+    await this.limiter.hit(`mail:day:ip:${ip}`, 100, 86_400);
     if (await this.db('mail_otps').where({ email: key }).where('created_at', '>', this.db.raw('NOW() - INTERVAL ? SECOND', [RESEND_SEC])).first('id')) {
       throw new AppError('OTP_COOLDOWN', {}, { headers: { 'Retry-After': String(RESEND_SEC) } });
     }

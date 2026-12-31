@@ -3,7 +3,7 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/RootNavigator';
-import { contactWords, type ContactAsk, type MfaChallenge } from '@fb/shared-types';
+import { contactWords, type MfaChallenge } from '@fb/shared-types';
 import { LockStep } from '../../components/LockStep';
 import { useAuth } from '../../store/auth';
 import { ApiError } from '../../services/api';
@@ -69,7 +69,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
       const r = mail ? await verifyMail(to, otp, code, code ? refSource : undefined) : await verifyOtp(to, otp, undefined, code, code ? refSource : undefined);
       void clearInvite();
       if ('mfa' in r) setLock(r);
-      else goIn(r.isNewUser, r.ask);
+      else goIn(r.isNewUser);
     } catch (e) {
       setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
     } finally {
@@ -77,7 +77,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     }
   };
 
-  const goIn = (isNewUser: boolean, ask: ContactAsk | null): void => {
+  const goIn = (isNewUser: boolean): void => {
     /*
      * Say where to go, rather than hoping a re-render lands somewhere sensible.
      *
@@ -90,7 +90,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
      * on file already and must never be asked for them a second time.
      */
     if (navigationRef.isReady()) {
-      navigationRef.reset({ index: 0, routes: [ask ? { name: 'AskContact', params: { kind: ask, isNewUser } } : { name: isNewUser ? 'Setup' : 'Tabs' }] });
+      navigationRef.reset({ index: 0, routes: [{ name: isNewUser ? 'Setup' : 'Tabs' }] });
     }
   };
 
@@ -105,7 +105,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     }
   };
 
-  if (lock) return <LockStep challenge={lock} onIn={() => goIn(false, null)} onBack={() => navigation.goBack()} />;
+  if (lock) return <LockStep challenge={lock} onIn={() => goIn(false)} onBack={() => navigation.goBack()} />;
 
   return (
     <SafeAreaView style={styles.safe}>

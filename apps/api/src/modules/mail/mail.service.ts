@@ -19,6 +19,8 @@ export interface MailProblem {
   detail: string | null;
 }
 
+class MailNotSet extends Error {}
+const NOT_SET: MailProblem = { code: 'NOT_SET', hi: 'पहले सेटिंग में ईमेल (SMTP) का सर्वर, पोर्ट (465 या 587), यूज़र और पासवर्ड भरकर सहेजें', en: 'Fill in and save the email (SMTP) server, port (465 or 587), user and password in Settings first', detail: null };
 const PORTS = new Set([465, 587, 2525]);
 
 /** C305 — our own mailbox over SMTP. Host, user and password come from the panel (Settings → Email). */
@@ -36,14 +38,14 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
 
   async send(m: Mail): Promise<void> {
     const c = await this.connection();
-    if (!c) throw new Error('mail server is not set');
+    if (!c) throw new MailNotSet();
     await c.transport.sendMail({ from: { name: await this.settings.str('site_name', 'Fatanpur Bazaar'), address: c.from }, ...m, headers: { 'Auto-Submitted': 'auto-generated' } });
   }
 
   /** Logs in at the mail server without sending anything. Null = it works. */
   async problem(): Promise<MailProblem | null> {
     const c = await this.connection();
-    if (!c) return { code: 'NOT_SET', hi: 'पहले सेटिंग में ईमेल (SMTP) का सर्वर, यूज़र और पासवर्ड भरें', en: 'Fill in the email (SMTP) server, user and password in Settings first', detail: null };
+    if (!c) return NOT_SET;
     try {
       await c.transport.verify();
       return null;
@@ -63,7 +65,7 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
     const key = sha256([host, port, user, pass, from].join('\n'));
     if (this.open?.key !== key) {
       this.open?.transport.close();
-      const transport = createTransport({ host, port, secure: port === 465, requireTLS: port !== 465, auth: { user, pass }, pool: true, maxConnections: 2, connectionTimeout: 8_000, greetingTimeout: 8_000, socketTimeout: 12_000, tls: { minVersion: 'TLSv1.2' } });
+      const transport = createTransport({ host, port, secure: port === 465, requireTLS: port !== 465, auth: { user, pass }, pool: true, maxConnections: 2, connectionTimeout: 6_000, greetingTimeout: 6_000, socketTimeout: 9_000, tls: { minVersion: 'TLSv1.2' } });
       this.open = { key, from, transport };
     }
     return this.open;
@@ -71,6 +73,7 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
 }
 
 export function explain(e: unknown): MailProblem {
+  if (e instanceof MailNotSet) return NOT_SET;
   const err = e as { code?: string; response?: string; message?: string };
   const detail = (err.response ?? err.message ?? '').replace(/\s+/g, ' ').slice(0, 160) || null;
   Log.warn('mail.refused', { code: err.code ?? null, detail });

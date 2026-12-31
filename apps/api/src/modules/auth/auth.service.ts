@@ -2,14 +2,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
-import { ROLE_HOME, type ContactAsk, type MeResponse, type MfaChallenge, type Role } from '@fb/shared-types';
+import { ROLE_HOME, type MeResponse, type MfaChallenge, type Role } from '@fb/shared-types';
 import { heldRoles } from '../../common/held-role';
 import type { AuthUser } from '../../common/types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, isDuplicateKey } from '../../common/errors';
 import { Log } from '../../common/logger';
-import { hasPhone, localPhone, maskPhone, noPhoneMark } from '../../common/utils/phone';
+import { localPhone, maskPhone, noPhoneMark } from '../../common/utils/phone';
 import { loginOtp, referralCode as newReferralCode } from '../../common/utils/ids';
 import { hmacSha256 } from '../../common/utils/hash';
 import { SettingsService } from '../settings/settings.service';
@@ -57,7 +57,6 @@ export interface VerifyResult {
   expiresIn: number;
   redirect: string;
   isNewUser: boolean;
-  ask: ContactAsk | null;
 }
 /** What a new customer proved to get in: a number, or an email address and no number. */
 interface NewCustomer {
@@ -335,7 +334,7 @@ export class AuthService {
 
     const mfa = await this.mfa.owed(user);
     if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
-    return this.openSession(user, device, isNewUser, dto.canAsk);
+    return this.openSession(user, device, isNewUser);
   }
 
   /** C305 — the same door with an email address. An address nobody has opens a customer account without a number. */
@@ -360,7 +359,7 @@ export class AuthService {
       throw new AppError('MAIL_STAFF_LOCK');
     }
     if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
-    return this.openSession(user, device, isNewUser, dto.canAsk);
+    return this.openSession(user, device, isNewUser);
   }
 
   /** Second step for staff with the lock on: the ticket from the OTP step and the authenticator's code. */
@@ -383,7 +382,7 @@ export class AuthService {
     return user;
   }
 
-  async openSession(user: SessionUser, device: DeviceInfo, isNewUser: boolean, canAsk = false): Promise<VerifyResult> {
+  async openSession(user: SessionUser, device: DeviceInfo, isNewUser: boolean): Promise<VerifyResult> {
     const issued = await this.tokens.issue({ id: user.id, role: user.role }, device);
     if (user.role !== 'CUSTOMER') await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'login.staff', entityType: 'user', entityId: user.id, ip: device.ip });
     return {
@@ -393,18 +392,7 @@ export class AuthService {
       expiresIn: issued.expiresIn,
       redirect: ROLE_HOME[user.role],
       isNewUser,
-      ask: canAsk ? await this.missingContact(user) : null,
     };
-  }
-
-  /** A customer is asked for the missing number or email once, right after a login. After that it is in his profile, and we stay quiet. */
-  private async missingContact(user: SessionUser): Promise<ContactAsk | null> {
-    if (user.role !== 'CUSTOMER' || !(await this.settings.feature('mail_login'))) return null;
-    const u = (await this.db('users').where({ id: user.id }).first('phone', 'login_email', 'contact_asked_at')) as { phone: string; login_email: string | null; contact_asked_at: string | null };
-    const missing: ContactAsk | null = !hasPhone(u.phone) ? 'PHONE' : u.login_email ? null : 'EMAIL';
-    if (!missing || u.contact_asked_at) return null;
-    await this.db('users').where({ id: user.id }).update({ contact_asked_at: this.db.fn.now() });
-    return missing;
   }
 
   /**

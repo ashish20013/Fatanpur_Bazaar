@@ -31,7 +31,7 @@ export function FeaturesAdmin({ values }: { values: Record<string, string | null
 
   function toggle(r: Row): void {
     const next = on(r.key) ? '0' : '1';
-    void a.run(r.key, () => call('/admin/settings', { method: 'PUT', body: { changes: { [r.key]: next } } }), `${r.label} is now ${next === '1' ? 'ON' : 'OFF'}. The website may take up to 5 minutes to reflect it.`);
+    void a.run(r.key, () => call('/admin/settings', { method: 'PUT', body: { changes: { [r.key]: next } } }), `${r.label} is now ${next === '1' ? 'ON' : 'OFF'}. The website shows it at once, the app when it is opened again.`);
     setPending(null);
   }
 
@@ -39,7 +39,7 @@ export function FeaturesAdmin({ values }: { values: Record<string, string | null
   const allOff = (where: 'web' | 'app'): void => {
     const changes = Object.fromEntries(SENSITIVE.filter((x) => on(x[where])).map((x) => [x[where], '0']));
     setPending(null);
-    void a.run(`off-${where}`, () => call('/admin/settings', { method: 'PUT', body: { changes } }), `All health categories are out of the ${where === 'web' ? 'website' : 'Android app'}. It may take up to 5 minutes to show.`);
+    void a.run(`off-${where}`, () => call('/admin/settings', { method: 'PUT', body: { changes } }), `All health categories are out of the ${where === 'web' ? 'website' : 'Android app'}. It shows at once on the website, in the app when it is opened again.`);
   };
   const healthSwitch = (key: string, label: string, where: string): React.ReactNode => (
     <div className="flex items-center gap-2">

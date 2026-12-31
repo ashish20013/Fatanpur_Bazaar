@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, type AppStateStatus } from 'react-native';
-import type { AuthResponse, ContactAsk, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
+import type { AuthResponse, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
 import { getWorkRole, setStaffMode, setWorkRole } from '../services/storage';
 import { expectOtp } from '../services/otpFill';
 import { AuthApi } from '../services/auth';
@@ -14,8 +14,6 @@ export interface VerifyResult {
   user: MeResponse;
   /** True when the server created the account on this very verify (A3 step 7). */
   isNewUser: boolean;
-  /** C305 — asked once in the life of an account */
-  ask: ContactAsk | null;
 }
 
 interface AuthContextValue {
@@ -145,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     setJustRegistered(res.isNewUser);
     const me = await AuthApi.me().catch(() => null);
     if (me) setUser(me);
-    return { user: me ?? provisional, isNewUser: res.isNewUser, ask: res.ask ?? null };
+    return { user: me ?? provisional, isNewUser: res.isNewUser };
   }, []);
 
   /**

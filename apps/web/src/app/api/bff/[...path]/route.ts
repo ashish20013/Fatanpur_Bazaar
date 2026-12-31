@@ -1,7 +1,9 @@
+import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 import { ROLE_HEADER } from '@fb/shared-types';
 import { API_INTERNAL_URL } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
+import { SETTINGS_TAG } from '@/lib/data';
 import { roleOfPath } from '@/lib/panels';
 import { AT_COOKIE, GUEST_COOKIE } from '@/lib/session';
 
@@ -148,6 +150,8 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
   }
   // a body-less reply (204/205/304) cannot carry a body — Response() throws if it does
   if (res.status === 204 || res.status === 205 || res.status === 304) return new NextResponse(null, { status: res.status, headers: { 'cache-control': 'no-store' } });
+  // the owner flipped a switch: the next page anybody opens already knows it
+  if (res.ok && method === 'PUT' && url.pathname === '/v1/admin/settings') revalidateTag(SETTINGS_TAG, { expire: 0 });
   const text = await res.text();
   return new NextResponse(text, {
     status: res.status,

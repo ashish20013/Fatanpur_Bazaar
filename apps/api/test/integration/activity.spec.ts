@@ -177,4 +177,12 @@ describe('activity log', () => {
     const none = await get<unknown[]>(t, `/admin/audit-logs?phone=${owner.phone.slice(-10)}&from=2001-01-01&to=2001-01-01`, { token: st });
     assert.equal((none.body.data ?? []).length, 0);
   });
+
+  test('ACT-09: a body with half an emoji leaves its record like any other', async () => {
+    const c = await createCustomer(t.db);
+    const { accessToken } = await issueToken(t.app, c);
+    await patch(t, '/users/me', { token: accessToken, body: { name: `${'र'.repeat(20)}\ud83d` } });
+    await patch(t, '/users/me', { token: accessToken, body: { name: 'राम', note: `${'क'.repeat(299)}🙏` } });
+    assert.equal((await rows()).filter((r) => r.route === '/v1/users/me').length, 2);
+  });
 });

@@ -2,6 +2,8 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { Log } from '../../common/logger';
+import { maskEmail } from '@fb/shared-types';
+import { dbJson } from '../../common/utils/json';
 import { maskPhone, normalizePhone } from '../../common/utils/phone';
 
 export interface ActivityEntry {
@@ -38,6 +40,7 @@ const MAX_STRING = 200;
 const SECRET_KEY =
   /^(otp|code|pin|cvv|password|secret|token|access_?token|refresh_?token|id_?token|fcm_?token|device_?token|delivery_?otp|completion_?otp|account_?(no|number)|bank_?account(_?(no|number))?|aadhaa?r(_?(no|number))?|pan(_?(no|number))?|signature|utr_?screenshot)$/i;
 const PHONE_KEY = /phone|mobile/i;
+const EMAIL_KEY = /email|^to$/i;
 
 /** Strip secrets, mask phones, shorten long strings (base64 photos, long notes). */
 export function scrubBody(v: unknown, depth = 0): unknown {
@@ -56,7 +59,7 @@ export function scrubBody(v: unknown, depth = 0): unknown {
       out[k] = maskPhone(normalizePhone(String(val)) ?? String(val));
       continue;
     }
-    out[k] = scrubBody(val, depth + 1);
+    out[k] = EMAIL_KEY.test(k) && typeof val === 'string' && val.includes('@') ? maskEmail(val) : scrubBody(val, depth + 1);
   }
   return out;
 }
@@ -66,10 +69,10 @@ export function bodyJson(body: unknown): string | null {
   if (body === null || body === undefined) return null;
   if (typeof body === 'object' && !Array.isArray(body) && Object.keys(body as object).length === 0) return null;
   const clean = scrubBody(body);
-  const s = JSON.stringify(clean);
+  const s = dbJson(clean);
   if (Buffer.byteLength(s) <= MAX_BODY_BYTES) return s;
   const keys = clean && typeof clean === 'object' && !Array.isArray(clean) ? Object.keys(clean) : [];
-  return JSON.stringify({ _truncated: true, keys });
+  return dbJson({ _truncated: true, keys });
 }
 
 /**

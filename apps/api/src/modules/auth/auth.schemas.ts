@@ -19,8 +19,6 @@ const newCustomerFields = {
   referralCode: z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6,12}$/).optional(),
   /** v2 P8b — how the code arrived: an invite link (`/r/CODE`) or typed by hand */
   referralSource: z.enum(['LINK', 'CODE', 'INSTALL']).optional(),
-  /** C305 — this client has the "add your email / number" page; older ones are not told */
-  canAsk: z.boolean().default(false),
 };
 export const OtpVerifySchema = z.object({
   phone,

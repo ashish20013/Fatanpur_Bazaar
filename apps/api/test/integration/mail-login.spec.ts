@@ -38,14 +38,14 @@ describe('login by email (C305)', () => {
     await later();
     const s = await post(t, '/auth/mail/send', { body: { email } });
     assert.equal(s.status, 200, JSON.stringify(s.body));
-    const r = await post<AuthResponse>(t, '/auth/mail/verify', { body: { email, otp: code(email.trim().toLowerCase()), canAsk: true, ...extra } });
+    const r = await post<AuthResponse>(t, '/auth/mail/verify', { body: { email, otp: code(email.trim().toLowerCase()), ...extra } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return r.body.data!;
   }
   async function phoneIn(phone: string, extra: object = {}): Promise<AuthResponse> {
     await t.db('otp_requests').delete();
     await post(t, '/auth/otp/send', { body: { phone } });
-    const r = await post<AuthResponse>(t, '/auth/otp/verify', { body: { phone, otp: readDevOtp(process.env.STORAGE_PATH as string, phone), canAsk: true, ...extra } });
+    const r = await post<AuthResponse>(t, '/auth/otp/verify', { body: { phone, otp: readDevOtp(process.env.STORAGE_PATH as string, phone), ...extra } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return r.body.data!;
   }
@@ -76,14 +76,14 @@ describe('login by email (C305)', () => {
     assert.equal((await put(t, '/admin/settings', { token: mgr, body: { changes: { smtp_host: 'mail.evil.example' }, confirm: true } })).status, 403, 'only the owner decides where codes go');
   });
 
-  test('ML-02 a new address opens a customer without a number, is asked for it once, and comes back to the same account', async () => {
+  test('ML-02 a new address opens a customer without a number; however the address is typed, it is the same account', async () => {
     const a = await mailIn('Ram.Kumar@Gmail.com ');
-    assert.deepEqual([a.isNewUser, a.user.role, a.user.phone, a.ask], [true, 'CUSTOMER', '', 'PHONE']);
+    assert.deepEqual([a.isNewUser, a.user.role, a.user.phone, 'ask' in a], [true, 'CUSTOMER', '', false]);
     const m = await me(a.accessToken);
     assert.deepEqual([m.phone, m.phoneVerified, m.email], ['', false, 'ram.kumar@gmail.com']);
     // Gmail: same mailbox however it is typed
     const b = await mailIn('ramkumar+shop@gmail.com');
-    assert.deepEqual([b.user.id, b.isNewUser, b.ask], [a.user.id, false, null]);
+    assert.deepEqual([b.user.id, b.isNewUser], [a.user.id, false]);
     const letter = box.at(-1)!;
     assert.match(letter.subject, /^\d{6} /);
     assert.ok(letter.text.includes('10 मिनट') && letter.html!.includes(code('ramkumar+shop@gmail.com')));
@@ -113,18 +113,12 @@ describe('login by email (C305)', () => {
     for (const bad of ['x', 'a@b', 'a b@gmail.com', 'a@gmail.com\r\nBcc: z@z.com', 'a@@gmail.com', '<a@gmail.com>']) assert.equal((await send(bad)).status, 400, bad);
   });
 
-  test('ML-04 mobile customer adds an email → both open the same account; asked once, never again', async () => {
+  test('ML-04 mobile customer adds an email in his profile → both open the same account', async () => {
     const phone = uniquePhone().slice(-10);
     const a = await phoneIn(phone);
-    assert.equal(a.ask, 'EMAIL');
-    assert.equal((await phoneIn(phone)).ask, null);
     assert.equal((await addMail(a.accessToken, 'sita@example.com')).status, 200);
     const b = await mailIn('sita@example.com');
     assert.deepEqual([b.user.id, b.user.phone, b.isNewUser], [a.user.id, phone, false]);
-    // an older app that cannot ask is not told, and its customer is still asked later
-    const other = uniquePhone().slice(-10);
-    assert.equal((await phoneIn(other, { canAsk: undefined })).ask, null);
-    assert.equal((await phoneIn(other)).ask, 'EMAIL');
   });
 
   test('ML-05 old mobile customer comes in by email first, then gives his number → he is in his OLD account, with bag and address', async () => {
@@ -150,6 +144,7 @@ describe('login by email (C305)', () => {
     assert.equal((await addMail((await phoneIn(phone)).accessToken, 'mohan2@example.com')).status, 200);
     assert.equal((await t.db('users').where({ id: twin.user.id }).first('status')).status, 'DELETED');
     assert.ok(box.some((m) => m.to === 'mohan@example.com' && /हट गई/.test(m.subject)), 'the replaced address is told');
+    assert.equal((await get(t, '/auth/me', { token: d.accessToken })).status, 401, 'whoever came in with the old address is out');
   });
 
   test('ML-06 two used accounts are never joined; somebody else’s email or number cannot be taken', async () => {
@@ -257,6 +252,22 @@ describe('login by email (C305)', () => {
     for (const e of ['b@example.com', 'c@example.com']) assert.equal((await post(t, '/auth/mail/send', { body: { email: e } })).status, 502);
     assert.equal(box.length, 0);
     assert.equal((await t.db('notifications').where({ type: 'mail.daily_max' })).length, 1);
+  });
+
+  test('ML-12 one mailbox gets at most 12 letters a day; the records never hold a whole address', async () => {
+    for (let i = 0; i < 12; i++) {
+      await later();
+      await t.db('rate_limits').where('bucket', 'like', 'mail:send:%').delete();
+      assert.equal((await post(t, '/auth/mail/send', { body: { email: 'full@example.com' } })).status, 200);
+    }
+    await later();
+    await t.db('rate_limits').where('bucket', 'like', 'mail:send:%').delete();
+    assert.equal((await post(t, '/auth/mail/send', { body: { email: 'full@example.com' } })).status, 429);
+    const owner = (await issueToken(t.app, await createStaff(t.db, 'ADMIN', { globalAdmin: true }))).accessToken;
+    const c = await createCustomer(t.db);
+    await post(t, `/admin/people/${c.id}/email`, { token: owner, body: { email: 'secret.name@example.com' } });
+    await new Promise((r) => setTimeout(r, 200));
+    for (const [table, column] of [['activity_logs', 'body_json'], ['audit_logs', 'after_json']] as const) assert.equal((await t.db(table).where(column, 'like', '%secret.name%')).length, 0, table);
   });
 
   test('ML-11 an account without a number: refer reward and partner work wait for one; its own email can go only after a number is there', async () => {

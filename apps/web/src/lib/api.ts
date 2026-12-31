@@ -158,9 +158,9 @@ export function apiFailure(): { path: string; reason: string; at: number } | nul
   return lastApiFailure && Date.now() - lastApiFailure.at < 60_000 ? lastApiFailure : null;
 }
 
-export async function safeApi<T>(path: string, fallback: T, revalidate = 60): Promise<T> {
+export async function safeApi<T>(path: string, fallback: T, revalidate = 60, tags?: string[]): Promise<T> {
   try {
-    return await publicApi<T>(path, revalidate);
+    return await publicApi<T>(path, revalidate, tags);
   } catch (e) {
     const reason = e instanceof ApiError ? `${e.status} ${e.code}` : String((e as Error)?.message ?? e);
     lastApiFailure = { path, reason, at: Date.now() };

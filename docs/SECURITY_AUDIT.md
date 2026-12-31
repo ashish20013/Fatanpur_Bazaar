@@ -333,3 +333,29 @@ Abhi ye **design audit** hai. Code aane ke baad ye check hone hain:
 | Email me header ghusana | pata sakht niyam se, `\r\n` mana (ML-03) |
 
 **Dhyan:** Zoho ke mailbox par do-charan wala login aur mazboot password zaroori hai; wahan "Sent" me code dikhte hain.
+
+## 17. 1 Jan 2027 — final jaanch: suraksha, login (authentication), ijaazat (authorization)
+
+31 Dec subah 4 baje ke baad ka saara badlaav dobara padha gaya, phir poori jaanch chali.
+
+**Jo mila aur theek hua**
+
+| Kitna gambhir | Kya | Ab |
+|---|---|---|
+| Madhyam | Email hatane ya badalne ke baad bhi us email se khula login chalta rehta | purane login turant band; khud badalne wale ka apna login bana rehta hai (ML-02, ML-08) |
+| Madhyam | Request me aadha emoji ho to activity record likha hi nahi jaata: hamla karne wala nishaan chhupa sakta tha. Lambe sandesh me emoji kat jaane par notification bhi chhoot sakta tha | darwaze par saaf, aur record/notification/queue likhte samay bhi (`common/utils/json.ts`, ACT-09, `json.spec.ts`) |
+| Kam | Ek mailbox par din bhar code bhejte rehna, ya ek jagah se poori dukaan ki din ki had khatam karna | ek pate par din me 12, ek IP se din me 100 (ML-12) |
+| Kam | Admin jab kisi ki email jodta, activity record me poori email rehti | `r***@…` jaisi dhaki hui (ML-12) |
+| Kam | "Email jaanch" button atak sakta tha jab mail server jawab na de | 6 se 9 second me saaf wajah |
+
+**Jo chala**
+
+| Kya | Nateeja |
+|---|---|
+| Har raasta bina login, galat role, bina ijaazat (`security-sweep`) | sab band; khule raaston ki list wahi jo tay hai |
+| Ajnabi (`strangers.ts`): 5 tarah ke naye log, doosron ke asli number | 162 raaste, 52,072 sawaal, server galti 0, kisi ki jaankari nahi khuli |
+| `rbac`, `roles`, `permission-switches`, `mfa`, `auth`, `mail-login`, `attack` | sab pass |
+| Chalti site par `site-check.mjs` | kuch nahi mila |
+| `npm audit` (server, website, app) | 0 |
+
+**Nahi hua:** bahar ke visheshagya ka pentest · live server par hamla-jaanch · asli phone. "100% surakshit" koi nahi keh sakta.

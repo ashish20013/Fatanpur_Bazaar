@@ -768,5 +768,5 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - `modules/auth/mail-code.service.ts`: the codes (`mail_otps`), limits, the letter. `contact.service.ts`: joining a number and an email, and the only place where two accounts become one. A new table with customer data goes into its `USED` list.
 - `users.phone` of an account without a number holds `MAIL…` (`common/utils/phone.ts`: `noPhoneMark`, `hasPhone`, `localPhone` → ''). Never print `users.phone` without `localPhone()`.
 - `users.login_email` opens the account; `users.email` is what we show.
-- Web: `LoginForm`, `ContactAdd` (after login and in the profile), `/api/auth/mail-*` and `link-phone`; the open proxy refuses the routes that answer with tokens. App: `ContactAdd.tsx`, `AskContact.tsx`, `Phone.tsx`, `Otp.tsx`. Words: shared `contact-words.ts`; address rules: shared `email.ts`.
+- Web: `LoginForm`, `ContactAdd` (in the profile, C306), `/api/auth/mail-*` and `link-phone`; the open proxy refuses the routes that answer with tokens. App: `ContactAdd.tsx`, `Phone.tsx`, `Otp.tsx`. Words: shared `contact-words.ts`; address rules: shared `email.ts`.
 - Tests: `mail-login.spec.ts`, shared `email.test.js`, harness `flow-mail.cjs` (needs `FB_MAILBOX`).

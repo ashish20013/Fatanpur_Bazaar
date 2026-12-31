@@ -2,7 +2,6 @@
 -- `login_email` is the address that opens the account (proved by a code, or given by an admin); `email` is only what we show.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS login_email VARCHAR(160) NULL AFTER email;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS login_email_at DATETIME NULL COMMENT 'proved by a code; NULL = given by an admin, not used yet' AFTER login_email;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS contact_asked_at DATETIME NULL COMMENT 'the missing number or email is asked for once' AFTER login_email_at;
 ALTER TABLE users ADD UNIQUE KEY IF NOT EXISTS uq_users_login_email (login_email);
 
 CREATE TABLE IF NOT EXISTS mail_otps (

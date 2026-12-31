@@ -71,7 +71,8 @@ export class ContactService {
     private readonly mail: MailService,
   ) {}
 
-  async addMail(user: AuthUser, email: string, otp: string, ip: string): Promise<{ email: string }> {
+  /** `sid`: the login he is doing this from. It stays; when an address stops opening the account, every other one ends. */
+  async addMail(user: AuthUser, email: string, otp: string, sid: number | undefined, ip: string): Promise<{ email: string }> {
     const key = await this.codes.prove(email, otp, user.id);
     const old = await this.unique(() =>
       this.db.transaction(async (trx) => {
@@ -86,17 +87,17 @@ export class ContactService {
         return me!.login_email && me!.login_email !== key ? (me!.email ?? me!.login_email) : null;
       }),
     );
-    if (old) this.tellOldAddress(old);
+    if (old) await this.shutOut(user.id, old, sid);
     return { email };
   }
 
-  async removeMail(user: AuthUser, ip: string): Promise<void> {
+  async removeMail(user: AuthUser, sid: number | undefined, ip: string): Promise<void> {
     const me = (await this.db('users').where({ id: user.id }).first('phone', 'email', 'login_email')) as Pick<Account, 'phone' | 'email' | 'login_email'>;
     if (!me.login_email) return;
     if (!hasPhone(me.phone)) throw conflict('पहले मोबाइल नंबर जोड़ें, नहीं तो आप इस खाते में लॉगिन नहीं कर पाएँगे।', undefined, 'Add a mobile number first, or you could not log in to this account any more.');
     await this.db('users').where({ id: user.id }).update({ email: null, login_email: null, login_email_at: null });
     await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'account.email_remove', entityType: 'user', entityId: user.id, before: { email: maskEmail(me.login_email) }, ip });
-    this.tellOldAddress(me.email ?? me.login_email);
+    await this.shutOut(user.id, me.email ?? me.login_email, sid);
   }
 
   /** The ordinary login code: same sender, same limits. */
@@ -124,7 +125,7 @@ export class ContactService {
         if (other.login_email && other.login_email !== me.login_email) throw conflict(`इस नंबर के खाते में दूसरी ईमेल (${maskEmail(other.email ?? other.login_email)}) जुड़ी है। उसी ईमेल या मोबाइल नंबर से लॉगिन करें।`, undefined, `This number's account has another email (${maskEmail(other.email ?? other.login_email)}). Log in with that one or with the number.`);
         if (await this.used(trx, me)) throw conflict('इस नंबर का खाता पहले से है, और दोनों खातों में काम हो चुका है। कस्टमर केयर से कहें, वे देखकर जोड़ देंगे।', undefined, 'This number already has an account and both have been used. Ask customer care to join them.');
         await this.giveUp(trx, me, other);
-        await trx('users').where({ id: other.id }).update({ email: me.email, login_email: me.login_email, login_email_at: trx.fn.now(), phone_verified: 1, last_login_at: trx.fn.now(), contact_asked_at: trx.fn.now(), name: other.name ?? me.name });
+        await trx('users').where({ id: other.id }).update({ email: me.email, login_email: me.login_email, login_email_at: trx.fn.now(), phone_verified: 1, last_login_at: trx.fn.now(), name: other.name ?? me.name });
         await this.audit.log({ actorId: other.id, actorRole: other.role, action: 'account.email_add', entityType: 'user', entityId: other.id, after: { email: maskEmail(me.login_email), joined: me.id }, ip }, trx);
         return other;
       }),
@@ -155,7 +156,7 @@ export class ContactService {
     await this.notify
       .send({ userId: target.id, type: 'account.email', title: key ? 'आपके खाते में ईमेल जोड़ी गई' : 'आपके खाते से ईमेल हटाई गई', body: key ? `अब ${maskEmail(email)} से भी इसी खाते में लॉगिन होगा। यह आपकी नहीं है तो कस्टमर केयर को बताएँ।` : 'अब सिर्फ़ मोबाइल नंबर से लॉगिन होगा।', channels: ['IN_APP', 'PUSH'] })
       .catch(() => undefined);
-    if (old) this.tellOldAddress(old);
+    if (old) await this.shutOut(target.id, old);
   }
 
   private async lock(trx: Knex.Transaction, by: { id: number } | { login_email: string } | { phone: string }): Promise<Account | undefined> {
@@ -203,7 +204,11 @@ export class ContactService {
     }
   }
 
-  /** If somebody else did this, the owner of the old address should hear of it. */
+  /** Whoever came in with the old address is out, and its owner hears of it in case somebody else did this. */
+  private async shutOut(userId: number, address: string, except?: number): Promise<void> {
+    await this.tokens.revokeAll(userId, 'email_changed', undefined, except);
+    this.tellOldAddress(address);
+  }
   private tellOldAddress(to: string): void {
     void this.mail
       .send({ to, subject: 'फतनपुर बाज़ार: यह ईमेल खाते से हट गई', text: 'अब इस ईमेल से आपके फतनपुर बाज़ार खाते में लॉगिन नहीं होगा। यह आपने नहीं किया तो इसी ईमेल का जवाब दें।\n\nThis email no longer opens your Fatanpur Bazaar account. If you did not do this, reply to this email.' })

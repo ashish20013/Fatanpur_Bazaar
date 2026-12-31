@@ -87,9 +87,9 @@ export class TokenService {
    * those sessions. Without that, a revoke would only bite once the 30 s cache expired — too slow
    * for "log this rider out now" and for refresh-token theft.
    */
-  async revokeAll(userId: number, reason: string, trx?: Knex.Transaction): Promise<number> {
+  async revokeAll(userId: number, reason: string, trx?: Knex.Transaction, except?: number): Promise<number> {
     const conn = trx ?? this.db;
-    const ids = (await conn('auth_sessions').where({ user_id: userId }).whereNull('revoked_at').pluck('id')) as number[];
+    const ids = ((await conn('auth_sessions').where({ user_id: userId }).whereNull('revoked_at').pluck('id')) as number[]).filter((id) => Number(id) !== except);
     if (!ids.length) return 0;
     const n = await conn('auth_sessions').whereIn('id', ids).update({ revoked_at: conn.fn.now(), revoke_reason: reason });
     this.identity.invalidateSessions(ids);

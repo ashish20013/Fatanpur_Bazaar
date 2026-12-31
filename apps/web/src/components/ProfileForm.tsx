@@ -115,7 +115,7 @@ function LoginContacts({ lang, phone, email, mailOn }: { lang: Lang; phone: stri
             <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => { setOpen(kind); setMsg({}); }}>
               {value ? w.change : w.add}
             </button>
-            {value ? (
+            {value && phone ? (
               <button type="button" className={buttonClass('ghost', 'sm')} onClick={() => void remove()}>
                 {w.remove}
               </button>

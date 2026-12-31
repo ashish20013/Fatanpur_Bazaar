@@ -2,7 +2,6 @@ import { CARE_BOX } from '../components/CareBox';
 import { TABS_LOOK, UnderClock, useKeyboardUp, useStackLook } from './edges';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { ContactAsk } from '@fb/shared-types';
 import type { BoardKind, JoinRole } from '@fb/shared-types';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -76,7 +75,6 @@ import HelpScreen from '../screens/customer/Help';
 import ChatsScreen from '../screens/customer/Chats';
 import ChatScreen from '../screens/customer/Chat';
 import SetupScreen from '../screens/customer/Setup';
-import AskContactScreen from '../screens/auth/AskContact';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
 import { NotifyAsk } from '../components/NotifyAsk';
@@ -102,8 +100,6 @@ export type CustomerStackParamList = {
   /** Reached only when a guest tries to do something that needs an account. */
   Phone: undefined;
   Otp: { to: string; mail: boolean; resendAfter: number };
-  /** C305 — once in the life of an account, right after a login */
-  AskContact: { kind: ContactAsk; isNewUser: boolean };
   /** First OTP of a brand-new account: "where should we bring it?" (skippable). */
   Setup: undefined;
   Tabs: NavigatorScreenParams<CustomerTabParamList> | undefined;
@@ -270,7 +266,6 @@ export function CustomerNavigator(): React.JSX.Element {
         <Stack.Screen name="Setup" component={SetupScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Phone" component={PhoneScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Otp" component={OtpScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="AskContact" component={AskContactScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: hi.nav.categories }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ title: hi.nav.search }} />
         <Stack.Screen name="Product" component={ProductScreen} options={{ title: '' }} />

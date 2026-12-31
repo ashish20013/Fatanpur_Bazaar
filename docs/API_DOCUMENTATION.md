@@ -47,7 +47,7 @@ X-Idempotency-Key: <uuid>                     # order create pe zaroori
 | POST | `/auth/otp/send` | public | OTP bhejo |
 | POST | `/auth/otp/verify` | public | OTP verify + login/register |
 | POST | `/auth/mail/send` | public | `{email}` → code by email (C305); 404 while `mail_login` is off |
-| POST | `/auth/mail/verify` | public | `{email, otp, canAsk?, referralCode?}` → same answer as `/otp/verify`; `ask: 'PHONE' \| 'EMAIL' \| null` |
+| POST | `/auth/mail/verify` | public | `{email, otp, referralCode?}` → same answer as `/otp/verify` |
 | POST | `/auth/link/mail/send` · `/verify` | user | add or replace the email that opens my account; DELETE `/auth/link/mail` removes it (409 without a number) |
 | POST | `/auth/link/phone/send` · `/verify` | user | add a number. `{switched: false, phone}` or `{switched: true, accessToken, …}`: the number had an account and this login is now in it |
 | POST | `/auth/refresh` | refresh cookie | Naya access token (rotating) |

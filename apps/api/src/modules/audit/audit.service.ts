@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { Log } from '../../common/logger';
+import { dbJson } from '../../common/utils/json';
 import { maskPhone } from '../../common/utils/phone';
 
 export interface AuditEntry {
@@ -32,9 +33,9 @@ export class AuditService {
       action: e.action.slice(0, 50),
       entity: e.entityType?.slice(0, 40) ?? null,
       entity_id: e.entityId === undefined ? null : String(e.entityId).slice(0, 40),
-      before_json: e.before === undefined ? null : JSON.stringify(scrub(e.before)),
+      before_json: e.before === undefined ? null : dbJson(scrub(e.before)),
       // schema.sql has no `reason` column — the reason travels inside after_json.
-      after_json: e.after === undefined && !e.reason ? null : JSON.stringify(e.reason ? { ...(scrub(e.after ?? {}) as object), _reason: e.reason.slice(0, 255) } : scrub(e.after)),
+      after_json: e.after === undefined && !e.reason ? null : dbJson(e.reason ? { ...(scrub(e.after ?? {}) as object), _reason: e.reason.slice(0, 255) } : scrub(e.after)),
       ip_address: e.ip ?? null,
       user_agent: e.userAgent?.slice(0, 255) ?? null,
     };

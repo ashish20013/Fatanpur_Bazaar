@@ -12,6 +12,7 @@ import { Log } from '../../common/logger';
 import { FcmProvider, WebPushProvider, type PushMessage } from './providers';
 import { sha256 } from '../../common/utils/hash';
 import { SettingsService } from '../settings/settings.service';
+import { dbJson } from '../../common/utils/json';
 
 export type Channel = 'IN_APP' | 'PUSH' | 'SMS';
 export interface NotifyInput {
@@ -97,7 +98,7 @@ export class NotificationService implements OnModuleInit {
         title: n.title.slice(0, 160),
         body: n.body.slice(0, 500),
         link_url: n.linkUrl ?? null,
-        data_json: n.data ? JSON.stringify(n.data) : null,
+        data_json: n.data ? dbJson(n.data) : null,
         dedupe_key: n.dedupeKey ?? null,
       });
     } catch (e) {

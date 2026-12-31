@@ -26,6 +26,7 @@ import { Log } from './common/logger';
 import { putShippedArt } from './common/utils/shipped-art';
 import { clientScope } from './common/client';
 import { edgeMiddleware } from './common/edge';
+import { JSON_BODY } from './common/utils/json';
 import { globalThrottle } from './common/throttle';
 
 Log.level = env.LOG_LEVEL;
@@ -130,7 +131,7 @@ async function bootstrap(): Promise<void> {
   app.use(globalThrottle(env.JWT_SECRET));
   app.use(cookieParser());
   // Body limits: 1 MB JSON; multipart routes set their own (8 MB images / 5 MB prescriptions).
-  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('json', JSON_BODY);
   app.useBodyParser('urlencoded', { limit: '1mb', extended: false });
   app.use(cacheHeaders);
   app.enableCors({

@@ -26,7 +26,7 @@ export const AuthApi = {
       name: name || undefined,
       referralCode: referralCode || undefined,
       referralSource: referralCode ? referralSource : undefined,
-      canAsk: true,
+     
       deviceId,
       platform: 'ANDROID',
     });
@@ -41,7 +41,7 @@ export const AuthApi = {
   },
   async verifyMail(email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<AuthResponse | MfaChallenge> {
     const deviceId = await getOrCreateDeviceId();
-    const res = await api.post<AuthResponse | MfaChallenge>('/auth/mail/verify', { email, otp, referralCode, referralSource: referralCode ? referralSource : undefined, canAsk: true, deviceId, platform: 'ANDROID' });
+    const res = await api.post<AuthResponse | MfaChallenge>('/auth/mail/verify', { email, otp, referralCode, referralSource: referralCode ? referralSource : undefined, deviceId, platform: 'ANDROID' });
     if ('mfa' in res) return res;
     await keepSession(res);
     return { ...res, user: withRoles(res.user) };

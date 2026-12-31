@@ -40,10 +40,12 @@ export interface PublicSettings {
   raw: Record<string, string | null>;
 }
 
+/** Dropped by the BFF when the panel saves settings, so a switch shows at once. */
+export const SETTINGS_TAG = 'settings';
 const FALLBACK: Record<string, string | null> = {};
 
 export async function getSettings(): Promise<PublicSettings> {
-  const raw = await safeApi<Record<string, string | null>>('/content/settings', FALLBACK, 300);
+  const raw = await safeApi<Record<string, string | null>>('/content/settings', FALLBACK, 300, [SETTINGS_TAG]);
   const s = (k: string, d = ''): string => raw[k] ?? d;
   return {
     supportPhone: s('support_phone'),

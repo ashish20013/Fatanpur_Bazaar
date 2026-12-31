@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { AuthUser, ContactAsk, OtpSendResponse } from '@fb/shared-types';
+import type { AuthUser, ContactKind, OtpSendResponse } from '@fb/shared-types';
 import { contactWords } from '@fb/shared-types/dist/contact-words';
 import { cleanEmail, emailTypo } from '@fb/shared-types/dist/email';
 import { copiedOtp } from '@fb/shared-types/dist/otp-text';
@@ -24,11 +24,11 @@ export function TypoHint({ value, lang, onFix }: { value: string; lang: Lang; on
   ) : null;
 }
 
-/** C305 — adds a proved number or email to the account that is logged in. Used once after a login, and in the profile. */
-export function ContactAdd({ kind, lang, start = '', onDone, onCancel }: { kind: ContactAsk; lang: Lang; start?: string; onDone: (a: Added) => void; onCancel: () => void }): React.ReactNode {
+/** C305 — adds a proved number or email to the account that is logged in. Shown in the profile. */
+export function ContactAdd({ kind, lang, onDone, onCancel }: { kind: ContactKind; lang: Lang; onDone: (a: Added) => void; onCancel: () => void }): React.ReactNode {
   const w = contactWords[lang];
   const mail = kind === 'EMAIL';
-  const [to, setTo] = useState(start);
+  const [to, setTo] = useState('');
   const [otp, setOtp] = useState('');
   const [step, setStep] = useState<'to' | 'code'>('to');
   const [wait, setWait] = useState(0);
@@ -108,6 +108,7 @@ export function ContactAdd({ kind, lang, start = '', onDone, onCancel }: { kind:
             <input id="fb-contact" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={to} onChange={(e) => setTo(e.target.value.replace(/\D/g, ''))} placeholder={w.phoneHint} className={`${field} tabular-nums`} />
           )}
           {mail ? <TypoHint value={to} lang={lang} onFix={setTo} /> : null}
+          {mail ? null : <p className="text-sm text-ink-2">{w.oldAccount}</p>}
           <button type="submit" disabled={busy} className={buttonClass('primary', 'md', true)}>
             {w.sendCode}
           </button>
@@ -145,23 +146,8 @@ export function ContactAdd({ kind, lang, start = '', onDone, onCancel }: { kind:
         </p>
       ) : null}
       <button type="button" onClick={onCancel} className={buttonClass('ghost', 'md', true)}>
-        {w.skip}
+        {w.cancel}
       </button>
     </form>
-  );
-}
-
-/** Shown once in the life of an account, right after a login. */
-export function AskContact({ kind, lang, onDone }: { kind: ContactAsk; lang: Lang; onDone: (a: Added) => void }): React.ReactNode {
-  const w = contactWords[lang];
-  return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="fb-display text-2xl text-ink">{kind === 'EMAIL' ? w.askEmailTitle : w.askPhoneTitle}</h1>
-        <p className="mt-1 text-base text-ink-2">{kind === 'EMAIL' ? w.askEmail : w.askPhone}</p>
-      </div>
-      <ContactAdd kind={kind} lang={lang} onDone={onDone} onCancel={() => onDone({})} />
-      <p className="text-sm text-ink-3">{w.onceNote}</p>
-    </div>
   );
 }
