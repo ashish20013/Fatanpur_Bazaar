@@ -89,6 +89,8 @@ export const ringWords = { hi, en };
 /** staff read English, everybody else the language of the app */
 export function useRingWords(): RingWords {
   const { user } = useAuth();
-  const { lang } = useLang();
-  return user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || lang === 'en' ? en : hi;
+  const { lang, staffLang } = useLang();
+  if (user?.role === 'ADMIN' || user?.role === 'SUPERVISOR') return en;
+  const own = !user || user.role === 'CUSTOMER' ? lang : staffLang; // a partner's panel has its own हिं/EN switch
+  return own === 'en' ? en : hi;
 }

@@ -17,6 +17,12 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2026-12-31 05:36 IST — Emulator ki photo se do chhoti baatein: chat dabbe ka upari kinara, partner ke EN me Hindi line
+Kya maanga gaya: usi kaam ki jaanch (fbc870e, emulator run: sab 11 jaanch pass, 3-button bar ke saath).
+Kya kiya: keyboard khulne par customer care ka dabba ghadi ki patti ko thoda chhoota tha (`maxHeight` ki jagah `flexShrink`). Partner ne EN chuna ho to "soochna aur ghanti ki jaanch" bhi English me.
+DB: kuch nahi. Test: app flow work 17, help 15, ring 23, rider-lang 6, notify 6 pass.
+Owner ko karna hai: server (staging, live), phir PC par bundle, phir Play.
+
 ## 2026-12-31 05:20 IST — Owner ke 5 phone photo: kati likhawat, OTP page chhota, keyboard ke peeche ka button, soochna ek press me
 Kya maanga gaya: owner 31 Dec 04:43 — photo me jo galat hai theek karo; order ki soochna har customer par chalu, zaroori anumati ek press me, baaki menu me on/off.
 Kya kiya: Khoj, chat aur "Buy" bottom button wali teen photo purane app ki thi (C294–C296 me theek). Naya: button/row ki tay unchai hatayi (bade font par likhawat nahi kategi), aakhri akela card poori chaudai nahi leta, OTP page se naam hata aur referral ek link ke peeche (C297), number aur OTP page par keyboard khulne par button upar (emulator me button keyboard ke peeche tha), soochna ka naya tareeka (C298). npm audit ki 2 kamzori band.

@@ -34,7 +34,7 @@ export function CareBox({ title, children }: { title: string; children: React.Re
 
 const styles = StyleSheet.create({
   page: { flex: 1, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 10, paddingLeft: 40, paddingBottom: space[2], backgroundColor: 'rgba(13,36,25,0.18)' },
-  box: { width: '100%', maxWidth: 340, height: 440, maxHeight: '100%', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.em700, ...shadow2 },
+  box: { width: '100%', maxWidth: 340, height: 440, flexShrink: 1, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.em700, ...shadow2 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingLeft: space[3], backgroundColor: colors.em800 },
   title: { flex: 1, fontSize: t.body, fontFamily: font.bodySemi, color: colors.white },
   close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
