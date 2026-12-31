@@ -11,4 +11,3 @@ name: 06 otp sms
     visible: "246810"
     timeout: 15000
 - takeScreenshot: 06-otp-filled
-- tapOn: "246810"
