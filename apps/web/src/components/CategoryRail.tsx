@@ -1,19 +1,19 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
-import { usePathname } from 'next/navigation';
-import type { RootCategory } from '@fb/shared-types';
-import type { Lang } from '@/lib/i18n';
-import { pickNs } from '@/lib/i18n/pick';
-import { common as nsCommon } from '@/lib/i18n/ns/common';
-import { rail as nsRail } from '@/lib/i18n/ns/rail';
-import { toneFor } from '@/lib/tones';
-import { imageUrl } from '@/lib/format';
-import { PUBLIC_API_URL } from '@/lib/env';
-import { ColourArt } from './icons';
-import { SafeImg } from './SafeImg';
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+import type { RootCategory } from "@fb/shared-types";
+import type { Lang } from "@/lib/i18n";
+import { pickNs } from "@/lib/i18n/pick";
+import { common as nsCommon } from "@/lib/i18n/ns/common";
+import { rail as nsRail } from "@/lib/i18n/ns/rail";
+import { toneFor } from "@/lib/tones";
+import { imageUrl } from "@/lib/format";
+import { PUBLIC_API_URL } from "@/lib/env";
+import { ColourArt } from "./icons";
+import { SafeImg } from "./SafeImg";
 
 /** Pixels per second the rail travels on its own. One medallion crosses a phone in ~8 s. */
 const DRIFT_PX_PER_S = 11;
@@ -37,21 +37,42 @@ const DRIFT_PX_PER_S = 11;
  *    all, it never drifts and is simply a scrollable row.
  */
 // "Coming soon" sheet for a category that is not open yet — loaded only when one is tapped.
-const RailSoonSheet = dynamic(() => import('./RailSoonSheet'), { ssr: false });
+const RailSoonSheet = dynamic(() => import("./RailSoonSheet"), { ssr: false });
 
-export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: { lang: Lang; roots: RootCategory[]; active?: string | null; supportPhone: string }): React.ReactNode {
+export function CategoryRail({
+  lang,
+  roots,
+  active: activeProp,
+  supportPhone,
+}: {
+  lang: Lang;
+  roots: RootCategory[];
+  active?: string | null;
+  supportPhone: string;
+}): React.ReactNode {
   const t = pickNs(lang, { common: nsCommon, rail: nsRail });
   const path = usePathname();
-  const seg = path.split('/')[1] ?? '';
+  const seg = path.split("/")[1] ?? "";
   // a feature's category has its own address (/bhav/mandi); everything else is /<slug>
-  const active = activeProp ?? roots.find((r) => (r.href ? path === r.href || path.startsWith(`${r.href}/`) : r.slug === seg))?.slug ?? null;
+  const active =
+    activeProp ??
+    roots.find((r) =>
+      r.href
+        ? path === r.href || path.startsWith(`${r.href}/`)
+        : r.slug === seg,
+    )?.slug ??
+    null;
   const [drift, setDrift] = useState(false);
   const [paused, setPaused] = useState(false);
   const [soon, setSoon] = useState<RootCategory | null>(null);
   // Track which category images failed so we fall back to the icon medallion.
   const [failedImgs, setFailedImgs] = useState<Set<number>>(() => new Set());
   const markImgFailed = useCallback((id: number) => {
-    setFailedImgs((prev) => { const next = new Set(prev); next.add(id); return next; });
+    setFailedImgs((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
   }, []);
   const box = useRef<HTMLDivElement>(null);
   // Read inside the animation frame so pausing does not tear down and restart the loop.
@@ -59,7 +80,9 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
   pausedRef.current = paused;
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (reduce || roots.length < 5 || active) return;
     setDrift(true);
   }, [roots.length, active]);
@@ -94,7 +117,9 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
   // A visible active category should be in view on category pages.
   useEffect(() => {
     if (!active || !box.current) return;
-    box.current.querySelector<HTMLElement>(`[data-slug="${CSS.escape(active)}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    box.current
+      .querySelector<HTMLElement>(`[data-slug="${CSS.escape(active)}"]`)
+      ?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [active]);
 
   /*
@@ -110,21 +135,29 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
     if (el && half > 0 && el.scrollLeft >= half) el.scrollLeft -= half;
     setDrift(false);
   };
-  const name = (c: RootCategory): string => (lang === 'hi' ? (c.nameHi ?? c.name) : c.name);
+  const name = (c: RootCategory): string =>
+    lang === "hi" ? (c.nameHi ?? c.name) : c.name;
 
   const item = (c: RootCategory, dup: boolean): React.ReactNode => {
     const tone = toneFor(c.slug);
     const isActive = active === c.slug;
-    const photo = failedImgs.has(c.id) ? null : imageUrl(c.image, PUBLIC_API_URL);
+    const photo = failedImgs.has(c.id)
+      ? null
+      : imageUrl(c.image, PUBLIC_API_URL);
     const iconFallback = (
       <span className="grid h-full w-full place-items-center">
-        <ColourArt name={`cat-${c.slug}`} fallback={c.icon ?? 'basket'} size={36} className="sm:h-[40px] sm:w-[40px] lg:h-[30px] lg:w-[30px]" />
+        <ColourArt
+          name={`cat-${c.slug}`}
+          fallback={c.icon ?? "basket"}
+          size={36}
+          className="sm:h-[40px] sm:w-[40px] lg:h-[30px] lg:w-[30px]"
+        />
       </span>
     );
     const medal = (
       <>
         <span
-          className={`relative block h-[56px] w-[56px] overflow-hidden rounded-lg transition-transform duration-150 group-hover:-translate-y-0.5 sm:h-[64px] sm:w-[64px] lg:h-[50px] lg:w-[50px] ${isActive ? 'ring-2 ring-au-500 ring-offset-2 ring-offset-paper' : 'ring-1 ring-au-300/70'} ${c.upcoming ? 'opacity-60 grayscale-[35%]' : ''}`}
+          className={`relative block h-[56px] w-[56px] overflow-hidden rounded-lg transition-transform duration-150 group-hover:-translate-y-0.5 sm:h-[64px] sm:w-[64px] lg:h-[50px] lg:w-[50px] ${isActive ? "ring-2 ring-au-500 ring-offset-2 ring-offset-paper" : "ring-1 ring-au-300/70"} ${c.upcoming ? "opacity-60 grayscale-[35%]" : ""}`}
           style={photo ? undefined : { background: tone.bg, color: tone.fg }}
         >
           {photo ? (
@@ -143,21 +176,43 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
             iconFallback
           )}
           {c.upcoming ? (
-            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-sm bg-au-500 px-1.5 text-[10px] font-semibold leading-4 text-em-900">{t.rail.upcoming}</span>
+            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-sm bg-au-500 px-1.5 text-[10px] font-semibold leading-4 text-em-900">
+              {t.rail.upcoming}
+            </span>
           ) : null}
         </span>
-        <span className={`line-clamp-1 w-[56px] text-center text-[10px] leading-tight sm:w-[64px] sm:text-[11px] lg:w-[50px] lg:text-[10px] ${isActive ? 'font-semibold text-em-800' : 'text-ink-2'}`}>{name(c)}</span>
+        <span
+          className={`line-clamp-1 w-[56px] text-center text-[10px] leading-tight -mt-0.5 pt-1 lg:mt-0 sm:w-[64px] sm:text-[11px] lg:w-[50px] lg:text-[10px] ${isActive ? "font-semibold text-em-800" : "text-ink-2"}`}
+        >
+          {name(c)}
+        </span>
       </>
     );
-    const cls = 'group flex shrink-0 flex-col items-center gap-0.5 px-1 py-0.5 no-underline sm:gap-0.5 sm:px-1 lg:gap-0 lg:px-0.5';
+    const cls =
+      "group flex shrink-0 flex-col items-center gap-0.5 px-1 py-0.5 no-underline sm:gap-0.5 sm:px-1 lg:gap-0 lg:px-0.5";
     return (
-      <li key={`${c.id}${dup ? '-d' : ''}`} data-slug={dup ? undefined : c.slug} aria-hidden={dup || undefined}>
+      <li
+        key={`${c.id}${dup ? "-d" : ""}`}
+        data-slug={dup ? undefined : c.slug}
+        aria-hidden={dup || undefined}
+      >
         {c.upcoming ? (
-          <button type="button" tabIndex={dup ? -1 : 0} onClick={() => setSoon(c)} className={cls}>
+          <button
+            type="button"
+            tabIndex={dup ? -1 : 0}
+            onClick={() => setSoon(c)}
+            className={cls}
+          >
             {medal}
           </button>
         ) : (
-          <Link href={c.href ?? `/${c.slug}`} prefetch={c.href ? false : undefined} tabIndex={dup ? -1 : 0} className={cls} aria-current={isActive ? 'page' : undefined}>
+          <Link
+            href={c.href ?? `/${c.slug}`}
+            prefetch={c.href ? false : undefined}
+            tabIndex={dup ? -1 : 0}
+            className={cls}
+            aria-current={isActive ? "page" : undefined}
+          >
             {medal}
           </Link>
         )}
@@ -168,7 +223,10 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
   // Checkout / cart / login are a funnel — no distractions there.
   if (!roots.length || /^\/(checkout|cart|login)(\/|$)/.test(path)) return null;
   return (
-    <nav aria-label={t.rail.title} className="border-b border-line bg-paper-2/70">
+    <nav
+      aria-label={t.rail.title}
+      className="border-b border-line bg-paper-2/70"
+    >
       <div
         ref={box}
         className="fb-container fb-rail fb-scroll-x py-0.5 md:py-1 lg:py-0.5"
@@ -179,7 +237,14 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
         onTouchMove={stop}
         onWheel={stop}
         onKeyUp={stop}
-        style={drift ? { maskImage: 'linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent)' } : undefined}
+        style={
+          drift
+            ? {
+                maskImage:
+                  "linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent)",
+              }
+            : undefined
+        }
       >
         <ul className="flex w-max gap-0.5 sm:gap-1 lg:gap-0.5">
           {roots.map((c) => item(c, false))}
@@ -187,7 +252,14 @@ export function CategoryRail({ lang, roots, active: activeProp, supportPhone }: 
           {drift ? roots.map((c) => item(c, true)) : null}
         </ul>
       </div>
-      {soon ? <RailSoonSheet lang={lang} title={t.rail.upcomingTitle(name(soon))} supportPhone={supportPhone} onClose={() => setSoon(null)} /> : null}
+      {soon ? (
+        <RailSoonSheet
+          lang={lang}
+          title={t.rail.upcomingTitle(name(soon))}
+          supportPhone={supportPhone}
+          onClose={() => setSoon(null)}
+        />
+      ) : null}
     </nav>
   );
 }

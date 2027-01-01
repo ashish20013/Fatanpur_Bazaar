@@ -1,13 +1,21 @@
-import { ContactButtons } from './ContactButtons';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { RootCategory } from '@fb/shared-types';
-import { assetUrl } from '../config';
-import { colors, font, radius, space, type as t } from '../theme/tokens';
-import { toneFor } from '../theme/tones';
-import { useName, useSite } from '../store/lang';
-import { ColourArt } from './Icon';
-import { Sheet } from './Sheet';
+import { ContactButtons } from "./ContactButtons";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import type { RootCategory } from "@fb/shared-types";
+import { assetUrl } from "../config";
+import { colors, font, radius, space, type as t } from "../theme/tokens";
+import { toneFor } from "../theme/tones";
+import { useName, useSite } from "../store/lang";
+import { ColourArt } from "./Icon";
+import { Sheet } from "./Sheet";
 
 /** Pixels per second the rail travels on its own — the site's own figure. */
 const DRIFT_PX_PER_S = 11;
@@ -73,7 +81,8 @@ export function CategoryRail({
   /** Once someone drags, the rail is theirs. Step back one half first so nothing jumps. */
   const handOver = useCallback(() => {
     if (!drift) return;
-    if (half.current > 0 && pos.current >= half.current) pos.current -= half.current;
+    if (half.current > 0 && pos.current >= half.current)
+      pos.current -= half.current;
     setDrift(false);
   }, [drift]);
 
@@ -113,11 +122,11 @@ export function CategoryRail({
           const isActive = active === c.slug;
           return (
             <Pressable
-              key={`${c.id}${dup ? '-d' : ''}`}
+              key={`${c.id}${dup ? "-d" : ""}`}
               style={styles.item}
               accessibilityRole="button"
               accessibilityElementsHidden={dup}
-              importantForAccessibility={dup ? 'no-hide-descendants' : 'yes'}
+              importantForAccessibility={dup ? "no-hide-descendants" : "yes"}
               onPress={() => (c.upcoming ? setSoon(c) : onPress(c))}
             >
               <View
@@ -137,7 +146,12 @@ export function CategoryRail({
                     accessibilityLabel={pick(c.name, c.nameHi)}
                   />
                 ) : (
-                  <ColourArt name={`cat-${c.slug}`} fallback={c.icon ?? 'basket'} size={36} color={tone.fg} />
+                  <ColourArt
+                    name={`cat-${c.slug}`}
+                    fallback={c.icon ?? "basket"}
+                    size={36}
+                    color={tone.fg}
+                  />
                 )}
                 {c.upcoming ? (
                   <View style={styles.soonBadge}>
@@ -145,7 +159,10 @@ export function CategoryRail({
                   </View>
                 ) : null}
               </View>
-              <Text style={[styles.label, isActive && styles.labelActive]} numberOfLines={1}>
+              <Text
+                style={[styles.label, isActive && styles.labelActive]}
+                numberOfLines={1}
+              >
                 {pick(c.name, c.nameHi)}
               </Text>
             </Pressable>
@@ -153,7 +170,13 @@ export function CategoryRail({
         })}
       </ScrollView>
 
-      <Sheet open={Boolean(soon)} onClose={() => setSoon(null)} title={soon ? site.rail.upcomingTitle(pick(soon.name, soon.nameHi)) : ''}>
+      <Sheet
+        open={Boolean(soon)}
+        onClose={() => setSoon(null)}
+        title={
+          soon ? site.rail.upcomingTitle(pick(soon.name, soon.nameHi)) : ""
+        }
+      >
         <View style={{ gap: space[4], paddingBottom: space[2] }}>
           <Text style={styles.soonBody}>{site.rail.upcomingBody}</Text>
           <ContactButtons primary />
@@ -164,40 +187,59 @@ export function CategoryRail({
 }
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.paper2, borderBottomWidth: 1, borderBottomColor: colors.line },
+  wrap: {
+    backgroundColor: colors.paper2,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
   row: { paddingHorizontal: space[3], gap: 4, paddingVertical: 4 },
-  item: { width: MEDAL + 8, alignItems: 'center', gap: 2 },
+  item: { width: MEDAL + 8, alignItems: "center", gap: 2 },
   medal: {
     height: MEDAL,
     width: MEDAL,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
   },
-  medalIdle: { borderWidth: 1, borderColor: 'rgba(236,213,152,0.7)' },
+  medalIdle: { borderWidth: 1, borderColor: "rgba(236,213,152,0.7)" },
   medalActive: { borderWidth: 2, borderColor: colors.au500 },
   medalSoon: { opacity: 0.6 },
-  photo: { height: '100%', width: '100%' },
+  photo: { height: "100%", width: "100%" },
   soonBadge: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 4,
     paddingHorizontal: 6,
     borderRadius: radius.md,
     backgroundColor: colors.au500,
   },
-  soonText: { fontSize: 10, lineHeight: 16, fontFamily: font.bodySemi, color: colors.em900 },
-  label: { width: MEDAL + 8, textAlign: 'center', fontSize: 10, lineHeight: 13, color: colors.ink2 },
+  soonText: {
+    fontSize: 10,
+    lineHeight: 16,
+    fontFamily: font.bodySemi,
+    color: colors.em900,
+  },
+  label: {
+    width: MEDAL + 8,
+    textAlign: "center",
+    fontSize: 10,
+    lineHeight: 15,
+    color: colors.ink2,
+  },
   labelActive: { fontFamily: font.bodySemi, color: colors.em800 },
   soonBody: { fontSize: t.body, color: colors.ink2, lineHeight: 26 },
   callBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: space[2],
     height: 48,
     borderRadius: radius.sm,
     backgroundColor: colors.em700,
   },
-  callText: { color: colors.white, fontFamily: font.bodySemi, fontSize: t.body },
+  callText: {
+    color: colors.white,
+    fontFamily: font.bodySemi,
+    fontSize: t.body,
+  },
 });
