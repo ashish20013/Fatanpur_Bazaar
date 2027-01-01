@@ -127,6 +127,13 @@ export function cheapestPack(packs: readonly { price: string; inStock: boolean }
   });
   return Math.max(0, at);
 }
+/** C307 — what a pack is called: its own name, then its size ("बड़ा पैकेट · 1 पैकेट"). A name that already says the size stands alone. */
+export function packText(name: string | null | undefined, size: string): string {
+  const n = name?.trim();
+  return !n ? size : n.toLowerCase().includes(size.toLowerCase()) ? n : `${n} · ${size}`;
+}
+/** The pack's own name in the reader's language; null when it has none and goes by its size. */
+export const packName = (v: { labelHi: string | null; labelEn: string | null }, lang: 'hi' | 'en'): string | null => (lang === 'hi' ? v.labelHi || v.labelEn : v.labelEn || v.labelHi) || null;
 export interface VariantView {
   variantId: number | null;
   labelHi: string | null;

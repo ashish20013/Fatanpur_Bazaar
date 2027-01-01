@@ -7,7 +7,7 @@ import type { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
 import { SellersAdminService } from '../catalog/sellers-admin.service';
 import { NotificationService } from '../notifications/notification.service';
-import { unitLabel } from '../catalog/product-mapper';
+import { offerPack, packUnit } from '../catalog/product-mapper';
 
 export type SellerOfferBody = { productId: number; variantId?: number | null; price: string; stockQty: number; codEnabled?: boolean; buyEnabled?: boolean };
 export type SellerOfferPatch = { price?: string; stockQty?: number; codEnabled?: boolean; buyEnabled?: boolean };
@@ -44,13 +44,15 @@ export class SellerCatalogService {
     const base = this.db('products as p').leftJoin('categories as c', 'c.id', 'p.category_id').where('p.item_type', 'PRODUCT');
     if (term.length >= 2) base.where((w) => w.where('p.name', 'like', like(term)).orWhere('p.name_hi', 'like', like(term)).orWhere('p.search_text', 'like', like(term)));
     if (categoryId) base.where((w) => w.where('p.category_id', categoryId).orWhere('c.parent_id', categoryId));
-    const rows = (await base.orderBy('p.sold_count', 'desc').limit(24).select('p.id', 'p.name', 'p.name_hi', 'p.slug', 'p.unit', 'p.unit_value', 'p.price', 'c.name_hi as category_hi')) as {
+    const rows = (await base.orderBy('p.sold_count', 'desc').limit(24).select('p.id', 'p.name', 'p.name_hi', 'p.slug', 'p.unit', 'p.unit_value', 'p.pack_label_hi', 'p.pack_label_en', 'p.price', 'c.name_hi as category_hi')) as {
       id: number;
       name: string;
       name_hi: string | null;
       slug: string;
       unit: string | null;
       unit_value: string | null;
+      pack_label_hi: string | null;
+      pack_label_en: string | null;
       price: string;
       category_hi: string | null;
     }[];
@@ -65,11 +67,11 @@ export class SellerCatalogService {
       name: r.name,
       nameHi: r.name_hi,
       slug: r.slug,
-      pack: r.unit ? unitLabel(String(r.unit), r.unit_value as string) : null,
+      pack: r.unit ? packUnit({ unit: r.unit, unit_value: r.unit_value ?? 1, label: r.pack_label_hi || r.pack_label_en }) : null,
       categoryHi: r.category_hi,
       packs: (packs as { id: number; product_id: number; label_hi: string | null; label_en: string | null; unit: string | null; unit_value: string | null }[])
         .filter((v) => v.product_id === r.id)
-        .map((v) => ({ id: Number(v.id), label: v.label_hi ?? v.label_en ?? (v.unit ? unitLabel(v.unit, v.unit_value ?? 1) : '') })),
+        .map((v) => ({ id: Number(v.id), label: packUnit({ unit: v.unit ?? '', unit_value: v.unit_value ?? 1, label: v.label_hi || v.label_en }) })),
       mine: (mine as { id: number; product_id: number; variant_id: number | null; status: string }[])
         .filter((o) => o.product_id === r.id)
         .map((o) => ({ offerId: Number(o.id), variantId: o.variant_id === null ? null : Number(o.variant_id), status: o.status })),
@@ -84,7 +86,7 @@ export class SellerCatalogService {
       .where('o.seller_id', me.id)
       .orderBy('o.updated_at', 'desc')
       .limit(200)
-      .select('o.id', 'o.product_id', 'o.variant_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', 'o.status', 'o.reason', 'o.updated_at', 'p.name', 'p.name_hi', 'p.slug', 'v.label_hi as pack_hi')) as Record<string, unknown>[];
+      .select('o.id', 'o.product_id', 'o.variant_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', 'o.status', 'o.reason', 'o.updated_at', 'p.name', 'p.name_hi', 'p.slug', 'p.pack_label_hi', 'p.pack_label_en', 'v.label_hi', 'v.label_en', 'v.unit', 'v.unit_value')) as Record<string, unknown>[];
     return rows.map((r) => ({
       id: Number(r.id),
       productId: Number(r.product_id),
@@ -92,7 +94,7 @@ export class SellerCatalogService {
       name: r.name,
       nameHi: r.name_hi,
       slug: r.slug,
-      packHi: r.pack_hi ?? null,
+      packHi: offerPack(r),
       price: String(r.price),
       stockQty: Number(r.stock_qty),
       codEnabled: !!Number(r.cod_enabled),

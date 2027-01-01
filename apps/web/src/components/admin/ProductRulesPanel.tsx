@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { packName, packText } from '@fb/shared-types';
 import { call } from '@/lib/client';
 import { rupees } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
@@ -69,91 +70,93 @@ export function ProductRulesPanel({ lang, p }: { lang: Lang; p: RulesRow }): Rea
   );
 }
 
-export interface PackRow {
-  id: number;
+interface PackFields {
   labelHi: string | null;
   labelEn: string | null;
   unit: string;
   unitValue: string;
   price: string;
   stockQty: number;
+}
+export interface PackRow extends PackFields {
+  id: number;
   isActive: boolean;
 }
 export interface PacksData {
-  base: { unit: string; unitValue: string; price: string; stockQty: number; itemType: string };
+  base: PackFields & { itemType: string };
   variants: PackRow[];
 }
 
-/** A36 / C85 — the product's other pack sizes; the base pack is the product's own unit/price/stock. */
+/** C307 — what staff read for a pack: its name and its size. */
+export const packTitle = (v: PackFields, lang: Lang): string => packText(packName(v, lang), `${Number(v.unitValue)} ${v.unit}`);
+
+/** A36 / C85 / C307 — the product's packs. The base pack is the product's own row, and is changed here like the rest. */
 export function ProductPacks({ lang, productId, data }: { lang: Lang; productId: number; data: PacksData }): React.ReactNode {
   const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
   const a = useAdminAction();
-  const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ unit: data.base.unit, unitValue: '', price: '', stockQty: '', labelHi: '', labelEn: '' });
+  /** the pack being changed: its id, 'base', 'new', or none */
+  const [open, setOpen] = useState<number | 'base' | 'new' | null>(null);
   if (data.base.itemType !== 'PRODUCT') return null;
-  const name = (v: { labelHi: string | null; labelEn: string | null; unit: string; unitValue: string }): string =>
-    (lang === 'hi' ? v.labelHi || v.labelEn : v.labelEn || v.labelHi) || `${Number(v.unitValue)} ${v.unit}`;
+  const save = (path: string, method: 'POST' | 'PATCH', body: Record<string, unknown>): void => void a.run('pack', () => call(path, { method, body }), t.staff.saved).then((r) => (r ? setOpen(null) : undefined));
+  const row = (key: number | 'base', v: PackFields, badge: React.ReactNode, path: string, more?: React.ReactNode): React.ReactNode => (
+    <li key={key} className="space-y-2 rounded border border-line p-2">
+      <span className="block">
+        <span className="font-semibold">{packTitle(v, lang)}</span> {badge}
+        <span className="block text-sm text-ink-3">{rupees(v.price)} · {t.staff.stock} {v.stockQty}</span>
+      </span>
+      <span className="flex flex-wrap gap-2">
+        <button type="button" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)} className={buttonClass('secondary', 'sm')}>{t.staff.editPack}</button>
+        {more}
+      </span>
+      {open === key ? <PackForm key={`${v.price}/${v.stockQty}`} lang={lang} v={v} busy={a.busy !== null} onSave={(body) => save(path, 'PATCH', body)} /> : null}
+    </li>
+  );
   return (
     <section className="space-y-3 rounded-lg border border-line bg-card p-3">
       <h2 className="text-lg font-bold">{t.staff.packs}</h2>
       <p className="text-sm text-ink-3">{t.staff.packsHelp}</p>
+      <ul className="grid gap-2">
+        {row('base', data.base, <Badge tone="ok">{t.staff.basePack}</Badge>, `/admin/products/${productId}/base-pack`)}
+        {data.variants.map((v) =>
+          row(
+            v.id,
+            v,
+            v.isActive ? null : <Badge tone="muted">{t.staff.packOff}</Badge>,
+            `/admin/variants/${v.id}`,
+            <button type="button" disabled={a.busy !== null} onClick={() => save(`/admin/variants/${v.id}`, 'PATCH', { isActive: !v.isActive })} className={buttonClass('secondary', 'sm')}>{v.isActive ? t.staff.turnOff : t.staff.turnOn}</button>,
+          ),
+        )}
+      </ul>
+      <button type="button" aria-expanded={open === 'new'} onClick={() => setOpen(open === 'new' ? null : 'new')} className={buttonClass('secondary', 'sm')}>{t.staff.addPack}</button>
+      {open === 'new' ? <PackForm lang={lang} v={{ labelHi: '', labelEn: '', unit: data.base.unit, unitValue: '', price: '', stockQty: 0 }} isNew busy={a.busy !== null} onSave={(body) => save(`/admin/products/${productId}/variants`, 'POST', body)} /> : null}
       {a.err ? <p role="alert" className="rounded bg-danger-bg p-2 text-base text-danger">{a.err}</p> : null}
       {a.ok ? <p role="status" className="rounded bg-em-50 p-2 text-base text-em-800">{a.ok}</p> : null}
-      <ul className="grid gap-2">
-        <li className="rounded border border-line p-2">
-          <span className="font-semibold">{Number(data.base.unitValue)} {data.base.unit}</span> <Badge tone="ok">{t.staff.basePack}</Badge>
-          <span className="block text-sm text-ink-3">{rupees(data.base.price)} · {t.staff.stock} {data.base.stockQty}</span>
-        </li>
-        {data.variants.map((v) => (
-          <PackLine key={v.id} v={v} label={name(v)} lang={lang} onSave={(body, msg) => void a.run(`v${v.id}`, () => call(`/admin/variants/${v.id}`, { method: 'PATCH', body }), msg)} busy={a.busy !== null} />
-        ))}
-      </ul>
-      <button type="button" onClick={() => setAdding((x) => !x)} className={buttonClass('secondary', 'sm')}>{t.staff.addPack}</button>
-      {adding ? (
-        <form
-          className="grid grid-cols-2 gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void a.run('add', () => call(`/admin/products/${productId}/variants`, {
-              method: 'POST',
-              body: { unit: f.unit.trim(), unitValue: Number(f.unitValue), price: f.price.trim(), stockQty: Number(f.stockQty || 0), labelHi: f.labelHi.trim() || null, labelEn: f.labelEn.trim() || null },
-            }), t.staff.saved).then((r) => {
-              if (r) {
-                setAdding(false);
-                setF({ unit: data.base.unit, unitValue: '', price: '', stockQty: '', labelHi: '', labelEn: '' });
-              }
-            });
-          }}
-        >
-          <label className="grid gap-1 text-base">{t.staff.unitValueLabel}<input required inputMode="decimal" pattern="\d{1,6}(\.\d{1,3})?" className={field} value={f.unitValue} onChange={(e) => setF({ ...f, unitValue: e.target.value })} /></label>
-          <label className="grid gap-1 text-base">{t.staff.unitLabel}<input required maxLength={30} className={field} value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} /></label>
-          <label className="grid gap-1 text-base">{t.staff.price} (₹)<input required inputMode="decimal" pattern="\d{1,7}(\.\d{1,2})?" className={field} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
-          <label className="grid gap-1 text-base">{t.staff.stock}<input required inputMode="numeric" pattern="\d{1,6}" className={field} value={f.stockQty} onChange={(e) => setF({ ...f, stockQty: e.target.value })} /></label>
-          <label className="col-span-2 grid gap-1 text-base">{t.staff.packLabelHi}<input maxLength={60} className={field} value={f.labelHi} onChange={(e) => setF({ ...f, labelHi: e.target.value })} /></label>
-          <label className="col-span-2 grid gap-1 text-base">{t.staff.packLabelEn}<input maxLength={60} className={field} value={f.labelEn} onChange={(e) => setF({ ...f, labelEn: e.target.value })} /></label>
-          <div className="col-span-2"><button type="submit" disabled={a.busy !== null} className={buttonClass('primary', 'md')}>{t.common.save}</button></div>
-        </form>
-      ) : null}
     </section>
   );
 }
 
-function PackLine({ v, label, lang, onSave, busy }: { v: PackRow; label: string; lang: Lang; onSave: (body: Record<string, unknown>, msg: string) => void; busy: boolean }): React.ReactNode {
+/** Name, quantity, unit, price and stock of one pack. Only what was changed is sent, so a price nobody touched needs no permission. */
+function PackForm({ lang, v, isNew = false, busy, onSave }: { lang: Lang; v: PackFields; isNew?: boolean; busy: boolean; onSave: (body: Record<string, unknown>) => void }): React.ReactNode {
   const t = pickNs(lang, { common: nsCommon, staff: nsStaff });
-  const [price, setPrice] = useState(v.price);
-  const [stock, setStock] = useState(String(v.stockQty));
-  const changed = price !== v.price || stock !== String(v.stockQty);
+  const was = { labelHi: v.labelHi ?? '', labelEn: v.labelEn ?? '', unit: v.unit, unitValue: v.unitValue && String(Number(v.unitValue)), price: v.price, stockQty: isNew ? '' : String(v.stockQty) };
+  const [f, setF] = useState(was);
+  const set = (k: keyof typeof was) => (e: React.ChangeEvent<HTMLInputElement>): void => setF({ ...f, [k]: e.target.value });
   return (
-    <li className={`grid gap-2 rounded border border-line p-2 ${v.isActive ? '' : 'opacity-60'}`}>
-      <span>
-        <span className="font-semibold">{label}</span> {v.isActive ? null : <Badge tone="muted">{t.staff.packOff}</Badge>}
-      </span>
-      <span className="flex flex-wrap items-center gap-2">
-        <input aria-label={t.staff.price} inputMode="decimal" className="h-10 w-24 rounded border border-line px-2 text-body" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, '').slice(0, 10))} />
-        <input aria-label={t.staff.stock} inputMode="numeric" className="h-10 w-20 rounded border border-line px-2 text-body" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, '').slice(0, 6))} />
-        <button type="button" disabled={busy || !changed || stock === ''} onClick={() => onSave({ ...(price !== v.price ? { price } : {}), ...(stock !== String(v.stockQty) ? { stockQty: Number(stock) } : {}) }, t.staff.saved)} className={buttonClass('secondary', 'sm')}>{t.common.save}</button>
-        <button type="button" disabled={busy} onClick={() => onSave({ isActive: !v.isActive }, t.staff.saved)} className={buttonClass('secondary', 'sm')}>{v.isActive ? t.staff.turnOff : t.staff.turnOn}</button>
-      </span>
-    </li>
+    <form
+      className="grid grid-cols-2 items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const all = { labelHi: f.labelHi.trim() || null, labelEn: f.labelEn.trim() || null, unit: f.unit.trim(), unitValue: Number(f.unitValue), price: f.price.trim(), stockQty: Number(f.stockQty) };
+        onSave(isNew ? all : Object.fromEntries(Object.entries(all).filter(([k]) => f[k as keyof typeof was] !== was[k as keyof typeof was])));
+      }}
+    >
+      <label className="col-span-2 grid gap-1 text-base">{t.staff.packLabelHi}<input maxLength={60} className={field} value={f.labelHi} onChange={set('labelHi')} /></label>
+      <label className="col-span-2 grid gap-1 text-base">{t.staff.packLabelEn}<input maxLength={60} className={field} value={f.labelEn} onChange={set('labelEn')} /></label>
+      <label className="grid gap-1 text-base">{t.staff.unitValueLabel}<input required inputMode="decimal" pattern="\d{1,6}(\.\d{1,3})?" className={field} value={f.unitValue} onChange={set('unitValue')} /></label>
+      <label className="grid gap-1 text-base">{t.staff.unitLabel}<input required maxLength={30} className={field} value={f.unit} onChange={set('unit')} /></label>
+      <label className="grid gap-1 text-base">{t.staff.price} (₹)<input required inputMode="decimal" pattern="\d{1,7}(\.\d{1,2})?" className={field} value={f.price} onChange={set('price')} /></label>
+      <label className="grid gap-1 text-base">{t.staff.stock}<input required inputMode="numeric" pattern="\d{1,6}" className={field} value={f.stockQty} onChange={set('stockQty')} /></label>
+      <div className="col-span-2"><button type="submit" disabled={busy} className={buttonClass('primary', 'md')}>{t.common.save}</button></div>
+    </form>
   );
 }

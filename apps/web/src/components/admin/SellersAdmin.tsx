@@ -44,6 +44,8 @@ export interface OfferRow {
   reason: string | null;
   product?: { id: number; name: string; nameHi: string | null };
   defaultPrice?: string;
+  /** the pack it is for, when the product has more than one */
+  pack?: string | null;
 }
 
 const field = 'h-12 w-full rounded border border-line px-3 text-body';
@@ -117,7 +119,7 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
                     {o.product ? <Link href={`/admin/products/${o.product.id}`}>{nm(o.product)}</Link> : `#${o.productId}`} · {nm(o.seller)}
                   </p>
                   <p className="text-sm text-ink-3">
-                    {rupees(o.price)} · {t.staff.stock} {o.stockQty}
+                    {o.pack ? `${o.pack} · ` : ''}{rupees(o.price)} · {t.staff.stock} {o.stockQty}
                     {o.defaultPrice ? ` · ${t.staff.defaultPrice} ${rupees(o.defaultPrice)}` : ''} · {o.codEnabled ? 'COD' : t.staff.off}
                   </p>
                 </div>

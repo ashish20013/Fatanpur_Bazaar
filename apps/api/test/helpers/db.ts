@@ -94,6 +94,8 @@ async function applyBaselineSettings(db: Knex): Promise<void> {
     // P5d — plans off by default, the shipped choices
     feature_mail_login_enabled: '0',
     mail_otp_daily_max: '300',
+    mail_login_button_show: '1',
+    mail_login_button_invisible: '0',
     feature_plans_enabled: '0',
     feature_support_chat_enabled: '0',
     feature_voice_call_enabled: '0',

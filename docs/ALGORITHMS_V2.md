@@ -78,6 +78,7 @@ BHEJO  POST /auth/mail/send {email}
 2. had: key 4/15 min aur 12/din, IP 30/15 min aur 100/din, 60 s ka intezaar, din me kul `mail_otp_daily_max`
 3. code crypto.randomInt, sirf bcrypt hash mail_otps me, 10 min. Mail na jaye → code radd + 502 "मोबाइल नंबर से लॉगिन करें"
 4. jawab hamesha ek jaisa (khaata hai ya nahi, pata nahi chalta)
+BUTTON  mailButton(settings): feature band ya mail_login_button_show=0 → NONE; mail_login_button_invisible=1 → INVISIBLE (jagah aur kaam wahi, dikhta nahi); warna SHOW (C308)
 JAANCHO POST /auth/mail/verify {email, otp}
 1. sabse naya code usi email + usi kaam ka (user_id NULL = login). Koshish compare se PEHLE gini jaati hai, 5 ke baad band
 2. login_email = key wala khaata FOR UPDATE; na ho to CUSTOMER banao: phone = 'MAIL…' nishaan, phone_verified 0
@@ -1301,6 +1302,12 @@ YouTube: sirf youtube.com/youtu.be URL, privacy-enhanced embed (youtube-nocookie
 product_variants {id, product_id, label_hi, label_en, unit, unit_value, sort, is_active}
 Offer per variant (price, stock). Card par default/sabse sasta variant; "विकल्प" sheet me baaki.
 Cart/order item variant_id + snapshot label.
+C307 — mool pack ka naam: products.pack_label_hi/en. Har pack: naam/kism, matra, unit, daam, stock alag-alag.
+  assertDistinctPack(product, me): usi dikhne wali matra (unitLabel) ka doosra chalu pack ho to
+    mere paas naam nahi (mool pack ko chhoot, jab doosre ka naam ho) → 422 "alag naam dein"
+    naam (hi ya en, chhote-bade akshar barabar) kisi aur ka → 422
+  pack banane, badalne, wapas chalu karne aur product ki matra badalne par chalta hai
+  Likhawat har jagah packUnit = "naam · matra" (naam me matra pehle se ho to sirf naam): cart, order, bill, dukaan, rider, badi list
 ```
 
 ### A37 — Shop-wise shopping + multi-seller cart + ek payment

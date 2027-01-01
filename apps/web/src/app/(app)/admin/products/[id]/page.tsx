@@ -60,7 +60,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {sp.created ? <p className="rounded border border-em-200 bg-em-50 px-3 py-2 text-base text-em-800">Product created. Add photos now so it looks good in the shop.</p> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="order-2 lg:order-1">
-          <ProductEditor product={p} categories={categories} suppliers={suppliers} />
+          {/* keyed: a price or size saved in "Packs" must not be written back by an older copy in this form */}
+          <ProductEditor key={`${p.price}/${p.unit}/${p.unit_value}`} product={p} categories={categories} suppliers={suppliers} />
         </div>
         <aside className="order-1 space-y-4 lg:order-2">
           <ProductPhotos productId={p.id} images={p.images} defaultAlt={p.name_hi ?? p.name} />

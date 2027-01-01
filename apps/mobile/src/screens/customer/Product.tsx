@@ -17,6 +17,7 @@ import { useName, useT, useUnitLabel } from '../../store/lang';
 import { useSite } from '../../store/lang';
 import { assetUrl } from '../../config';
 import { useBuy } from '../../hooks/useBuy';
+import { usePackLines } from '../../hooks/usePackLines';
 import { PackSheet } from '../../components/PackSheet';
 import { OtherSellers } from '../../components/OtherSellers';
 
@@ -31,6 +32,7 @@ interface Review {
 export default function ProductScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'Product'>): React.JSX.Element {
   const pick = useName();
   const unitOf = useUnitLabel();
+  const packLines = usePackLines();
   const hi = useT();
   const site = useSite();
   const { slug } = route.params;
@@ -69,7 +71,6 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
   const view = product
     ? { price: pack ? pack.price : low ? low.price : product.price, seller: pack ? pack.seller : low ? null : product.seller, inStock: pack ? pack.inStock : many ? packs.some((v) => v.inStock) : product.inStock, offerId: pack ? pack.offerId : product.offerId }
     : null;
-  const packLabel = (v: { labelHi: string | null; labelEn: string | null; displayUnit: string }): string => pick(v.labelEn || v.labelHi || v.displayUnit, v.labelHi || v.labelEn || null);
 
   /*
    * ⚠️ The picture box is as wide as the screen, measured — it used to be a hard-coded 360.
@@ -131,12 +132,16 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
 
           {many ? (
             <View style={styles.packs} accessibilityRole="radiogroup" accessibilityLabel={site.product.packTitle}>
-              {packs.map((v, i) => (
+              {packs.map((v, i) => {
+                const line = packLines(v);
+                return (
                 <Pressable key={v.variantId ?? 'base'} onPress={() => setSel(i)} accessibilityRole="radio" accessibilityState={{ selected: i === sel }} style={[styles.pack, i === sel && styles.packOn, !v.inStock && { opacity: 0.6 }]}>
-                  <Text style={styles.packName}>{packLabel(v)}</Text>
+                  <Text style={styles.packName}>{line.title}</Text>
+                  {line.size ? <Text style={styles.unit}>{line.size}</Text> : null}
                   <Money value={v.price} size={t.sm} />
                 </Pressable>
-              ))}
+                );
+              })}
             </View>
           ) : null}
 

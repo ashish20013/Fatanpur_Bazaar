@@ -17,7 +17,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
-import { verticalFromSlug, type Vertical } from '@fb/shared-types';
+import { type Permission, verticalFromSlug, type Vertical } from '@fb/shared-types';
 import {
   CurrentUser,
   MaybeUser,
@@ -609,6 +609,7 @@ const VariantSchema = z.object({
   sku: z.string().trim().max(60).nullable().optional(),
   sortOrder: z.number().int().min(0).max(9999).optional(),
 });
+const BasePackSchema = VariantSchema.omit({ sku: true, sortOrder: true }).partial();
 const VariantPatchSchema = VariantSchema.partial().extend({ isActive: z.boolean().optional() });
 
 @Controller('admin')
@@ -629,6 +630,12 @@ export class AdminSellersController {
   @RequirePermission('products.manage')
   addVariant(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(VariantSchema)) b: z.infer<typeof VariantSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.variants.create(id, { ...b, unitValue: String(b.unitValue) }, u, clientIp(req));
+  }
+  @Patch('products/:id/base-pack')
+  @RequirePermission('products.manage')
+  updateBasePack(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(BasePackSchema)) b: z.infer<typeof BasePackSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    const may = (code: Permission): boolean => isGlobalAdmin(u) || u.permissions.has(code);
+    return this.variants.updateBase(id, { ...b, unitValue: b.unitValue === undefined ? undefined : String(b.unitValue) }, u, clientIp(req), { price: may('products.price_change'), stock: may('inventory.manage') });
   }
   @Patch('variants/:id')
   @RequirePermission('products.manage')

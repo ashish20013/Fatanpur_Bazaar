@@ -223,7 +223,7 @@ export class OffersService {
    * pack for the "दूसरे विक्रेता (n)" sheet (the page filters it to the chosen pack). One query each.
    */
   async packsForProduct(
-    p: { id: number; price: string; stock_qty: number; is_available: number; item_type: string; unit: string; unit_value: string; cod_enabled?: number | null; pinned_seller_id?: number | null },
+    p: { id: number; price: string; stock_qty: number; is_available: number; item_type: string; unit: string; unit_value: string; pack_label_hi?: string | null; pack_label_en?: string | null; cod_enabled?: number | null; pinned_seller_id?: number | null },
   ): Promise<{ packs: VariantView[]; offers: OfferView[]; video: { youtubeId: string; sellerName: string } | null }> {
     const def = await this.defaultSeller();
     const service = p.item_type === 'SERVICE';
@@ -234,7 +234,7 @@ export class OffersService {
     const all = service ? [] : ((await this.otherOffers([p.id])).get(p.id) ?? []);
     const w = await this.weights();
     const groups = [
-      { variantId: null as number | null, labelHi: null as string | null, labelEn: null as string | null, unit: p.unit, unitValue: String(p.unit_value), price: String(p.price), stock: Number(p.stock_qty) },
+      { variantId: null as number | null, labelHi: p.pack_label_hi ?? null, labelEn: p.pack_label_en ?? null, unit: p.unit, unitValue: String(p.unit_value), price: String(p.price), stock: Number(p.stock_qty) },
       ...variants.map((v) => ({ variantId: Number(v.id), labelHi: v.label_hi, labelEn: v.label_en, unit: v.unit, unitValue: String(v.unit_value), price: String(v.price), stock: Number(v.stock_qty) })),
     ];
     const packs: VariantView[] = [];

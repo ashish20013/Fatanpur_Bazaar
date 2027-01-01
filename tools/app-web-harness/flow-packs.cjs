@@ -51,15 +51,31 @@ const otpFor = (p) => {
     await page.getByText('Save rules', { exact: true }).click();
     await page.waitForTimeout(2000);
     check(/Saved/.test(await texts()), 'rules saved');
-    await page.locator('[aria-label="Pack quantity"]').fill('2');
-    await page.locator('[aria-label="Pack unit"]').fill('kg');
-    await page.locator('[aria-label="Pack price"]').fill('49');
-    await page.locator('[aria-label="Pack stock"]').fill('5');
+    // C307 — a second pack of the base pack's size needs its own name; the base pack is changed in the same place
+    const stamp = String(Date.now() % 1e5);
+    await page.getByText('Add a pack', { exact: true }).click();
+    const box = (n) => page.locator(`[aria-label="${n}"]`);
+    await box('Pack quantity').fill('1');
+    await box('Pack price').fill('49');
+    await box('Pack stock').fill('5');
+    await page.getByText('Save pack', { exact: true }).click();
+    await page.waitForTimeout(1500);
+    check(/already a pack of this size/.test(await texts()), 'same size without a name: says what to do');
+    await shot(page, dir, 'packs-name');
+    await box('Pack name in Hindi').fill(`बड़ा ${stamp}`);
+    await box('Pack name in English').fill(`Big ${stamp}`);
     await page.getByText('Save pack', { exact: true }).click();
     await page.waitForTimeout(2500);
+    check((await texts()).includes(`Big ${stamp} · 1 `), 'listed by its name and size');
     body = await texts();
     check(/Pack added/.test(body) && /₹49\.00 · stock 5/.test(body), 'pack added and listed');
     await shot(page, dir, 'packs');
+    await page.getByText('Edit this pack', { exact: true }).first().click();
+    const before = await box('Pack stock').inputValue();
+    await box('Pack stock').fill(String(Number(before) + 3));
+    await page.getByText('Save pack', { exact: true }).click();
+    await page.waitForTimeout(2500);
+    check(new RegExp(`base pack ₹[\\d.]+ · stock ${Number(before) + 3}`).test(await texts()), 'base pack changed on its own');
     await page.getByText('Turn off', { exact: true }).last().click();
     await page.waitForTimeout(2000);
     check(/· off/.test(await texts()), 'pack turned off');
@@ -78,7 +94,9 @@ const otpFor = (p) => {
     console.log('ERROR', String(e).slice(0, 300));
     fail++;
   }
-  check(errors.length === 0, `no page errors (${errors.length})`);
+  // the browser itself reports the refused save (422) as an error line
+  const odd = errors.filter((e) => !/status of 422/.test(e));
+  check(odd.length === 0, `no page errors (${odd.length})`);
   await browser.close();
   console.log(fail ? `FAIL ${fail}` : 'PASS');
   process.exit(fail ? 1 : 0);

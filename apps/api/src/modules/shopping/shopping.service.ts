@@ -8,7 +8,7 @@ import { Log } from '../../common/logger';
 import { buildIndex, choosePack, parseList, tooMuch, type GoodsIndex, type Pack, type ParsedLine } from '../../domain/list-parser';
 import { CatalogService } from '../catalog/catalog.service';
 import { ComplianceService } from '../catalog/compliance.service';
-import { cardBase, unitLabel } from '../catalog/product-mapper';
+import { cardBase, packUnit } from '../catalog/product-mapper';
 import { SettingsService } from '../settings/settings.service';
 
 const BULK_MAX = 100_000;
@@ -28,6 +28,8 @@ interface VariantRow {
   product_id: number;
   unit: string;
   unit_value: string;
+  label_hi: string | null;
+  label_en: string | null;
   price: string;
 }
 
@@ -76,7 +78,7 @@ export class ShoppingService {
     }
     const [{ items }, variants] = await Promise.all([
       this.catalog.listProducts({ ids, includeOutOfStock: true }, 1, ids.length),
-      this.db('product_variants').whereIn('product_id', ids).where({ is_active: 1 }).where('stock_qty', '>', 0).orderBy('sort_order').select('id', 'product_id', 'unit', 'unit_value', 'price') as unknown as Promise<VariantRow[]>,
+      this.db('product_variants').whereIn('product_id', ids).where({ is_active: 1 }).where('stock_qty', '>', 0).orderBy('sort_order').select('id', 'product_id', 'unit', 'unit_value', 'label_hi', 'label_en', 'price') as unknown as Promise<VariantRow[]>,
     ]);
     const cards = new Map(items.map((c) => [c.id, c]));
     const lines = parsed.map((l): ListLine => {
@@ -98,7 +100,7 @@ export class ShoppingService {
               offerId: v ? null : (c.offerId ?? null),
               name: c.name,
               nameHi: c.nameHi,
-              pack: v ? unitLabel(v.unit, v.unit_value) : c.unit,
+              pack: v ? packUnit({ unit: v.unit, unit_value: v.unit_value, label: v.label_hi || v.label_en }) : c.unit,
               price: v?.price ?? c.price,
               quantity: Math.min(pick.count, most),
               approx: pick.approx || pick.count > most,

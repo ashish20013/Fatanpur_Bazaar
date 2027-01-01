@@ -368,6 +368,7 @@ Sirf saade (string) shabd; jis line me value aati hai (`{m} मीटर`) wo ab
 - `POST /cart/items { productId, quantity, offerId?, variantId? }` · quote/order `items[].variantId?` — one line per product + pack. Off pack → 422 / cart warning "दूसरा पैक चुनें".
 - Buying off (`buyEnabled:false`) → cart/order 422; cart warning "पूछताछ करें".
 - Order items: `variantLabel`.
+- `PATCH /admin/products/:id/base-pack { labelHi?, labelEn?, unit?, unitValue?, price?, stockQty? }` — the base pack (C307); `products.manage`, a changed price also `products.price_change`, a changed stock also `inventory.manage`. Two active packs of one size need different names: 422 `BUSINESS_RULE`, field `labelHi`.
 - Admin: `GET/POST /admin/products/:id/variants` · `PATCH /admin/variants/:id { price?, stockQty?, isActive?, … }` (price → `products.price_change`) ·
   `PATCH /admin/products/:id/rules { codEnabled?, buyEnabled?, etaMinutes?, openTime?, closeTime? }` · offers take `variantId`.
 - Enquiries: `POST /enquiries { productId?, name?, village?, message }` (login, 5/hour) · `GET /admin/enquiries?status=` · `PATCH /admin/enquiries/:id { status?, staffNote? }` (`customers.view`).

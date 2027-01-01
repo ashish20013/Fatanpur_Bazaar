@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { api } from '../services/api';
-import { quietHours, type QuietHours, DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
+import { quietHours, type QuietHours, DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, mailButton, type MailButton, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
 
 /**
  * The shop's own settings, read from the API — the same `/content/settings` the website reads in
@@ -49,6 +49,8 @@ export interface PublicSettings {
   referralOn: boolean;
   /** C305 — login by email */
   mailLoginOn: boolean;
+  /** C308 — the "log in with email" button on the login screen */
+  mailButton: MailButton;
   /** v2 P5d — weekly / monthly plans (feature flag) and their slot words. */
   plansOn: boolean;
   /** v2 P6a — customer care chat (feature flag) and its words. */
@@ -133,6 +135,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   acceptOrdersWhenClosed: false,
   referralOn: true,
   mailLoginOn: false,
+  mailButton: 'NONE',
   plansOn: false,
   supportChatOn: false,
   voiceCallOn: false,
@@ -206,6 +209,7 @@ function parse(raw: Record<string, string | null>): PublicSettings {
     acceptOrdersWhenClosed: s('accept_orders_when_closed', '0') === '1',
     referralOn: isFeatureOn(raw, 'referral'),
     mailLoginOn: isFeatureOn(raw, 'mail_login'),
+    mailButton: mailButton(raw),
     plansOn: isFeatureOn(raw, 'plans'),
     supportChatOn: isFeatureOn(raw, 'support_chat'),
     voiceCallOn: isFeatureOn(raw, 'support_chat') && isFeatureOn(raw, 'voice_call'),

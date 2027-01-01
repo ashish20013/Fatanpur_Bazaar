@@ -26,7 +26,7 @@ import { TrackingGateway } from '../tracking/tracking.gateway';
 import { AdjustmentService } from '../orders/adjustment.service';
 import { AlertsService } from '../alerts/alerts.service';
 import { RingsService } from '../escalations/rings.service';
-import { unitLabel } from '../catalog/product-mapper';
+import { packUnit } from '../catalog/product-mapper';
 
 const ACTIVE = ['OFFERED', 'ACCEPTED', 'PICKED_UP'];
 const MAX_OTP_ATTEMPTS = 3;
@@ -551,7 +551,7 @@ export class DeliveryService implements OnModuleInit {
       .select(EXTRA_COLUMNS.map((c) => `x.${c}`))
       .select('da.id', 'da.status', 'da.job_type', 'da.earning', 'da.offered_at', 'o.id as order_id', 'o.order_number', 'o.status as order_status', 'o.payment_method', 'o.payment_status', 'o.grand_total', 'o.final_grand_total', 'o.ship_name', 'o.ship_phone', 'o.ship_line1', 'o.ship_landmark', 'o.ship_village', 'o.ship_lat', 'o.ship_lng')) as Record<string, unknown>[];
     const ids = rows.map((r) => Number(r.order_id));
-    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('id', 'order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'seller_name', 'seller_id')) as Record<string, unknown>[]) : [];
+    const items = ids.length ? ((await this.db('order_items').whereIn('order_id', ids).where('is_removed', 0).select('id', 'order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'variant_label', 'seller_name', 'seller_id')) as Record<string, unknown>[]) : [];
     const shopIds = [...new Set(items.map((i) => Number(i.seller_id)).filter(Boolean))];
     const shops = new Map(((await this.db('sellers').where((w) => w.whereIn('id', shopIds).orWhere('is_default', 1)).select('id', 'name', 'name_hi', 'address', 'is_default')) as { id: number; name: string; name_hi: string | null; address: string | null; is_default: number }[]).map((s) => [Number(s.id), s]));
     const own = [...shops.values()].find((s) => Number(s.is_default) === 1);
@@ -569,7 +569,7 @@ export class DeliveryService implements OnModuleInit {
         // The rider gets navigation, not a pin — see navUrl.
         navUrl: navUrl(r.ship_lat as string | null, r.ship_lng as string | null), ...extrasView(r),
       },
-      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ itemId: Number(i.id), name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: unitLabel(String(i.unit), i.unit_value as string), shop: (i.seller_name as string | null) ?? null })),
+      items: items.filter((i) => Number(i.order_id) === Number(r.order_id)).map((i) => ({ itemId: Number(i.id), name: i.product_name_hi ?? i.product_name, quantity: String(i.final_quantity ?? i.quantity), unit: packUnit({ unit: String(i.unit), unit_value: i.unit_value as string, label: i.variant_label as string | null }), shop: (i.seller_name as string | null) ?? null })),
       pickups: r.job_type === 'DELIVERY' ? pickupsOf(Number(r.order_id)) : [],
       offeredAt: new Date(r.offered_at as string).toISOString(),
     }));

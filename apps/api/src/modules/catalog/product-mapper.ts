@@ -1,6 +1,6 @@
 import { hiddenCategories } from '../../common/client';
 import type { Knex } from 'knex';
-import type { ProductCard, ProductImage } from '@fb/shared-types';
+import { packText, type ProductCard, type ProductImage } from '@fb/shared-types';
 import { toPaise } from '../../common/utils/money';
 
 /** Columns every listing selects (A9) — one builder so no page grows its own N+1 variant. */
@@ -58,6 +58,18 @@ export function unitLabel(unit: string, unitValue: string | number): string {
   const map: Record<string, string> = { kg: 'किलो', g: 'ग्राम', gm: 'ग्राम', l: 'लीटर', litre: 'लीटर', ml: 'मि.ली.', piece: 'पीस', pc: 'पीस', dozen: 'दर्जन', pack: 'पैकेट', bundle: 'गड्डी', visit: 'विज़िट', packet: 'पैकेट', bottle: 'बोतल', box: 'डिब्बा', pair: 'जोड़ी', bag: 'बोरी', metre: 'मीटर', m: 'मीटर', trip: 'फेरा', hour: 'घंटा', test: 'जाँच', plate: 'प्लेट', set: 'सेट', strip: 'पत्ता', cup: 'कप' };
   const u = map[unit.toLowerCase()] ?? unit;
   return `${Number.isInteger(v) ? v : v.toString()} ${u}`;
+}
+
+/** C307 — a pack as people read it: its own name and its size. `variant_label` of older orders may be just the size ("5 kg"). */
+export function packUnit(p: { unit: string; unit_value: string | number; label?: string | null }): string {
+  const size = unitLabel(p.unit, p.unit_value);
+  return packText(p.label === `${Number(p.unit_value)} ${p.unit}` ? null : p.label, size);
+}
+
+/** The pack a shop's offer is for; null = the base pack, when that has no name of its own. */
+export function offerPack(r: Record<string, unknown>): string | null {
+  if (r.variant_id) return packUnit({ unit: String(r.unit), unit_value: r.unit_value as string, label: (r.label_hi || r.label_en) as string | null });
+  return ((r.pack_label_hi || r.pack_label_en) as string | null) ?? null;
 }
 
 /**

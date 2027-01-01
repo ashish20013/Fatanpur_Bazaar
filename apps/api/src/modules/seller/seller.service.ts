@@ -16,7 +16,7 @@ import { SettingsService } from '../settings/settings.service';
 import { TrackingGateway } from '../tracking/tracking.gateway';
 import { LocationService } from '../location/location.service';
 import { AuditService } from '../audit/audit.service';
-import { unitLabel } from '../catalog/product-mapper';
+import { packUnit } from '../catalog/product-mapper';
 
 /** Tasks that still hold the order out of the rider pool. */
 const PENDING: SellerTaskStatus[] = ['NEW', 'ACCEPTED'];
@@ -191,7 +191,7 @@ export class SellerService implements OnModuleInit {
     const rows = (await q) as Record<string, unknown>[];
     const ids = rows.map((r) => Number(r.order_id));
     const items = ids.length
-      ? ((await this.db('order_items').whereIn('order_id', ids).where({ seller_id: shop.id, is_removed: 0 }).select('order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value')) as Record<string, unknown>[])
+      ? ((await this.db('order_items').whereIn('order_id', ids).where({ seller_id: shop.id, is_removed: 0 }).select('order_id', 'product_name_hi', 'product_name', 'quantity', 'final_quantity', 'unit', 'unit_value', 'variant_label')) as Record<string, unknown>[])
       : [];
     const now = Date.now();
     return rows.map((r) => {
@@ -209,7 +209,7 @@ export class SellerService implements OnModuleInit {
         gross: Number(r.gross ?? 0).toFixed(2),
         items: items
           .filter((i) => Number(i.order_id) === Number(r.order_id))
-          .map((i) => ({ name: String(i.product_name_hi ?? i.product_name), quantity: String(Number(i.final_quantity ?? i.quantity)), unit: unitLabel(String(i.unit), i.unit_value as string) })),
+          .map((i) => ({ name: String(i.product_name_hi ?? i.product_name), quantity: String(Number(i.final_quantity ?? i.quantity)), unit: packUnit({ unit: String(i.unit), unit_value: i.unit_value as string, label: i.variant_label as string | null }) })),
       };
     });
   }

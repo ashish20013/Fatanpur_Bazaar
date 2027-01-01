@@ -64,6 +64,10 @@ export interface ApiOptions {
   signal?: AbortSignal;
 }
 
+/** On every cached /catalog read: a change in the admin panel drops them all, so a new price or pack shows on the next page opened. */
+export const CATALOG_TAG = 'catalog';
+const tagsOf = (path: string, o: ApiOptions): string[] => [...(o.tags ?? []), ...(path.startsWith('/catalog/') ? [CATALOG_TAG] : [])];
+
 export interface Paged<T> {
   items: T[];
   meta: PageMeta;
@@ -88,7 +92,7 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
     signal: opts.signal ?? AbortSignal.timeout(TIMEOUT_MS),
   };
   if (opts.body !== undefined) init.body = opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body);
-  if (cached) init.next = { revalidate: opts.revalidate, tags: opts.tags };
+  if (cached) init.next = { revalidate: opts.revalidate, tags: tagsOf(path, opts) };
   else init.cache = 'no-store';
 
   let res: Response;
@@ -121,7 +125,7 @@ export async function apiPaged<T>(path: string, opts: ApiOptions = {}): Promise<
       method: opts.method ?? 'GET',
       headers: { ...buildHeaders(opts), ...(cached ? edgeHeaders(null) : await onBehalf()) },
       cache: cached ? undefined : 'no-store',
-      next: cached ? { revalidate: opts.revalidate, tags: opts.tags } : undefined,
+      next: cached ? { revalidate: opts.revalidate, tags: tagsOf(path, opts) } : undefined,
       signal: opts.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     } as RequestInit);
   } catch (e) {

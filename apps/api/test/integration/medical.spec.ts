@@ -24,6 +24,8 @@ describe('medical stores (P14g)', () => {
   let villageId = 0;
   beforeEach(async () => {
     await resetDb(t.db, t.cache, process.env.DB_NAME as string);
+    // this month's end is never more than 30 days away, so with 31 "about to expire" holds on every day of the year
+    await t.db('settings').where({ key: 'med_min_expiry_days' }).update({ value: '31' });
     for (const f of ['medstore', 'partner_apply', 'support_chat']) await set(`feature_${f}_enabled`, '1');
     villageId = (await createVillage(t.db)).id;
     await t.db('categories').insert({ vertical: 'SERVICE', item_type: 'SERVICE', feature_key: 'medstore', join_role: 'SELLER', name: 'Medical store', name_hi: 'मेडिकल स्टोर', slug: 'medical-store' });

@@ -42,9 +42,9 @@ const otpFor = (p) => {
       }
       await page.getByRole('tab', { name: /होम|Home/ }).or(page.getByRole('link', { name: /होम|Home/ })).first().click().catch(() => {});
       await page.waitForTimeout(1500);
-      await page.locator('[role="search"]').first().click();
-      await page.waitForTimeout(1200);
-      await page.locator('input[placeholder^="क्या ढूंढ रहे हैं"]').fill(q);
+      await page.getByTestId('header-search').filter({ visible: true }).fill(q);
+      await page.waitForTimeout(1500);
+      await page.getByTestId('search-all').filter({ visible: true }).click();
       await page.waitForTimeout(2500);
     };
     await search(process.env.FB_PRODUCT_Q || 'आलू');
@@ -62,6 +62,7 @@ const otpFor = (p) => {
     const chips = page.getByRole('radio');
     check((await chips.count()) >= 2, `pack chips on the product (${await chips.count()})`);
     check(/से शुरू/.test(await texts()), 'product: price reads "from" until a pack is chosen');
+    const chosen = await chips.nth(1).innerText();
     await chips.nth(1).click();
     await page.waitForTimeout(500);
     check(/₹\s?115/.test(await texts()), 'second pack price shown');
@@ -77,6 +78,9 @@ const otpFor = (p) => {
     await page.getByRole('tab', { name: /कार्ट|थैला|Cart/ }).or(page.getByRole('link', { name: /कार्ट|थैला|Cart/ })).first().click();
     await page.waitForTimeout(2500);
     check(/5 किलो/.test(await texts()), 'cart line is the 5 किलो pack');
+    // C307 — the pack's own name is in the cart, so two packs of one size are never mixed up
+    const own = (chosen.split('\n')[0] || '').trim();
+    check(own !== '' && (await texts()).includes(own), `cart says "${own}"`);
     await shot(page, dir, 'pack_cart');
     await search(process.env.FB_OFF_Q || 'प्याज');
     check(/पूछताछ करें/.test(await texts()), 'buying-off product says "पूछताछ करें"');

@@ -10,7 +10,7 @@ import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 import { nul, useAdminAction } from './admin-client';
 import type { OfferRow, SellerRow } from './SellersAdmin';
-import type { PacksData } from './ProductRulesPanel';
+import { packTitle, type PacksData } from './ProductRulesPanel';
 
 export interface ProductOffersData {
   product: { id: number; itemType: 'PRODUCT' | 'SERVICE'; pinnedSellerId: number | null };
@@ -34,8 +34,7 @@ export function ProductOffers({ lang, data, sellers, packs }: { lang: Lang; data
   const livePacks = (packs?.variants ?? []).filter((v) => v.isActive);
   const packName = (id: number | null | undefined): string => {
     const v = id ? (packs?.variants ?? []).find((x) => x.id === id) : undefined;
-    if (v) return (lang === 'hi' ? v.labelHi || v.labelEn : v.labelEn || v.labelHi) || `${Number(v.unitValue)} ${v.unit}`;
-    return packs ? `${Number(packs.base.unitValue)} ${packs.base.unit}` : '';
+    return v ? packTitle(v, lang) : packs ? packTitle(packs.base, lang) : '';
   };
   const [ask, setAsk] = useState<{ id: number; action: 'reject' | 'remove' } | null>(null);
   const [reason, setReason] = useState('');

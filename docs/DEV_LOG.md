@@ -17,6 +17,15 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2027-01-01 18:52 IST — Har pack ka apna naam, matra, daam, stock (C307); "email se login" button ke do switch (C308)
+Kya maanga gaya: owner 1 Jan 18:19: do pack jod saku aur har ek ka naam, kism, daam, matra alag badle, poore project me, jaise Blinkit; Global Admin me email login button dikhana/hatana aur adrishya rakhna, dono alag switch.
+Kya kiya: C307. Ek hi matra ke do pack naam alag hone par judte hain; mool pack bhi Packs khaane se hi badalta hai (naam, matra, daam, stock; daam aur stock ki apni ijaazat). Naam cart, order, bill, dukaan, rider, badi list aur dukaan ke saaman ki manzoori list me dikhta hai. C308. Do setting, website aur app dono. Panel me saaman badalte hi website par turant (pehle 1 minute aur ek purana page).
+Files: api catalog (variants-admin, pack-names naya, product-mapper, offers, catalog, sellers-admin, admin-catalog, controller), cart, orders-query, seller, delivery, bulk, shopping; shared offers.ts, features.ts, settings-registry.ts; web ProductRulesPanel, ProductOffers, SellersAdmin, PackPicker, BuySheet, pack-words, LoginForm, lib/api, api/bff; app AdminSellers, Product, PackSheet, usePackLines, Phone, store/settings.
+DB: migration 093 — products.pack_label_hi/en, do setting (additive). Backup deploy script leti hai.
+Test: unit 234/234 · integration 451 me 449 pass; 2 dawai wale test tareekh ki wajah se gire (1 Jan ko mahine ka ant theek 30 din door), test theek kiya, us file ke 10/10 pass · shared 135/135 · web E2E 26/26 · website par pack aur login button ka safar 15/15 · app flow packs 11, packs-customer 11, login-button 8, sab pass.
+Nahi jaancha: asli phone.
+Owner ko karna hai: staging build/deploy, phir live, phir app.
+
 ## 2027-01-01 02:28 IST — Email/number jodna sirf Profile me (C306), panel ka switch turant, final suraksha jaanch
 Kya maanga gaya: owner 1 Jan 01:36: login ke waqt number/email jodne ka page kabhi nahi, sirf Profile me marzi se; "email se login" button nahi dikha; 31 Dec subah 4 baje ke baad ka kaam dobara jaancho; ant me suraksha, login aur ijaazat ka audit; phir staging, live, app.
 Kya kiya: C306. Login ke baad wala page website aur app dono se hataya; Profile me sabke liye "लॉगिन किससे". Button na dikhne ki wajah: website settings ki copy 5 minute aur ek purana page rakhti thi; ab panel me save hote hi copy hatti hai.

@@ -293,6 +293,13 @@ export function isFeatureOn(settings: Readonly<Record<string, string | null | un
   return v === '1' || v.toLowerCase() === 'true';
 }
 
+/** C308 — the small "log in with email" button: drawn, there but not seen (it still works), or absent. */
+export type MailButton = 'SHOW' | 'INVISIBLE' | 'NONE';
+export function mailButton(settings: Readonly<Record<string, string | null | undefined>>): MailButton {
+  if (!isFeatureOn(settings, 'mail_login') || settings.mail_login_button_show === '0') return 'NONE';
+  return settings.mail_login_button_invisible === '1' ? 'INVISIBLE' : 'SHOW';
+}
+
 /** v2 P9e (C160): the "another bazaar" link, or null when the switch is off or the link is not a plain https URL. */
 export function otherBazaarLink(settings: Readonly<Record<string, string | null | undefined>>): { url: string; nameHi: string; nameEn: string } | null {
   if (!isFeatureOn(settings, 'other_bazaar')) return null;

@@ -41,6 +41,8 @@ export interface BuyProduct {
   offerId?: number | null;
   /** P3b — the pack (null/absent = the product's base pack). */
   variantId?: number | null;
+  /** C307 — that pack's own name, when it has one */
+  packName?: string | null;
   /** C225 — sold in several packs: this product's slug, so the sheet asks which pack before anything is added */
   packsOf?: string;
 }

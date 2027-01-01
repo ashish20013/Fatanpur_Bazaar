@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { isFeatureOn, ROLE_HOME } from '@fb/shared-types';
+import { isFeatureOn, mailButton, ROLE_HOME } from '@fb/shared-types';
 import { Icon } from '@/components/icons';
 import { LoginForm } from '@/components/LoginForm';
 import { SafeImg } from '@/components/SafeImg';
@@ -73,7 +73,7 @@ export default async function LoginPage({
       <section className="flex items-start justify-center px-4 py-8 sm:items-center">
         <div className="w-full max-w-[420px] space-y-5">
           <div className="fb-card p-5 shadow-2 sm:p-7">
-            <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} mailOn={isFeatureOn(settings.raw, 'mail_login')} />
+            <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} mailButton={mailButton(settings.raw)} />
           </div>
           {settings.supportPhone ? (
             <p className="text-base text-ink-2">

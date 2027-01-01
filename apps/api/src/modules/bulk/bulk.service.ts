@@ -11,7 +11,7 @@ import { dateOnly, istDate, istYmd } from '../../common/utils/time';
 import { advanceOf, estimate, linePaise, payRef, quoteTotal, readPayRef, type BulkPart } from '../../domain/bulk';
 import { AuditService } from '../audit/audit.service';
 import { CatalogService } from '../catalog/catalog.service';
-import { unitLabel } from '../catalog/product-mapper';
+import { packUnit } from '../catalog/product-mapper';
 import { EscalationsService } from '../escalations/escalations.service';
 import { CronService } from '../jobs/cron.service';
 import { QueueService } from '../jobs/queue.service';
@@ -133,14 +133,14 @@ export class BulkService implements OnModuleInit {
     const ids = [...new Set(b.items.map((i) => i.productId))];
     const cards = new Map(ids.length ? (await this.catalog.listProducts({ ids, includeOutOfStock: true }, 1, ids.length)).items.map((c) => [c.id, c]) : []);
     const vIds = b.items.flatMap((i) => (i.variantId ? [i.variantId] : []));
-    const variants = new Map(vIds.length ? ((await this.db('product_variants').whereIn('id', vIds).where({ is_active: 1 }).select('id', 'product_id', 'unit', 'unit_value', 'price')) as Row[]).map((v) => [Number(v.id), v]) : []);
+    const variants = new Map(vIds.length ? ((await this.db('product_variants').whereIn('id', vIds).where({ is_active: 1 }).select('id', 'product_id', 'unit', 'unit_value', 'label_hi', 'label_en', 'price')) as Row[]).map((v) => [Number(v.id), v]) : []);
     // prescription medicine is never sold by a list, at any quantity (C167)
     const rx = new Set(ids.length ? ((await this.db('products').whereIn('id', ids).where((q) => void q.where('prescription_required', 1).orWhere('buy_enabled', 0)).select('id')) as { id: number }[]).map((r) => Number(r.id)) : []);
     const goods = b.items.map((i) => {
       const c = cards.get(i.productId);
       const v = i.variantId ? variants.get(i.variantId) : undefined;
       if (!c || c.itemType === 'SERVICE' || rx.has(i.productId) || (i.variantId && (!v || Number(v.product_id) !== i.productId))) throw rule('इस लिस्ट का एक सामान अब नहीं मिल रहा — लिस्ट दोबारा देखें', 'One item of this list is no longer available — please check the list again', 'items');
-      return { productId: i.productId, variantId: i.variantId ?? null, name: c.nameHi ?? c.name, pack: v ? unitLabel(String(v.unit), String(v.unit_value)) : c.unit, quantity: i.quantity, price: String(v?.price ?? c.price) };
+      return { productId: i.productId, variantId: i.variantId ?? null, name: c.nameHi ?? c.name, pack: v ? packUnit({ unit: String(v.unit), unit_value: String(v.unit_value), label: (v.label_hi || v.label_en) as string | null }) : c.unit, quantity: i.quantity, price: String(v?.price ?? c.price) };
     });
     const others = b.others.flatMap((o) => {
       const name = clean(o.name);

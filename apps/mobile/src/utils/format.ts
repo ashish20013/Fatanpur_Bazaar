@@ -60,6 +60,9 @@ const UNIT_EN: Record<string, string> = {
 };
 
 export function unitInEnglish(label: string): string {
+  // "बड़ा पैकेट · 1 पैकेट" (C307): a pack's own name stays, its size is translated
+  const at = label.lastIndexOf(' · ');
+  if (at > 0) return `${label.slice(0, at)} · ${unitInEnglish(label.slice(at + 3))}`;
   // The label is "<number> <word>" or just "<word>"; only the word is translated.
   const m = /^([\d.,]*\s*)(.+)$/.exec(label.trim());
   if (!m) return label;

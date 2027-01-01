@@ -6,7 +6,7 @@ import { KNEX } from '../../database/knex.provider';
 import { AppError, notFound } from '../../common/errors';
 import { fromPaise, mulQty, toPaise } from '../../common/utils/money';
 import { CatalogService, lineKey } from '../catalog/catalog.service';
-import { unitLabel } from '../catalog/product-mapper';
+import { packUnit } from '../catalog/product-mapper';
 
 export interface CartOwner {
   userId?: number;
@@ -105,7 +105,7 @@ export class CartService {
         name: p.name,
         nameHi: p.name_hi,
         slug: p.slug,
-        unit: unitLabel(p.unit, p.unit_value),
+        unit: packUnit({ unit: p.unit, unit_value: p.unit_value, label: p.variant_label }),
         image: p.image_url,
         icon: p.icon,
         family: p.family,

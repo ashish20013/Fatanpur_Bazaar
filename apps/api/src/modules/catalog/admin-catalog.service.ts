@@ -13,6 +13,7 @@ import { CatalogService } from './catalog.service';
 import { ImagesService } from './images.service';
 import { InventoryService } from './inventory.service';
 import { SettingsService } from '../settings/settings.service';
+import { assertDistinctPack } from './pack-names';
 
 export interface ProductInput {
   categoryId: number;
@@ -161,6 +162,7 @@ export class AdminCatalogService {
     if (!before) throw notFound();
     const priceChanged = before.price !== input.price || (input.mrp !== undefined && before.mrp !== input.mrp);
     if (priceChanged && !canChangePrice) throw conflict('दाम बदलने की अनुमति आपके पास नहीं है');
+    if (before.unit !== input.unit || Number(before.unit_value) !== Number(input.unitValue)) await assertDistinctPack(this.db, id, { id: null, label_hi: before.pack_label_hi, label_en: before.pack_label_en, unit: input.unit, unit_value: input.unitValue });
     const searchText = await this.searchTextFor(input, this.db);
     const patch = this.row(input, searchText);
     await this.db('products').where({ id }).update(patch);

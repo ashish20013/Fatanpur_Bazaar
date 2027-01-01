@@ -38,6 +38,7 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
   const [email, setEmail] = useState('');
   const typing = useKeyboardUp();
   const settings = useSettings();
+  const hidden = settings.mailButton === 'INVISIBLE' && !mail;
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -113,7 +114,8 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
 
           <View style={{ height: space[4] }} />
           <Button label={mail ? w.sendCode : site.auth.sendOtp} onPress={() => void submit()} loading={loading} disabled={mail ? !email.trim() : digits.length !== 10} />
-          {settings.mailLoginOn ? (
+          {/* C308 — INVISIBLE: in its place and working, only not drawn; the way back to the number always shows */}
+          {settings.mailButton !== 'NONE' ? (
             <Pressable
               accessibilityRole="button"
               style={styles.other}
@@ -122,8 +124,8 @@ export default function PhoneScreen({ navigation }: NativeStackScreenProps<AuthS
                 setError(null);
               }}
             >
-              <Icon name={mail ? 'phone' : 'mail'} size={16} color={colors.em700} />
-              <Text style={styles.helpText}>{mail ? w.byPhone : w.byMail}</Text>
+              <Icon name={mail ? 'phone' : 'mail'} size={16} color={colors.em700} style={hidden && styles.hidden} />
+              <Text style={[styles.helpText, hidden && styles.hidden]}>{mail ? w.byPhone : w.byMail}</Text>
             </Pressable>
           ) : null}
 
@@ -183,5 +185,6 @@ const styles = StyleSheet.create({
   terms: { fontSize: t.sm, color: colors.ink3, marginTop: space[5] },
   help: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[4] },
   other: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], minHeight: 48, marginTop: space[1] },
+  hidden: { opacity: 0 },
   helpText: { fontSize: t.base, color: colors.em700, fontFamily: font.bodySemi },
 });

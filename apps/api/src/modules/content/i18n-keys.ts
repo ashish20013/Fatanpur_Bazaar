@@ -237,6 +237,14 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "आगे बढ़ें",
     "en": "Continue"
   },
+  "auth.paste": {
+    "hi": "कॉपी किया हुआ कोड डालें",
+    "en": "Paste the copied code"
+  },
+  "auth.pasteNone": {
+    "hi": "कॉपी किया हुआ कोड नहीं मिला। WhatsApp में कोड पर \"Copy code\" दबाएँ, या यहाँ लिख दें।",
+    "en": "No copied code was found. Press \"Copy code\" in WhatsApp, or type it here."
+  },
   "auth.resend": {
     "hi": "OTP दोबारा भेजें",
     "en": "Resend OTP"
@@ -269,9 +277,9 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "नंबर बदलें",
     "en": "Change number"
   },
-  "auth.firstTime": {
-    "hi": "पहली बार आए हैं? नाम / रेफरल कोड",
-    "en": "New here? Name / referral code"
+  "auth.referralAsk": {
+    "hi": "दोस्त का रेफरल कोड है?",
+    "en": "Have a friend’s referral code?"
   },
   "auth.perk1": {
     "hi": "आसपास के गाँवों में 30–60 मिनट में डिलीवरी",
@@ -3306,8 +3314,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Deliveries and rides, both"
   },
   "join.rideOnly": {
-    "hi": "सिर्फ़ सवारी (बाइक, ऑटो, कार)",
-    "en": "Rides only (bike, auto, car)"
+    "hi": "राइडर: सिर्फ़ सवारी, अपने समय पर (बाइक, ऑटो, कार)",
+    "en": "Rider: only rides, in your own time (bike, auto, car)"
   },
   "join.rideNeed": {
     "hi": "पहले बताएँ कि कौन सा काम करेंगे",
@@ -6950,8 +6958,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Packs / sizes"
   },
   "staff.packsHelp": {
-    "hi": "ऊपर वाला दाम/स्टॉक इस सामान का मूल पैक है। दूसरे पैक यहाँ जोड़ें — हर पैक का अपना दाम और स्टॉक।",
-    "en": "The price/stock above is this product's base pack. Add other packs here — each has its own price and stock."
+    "hi": "हर पैक का अपना नाम, मात्रा, दाम और स्टॉक होता है, और हर एक अलग से बदलता है। एक ही मात्रा के दो पैक (जैसे ₹10 और ₹20 का 1 पैकेट) हों तो दोनों को अलग नाम दें।",
+    "en": "Every pack has its own name, quantity, price and stock, each changed on its own. Two packs of the same quantity (say a ₹10 and a ₹20 packet) need different names."
   },
   "staff.basePack": {
     "hi": "मूल पैक",
@@ -6960,6 +6968,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "staff.addPack": {
     "hi": "पैक जोड़ें",
     "en": "Add a pack"
+  },
+  "staff.editPack": {
+    "hi": "यह पैक बदलें",
+    "en": "Edit this pack"
   },
   "staff.unitLabel": {
     "hi": "इकाई (kg, g, L, पैकेट…)",
@@ -6970,12 +6982,12 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Quantity"
   },
   "staff.packLabelHi": {
-    "hi": "नाम (हिंदी, ख़ाली = अपने आप)",
-    "en": "Name (Hindi, blank = automatic)"
+    "hi": "नाम या किस्म (हिंदी), जैसे बड़ा पैकेट, मसाला",
+    "en": "Name or variety (Hindi), e.g. बड़ा पैकेट, मसाला"
   },
   "staff.packLabelEn": {
-    "hi": "नाम (English)",
-    "en": "Name (English)"
+    "hi": "नाम या किस्म (English), जैसे Big packet, Masala",
+    "en": "Name or variety (English), e.g. Big packet, Masala"
   },
   "staff.packOff": {
     "hi": "बंद पैक",
@@ -8616,6 +8628,10 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "work.talk": {
     "hi": "बात करें",
     "en": "Talk"
+  },
+  "work.askPrice": {
+    "hi": "दाम पूछें",
+    "en": "Ask the price"
   },
   "work.noneYet": {
     "hi": "इस काम के लिए अभी कोई नहीं जुड़ा है। थोड़े दिन में फिर देखें।",

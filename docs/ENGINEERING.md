@@ -197,6 +197,8 @@ Do alag cheezen, jaanbujh kar:
   `order_items.variant_id/variant_label`, `inventory_logs.variant_id`, `products.buy_enabled`, `enquiries`.
 - **Line key:** `lineKey(productId, variantId)` (`catalog.service.ts`). `CatalogService.linesForOrder(lines)` = har line (product + pack + dukaan)
   ka price/stock/COD. Quote (`computeQuote` lines par `key`), placement, cart sab isi par. `productsForOrder` purane callers ke liye wrapper.
+- **Naam (C307, 093):** `products.pack_label_hi/en` = mool pack ka naam. Niyam `catalog/pack-names.ts`; likhawat `packUnit()` (`product-mapper.ts`) aur shared `packText/packName`; web `pack-words.ts`, app `hooks/usePackLines.ts`; panel `ProductPacks` / app `AdminSellers` ek hi form (`PackForm`) mool aur doosre pack dono ke liye.
+- **Turant dikhna:** website ke har cached `/catalog` read par `CATALOG_TAG` (`lib/api.ts`); BFF panel ke saaman-wale badlav par use hata deta hai.
 - **Stock:** offer → `seller_offers`; warna pack → `product_variants`; warna product row. Restock usi jagah (`order_items.variant_id/offer_id`).
 - **Best seller per pack:** `OffersService.packsForProduct()` → product page `variants` (har pack ka best seller) + `offers` (har pack ke saare sellers, `variantId` ke saath).
   Card: `variantCount`; base pack ke offers hi card par. Public `GET /catalog/products/:id/variants`.
@@ -764,6 +766,8 @@ App drawings: `Icon.tsx` draws every SVG shape (path, rect, circle, ellipse…);
 - Reading a code out of a text: shared `otp-text.ts`. Tests: `otp-text.test.js`, harness `flow-otp.cjs`, emulator `06-otp-*.yaml` (a real SMS is sent to the emulator).
 
 ## Login by email (C305)
+
+The button on the login page follows `mailButton()` in `shared-types/features.ts` (C308: `mail_login_button_show`, `mail_login_button_invisible`), website and app alike.
 - `modules/mail/mail.service.ts`: one mailbox over SMTP (nodemailer), settings `smtp_*`, owner only. `problem()` logs in without sending; it is also the guard of the switch `feature_mail_login_enabled`.
 - `modules/auth/mail-code.service.ts`: the codes (`mail_otps`), limits, the letter. `contact.service.ts`: joining a number and an email, and the only place where two accounts become one. A new table with customer data goes into its `USED` list.
 - `users.phone` of an account without a number holds `MAIL…` (`common/utils/phone.ts`: `noPhoneMark`, `hasPhone`, `localPhone` → ''). Never print `users.phone` without `localPhone()`.

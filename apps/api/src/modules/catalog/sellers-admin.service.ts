@@ -10,6 +10,7 @@ import { SettingsService } from '../settings/settings.service';
 import { OffersService } from './offers.service';
 import { NotificationService } from '../notifications/notification.service';
 import type { AuthUser } from '../../common/types';
+import { offerPack } from './product-mapper';
 
 export interface SellerInput {
   name: string;
@@ -261,11 +262,11 @@ export class SellersAdminService {
 
   /** Review queue: pending offers, oldest first. */
   async queue(page: number, perPage: number): Promise<{ items: unknown[]; total: number }> {
-    const base = this.db('seller_offers as o').join('sellers as s', 's.id', 'o.seller_id').join('products as p', 'p.id', 'o.product_id').where('o.status', 'PENDING');
+    const base = this.db('seller_offers as o').join('sellers as s', 's.id', 'o.seller_id').join('products as p', 'p.id', 'o.product_id').leftJoin('product_variants as v', 'v.id', 'o.variant_id').where('o.status', 'PENDING');
     const [{ total }] = (await base.clone().count({ total: 'o.id' })) as { total: number }[];
     const rows = (await base.clone().orderBy('o.updated_at').limit(perPage).offset((page - 1) * perPage)
-      .select('o.*', 's.name as seller_name', 's.name_hi as seller_name_hi', 's.status as seller_status', 'p.name as product_name', 'p.name_hi as product_name_hi', 'p.price as default_price')) as Record<string, unknown>[];
-    return { items: rows.map((r) => ({ ...viewOffer(r), product: { id: Number(r.product_id), name: r.product_name, nameHi: r.product_name_hi }, defaultPrice: String(r.default_price) })), total: Number(total) };
+      .select('o.*', 's.name as seller_name', 's.name_hi as seller_name_hi', 's.status as seller_status', 'p.name as product_name', 'p.name_hi as product_name_hi', 'p.pack_label_hi', 'p.pack_label_en', 'v.label_hi', 'v.label_en', 'v.unit', 'v.unit_value', this.db.raw('COALESCE(v.price, p.price) AS default_price'))) as Record<string, unknown>[];
+    return { items: rows.map((r) => ({ ...viewOffer(r), product: { id: Number(r.product_id), name: r.product_name, nameHi: r.product_name_hi }, pack: offerPack(r), defaultPrice: String(r.default_price) })), total: Number(total) };
   }
 
   /** A34 — pin a seller as the product's best (null = automatic). */

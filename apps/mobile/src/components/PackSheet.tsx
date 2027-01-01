@@ -6,6 +6,7 @@ import type { ProductDetail, VariantView } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../navigation/CustomerTabs';
 import { api, errText } from '../services/api';
 import { useBuy } from '../hooks/useBuy';
+import { usePackLines } from '../hooks/usePackLines';
 import { useCart } from '../store/cart';
 import { useLang, useName, useSite } from '../store/lang';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
@@ -17,6 +18,7 @@ import { Sheet } from './Sheet';
 export function PackSheet({ slug, onClose }: { slug: string; onClose: () => void }): React.JSX.Element {
   const site = useSite();
   const pick = useName();
+  const packLines = usePackLines();
   const { lang } = useLang();
   const nav = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { cart } = useCart();
@@ -47,12 +49,14 @@ export function PackSheet({ slug, onClose }: { slug: string; onClose: () => void
       <ScrollView style={styles.list} accessibilityRole="radiogroup">
         {(p?.variants ?? []).map((v) => {
           const on = sel?.variantId === v.variantId && sel !== null;
+          const line = packLines(v);
           const have = cart?.items.find((i) => i.productId === p!.id && (i.variantId ?? null) === v.variantId)?.quantity;
           return (
             <Pressable key={v.variantId ?? 'base'} disabled={!v.inStock} onPress={() => setSel(v)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !v.inStock }} style={[styles.row, on && styles.on, !v.inStock && { opacity: 0.5 }]}>
               <View style={[styles.dot, on && { borderColor: colors.em700 }]}>{on ? <View style={styles.dotIn} /> : null}</View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{pick(v.labelEn || v.labelHi || v.displayUnit, v.labelHi || v.labelEn || null)}</Text>
+                <Text style={styles.name}>{line.title}</Text>
+                {line.size ? <Text style={styles.small}>{line.size}</Text> : null}
                 {have || !v.inStock ? <Text style={styles.small}>{v.inStock ? site.buy.inBag(have ?? 0) : site.product.outOfStock}</Text> : null}
               </View>
               <Text style={styles.price}>₹{rupees(v.price)}</Text>

@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ProductDetail, VariantView } from '@fb/shared-types';
+import { packName } from '@fb/shared-types/dist/offers';
 import { publishCart, useCart } from '@/lib/cart-bus';
 import { setLine } from '@/lib/cart-api';
 import { call, errText } from '@/lib/client';
@@ -16,13 +17,10 @@ import { sellers as nsSellers } from '@/lib/i18n/ns/sellers';
 import { lineTotal, multiplyUnit } from '@/lib/units';
 import type { BuyProduct } from './cart-buttons';
 import { Icon } from './icons';
+import { packLines, packUnit } from './pack-words';
 import { ProductVisual } from './ProductVisual';
 import { Sheet } from './Sheet';
 import { Skeleton, buttonClass } from './ui';
-
-/** The server's ready label; built here only if an older cached page lacks it. */
-export const packUnit = (v: VariantView): string => v.displayUnit ?? `${Number(v.unitValue)} ${v.unit}`;
-export const packLabel = (v: VariantView, lang: Lang): string => (lang === 'hi' ? v.labelHi || v.labelEn : v.labelEn || v.labelHi) || packUnit(v);
 
 /**
  * C225 (owner 27 Dec) — a product with several packs asks "which pack?" first: nothing is chosen for him, and only the
@@ -42,7 +40,7 @@ export default function BuySheet({ lang, product: base, onClose }: { lang: Lang;
         (e) => setErr(errText(e, lang)),
       );
   }, [slug, lang]);
-  const product: BuyProduct = pick ? { ...base, unit: packUnit(pick), price: pick.price, offerId: pick.offerId, variantId: pick.variantId } : base;
+  const product: BuyProduct = pick ? { ...base, unit: packUnit(pick), price: pick.price, offerId: pick.offerId, variantId: pick.variantId, packName: packName(pick, lang) } : base;
   const ready = !slug || pick !== null;
   const router = useRouter();
   const [qty, setQty] = useState(1);
@@ -94,7 +92,7 @@ export default function BuySheet({ lang, product: base, onClose }: { lang: Lang;
             <ProductVisual name={product.name} nameHi={product.nameHi} image={product.image} icon={product.icon} family={product.family} lang={lang} size="sm" width={160} />
           </div>
           <div className="min-w-0">
-            <p className="text-lg font-semibold leading-snug text-ink">{title}</p>
+            <p className="text-lg font-semibold leading-snug text-ink">{product.packName ? `${title} · ${product.packName}` : title}</p>
             <p className="text-base text-ink-3">
               {ready ? (
                 <>
@@ -112,6 +110,7 @@ export default function BuySheet({ lang, product: base, onClose }: { lang: Lang;
           <div role="radiogroup" aria-label={t.sellers.packTitle} className="space-y-2">
             {packs.map((v) => {
               const have = cart?.items.find((i) => i.productId === base.id && (i.variantId ?? null) === v.variantId)?.quantity;
+              const line = packLines(v, lang);
               const on = pick?.variantId === v.variantId && pick !== null;
               return (
                 <button
@@ -127,7 +126,8 @@ export default function BuySheet({ lang, product: base, onClose }: { lang: Lang;
                     {on ? <span className="h-3 w-3 rounded-full bg-em-700" /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold">{packLabel(v, lang)}</span>
+                    <span className="block text-base font-semibold">{line.title}</span>
+                    {line.size ? <span className="block text-sm text-ink-3">{line.size}</span> : null}
                     {have || !v.inStock ? <span className="block text-sm text-ink-3">{v.inStock ? t.buy.inBag(have ?? 0) : t.product.outOfStock}</span> : null}
                   </span>
                   <span className="fb-price text-lg">{rupees(v.price)}</span>

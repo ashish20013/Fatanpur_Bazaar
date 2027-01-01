@@ -3,9 +3,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { ROLE_HEADER } from '@fb/shared-types';
 import { API_INTERNAL_URL } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
+import { CATALOG_TAG } from '@/lib/api';
 import { SETTINGS_TAG } from '@/lib/data';
 import { roleOfPath } from '@/lib/panels';
 import { AT_COOKIE, GUEST_COOKIE } from '@/lib/session';
+
+/** Staff changed something the shop's pages show. */
+const CATALOG_WRITE = /^\/v1\/admin\/(products|product-images|variants|offers|sellers|categories|suppliers|banners)(\/|$)/;
 
 /**
  * BFF proxy: browser → yahan → API. Access token httpOnly cookie se lagta hai, isliye
@@ -152,6 +156,7 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
   if (res.status === 204 || res.status === 205 || res.status === 304) return new NextResponse(null, { status: res.status, headers: { 'cache-control': 'no-store' } });
   // the owner flipped a switch: the next page anybody opens already knows it
   if (res.ok && method === 'PUT' && url.pathname === '/v1/admin/settings') revalidateTag(SETTINGS_TAG, { expire: 0 });
+  if (res.ok && method !== 'GET' && CATALOG_WRITE.test(url.pathname)) revalidateTag(CATALOG_TAG, { expire: 0 });
   const text = await res.text();
   return new NextResponse(text, {
     status: res.status,

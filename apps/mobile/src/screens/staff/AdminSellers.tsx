@@ -1,4 +1,4 @@
-import { plainCode } from '@fb/shared-types';
+import { packName, packText, plainCode } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errText } from '../../services/api';
@@ -36,24 +36,28 @@ interface Offer {
   reason: string | null;
   product?: { id: number; name: string; nameHi: string | null };
   defaultPrice?: string;
+  /** the pack it is for, when the product has more than one */
+  pack?: string | null;
 }
 interface ProductOffers {
   product: { id: number; name: string; itemType: string; pinnedSellerId: number | null };
   default: { sellerId: number; sellerName: string; price: string; stockQty: number };
   offers: Offer[];
 }
-interface Pack {
-  id: number;
+interface PackFields {
   labelHi: string | null;
   labelEn: string | null;
   unit: string;
   unitValue: string;
   price: string;
   stockQty: number;
+}
+interface Pack extends PackFields {
+  id: number;
   isActive: boolean;
 }
 interface Packs {
-  base: { unit: string; unitValue: string; price: string; stockQty: number; itemType: string };
+  base: PackFields & { itemType: string };
   variants: Pack[];
 }
 interface Rules {
@@ -90,7 +94,8 @@ export default function AdminSellersScreen(): React.JSX.Element {
   // P3b — the product's packs (A36) and its own rules (A53 + buy on/off)
   const [packs, setPacks] = useState<Packs | null>(null);
   const [rules, setRules] = useState<{ cod: '' | '1' | '0'; buy: boolean; eta: string } | null>(null);
-  const [np, setNp] = useState({ unitValue: '', unit: '', price: '', stockQty: '' });
+  /** the pack being changed: its id, 'base', 'new', or none */
+  const [openPack, setOpenPack] = useState<number | 'base' | 'new' | null>(null);
   const { busy, err, ok, setErr, run } = useAdminAction();
   // v2 P9b — shops' "add this item to the catalog" requests
   const [reqs, setReqs] = useState<ProductRequest[]>([]);
@@ -113,7 +118,6 @@ export default function AdminSellersScreen(): React.JSX.Element {
       setPo(o);
       setPacks(pk);
       setRules({ cod: r.cod_enabled === null || r.cod_enabled === undefined ? '' : Number(r.cod_enabled) === 1 ? '1' : '0', buy: Number(r.buy_enabled ?? 1) === 1, eta: r.eta_minutes ? String(r.eta_minutes) : '' });
-      setNp((x) => ({ ...x, unit: pk.base.unit }));
     } catch (e) {
       setErr(errText(e, true));
     }
@@ -188,7 +192,7 @@ export default function AdminSellersScreen(): React.JSX.Element {
         <Card key={o.id}>
           <Text style={styles.bold}>{o.product?.nameHi ?? o.product?.name ?? `#${o.productId}`} · {o.seller.nameHi ?? o.seller.name}</Text>
           <Text style={styles.meta}>
-            ₹{o.price} · stock {o.stockQty}{o.defaultPrice ? ` · Fatanpur Bazaar ₹${o.defaultPrice}` : ''} · {o.codEnabled ? 'COD' : 'no COD'}
+            {o.pack ? `${o.pack} · ` : ''}₹{o.price} · stock {o.stockQty}{o.defaultPrice ? ` · Fatanpur Bazaar ₹${o.defaultPrice}` : ''} · {o.codEnabled ? 'COD' : 'no COD'}
           </Text>
           <View style={styles.row}>
             <Btn label="Approve" busy={busy === `o${o.id}`} onPress={() => review(o, 'approve')} />
@@ -278,7 +282,7 @@ export default function AdminSellersScreen(): React.JSX.Element {
       </Field>
       <Btn label="Search" tone="secondary" onPress={() => void search()} />
       {hits.map((h) => (
-        <Pressable key={h.id} style={styles.hit} onPress={() => { setHits([]); void loadProduct(h.id); }} accessibilityRole="button">
+        <Pressable key={h.id} style={styles.hit} onPress={() => { setHits([]); setOpenPack(null); void loadProduct(h.id); }} accessibilityRole="button">
           <Text style={styles.bold}>{h.nameHi ?? h.name}</Text>
         </Pressable>
       ))}
@@ -320,7 +324,7 @@ export default function AdminSellersScreen(): React.JSX.Element {
               <Check label="Cash on delivery allowed" checked={of.codEnabled} onChange={(v) => setOf({ ...of, codEnabled: v })} />
               {packs && packs.variants.some((v) => v.isActive) ? (
                 <View style={[styles.row, { flexWrap: 'wrap' }]}>
-                  {[{ id: 0, name: `${Number(packs.base.unitValue)} ${packs.base.unit} (base)` }, ...packs.variants.filter((v) => v.isActive).map((v) => ({ id: v.id, name: v.labelEn || v.labelHi || `${Number(v.unitValue)} ${v.unit}` }))].map((x) => (
+                  {[{ id: 0, name: `${packTitle(packs.base)} (base)` }, ...packs.variants.filter((v) => v.isActive).map((v) => ({ id: v.id, name: packTitle(v) }))].map((x) => (
                     <Pressable key={x.id} onPress={() => setOf({ ...of, variantId: x.id })} style={[styles.chip, of.variantId === x.id && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: of.variantId === x.id }}>
                       <Text style={of.variantId === x.id ? styles.chipTextOn : styles.meta}>{x.name}</Text>
                     </Pressable>
@@ -367,31 +371,28 @@ export default function AdminSellersScreen(): React.JSX.Element {
       {po && packs && packs.base.itemType === 'PRODUCT' ? (
         <Card>
           <Text style={styles.bold}>Packs / sizes</Text>
-          <Text style={styles.meta}>Base pack: {Number(packs.base.unitValue)} {packs.base.unit} · ₹{packs.base.price} · stock {packs.base.stockQty} (edit on the product)</Text>
-          {packs.variants.map((v) => (
-            <View key={v.id} style={[styles.offer, !v.isActive && { opacity: 0.6 }]}>
-              <Text style={styles.bold}>{v.labelEn || v.labelHi || `${Number(v.unitValue)} ${v.unit}`} <Text style={styles.meta}>{v.isActive ? '' : '· off'}</Text></Text>
-              <Text style={styles.meta}>₹{v.price} · stock {v.stockQty}</Text>
-              <PackStock v={v} busy={busy === `v${v.id}`} onSave={(n) => void run(`v${v.id}`, () => api.patch(`/admin/variants/${v.id}`, { stockQty: n }), 'Saved', refresh)} />
-              <Btn label={v.isActive ? 'Turn off' : 'Turn on'} tone="secondary" onPress={() => void run(`va${v.id}`, () => api.patch(`/admin/variants/${v.id}`, { isActive: !v.isActive }), 'Saved', refresh)} />
-            </View>
-          ))}
-          <Text style={[styles.bold, { marginTop: space[3] }]}>Add a pack</Text>
-          <Field label="Quantity"><TextField label="Pack quantity" value={np.unitValue} onChangeText={(v) => setNp({ ...np, unitValue: v })} keyboardType="decimal-pad" /></Field>
-          <Field label="Unit (kg, g, L, packet…)"><TextField label="Pack unit" value={np.unit} onChangeText={(v) => setNp({ ...np, unit: v })} /></Field>
-          <Field label="Price (₹)"><TextField label="Pack price" value={np.price} onChangeText={(v) => setNp({ ...np, price: v })} keyboardType="decimal-pad" /></Field>
-          <Field label="Stock"><TextField label="Pack stock" value={np.stockQty} onChangeText={(v) => setNp({ ...np, stockQty: v.replace(/\D/g, '') })} keyboardType="number-pad" /></Field>
-          <Btn
-            label="Save pack"
-            busy={busy === 'pack'}
-            disabled={!Number(np.unitValue) || !np.unit.trim() || !/^\d{1,7}(\.\d{1,2})?$/.test(np.price.trim()) || np.stockQty === ''}
-            onPress={() =>
-              void run('pack', () => api.post(`/admin/products/${po.product.id}/variants`, { unitValue: Number(np.unitValue), unit: np.unit.trim(), price: np.price.trim(), stockQty: Number(np.stockQty) }), 'Pack added', () => {
-                setNp({ unitValue: '', unit: packs.base.unit, price: '', stockQty: '' });
-                refresh();
-              })
-            }
-          />
+          <Text style={styles.meta}>Every pack has its own name, quantity, price and stock. Two packs of the same quantity need different names.</Text>
+          {[{ ...packs.base, id: 'base' as const, isActive: true }, ...packs.variants].map((v) => {
+            const path = v.id === 'base' ? `/admin/products/${po.product.id}/base-pack` : `/admin/variants/${v.id}`;
+            return (
+              <View key={v.id} style={[styles.offer, !v.isActive && { opacity: 0.6 }]}>
+                <Text style={styles.bold}>{packTitle(v)} <Text style={styles.meta}>{v.id === 'base' ? '· base pack' : v.isActive ? '' : '· off'}</Text></Text>
+                <Text style={styles.meta}>₹{v.price} · stock {v.stockQty}</Text>
+                <View style={styles.row}>
+                  <Btn label={openPack === v.id ? 'Close' : 'Edit this pack'} tone="secondary" onPress={() => setOpenPack(openPack === v.id ? null : v.id)} />
+                  {v.id === 'base' ? null : <Btn label={v.isActive ? 'Turn off' : 'Turn on'} tone="secondary" busy={busy === `va${v.id}`} onPress={() => void run(`va${v.id}`, () => api.patch(path, { isActive: !v.isActive }), 'Saved', refresh)} />}
+                </View>
+                {openPack === v.id ? <PackForm v={v} busy={busy === 'pack'} onSave={(body) => void run('pack', () => api.patch(path, body), 'Saved', () => { setOpenPack(null); refresh(); })} /> : null}
+              </View>
+            );
+          })}
+          <View style={styles.offer}>
+            <Btn label={openPack === 'new' ? 'Close' : 'Add a pack'} tone="secondary" onPress={() => setOpenPack(openPack === 'new' ? null : 'new')} />
+            {openPack === 'new' ? (
+              <PackForm v={{ labelHi: '', labelEn: '', unit: packs.base.unit, unitValue: '', price: '', stockQty: 0 }} isNew busy={busy === 'pack'} onSave={(body) => void run('pack', () => api.post(`/admin/products/${po.product.id}/variants`, body), 'Pack added', () => { setOpenPack(null); refresh(); })} />
+            ) : null}
+          </View>
+          {openPack !== null && err ? <Text style={styles.err} accessibilityRole="alert">{err}</Text> : null}
         </Card>
       ) : null}
 
@@ -422,6 +423,7 @@ const styles = StyleSheet.create({
   h2: { fontSize: t.lg, fontWeight: '700', color: colors.ink, marginTop: space[4], marginBottom: space[2] },
   bold: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   meta: { fontSize: t.sm, color: colors.ink3 },
+  err: { fontSize: t.md, color: colors.danger, marginTop: space[2] },
   row: { flexDirection: 'row', gap: space[2], marginTop: space[2] },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   ask: { borderColor: colors.au400, backgroundColor: colors.au50 },
@@ -432,14 +434,23 @@ const styles = StyleSheet.create({
   chipTextOn: { fontSize: t.sm, color: colors.white, fontWeight: '700' },
 });
 
-function PackStock({ v, busy, onSave }: { v: Pack; busy: boolean; onSave: (n: number) => void }): React.JSX.Element {
-  const [n, setN] = useState(String(v.stockQty));
+const packTitle = (v: PackFields): string => packText(packName(v, 'en'), `${Number(v.unitValue)} ${v.unit}`);
+
+/** C307 — name, quantity, unit, price and stock of one pack. Only what was changed is sent (a price nobody touched needs no permission). */
+function PackForm({ v, isNew = false, busy, onSave }: { v: PackFields; isNew?: boolean; busy: boolean; onSave: (body: Record<string, unknown>) => void }): React.JSX.Element {
+  const was = { labelHi: v.labelHi ?? '', labelEn: v.labelEn ?? '', unit: v.unit, unitValue: v.unitValue && String(Number(v.unitValue)), price: v.price, stockQty: isNew ? '' : String(v.stockQty) };
+  const [f, setF] = useState(was);
+  const all = { labelHi: f.labelHi.trim() || null, labelEn: f.labelEn.trim() || null, unit: f.unit.trim(), unitValue: Number(f.unitValue), price: f.price.trim(), stockQty: Number(f.stockQty) };
+  const body = isNew ? all : Object.fromEntries(Object.entries(all).filter(([k]) => f[k as keyof typeof was] !== was[k as keyof typeof was]));
   return (
-    <View style={styles.row}>
-      <View style={{ flex: 1 }}>
-        <TextField value={n} onChangeText={(x) => setN(x.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" />
-      </View>
-      <Btn label="Set stock" tone="secondary" busy={busy} disabled={n === '' || n === String(v.stockQty)} onPress={() => onSave(Number(n))} />
+    <View>
+      <Field label="Name or variety (Hindi), e.g. बड़ा पैकेट, मसाला"><TextField label="Pack name in Hindi" value={f.labelHi} onChangeText={(x) => setF({ ...f, labelHi: x.slice(0, 60) })} /></Field>
+      <Field label="Name or variety (English), e.g. Big packet, Masala"><TextField label="Pack name in English" value={f.labelEn} onChangeText={(x) => setF({ ...f, labelEn: x.slice(0, 60) })} /></Field>
+      <Field label="Quantity"><TextField label="Pack quantity" value={f.unitValue} onChangeText={(x) => setF({ ...f, unitValue: x })} keyboardType="decimal-pad" /></Field>
+      <Field label="Unit (kg, g, L, packet…)"><TextField label="Pack unit" value={f.unit} onChangeText={(x) => setF({ ...f, unit: x })} /></Field>
+      <Field label="Price (₹)"><TextField label="Pack price" value={f.price} onChangeText={(x) => setF({ ...f, price: x })} keyboardType="decimal-pad" /></Field>
+      <Field label="Stock"><TextField label="Pack stock" value={f.stockQty} onChangeText={(x) => setF({ ...f, stockQty: x.replace(/\D/g, '').slice(0, 6) })} keyboardType="number-pad" /></Field>
+      <Btn label="Save pack" busy={busy} disabled={!Number(f.unitValue) || !all.unit || !/^\d{1,7}(\.\d{1,2})?$/.test(all.price) || f.stockQty === '' || !Object.keys(body).length} onPress={() => onSave(body)} />
     </View>
   );
 }

@@ -151,7 +151,10 @@ export interface ProductForOrder {
   offer_missing?: boolean;
   /** P3b — the pack this line buys (null = the product row's own unit). */
   variant_id?: number | null;
+  /** The pack's own name (C307); the base pack can have one too. */
   variant_label?: string | null;
+  pack_label_hi?: string | null;
+  pack_label_en?: string | null;
   variant_missing?: boolean;
   /** MASTER §6 — buying switched off ("पूछताछ करें"). */
   buy_enabled?: number;
@@ -507,7 +510,7 @@ export class CatalogService {
       .where('c.is_active', 1)
       .where((q) => q.whereNull('pc.id').orWhere('pc.is_active', 1))
       .whereIn('c.vertical', verticals)
-      .first('p.id', 'p.price', 'p.stock_qty', 'p.is_available', 'p.item_type', 'p.unit', 'p.unit_value', 'p.cod_enabled', 'p.pinned_seller_id');
+      .first('p.id', 'p.price', 'p.stock_qty', 'p.is_available', 'p.item_type', 'p.unit', 'p.unit_value', 'p.pack_label_hi', 'p.pack_label_en', 'p.cod_enabled', 'p.pinned_seller_id');
     if (!p) throw notFound();
     return (await this.offers.packsForProduct(p)).packs;
   }
@@ -677,7 +680,7 @@ export class CatalogService {
     for (const l of lines) {
       const b = base.get(l.productId);
       if (!b) continue;
-      const p: ProductForOrder = { ...b, variant_id: null, variant_label: null };
+      const p: ProductForOrder = { ...b, variant_id: null, variant_label: b.pack_label_hi || b.pack_label_en || null };
       const key = lineKey(l.productId, l.variantId);
       if (l.variantId) {
         const v = variants.get(l.variantId);
@@ -738,6 +741,8 @@ export class CatalogService {
         'p.item_type',
         'p.unit',
         'p.unit_value',
+        'p.pack_label_hi',
+        'p.pack_label_en',
         'p.price',
         'p.mrp',
         'p.tax_rate',

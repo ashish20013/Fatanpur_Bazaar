@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import type { AuthUser, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
+import type { AuthUser, MailButton, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
 import { contactWords } from '@fb/shared-types/dist/contact-words';
 import { cleanEmail } from '@fb/shared-types/dist/email';
 import { copiedOtp } from '@fb/shared-types/dist/otp-text';
@@ -54,7 +54,7 @@ export async function post<T>(action: string, body: Record<string, unknown>): Pr
   return json.data;
 }
 
-export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lang: Lang; next?: string; guideOn?: boolean; mailOn?: boolean }): React.ReactNode {
+export function LoginForm({ lang, next, guideOn = false, mailButton = 'NONE' }: { lang: Lang; next?: string; guideOn?: boolean; mailButton?: MailButton }): React.ReactNode {
   const t = pickNs(lang, { auth: nsAuth, common: nsCommon, v: nsVoiceGuide });
   const w = contactWords[lang];
   const router = useRouter();
@@ -284,7 +284,8 @@ export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lan
           <button type="submit" disabled={busy} className={buttonClass('primary', 'lg', true)}>
             {mail ? w.sendCode : t.auth.sendOtp} <Icon name="arrow-right" size={18} />
           </button>
-          {mailOn ? (
+          {/* C308 — INVISIBLE: in its place and working, only not drawn; the way back to the number always shows */}
+          {mailButton !== 'NONE' ? (
             <button
               type="button"
               onClick={() => {
@@ -292,7 +293,7 @@ export function LoginForm({ lang, next, guideOn = false, mailOn = false }: { lan
                 setErr(null);
                 setCooldown(0);
               }}
-              className="mx-auto flex min-h-12 items-center gap-1.5 text-base font-semibold text-em-700"
+              className={`mx-auto flex min-h-12 items-center gap-1.5 text-base font-semibold text-em-700 ${mailButton === 'INVISIBLE' && !mail ? 'cursor-default opacity-0' : ''}`}
             >
               <Icon name={mail ? 'phone' : 'mail'} size={16} /> {mail ? w.byPhone : w.byMail}
             </button>
