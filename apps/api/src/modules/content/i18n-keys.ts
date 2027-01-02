@@ -8314,7 +8314,7 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Write your name first"
   },
   "support.guestHint": {
-    "hi": "लॉगिन करने पर यह बातचीत आपके खाते में आ जाएगी और आप कॉल भी मँगा पाएँगे।",
+    "hi": "लॉगिन करने पर यह बातचीत आपके खाते में सेव रहेगी और आप कॉल भी रिक्वेस्ट कर पाएँगे।",
     "en": "Log in and this conversation moves to your account; you can also ask for a call."
   },
   "support.login": {

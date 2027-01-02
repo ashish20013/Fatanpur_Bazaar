@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2027-01-02 17:14 IST — Chat ke box me keyboard ab tikta hai (C309); Play review login ki script; owner ke text; app 2.3 (14)
+Kya maanga gaya: owner 2 Jan: Play review wala login theek karo; kuch phone par chat me likhne jao to keyboard aate hi chala jaata hai (video diya); PC par haath se badle text bhi lo; phir website aur app ke command.
+Kya kiya: C309. Keyboard khulne par page chhota hota hai (viewport ki setting), aur ek niyam 430 px se chhote page par customer care ka poora dabba chhupa deta tha. Likhne ki jagah gayab, isliye keyboard band. Ab sirf band button chhupta hai, khula dabba nahi; jagah kam ho to samay aur note ki line hat kar jagah baatcheet ko milti hai. App me yeh niyam hai hi nahi.
+`infra/vps/play-review.sh`: dekho / chalao / chalao naya-code. Tareekh nikal gayi ho to aage badhata hai, khata tayyar karta hai, asli login karke dekhta hai; API na uthe to purani setting wapas.
+Owner ke text: footer "All Rights Reserved · Developed by", app me "Developed by", login wali line (website); unka pehla commit a9d1db6 (category ke naam ki matra, photo wali line, app ki login line) bhi yahin hai.
+Files: web globals.css, e2e/smoke.spec.ts, Footer.tsx, ns/foot.ts, ns/support.ts; app site.ts, siteEn.ts, build.gradle; api i18n-keys.ts; infra/vps/play-review.sh. DB: nahi.
+Test: sudhaar se pehle 360x640 aur 320x568 par galti dohrai gayi (dabba gayab), baad me charon size par likhna chala, login ke saath bhi; web E2E 28/28; unit 234/234; shared 135/135; script ke chaar raaste nakli folder me.
+Nahi jaancha: asli phone; live par review login (server par script batayegi).
+Owner ko karna hai: PC par `git stash` aur `git pull`, staging, live, play-review.sh, phir app build.
+
 ## 2027-01-01 18:52 IST — Har pack ka apna naam, matra, daam, stock (C307); "email se login" button ke do switch (C308)
 Kya maanga gaya: owner 1 Jan 18:19: do pack jod saku aur har ek ka naam, kism, daam, matra alag badle, poore project me, jaise Blinkit; Global Admin me email login button dikhana/hatana aur adrishya rakhna, dono alag switch.
 Kya kiya: C307. Ek hi matra ke do pack naam alag hone par judte hain; mool pack bhi Packs khaane se hi badalta hai (naam, matra, daam, stock; daam aur stock ki apni ijaazat). Naam cart, order, bill, dukaan, rider, badi list aur dukaan ke saaman ki manzoori list me dikhta hai. C308. Do setting, website aur app dono. Panel me saaman badalte hi website par turant (pehle 1 minute aur ek purana page).

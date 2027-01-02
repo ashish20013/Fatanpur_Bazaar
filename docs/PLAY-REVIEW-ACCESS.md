@@ -74,6 +74,8 @@ bhejega.
 
 ## 3. Server par kya karna hai (3 step, ek baar)
 
+**Sabse aasan (VPS):** `bash play-review.sh dekho` batata hai chalu hai ya nahi, `bash play-review.sh chalao` sab theek karke asli login bhi karke dekhta hai (`infra/vps/play-review.sh`). Neeche haath wala tareeka hai.
+
 **Step 1 —** `apps/api/.env` me ye 3 line daalein (number aur code aap badal sakte hain):
 
 ```

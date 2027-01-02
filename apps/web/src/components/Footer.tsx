@@ -48,7 +48,7 @@ export function Footer({ lang, credit, joins = [] }: { lang: Lang; credit: { nam
           underneath with no scroll position that reveals it. So: a small top/bottom pad, plus just
           enough bottom clearance for the strip + the phone's home indicator. */}
       <p className="fb-container py-2 pb-[calc(env(safe-area-inset-bottom)+8px)] text-center text-[12px] leading-snug text-[#c9c5b8]">
-        © {year} Fatanpur Bazaar · Developed and maintained by{' '}
+        © {year} Fatanpur Bazaar All Rights Reserved · Developed by{' '}
         {credit.email ? (
           <a
             href={`mailto:${credit.email}`}

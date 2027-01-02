@@ -661,7 +661,7 @@ export const siteEn: SiteDict = {
     getAppOn: 'on Google Play',
     appSoon: 'Coming soon',
     rights: (y: number): string => `© ${y} Fatanpur Bazaar — All rights reserved`,
-    credit: (name: string): string => `Developed and maintained by ${name}`,
+    credit: (name: string): string => `Developed by ${name}`,
   },
 
   staff: {

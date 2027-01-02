@@ -668,7 +668,7 @@ export const site = {
     getAppOn: 'Google Play पर',
     appSoon: 'जल्द आ रहा है',
     rights: (y: number): string => `© ${y} फतनपुर बाज़ार — सर्वाधिकार सुरक्षित`,
-    credit: (name: string): string => `Developed and maintained by ${name}`,
+    credit: (name: string): string => `Developed by ${name}`,
   },
 
   staff: {

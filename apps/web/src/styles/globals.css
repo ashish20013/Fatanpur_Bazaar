@@ -785,8 +785,16 @@
 /* Phone keyboard open: what is left of the screen belongs to the field, not to the bars. */
 @media (max-width: 640px) and (max-height: 430px) {
   .fb-shops,
-  .fb-care,
+  .fb-care:not([open]),
   .fb-floating {
+    display: none;
+  }
+}
+/* An open care box stays: it holds the field. Hiding it took the focus away, and the keyboard closed as soon as it came.
+   With little height left, the room goes to the talk and the field (this is the height of the box's own frame). */
+@media (max-height: 360px) {
+  .fb-care-in > header p,
+  .fb-care-in > p:not([role='alert']) {
     display: none;
   }
 }

@@ -97,3 +97,20 @@ test('phone header is one line and the search opens over it (C223)', async ({ pa
     await page.waitForURL(/khoj\?q=/);
   }
 });
+
+test('the keyboard does not close the customer care box, on short phones too', async ({ page }) => {
+  // the page gets shorter when the keyboard opens (viewport: interactiveWidget), so a shorter window stands for it
+  for (const [width, height, keyboard] of [[320, 568, 260], [360, 640, 300], [393, 851, 310]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.locator('.fb-care > summary').click();
+    const box = page.locator('.fb-care > iframe');
+    const field = box.contentFrame().locator('textarea');
+    await field.click();
+    await page.setViewportSize({ width, height: height - keyboard });
+    await expect(box).toBeVisible();
+    await page.keyboard.type('namaste');
+    await expect(field).toHaveValue('namaste');
+    await expect(box.contentFrame().locator('button[type=submit]')).toBeInViewport({ ratio: 1 });
+  }
+});

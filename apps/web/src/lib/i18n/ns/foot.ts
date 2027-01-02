@@ -11,7 +11,7 @@ const hi = {
   getAppOn: 'Google Play पर',
   appSoon: 'जल्द आ रहा है',
   rights: (y: number): string => `© ${y} फतनपुर बाज़ार — सर्वाधिकार सुरक्षित`,
-  credit: (name: string): string => `Developed and maintained by ${name}`,
+  credit: (name: string): string => `Developed by ${name}`,
 };
 
 const en: Widen<typeof hi> = {
@@ -25,7 +25,7 @@ const en: Widen<typeof hi> = {
   getAppOn: 'on Google Play',
   appSoon: 'Coming soon',
   rights: (y: number): string => `© ${y} Fatanpur Bazaar — All rights reserved`,
-  credit: (name: string): string => `Developed and maintained by ${name}`,
+  credit: (name: string): string => `Developed by ${name}`,
 };
 
 export const foot = { hi, en };

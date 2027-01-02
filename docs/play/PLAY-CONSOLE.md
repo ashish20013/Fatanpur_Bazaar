@@ -15,7 +15,7 @@ Jawab code aur bani hui release bundle se nikaale gaye hain. Google ke page: tar
 
 | Cheez | Haal |
 |---|---|
-| Package | `com.fatanpurbazaar.app`, version 2.2 (13). Play par pehle se 13 ya zyada ho to `versionCode` badhao |
+| Package | `com.fatanpurbazaar.app`, version 2.3 (14). Play par pehle se 14 ya zyada ho to `versionCode` badhao |
 | Target API 36 | ✅ (31 Aug 2026 se zaroori) |
 | 16 KB page | ✅ arm64 ki 16/16 library |
 | Permission | niche ki list; background location, photo library, contacts, SMS **nahi** (login code ke liye phone khud ek message ka sawaal poochta hai, uski permission nahi lagti) |
