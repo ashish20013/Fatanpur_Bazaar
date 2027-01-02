@@ -6,15 +6,17 @@ import { useState } from 'react';
 import { PUBLIC_API_URL } from '@/lib/env';
 import { imageUrl } from '@/lib/format';
 import { call, errText } from '@/lib/client';
+import { SellerVideo } from '../SellerVideo';
 import { Badge, buttonClass } from '../ui';
 
 export type PhotoRow = { id: number; subject: string; name: string; url: string; sm: string; by: string | null; at: string };
+export type VideoRow = { id: number; subject: string; name: string; youtubeId: string; by: string | null; at: string };
 export type ReviewRow = { id: number; source: 'SERVICE' | 'PRODUCT'; subject: string; about: string | null; what: string | null; rating: number; comment: string | null; shown: boolean; waiting: boolean; by: string | null; at: string };
-const WHAT: Record<string, string> = { WORK_AD: 'Worker’s job', CARE_SERVICE: 'Test / hospital service', SELLER: 'Shop, store or centre', DOCTOR: 'Doctor', LISTING: 'School / coaching / library', VEHICLE: 'Vehicle', WORKER: 'Worker', RIDER: 'Rider', PRODUCT: 'Product', ORDER: 'Order' };
+const WHAT: Record<string, string> = { WORK_AD: 'Worker’s job', CARE_SERVICE: 'Test / hospital service', SELLER: 'Shop, store or centre', DOCTOR: 'Doctor', LISTING: 'School / coaching / library', VEHICLE: 'Vehicle', OFFER: 'Shop’s item', MED_ITEM: 'Medicine', WORKER: 'Worker', RIDER: 'Rider', PRODUCT: 'Product', ORDER: 'Order' };
 const day = (iso: string): string => new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' });
 
 /** C234, C235 — photos to look at before customers see them, and every review (waiting ones: a link, a number, a school). */
-export function FeedbackAdmin({ tab, waiting, photos, reviews }: { tab: 'PHOTOS' | 'REVIEWS'; waiting: boolean; photos: PhotoRow[]; reviews: ReviewRow[] }): React.ReactNode {
+export function FeedbackAdmin({ tab, waiting, photos, videos, reviews }: { tab: 'PHOTOS' | 'VIDEOS' | 'REVIEWS'; waiting: boolean; photos: PhotoRow[]; videos: VideoRow[]; reviews: ReviewRow[] }): React.ReactNode {
   const router = useRouter();
   const [why, setWhy] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
@@ -33,9 +35,11 @@ export function FeedbackAdmin({ tab, waiting, photos, reviews }: { tab: 'PHOTOS'
   );
   return (
     <div className="space-y-3">
-      <nav className="flex flex-wrap gap-2" aria-label="Photos and reviews">
+      <nav className="flex flex-wrap gap-2" aria-label="Photos, videos and reviews">
         {link('Photos to check', 'PHOTOS', true)}
         {link('Photos shown', 'PHOTOS', false)}
+        {link('Videos to check', 'VIDEOS', true)}
+        {link('Videos shown', 'VIDEOS', false)}
         {link('Reviews to check', 'REVIEWS', true)}
         {link('All reviews', 'REVIEWS', false)}
       </nav>
@@ -59,6 +63,25 @@ export function FeedbackAdmin({ tab, waiting, photos, reviews }: { tab: 'PHOTOS'
           </ul>
         ) : (
           <p className="fb-card p-4 text-base">{waiting ? 'No photo is waiting.' : 'No photos yet.'}</p>
+        )
+      ) : tab === 'VIDEOS' ? (
+        videos.length ? (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {videos.map((v) => (
+              <li key={v.id} className="fb-card space-y-2 p-3 text-base">
+                <p className="font-semibold">{v.name}</p>
+                <p className="text-sm text-ink-3">{WHAT[v.subject] ?? v.subject}{v.by ? ` · ${v.by}` : ''} · {day(v.at)}</p>
+                <SellerVideo youtubeId={v.youtubeId} play="▶ Watch it" title={v.name} />
+                <input aria-label={`Reason: ${v.name}`} placeholder="Reason, if you refuse it" maxLength={200} value={why[v.id] ?? ''} onChange={(e) => setWhy({ ...why, [v.id]: e.target.value })} className="h-11 w-full rounded border border-line-2 px-3" />
+                <div className="flex gap-2">
+                  {waiting ? <button type="button" disabled={busy} onClick={() => go(`/admin/feedback/videos/${v.id}`, { ok: true })} className={buttonClass('primary', 'sm')}>Show it</button> : null}
+                  <button type="button" disabled={busy || (why[v.id] ?? '').trim().length < 3} onClick={() => go(`/admin/feedback/videos/${v.id}`, { ok: false, reason: why[v.id]!.trim() })} className={buttonClass('secondary', 'sm')}>{waiting ? 'Refuse' : 'Take down'}</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="fb-card p-4 text-base">{waiting ? 'No video is waiting.' : 'No videos yet.'}</p>
         )
       ) : reviews.length ? (
         <ul className="space-y-2">

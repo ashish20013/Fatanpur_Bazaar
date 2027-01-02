@@ -8,6 +8,7 @@ import { Badge, buttonClass } from '../ui';
 import { AdminKycDocs } from './AdminKycDocs';
 import { useAdminAction } from './admin-client';
 import { Notice, inputCls } from './form-kit';
+import { ListedEdit } from './ListedEdit';
 
 export type AdminCentre = CareCentreMine & { userId: number | null; commissionPct: string; blockedReason: string | null };
 type Services = { items: CareServiceMine[]; total: number };
@@ -18,7 +19,7 @@ const TYPE: Record<CareType, string> = { LAB: 'Blood, urine', XRAY: 'X-ray', ULT
 const TABS = ['bookings', 'services', 'centres'] as const;
 
 /** v2 P14h — test centres for the admin: bookings that wait, what is listed, each centre's registration and charges. */
-export function CareAdmin({ centres, services, bookings }: { centres: AdminCentre[]; services: Services; bookings: Bookings }): React.ReactNode {
+export function CareAdmin({ centres, services, bookings, owner }: { centres: AdminCentre[]; services: Services; bookings: Bookings; owner: boolean }): React.ReactNode {
   const [tab, setTab] = useState<(typeof TABS)[number]>('bookings');
   const label = { bookings: `Bookings (${bookings.total})`, services: `Tests (${services.total})`, centres: `Centres (${centres.length})` };
   return (
@@ -28,7 +29,7 @@ export function CareAdmin({ centres, services, bookings }: { centres: AdminCentr
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded border px-4 text-base ${tab === k ? 'border-em-700 bg-em-50 font-semibold' : 'border-line-2 bg-card'}`}>{label[k]}</button>
         ))}
       </div>
-      {tab === 'bookings' ? <BookingsTab initial={bookings} /> : tab === 'services' ? <ServicesTab initial={services} /> : centres.length ? centres.map((c) => <Centre key={c.id} c={c} />) : <p className="fb-card p-4 text-base">None yet. They register from the test or hospital page and appear under Partner applications.</p>}
+      {tab === 'bookings' ? <BookingsTab initial={bookings} /> : tab === 'services' ? <ServicesTab initial={services} owner={owner} /> : centres.length ? centres.map((c) => <Centre key={c.id} c={c} />) : <p className="fb-card p-4 text-base">None yet. They register from the test or hospital page and appear under Partner applications.</p>}
     </div>
   );
 }
@@ -101,7 +102,7 @@ function BookingsTab({ initial }: { initial: Bookings }): React.ReactNode {
   );
 }
 
-function ServicesTab({ initial }: { initial: Services }): React.ReactNode {
+function ServicesTab({ initial, owner }: { initial: Services; owner: boolean }): React.ReactNode {
   const a = useAdminAction();
   const [data, setData] = useState(initial);
   const [q, setQ] = useState('');
@@ -139,6 +140,7 @@ function ServicesTab({ initial }: { initial: Services }): React.ReactNode {
               <button type="button" disabled={a.busy !== null || (why[s.id] ?? '').trim().length < 3} onClick={() => stop(s.id, why[s.id]!.trim())} className={buttonClass('secondary', 'sm')}>Hide</button>
             </div>
           )}
+          {owner ? <ListedEdit it={{ subject: 'CARE_SERVICE', id: s.id, name: s.name, price: s.price }} a={a} onDone={load} /> : null}
         </section>
       ))}
     </div>

@@ -15,6 +15,7 @@ import { footer as nsFooter } from '@/lib/i18n/ns/footer';
 import { header as nsHeader } from '@/lib/i18n/ns/header';
 import { menu as nsMenu } from '@/lib/i18n/ns/menu';
 import { nav as nsNav } from '@/lib/i18n/ns/nav';
+import { loginHref } from '@/lib/safe-next';
 import { Icon } from '../icons';
 import { Sheet } from '../Sheet';
 
@@ -111,7 +112,7 @@ export default function ProfileSheet({
             <div className="mx-2 mb-3 rounded-lg bg-em-50 p-4">
               <p className="text-base text-ink-2">{t.menu.guestHint}</p>
               <Link
-                href="/login"
+                href={loginHref()}
                 onClick={() => setOpen(false)}
                 className="mt-3 flex h-12 items-center justify-center rounded bg-em-700 text-body font-semibold text-white no-underline"
               >

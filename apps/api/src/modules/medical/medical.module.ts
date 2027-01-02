@@ -354,5 +354,5 @@ export class MedTripsController {
   }
 }
 
-@Module({ imports: [EscalationsModule, FeedbackModule, PaymentsModule, RidesModule, TrackingModule], controllers: [MedicalController, MedOrdersController, MedStoreController, AdminMedicalController, MedTripsController], providers: [MedicalService, MedOrdersService, MedTripsService], exports: [MedTripsService] })
+@Module({ imports: [EscalationsModule, FeedbackModule, PaymentsModule, RidesModule, TrackingModule], controllers: [MedicalController, MedOrdersController, MedStoreController, AdminMedicalController, MedTripsController], providers: [MedicalService, MedOrdersService, MedTripsService], exports: [MedTripsService, MedicalService] })
 export class MedicalModule {}

@@ -49,6 +49,7 @@ import { MapsModule } from './modules/maps/maps.module';
 import { MedicalModule } from './modules/medical/medical.module';
 import { RiderPositionModule } from './modules/rider-position/rider-position.module';
 import { CareModule } from './modules/care/care.module';
+import { DirectoryModule } from './modules/directory/directory.module';
 import { DealsModule } from './modules/deals/deals.module';
 import { ContentModule } from './modules/content/content.module';
 import { LocationModule } from './modules/location/location.module';
@@ -114,6 +115,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     RiderPositionModule,
     CareModule,
     DealsModule,
+    DirectoryModule,
     ShelfModule,
     ShoppingModule,
     BulkModule,

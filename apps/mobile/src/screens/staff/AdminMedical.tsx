@@ -4,6 +4,7 @@ import type { MedItemMine, MedOrderListItem, MedOrderView, MedStatus, MedStoreCa
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Chips, Empty, Pill, Row, TextField } from '../../components/admin/AdminKit';
+import { ListedEdit } from '../../components/admin/ListedEdit';
 import { RxView } from '../../components/medical/bits';
 import { KycReview } from '../../components/admin/KycReview';
 import { colors, space, type as t } from '../../theme/tokens';
@@ -21,7 +22,8 @@ export default function AdminMedicalScreen(): React.JSX.Element {
   const [stores, setStores] = useState<Store[]>([]);
   const [open, setOpen] = useState<MedOrderView | null>(null);
   const [why, setWhy] = useState<Record<string, string>>({});
-  const { busy, err, ok, setErr, run } = useAdminAction();
+  const admin = useAdminAction();
+  const { busy, err, ok, setErr, run } = admin;
   const load = useCallback(async (which: Tab) => {
     try {
       if (which === 'items') setItems((await api.get<{ items: MedItemMine[] }>('/admin/med/items')).items);
@@ -111,6 +113,7 @@ export default function AdminMedicalScreen(): React.JSX.Element {
                   <Btn label="Hide" tone="secondary" disabled={reason(`i${i.id}`).length < 3} busy={busy === `i${i.id}`} onPress={() => void run(`i${i.id}`, () => api.post(`/admin/med/items/${i.id}/decide`, { ok: false, reason: reason(`i${i.id}`) }), 'Hidden', () => void load('items'))} />
                 </>
               ) : null}
+              <ListedEdit it={{ subject: 'MED_ITEM', id: i.id, name: i.name, price: i.price, stockQty: i.stockQty, rxRequired: i.rxRequired }} act={admin} onDone={() => void load('items')} />
             </Card>
           ))}
         </>

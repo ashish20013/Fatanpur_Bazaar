@@ -138,6 +138,7 @@ export default function MedDeskScreen({ navigation }: NativeStackScreenProps<Sel
                   </Text>
                 </View>
               </View>
+              <PhotoPick lang={lang} subject="MED_ITEM" id={i.id} name={i.name} />
               <View style={{ flexDirection: 'row', gap: space[2] }}>
                 <View style={{ flex: 1 }}>
                   <Button label={m.edit} variant="secondary" size="sm" disabled={busy} onPress={() => setEdit(i)} />

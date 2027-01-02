@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/list';
 import { Icon } from '@/components/icons';
 import { EmptyState } from '@/components/ui';
-import { getShops } from '@/lib/data';
+import { getPartners, getShops } from '@/lib/data';
 import { dict } from '@/lib/i18n';
 import { buildMetadata } from '@/lib/seo';
 import { currentLang } from '@/lib/session';
@@ -15,7 +15,8 @@ export function generateMetadata(): Metadata {
 
 /** v2 P3d — every shop a customer can buy from (A37). */
 export default async function ShopsPage(): Promise<ReactNode> {
-  const [lang, shops] = await Promise.all([currentLang(), getShops()]);
+  const [lang, shops, all] = await Promise.all([currentLang(), getShops(), getPartners()]);
+  const others = all.filter((p) => p.kind !== 'SHOP');
   const t = dict(lang);
   const name = (s: { name: string; nameHi: string | null }): string => (lang === 'hi' ? (s.nameHi ?? s.name) : s.name);
   return (
@@ -31,7 +32,7 @@ export default async function ShopsPage(): Promise<ReactNode> {
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold text-ink">{name(s)}</span>
                   <span className="block text-base text-ink-3">
-                    {[s.isDefault ? t.shops.ourShop : lang === 'hi' ? (s.villageHi ?? s.village) : s.village, t.shops.items(s.itemCount), s.ratingCount > 0 ? t.shops.rating(s.ratingAvg, s.ratingCount) : null].filter(Boolean).join(' · ')}
+                    {[s.isDefault ? t.shops.ourShop : lang === 'hi' ? (s.villageHi ?? s.village) : s.village, s.itemCount ? t.shops.items(s.itemCount) : t.shops.soon, s.ratingCount > 0 ? t.shops.rating(s.ratingAvg, s.ratingCount) : null].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
@@ -42,6 +43,24 @@ export default async function ShopsPage(): Promise<ReactNode> {
       ) : (
         <EmptyState icon="basket" title={t.shops.none} />
       )}
+      {others.length ? (
+        <>
+          <h2 className="text-xl font-bold">{t.shops.others}</h2>
+          <ul className="fb-list">
+            {others.map((p) => (
+              <li key={`${p.kind}-${p.href}-${p.name}`}>
+                <Link href={p.href} prefetch={false} className="fb-row">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-body font-semibold text-ink">{name(p)}</span>
+                    <span className="block text-base text-ink-3">{t.shops.kinds[p.kind]}</span>
+                  </span>
+                  <Icon name="chevron-right" size={20} className="shrink-0 text-ink-3" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }

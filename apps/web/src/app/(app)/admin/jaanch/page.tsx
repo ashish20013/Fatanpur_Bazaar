@@ -3,7 +3,7 @@ import type { CareBookingListItem, CareServiceMine } from '@fb/shared-types';
 import { notFound } from 'next/navigation';
 import { CareAdmin, type AdminCentre } from '@/components/admin/CareAdmin';
 import { ApiError } from '@/lib/api';
-import { authed } from '@/lib/data';
+import { authed, getMe } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,7 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Test centres and hospitals</h1>
-      <CareAdmin centres={centres} services={services} bookings={bookings} />
+      <CareAdmin centres={centres} services={services} bookings={bookings} owner={(await getMe())?.isGlobalAdmin === true} />
     </div>
   );
 }

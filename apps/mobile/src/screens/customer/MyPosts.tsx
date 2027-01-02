@@ -39,7 +39,7 @@ export default function MyPostsScreen({ route, navigation }: NativeStackScreenPr
   useFocusEffect(
     useCallback(() => {
       if (user) void load();
-      else navigation.replace('Phone');
+      else navigation.replace('Phone', { then: { name: 'MyPosts' } });
     }, [load, navigation, user]),
   );
   if (err && !data) return <ErrorState message={err} onRetry={() => void load()} />;

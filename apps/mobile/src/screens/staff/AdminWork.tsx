@@ -4,6 +4,7 @@ import { WORK_GROUPS, type WorkAdCard, type WorkGroup, type WorkType } from '@fb
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Check, Chips, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
+import { ListedEdit } from '../../components/admin/ListedEdit';
 import { KycReview } from '../../components/admin/KycReview';
 import { colors, space, type as t } from '../../theme/tokens';
 
@@ -21,7 +22,8 @@ export default function AdminWorkScreen(): React.JSX.Element {
   const [types, setTypes] = useState<Kind[]>([]);
   const [why, setWhy] = useState<Record<string, string>>({});
   const [f, setF] = useState<Kind | null>(null);
-  const { busy, err, ok, setErr, run } = useAdminAction();
+  const admin = useAdminAction();
+  const { busy, err, ok, setErr, run } = admin;
   const load = useCallback(async () => {
     try {
       const [a, b] = await Promise.all([api.get<{ items: Worker[] }>('/admin/work/workers'), api.get<Kind[]>('/admin/work/types')]);
@@ -68,6 +70,7 @@ export default function AdminWorkScreen(): React.JSX.Element {
                       <Btn label="Hide" tone="secondary" disabled={(why[`a${a.id}`] ?? '').trim().length < 3} busy={busy === `h${a.id}`} onPress={() => void run(`h${a.id}`, () => api.post(`/admin/work/ads/${a.id}/hide`, { reason: why[`a${a.id}`]!.trim() }), 'Hidden from customers', () => void load())} />
                     </>
                   )}
+                  <ListedEdit it={{ subject: 'WORK_AD', id: a.id, name: a.title, price: a.price }} act={admin} onDone={() => void load()} />
                 </View>
               ))}
             </Card>

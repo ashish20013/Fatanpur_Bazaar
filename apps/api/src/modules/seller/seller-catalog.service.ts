@@ -8,11 +8,17 @@ import { AuditService } from '../audit/audit.service';
 import { SellersAdminService } from '../catalog/sellers-admin.service';
 import { NotificationService } from '../notifications/notification.service';
 import { offerPack, packUnit } from '../catalog/product-mapper';
+import type { ListingCategory } from '@fb/shared-types';
+import { writesPhone } from '../../common/utils/phone';
+import { AdminCatalogService } from '../catalog/admin-catalog.service';
+import { ComplianceService } from '../catalog/compliance.service';
 
 export type SellerOfferBody = { productId: number; variantId?: number | null; price: string; stockQty: number; codEnabled?: boolean; buyEnabled?: boolean };
 export type SellerOfferPatch = { price?: string; stockQty?: number; codEnabled?: boolean; buyEnabled?: boolean };
+export type NewItemBody = { categoryId: number; name: string; nameHi?: string | null; description?: string | null; brand?: string | null; unit: string; unitValue: number; price: string; stockQty: number; codEnabled?: boolean };
 export type ProductRequestBody = { name: string; pack: string; price: string; stockQty: number; categoryId?: number | null; note?: string | null };
 
+const MAX_WAITING = 50;
 const like = (q: string): string => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
@@ -28,6 +34,8 @@ export class SellerCatalogService {
     private readonly sellersAdmin: SellersAdminService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly products: AdminCatalogService,
+    private readonly compliance: ComplianceService,
   ) {}
 
   private async shop(u: AuthUser): Promise<{ id: number; name: string }> {
@@ -41,10 +49,12 @@ export class SellerCatalogService {
     const me = await this.shop(u);
     const term = q.trim();
     if (term.length < 2 && !categoryId) return [];
-    const base = this.db('products as p').leftJoin('categories as c', 'c.id', 'p.category_id').where('p.item_type', 'PRODUCT');
+    const base = this.db('products as p').leftJoin('categories as c', 'c.id', 'p.category_id').where('p.item_type', 'PRODUCT').whereNot('c.vertical', 'PHARMACY')
+      // another shop's new item is nobody's business before it is accepted
+      .where((w) => w.whereNull('p.listed_by_seller_id').orWhereNotNull('p.listed_at'));
     if (term.length >= 2) base.where((w) => w.where('p.name', 'like', like(term)).orWhere('p.name_hi', 'like', like(term)).orWhere('p.search_text', 'like', like(term)));
     if (categoryId) base.where((w) => w.where('p.category_id', categoryId).orWhere('c.parent_id', categoryId));
-    const rows = (await base.orderBy('p.sold_count', 'desc').limit(24).select('p.id', 'p.name', 'p.name_hi', 'p.slug', 'p.unit', 'p.unit_value', 'p.pack_label_hi', 'p.pack_label_en', 'p.price', 'c.name_hi as category_hi')) as {
+    const rows = (await base.orderBy('p.sold_count', 'desc').limit(24).select('p.id', 'p.name', 'p.name_hi', 'p.slug', 'p.unit', 'p.unit_value', 'p.pack_label_hi', 'p.pack_label_en', 'p.price', 'c.name_hi as category_hi', this.db.raw('(SELECT url_sm FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.id LIMIT 1) AS image'))) as {
       id: number;
       name: string;
       name_hi: string | null;
@@ -55,6 +65,7 @@ export class SellerCatalogService {
       pack_label_en: string | null;
       price: string;
       category_hi: string | null;
+      image: string | null;
     }[];
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
@@ -69,6 +80,7 @@ export class SellerCatalogService {
       slug: r.slug,
       pack: r.unit ? packUnit({ unit: r.unit, unit_value: r.unit_value ?? 1, label: r.pack_label_hi || r.pack_label_en }) : null,
       categoryHi: r.category_hi,
+      image: r.image,
       packs: (packs as { id: number; product_id: number; label_hi: string | null; label_en: string | null; unit: string | null; unit_value: string | null }[])
         .filter((v) => v.product_id === r.id)
         .map((v) => ({ id: Number(v.id), label: packUnit({ unit: v.unit ?? '', unit_value: v.unit_value ?? 1, label: v.label_hi || v.label_en }) })),
@@ -78,17 +90,94 @@ export class SellerCatalogService {
     }));
   }
 
+  // ── C311 — "नया सामान": the shop's own item, in one of our live categories ──
+
+  /** Goods categories customers can open right now. Services, feature pages and medicines (they need a drug licence) are not among them. */
+  async categories(): Promise<ListingCategory[]> {
+    const verticals = (await this.compliance.sqlVerticals()).filter((v) => v !== 'PHARMACY' && v !== 'SERVICE');
+    const rows = (await this.db('categories as c')
+      .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
+      .where({ 'c.is_active': 1, 'c.item_type': 'PRODUCT' })
+      .whereNull('c.feature_key')
+      .where((w) => w.whereNull('pc.id').orWhere('pc.is_active', 1))
+      .whereIn('c.vertical', verticals)
+      .orderByRaw('COALESCE(pc.sort_order, c.sort_order), COALESCE(pc.id, c.id), c.parent_id IS NOT NULL, c.sort_order, c.id')
+      .select('c.id', 'c.name', 'c.name_hi', 'c.parent_id')) as { id: number; name: string; name_hi: string | null; parent_id: number | null }[];
+    return rows.map((r) => ({ id: Number(r.id), name: r.name, nameHi: r.name_hi, parentId: r.parent_id === null ? null : Number(r.parent_id) }));
+  }
+
+  /** The category he registered from stands first in the form. */
+  async defaultCategory(u: AuthUser): Promise<number | null> {
+    const me = await this.shop(u);
+    const r = (await this.db('partner_applications').where({ seller_id: me.id }).whereNotNull('category_id').orderBy('id', 'desc').first('category_id')) as { category_id: number } | undefined;
+    return r ? Number(r.category_id) : null;
+  }
+
+  private async checkItem(b: NewItemBody): Promise<void> {
+    if (!(await this.categories()).some((c) => c.id === b.categoryId)) throw new AppError('BUSINESS_RULE', { reason: 'श्रेणी सूची में से चुनें — सामान उसी श्रेणी में दिखेगा', reasonEn: 'Pick a category from the list — the item will be shown there' }, { field: 'categoryId' });
+    if (writesPhone(`${b.name} ${b.nameHi ?? ''} ${b.description ?? ''}`)) throw new AppError('BUSINESS_RULE', { reason: 'नाम या जानकारी में मोबाइल नंबर न लिखें', reasonEn: 'Do not write a phone number in the name or details' }, { field: 'description' });
+  }
+  private input(b: NewItemBody): Parameters<AdminCatalogService['create']>[0] {
+    return { categoryId: b.categoryId, itemType: 'PRODUCT', name: b.name, nameHi: b.nameHi || null, description: b.description || null, brand: b.brand || null, unit: b.unit, unitValue: b.unitValue, price: b.price, stockQty: 0, isAvailable: false };
+  }
+
+  /** Nothing of it is seen by customers before the admin accepts it. Photo and video follow under the offer's id. */
+  async addItem(u: AuthUser, b: NewItemBody, ip: string): Promise<{ productId: number; offerId: number }> {
+    const me = await this.shop(u);
+    await this.checkItem(b);
+    const mine = this.db('products as p').join('seller_offers as o', 'o.product_id', 'p.id').where({ 'p.listed_by_seller_id': me.id, 'o.seller_id': me.id }).whereNot('o.status', 'REMOVED');
+    const [{ n }] = (await mine.clone().whereNull('p.listed_at').count({ n: '*' })) as { n: number }[];
+    if (Number(n) >= MAX_WAITING) throw new AppError('BUSINESS_RULE', { reason: `पहले के ${MAX_WAITING} सामान अभी देखे जा रहे हैं — थोड़ा रुकें`, reasonEn: `${MAX_WAITING} items are still being reviewed — please wait` });
+    if (await mine.clone().where({ 'p.name': b.name, 'p.unit': b.unit, 'p.unit_value': b.unitValue }).first('p.id')) throw new AppError('BUSINESS_RULE', { reason: 'यह सामान आपकी सूची में पहले से है — उसी को बदलें', reasonEn: 'This item is already in your list — edit that one' }, { field: 'name' });
+    const { id } = await this.products.create(this.input(b), u, ip);
+    await this.db('products').where({ id }).update({ listed_by_seller_id: me.id });
+    const offer = (await this.sellersAdmin.addOffer(id, { sellerId: me.id, variantId: null, price: b.price, stockQty: b.stockQty, codEnabled: b.codEnabled }, u, ip)) as { id: number };
+    await this.notify
+      .sendToPermission('products.manage', { type: 'offer.pending', title: 'दुकान का नया सामान जाँचें', body: `${me.name}: ${b.nameHi || b.name} — ₹${b.price}`, linkUrl: '/admin/sellers?tab=offers', channels: ['IN_APP', 'PUSH'], dedupeKey: `offer-item:${id}` })
+      .catch(() => undefined);
+    return { productId: id, offerId: Number(offer.id) };
+  }
+
+  /** Until it has been accepted once he may put everything right; afterwards the words are ours and he changes price, stock, photo and video. */
+  async updateItem(u: AuthUser, productId: number, b: NewItemBody, ip: string): Promise<{ productId: number; offerId: number }> {
+    const me = await this.shop(u);
+    const p = await this.db('products').where({ id: productId, listed_by_seller_id: me.id }).whereNull('listed_at').first('id');
+    const o = (await this.db('seller_offers').where({ product_id: productId, seller_id: me.id }).whereNot('status', 'REMOVED').first('id')) as { id: number } | undefined;
+    if (!p || !o) throw notFound();
+    await this.checkItem(b);
+    await this.products.update(productId, this.input(b), u, ip, true);
+    await this.db('seller_offers').where({ id: o.id }).update({ price: b.price, stock_qty: b.stockQty, cod_enabled: b.codEnabled === false ? 0 : 1, status: 'PENDING', reason: null });
+    return { productId, offerId: Number(o.id) };
+  }
+
+  /** He stops selling it. An item that was never accepted goes altogether. */
+  async removeOffer(u: AuthUser, id: number, ip: string): Promise<{ ok: true }> {
+    const me = await this.shop(u);
+    const o = (await this.db('seller_offers as o').join('products as p', 'p.id', 'o.product_id').where({ 'o.id': id, 'o.seller_id': me.id }).whereNot('o.status', 'REMOVED').first('o.product_id', 'p.listed_by_seller_id', 'p.listed_at')) as { product_id: number; listed_by_seller_id: number | null; listed_at: string | null } | undefined;
+    if (!o) throw notFound();
+    if (Number(o.listed_by_seller_id) === me.id && !o.listed_at) await this.products.remove(Number(o.product_id), u, ip);
+    else await this.sellersAdmin.review(id, 'remove', 'दुकान ने खुद हटाया', u, ip);
+    return { ok: true };
+  }
+
   async offers(u: AuthUser): Promise<unknown[]> {
     const me = await this.shop(u);
     const rows = (await this.db('seller_offers as o')
       .join('products as p', 'p.id', 'o.product_id')
       .leftJoin('product_variants as v', 'v.id', 'o.variant_id')
+      .leftJoin('categories as c', 'c.id', 'p.category_id')
       .where('o.seller_id', me.id)
       .orderBy('o.updated_at', 'desc')
       .limit(200)
-      .select('o.id', 'o.product_id', 'o.variant_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', 'o.status', 'o.reason', 'o.updated_at', 'p.name', 'p.name_hi', 'p.slug', 'p.pack_label_hi', 'p.pack_label_en', 'v.label_hi', 'v.label_en', 'v.unit', 'v.unit_value')) as Record<string, unknown>[];
+      .select('o.id', 'o.product_id', 'o.variant_id', 'o.price', 'o.stock_qty', 'o.cod_enabled', 'o.buy_enabled', 'o.status', 'o.reason', 'o.updated_at', 'p.name', 'p.name_hi', 'p.slug', 'p.pack_label_hi', 'p.pack_label_en', 'v.label_hi', 'v.label_en', this.db.raw('COALESCE(v.unit, p.unit) AS unit'), this.db.raw('COALESCE(v.unit_value, p.unit_value) AS unit_value'), 'p.category_id', 'p.description', 'p.brand', 'p.listed_by_seller_id', 'p.listed_at', 'c.name as category', 'c.name_hi as category_hi')
+      .select(this.db.raw('(SELECT url_sm FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.id LIMIT 1) AS image'))) as Record<string, unknown>[];
     return rows.map((r) => ({
       id: Number(r.id),
+      image: (r.image as string | null) ?? null,
+      category: r.category ?? null,
+      categoryHi: r.category_hi ?? null,
+      // his own new item, still his to correct
+      draft: Number(r.listed_by_seller_id) === me.id && !r.listed_at ? { categoryId: Number(r.category_id), description: (r.description as string | null) ?? null, brand: (r.brand as string | null) ?? null, unit: String(r.unit), unitValue: Number(r.unit_value) } : null,
       productId: Number(r.product_id),
       variantId: r.variant_id === null ? null : Number(r.variant_id),
       name: r.name,
@@ -107,6 +196,9 @@ export class SellerCatalogService {
 
   async addOffer(u: AuthUser, b: SellerOfferBody, ip: string): Promise<unknown> {
     const me = await this.shop(u);
+    const p = (await this.db('products as p').join('categories as c', 'c.id', 'p.category_id').where('p.id', b.productId).first('c.vertical', 'p.listed_by_seller_id', 'p.listed_at')) as { vertical: string; listed_by_seller_id: number | null; listed_at: string | null } | undefined;
+    if (!p || (p.listed_by_seller_id && !p.listed_at)) throw notFound();
+    if (p.vertical === 'PHARMACY') throw new AppError('BUSINESS_RULE', { reason: 'दवा सिर्फ़ मेडिकल स्टोर बेच सकता है — उसका अलग रजिस्ट्रेशन है', reasonEn: 'Only a medical store may sell medicines — it registers separately' });
     const out = await this.sellersAdmin.addOffer(b.productId, { sellerId: me.id, variantId: b.variantId ?? null, price: b.price, stockQty: b.stockQty, codEnabled: b.codEnabled, buyEnabled: b.buyEnabled }, u, ip);
     await this.notify
       .sendToPermission('products.manage', { type: 'offer.pending', title: 'नया सामान मंज़ूरी के लिए', body: `${me.name} ने सामान लिस्ट किया — ₹${b.price}`, linkUrl: '/admin/sellers?tab=offers', channels: ['IN_APP'], dedupeKey: `offer-new:${me.id}:${b.productId}:${Date.now()}` })

@@ -339,6 +339,7 @@ export class AdminCatalogController {
     const r = await this.admin.list({
       search: q.q?.slice(0, 60),
       categoryId: q.categoryId ? Number(q.categoryId) : undefined,
+      sellerId: q.sellerId && /^\d{1,9}$/.test(q.sellerId) ? Number(q.sellerId) : undefined,
       lowStock: q.lowStock === '1',
       page,
       perPage,

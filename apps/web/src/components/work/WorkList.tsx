@@ -10,7 +10,7 @@ import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { work as nsWork } from '@/lib/i18n/ns/work';
 import { OfferForm } from '../deals/DealRoom';
-import { CardPhoto } from '../service/CardPhoto';
+import { CardPhoto, CardVideo } from '../service/CardPhoto';
 import { ServiceReviews } from '../service/ServiceReviews';
 import { buttonClass } from '../ui';
 
@@ -90,6 +90,7 @@ export function WorkList({ lang, slug, initial, total, addresses, loggedIn }: { 
                 </p>
               </div>
             </div>
+            <CardVideo video={a.video} name={a.title} lang={lang} />
             <ServiceReviews lang={lang} subject="WORKER" id={a.workerId} rating={a.rating} />
             <button type="button" disabled={busy} aria-expanded={a.priceMode === 'FIXED' ? open === a.id : undefined} onClick={() => tap(a)} className={buttonClass(a.priceMode === 'FIXED' ? 'primary' : 'secondary', 'md', true)}>
               {open === a.id ? w.close : a.priceMode === 'FIXED' ? w.book : a.talk?.chat === false ? w.askPrice : w.talk}

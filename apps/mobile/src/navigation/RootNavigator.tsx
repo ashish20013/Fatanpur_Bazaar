@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './ref';
+import type { Then } from './afterLogin';
 import { linking } from './linking';
 import { flushLink, openLink } from './openLink';
 import { onPushOpened } from '../services/fcm';
@@ -13,7 +14,8 @@ import { useT } from '../store/lang';
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.paper, primary: colors.em700 } };
 
 export type AuthStackParamList = {
-  Phone: undefined;
+  /** `then`: a screen no visitor can see asked for the login; it opens afterwards */
+  Phone: { then?: Then } | undefined;
   /** `to` is the number, or the address when `mail` is set */
   Otp: { to: string; mail: boolean; resendAfter: number };
 };
@@ -57,7 +59,7 @@ export function RootNavigator(): React.JSX.Element {
         * report, and no amount of care inside verifyOtp could fix it.
         *
         * RoleNavigator now covers the signed-out case too, so the customer stack stays mounted
-        * across login and the OTP screen can simply reset the stack to the shop.
+        * across login and the OTP screen only takes the login screens out of it (C316).
         */}
       {status === 'loading' ? <Splash /> : <RoleNavigator />}
     </NavigationContainer>

@@ -30,6 +30,9 @@ export interface AdminProductRow {
   isFeatured: 0 | 1;
   category: string | null;
   supplier: string | null;
+  /** C311 — the shop whose own item it is */
+  shop: string | null;
+  shopStatus: string | null;
   image: string | null;
 }
 
@@ -37,7 +40,7 @@ export interface AdminProductRow {
  * Rozana ka kaam: daam aur stock badalna — inline, apne endpoints se (audit + inventory_logs ke saath).
  * Poora form, photos aur delete /admin/products/[id] pe hain; naya product /admin/products/new pe.
  */
-export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: AdminProductRow[]; meta: PageMeta; search: string }): React.ReactNode {
+export function ProductsAdmin({ lang, rows, meta, search, seller = null }: { lang: Lang; rows: AdminProductRow[]; meta: PageMeta; search: string; seller?: { id: number; name: string } | null }): React.ReactNode {
   const t = pickNs(lang, { staff: nsStaff });
   const router = useRouter();
   const [q, setQ] = useState(search);
@@ -68,7 +71,7 @@ export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: 
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          router.push(`/admin/products?search=${encodeURIComponent(q.trim())}`);
+          router.push(`/admin/products?search=${encodeURIComponent(q.trim())}${seller ? `&sellerId=${seller.id}` : ''}`);
         }}
       >
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.staff.search} aria-label={t.staff.search} className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-body" />
@@ -77,6 +80,12 @@ export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: 
         </button>
       </form>
 
+      {seller ? (
+        <p className="flex flex-wrap items-center gap-2 text-base">
+          {t.staff.goodsOf} <b>{seller.name}</b>
+          <Link href="/admin/products" className={buttonClass('ghost', 'sm')}>{t.staff.allGoods}</Link>
+        </p>
+      ) : null}
       {err ? <p className="text-base text-danger">{err}</p> : null}
 
       {rows.length ? (
@@ -106,7 +115,7 @@ export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: 
                             {p.nameHi ?? p.name}
                           </Link>
                           <span className="block text-sm text-ink-3">
-                            {p.category ?? ''} {p.supplier ? `· ${p.supplier}` : ''}
+                            {p.category ?? ''} {p.supplier ? `· ${p.supplier}` : ''} {p.shop ? <b className="font-semibold text-em-700">· {p.shop}</b> : null} {p.shopStatus === 'PENDING' ? <Badge tone="warn">{t.staff.offerStatus.PENDING}</Badge> : null}
                           </span>
                         </span>
                       </span>
@@ -148,7 +157,7 @@ export function ProductsAdmin({ lang, rows, meta, search }: { lang: Lang; rows: 
               })}
             </tbody>
           </TableWrap>
-          <Pagination lang={lang} basePath="/admin/products" meta={meta} query={search ? `search=${encodeURIComponent(search)}` : ''} />
+          <Pagination lang={lang} basePath="/admin/products" meta={meta} query={new URLSearchParams({ ...(search ? { search } : {}), ...(seller ? { sellerId: String(seller.id) } : {}) }).toString()} />
         </>
       ) : (
         <EmptyState

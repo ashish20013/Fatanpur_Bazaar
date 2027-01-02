@@ -118,6 +118,7 @@ export function MedDesk({ lang, initial, orders: first }: { lang: Lang; initial:
                   <p className={`text-sm font-semibold ${i.status === 'LIVE' && i.isOn ? 'text-em-700' : 'text-danger'}`}>{i.isOn ? m.itemSt[i.status] : m.isOff}{i.reason ? `: ${i.reason}` : ''}</p>
                 </div>
               </div>
+              <PhotoPick lang={lang} subject="MED_ITEM" id={i.id} name={i.name} />
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={busy} onClick={() => setEdit(i)} className={buttonClass('secondary', 'sm')}>{m.edit}</button>
                 <button type="button" disabled={busy} onClick={() => void change(i.id, i.isOn ? 'OFF' : 'ON')} className={buttonClass('ghost', 'sm')}>{i.isOn ? m.off : m.on}</button>

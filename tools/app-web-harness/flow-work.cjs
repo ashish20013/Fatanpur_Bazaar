@@ -90,7 +90,8 @@ const back = () => sql(`DELETE FROM user_roles WHERE user_id=${id}; UPDATE users
     await c.page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.includes('notifAskedAt')) localStorage.setItem(k, String(Date.now() - 8 * 86400000)); });
     await c.page.goto(home); await c.page.waitForTimeout(2500); await login(c.page, customer);
     const again = vis(c.page.getByText('ग्राहक के रूप में लॉगिन करें', { exact: true })); if (await again.count()) { await again.last().click(); await c.page.waitForTimeout(2000); }
-    if (!(await vis(c.page.getByText(/FB-\d{8}-\d+/)).count())) { await tab(c.page, /ऑर्डर/).click(); await c.page.waitForTimeout(2000); await vis(c.page.getByText(/FB-\d{8}-\d+/)).first().click(); }
+    // C316: he is back on his profile, which names his last order too, so go to the order itself
+    await tab(c.page, /ऑर्डर/).click(); await c.page.waitForTimeout(2000); await vis(c.page.getByText(/FB-\d{8}-\d+/)).first().click(); await c.page.waitForTimeout(1500);
     check(await has(c.page, 'ऑर्डर कहाँ पहुँचा, फ़ोन पर बता दें?'), 'a week later: one line, yes or not now');
     await shot(c.page, dir, 'work-notify');
     await tap(c.page, 'हाँ, बताएँ');

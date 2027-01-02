@@ -4,6 +4,7 @@ import type { CareBookingListItem, CareBookingView, CareCentreMine, CareServiceM
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Chips, Empty, Pill, Row, TextField } from '../../components/admin/AdminKit';
+import { ListedEdit } from '../../components/admin/ListedEdit';
 import { RxView } from '../../components/medical/bits';
 import { KycReview } from '../../components/admin/KycReview';
 import { colors, space, type as t } from '../../theme/tokens';
@@ -23,7 +24,8 @@ export default function AdminJaanchScreen(): React.JSX.Element {
   const [centres, setCentres] = useState<Centre[]>([]);
   const [open, setOpen] = useState<CareBookingView | null>(null);
   const [why, setWhy] = useState<Record<string, string>>({});
-  const { busy, err, ok, setErr, run } = useAdminAction();
+  const admin = useAdminAction();
+  const { busy, err, ok, setErr, run } = admin;
   const load = useCallback(async (which: Tab) => {
     try {
       if (which === 'services') setServices((await api.get<{ items: CareServiceMine[] }>('/admin/care/services')).items);
@@ -107,6 +109,7 @@ export default function AdminJaanchScreen(): React.JSX.Element {
                   <Btn label="Hide" tone="secondary" disabled={reason(`s${s.id}`).length < 3} busy={busy === `s${s.id}`} onPress={() => stop(s.id, reason(`s${s.id}`))} />
                 </>
               )}
+              <ListedEdit it={{ subject: 'CARE_SERVICE', id: s.id, name: s.name, price: s.price }} act={admin} onDone={() => void load('services')} />
             </Card>
           ))}
         </>

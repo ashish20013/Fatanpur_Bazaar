@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { ShopCard } from '@fb/shared-types';
+import type { PartnerCard } from '@fb/shared-types';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { shops as nsShops } from '@/lib/i18n/ns/shops';
@@ -9,16 +9,16 @@ import { shops as nsShops } from '@/lib/i18n/ns/shops';
  * v2 P13 (owner 25 Dec) — "हमारी दुकानें", one slim line that stays at the bottom of the screen and comes to rest above
  * the footer. CSS only (`position: sticky`, home budget): it is the lowest line, the bag bar stands on it (C264), and it gives way where a page has a
  * pay bar of its own (`data-bottom-bar`: bag, checkout). The names move, stop under a finger, and stand still for
- * prefers-reduced-motion. C228 (owner 27 Dec): half as tall, and it moves as soon as the names fill the line.
+ * prefers-reduced-motion. C313: everybody accepted is in it — shops, medical stores, centres, doctors, workers. C228 (owner 27 Dec): half as tall, and it moves as soon as the names fill the line.
  */
-export function ShopStrip({ lang, shops }: { lang: Lang; shops: ShopCard[] }): ReactNode {
+export function ShopStrip({ lang, shops }: { lang: Lang; shops: PartnerCard[] }): ReactNode {
   const t = pickNs(lang, { shops: nsShops }).shops;
   // The server cannot measure text, so the width is reckoned from the letters: about 7 px each, 16 px around a name.
   const wide = shops.reduce((a, s) => a + (s.nameHi ?? s.name).length * 7 + 16, 0);
   const moving = wide > 240; // what a phone leaves beside the heading
-  const item = (s: ShopCard, copy: boolean): ReactNode => (
-    <li key={`${copy ? 'd' : 's'}-${s.slug}`} className="flex shrink-0" aria-hidden={copy || undefined}>
-      <Link href={`/dukan/${s.slug}`} prefetch={false} tabIndex={copy ? -1 : undefined} className="inline-flex h-6 items-center px-2 text-[13px] font-semibold text-ink no-underline hover:text-em-700">
+  const item = (s: PartnerCard, copy: boolean): ReactNode => (
+    <li key={`${copy ? 'd' : 's'}-${s.href}-${s.name}`} className="flex shrink-0" aria-hidden={copy || undefined}>
+      <Link href={s.href} prefetch={false} tabIndex={copy ? -1 : undefined} className="inline-flex h-6 items-center px-2 text-[13px] font-semibold text-ink no-underline hover:text-em-700">
         {lang === 'hi' ? (s.nameHi ?? s.name) : s.name}
       </Link>
     </li>

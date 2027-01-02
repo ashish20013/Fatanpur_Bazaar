@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/list';
-import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
+import { CardPhoto, CardVideo, RatingLine } from '@/components/service/CardPhoto';
 import { ServiceReviews } from '@/components/service/ServiceReviews';
 import { JsonLd } from '@/components/JsonLd';
 import { ConsultBook, type OpenSlot } from '@/components/ConsultBook';
@@ -50,6 +50,7 @@ export default async function Page({ params }: P): Promise<ReactNode> {
       <Breadcrumbs items={crumbs} />
       <div className="fb-card space-y-1 p-4">
         <CardPhoto photo={d.photo} alt={d.name} big />
+        <CardVideo video={d.video} name={d.name} lang={lang} />
         <h1 className="text-xl font-bold">{d.name}</h1>
         <RatingLine rating={d.rating} lang={lang} />
         <p className="text-base text-ink-2">

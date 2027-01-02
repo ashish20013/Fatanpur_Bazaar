@@ -1,5 +1,6 @@
 // C305 — login by email in the app: typo put right, code from the letter, nothing else asked at login,
-// the number added in the profile and with it the old account back. Needs a mail server that writes "<to>\t<subject>" lines to FB_MAILBOX (sandbox only).
+// the number added in the profile and with it the old account back;
+// C315: an address only typed in an old profile asks for that account's number once. Needs a mail server that writes "<to>\t<subject>" lines to FB_MAILBOX (sandbox only).
 const { execSync } = require('node:child_process');
 const { existsSync, readFileSync } = require('node:fs');
 const { openApp, shot } = require('./lib.cjs');
@@ -52,6 +53,20 @@ const code = (to) => readFileSync(mailbox, 'utf8').trim().split('\n').filter((l)
     await vis(page.getByText('लॉगिन किससे')).scrollIntoViewIfNeeded(); await shot(page, dir, 'mail-4');
     check((await page.getByText(`+91 ${phone}`).count()) > 0 && (await page.getByText(mail).count()) > 0, 'the profile shows both');
     check(await fits(), 'profile: 360 fits');
+    // ── the address stands in an account that never proved it ──
+    const typed = `likhi${Date.now() % 1e6}@example.com`;
+    const id = sql(`SELECT id FROM users WHERE phone='91${phone}'`);
+    sql(`UPDATE users SET email='${typed}', login_email=NULL WHERE id=${id}`);
+    fresh();
+    await page.goto('http://127.0.0.1:5174/', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
+    await profile(); await tap('लॉगिन करें'); await tap('ईमेल से लॉगिन करें');
+    await vis(page.getByPlaceholder('naam@gmail.com')).fill(typed); await tap('कोड भेजें'); await page.waitForTimeout(1500);
+    await vis(page.getByPlaceholder('000000')).last().fill(code(typed)); await tap('लॉगिन करें'); await page.waitForTimeout(2000);
+    check((await page.getByText('यह आपका ही खाता है?').count()) > 0 && (await page.getByText(new RegExp(phone.slice(-4))).count()) > 0, 'asks for the code of that number');
+    check(await fits(), 'confirm: 360 fits'); await shot(page, dir, 'mail-5');
+    await vis(page.getByLabel('6 अंकों का कोड')).fill(process.env.FB_TEST_OTP); await tap('खाता खोलें'); await page.waitForTimeout(3000);
+    check(sql(`SELECT login_email FROM users WHERE id=${id}`) === typed, 'the same account, and the email opens it from now on');
+    check((await page.getByText(typed).count()) > 0, 'and he is back on his profile');
     check(!errors.filter((e) => !/Failed to load/.test(e)).length, `no page errors ${errors.slice(0, 2).join(' | ')}`);
   } catch (e) {
     console.log('ERROR', String(e).replace(/\s+/g, ' ').slice(0, 400)); await shot(page, dir, 'mail-err'); fail++;

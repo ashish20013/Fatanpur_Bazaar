@@ -88,10 +88,10 @@ export class MedicalService {
     const fee = await this.carriage();
     return {
       total: Number(n),
-      items: rows.map((r) => ({
+      items: await this.feedback.dress(rows.map((r) => ({
         ...this.base(r), inStock: Number(r.stock_qty) > 0,
         store: { id: Number(r.seller_id), name: String(r.store_name), isOpen: Number(r.open) === 1, deliveryFee: fee ?? String(r.delivery_fee), deliveryMin: Number(r.delivery_min) },
-      })),
+      })), ['MED_ITEM', (c) => c.id], null),
     };
   }
   private base(r: Row): Omit<MedItemCard, 'store' | 'inStock'> {
@@ -199,7 +199,7 @@ export class MedicalService {
     }
     const [{ n }] = (await q.clone().count({ n: '*' })) as [{ n: number }];
     const rows = (await q.orderByRaw("i.status = 'PENDING' DESC, i.updated_at DESC").limit(50).offset((f.page - 1) * 50).select('i.*', 's.name as store_name')) as Row[];
-    return { total: Number(n), items: rows.map((r) => this.mineItem(r)) };
+    return { total: Number(n), items: await this.feedback.dress(rows.map((r) => this.mineItem(r)), ['MED_ITEM', (c) => c.id], null) };
   }
   async decideItem(id: number, ok: boolean, reason: string | null, actor: AuthUser, ip: string): Promise<void> {
     if (!ok && !reason) throw new AppError('VALIDATION_FAILED', {}, { field: 'reason' });

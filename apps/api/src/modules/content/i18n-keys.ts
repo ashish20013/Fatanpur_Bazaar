@@ -3113,6 +3113,18 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "बोलकर खोजें",
     "en": "Search by voice"
   },
+  "header.langTitle": {
+    "hi": "भाषा चुनें",
+    "en": "Choose language"
+  },
+  "header.bag": {
+    "hi": "थैला",
+    "en": "Bag"
+  },
+  "header.menu": {
+    "hi": "मेनू",
+    "en": "Menu"
+  },
   "header.listening": {
     "hi": "बोलिए… हम सुन रहे हैं",
     "en": "Speak… we are listening"
@@ -3132,18 +3144,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "header.voiceNothing": {
     "hi": "कुछ सुनाई नहीं दिया — फिर से बोलें",
     "en": "Did not catch that — please speak again"
-  },
-  "header.langTitle": {
-    "hi": "भाषा चुनें",
-    "en": "Choose language"
-  },
-  "header.bag": {
-    "hi": "थैला",
-    "en": "Bag"
-  },
-  "header.menu": {
-    "hi": "मेनू",
-    "en": "Menu"
   },
   "hero.kicker": {
     "hi": "रानीगंज · फतनपुर · प्रतापगढ़",
@@ -6289,10 +6289,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "सेवा बुक करें",
     "en": "Book a service"
   },
-  "sellerItems.listTitle": {
-    "hi": "सामान लिस्ट करें",
-    "en": "List an item"
-  },
   "sellerItems.listLead": {
     "hi": "जो सामान फतनपुर बाज़ार पर पहले से है, उस पर अपना दाम और स्टॉक डालें। एडमिन की मंज़ूरी के बाद ग्राहकों को दिखेगा।",
     "en": "Put your price and stock on an item that is already on Fatanpur Bazaar. Customers see it after the admin approves."
@@ -6302,8 +6298,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Search items (2 letters or more)"
   },
   "sellerItems.noHits": {
-    "hi": "यह सामान नहीं मिला — नीचे \"नया सामान जोड़ने का अनुरोध\" भेजें।",
-    "en": "Not found — send a \"new item request\" below."
+    "hi": "यह सामान नहीं मिला। ऊपर \"नया सामान जोड़ें\" दबाकर खुद डालें।",
+    "en": "Not found. Press \"Add a new item\" above and put it up yourself."
   },
   "sellerItems.pick": {
     "hi": "चुनें",
@@ -6376,34 +6372,6 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
   "sellerItems.saved": {
     "hi": "सेव हो गया।",
     "en": "Saved."
-  },
-  "sellerItems.reqTitle": {
-    "hi": "नया सामान जोड़ने का अनुरोध",
-    "en": "Request a new item"
-  },
-  "sellerItems.reqLead": {
-    "hi": "जो सामान कैटलॉग में नहीं है — नाम, पैक और दाम लिखें। एडमिन उसे जोड़ देगा, फिर आप ऊपर से लिस्ट करें।",
-    "en": "Not in the catalog? Write the name, pack and price. The admin adds it; then list it above."
-  },
-  "sellerItems.reqName": {
-    "hi": "सामान का नाम (जैसे सीमेंट 43 ग्रेड)",
-    "en": "Item name (e.g. Cement 43 grade)"
-  },
-  "sellerItems.reqPack": {
-    "hi": "पैक / इकाई (जैसे 50 किलो बोरी)",
-    "en": "Pack / unit (e.g. 50 kg bag)"
-  },
-  "sellerItems.reqNote": {
-    "hi": "कुछ और बताना हो (वैकल्पिक)",
-    "en": "Anything else (optional)"
-  },
-  "sellerItems.reqSend": {
-    "hi": "अनुरोध भेजें",
-    "en": "Send request"
-  },
-  "sellerItems.reqSent": {
-    "hi": "अनुरोध भेज दिया।",
-    "en": "Request sent."
   },
   "sellerItems.reqs": {
     "hi": "मेरे अनुरोध",
@@ -6889,6 +6857,38 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "hi": "अभी कोई दुकान नहीं।",
     "en": "No shops yet."
   },
+  "shops.soon": {
+    "hi": "सामान जल्द आएगा",
+    "en": "goods coming soon"
+  },
+  "shops.soonLong": {
+    "hi": "यह दुकान जुड़ गई है, इसका सामान जल्द यहाँ दिखेगा।",
+    "en": "This shop has just joined. Its goods will be here soon."
+  },
+  "shops.others": {
+    "hi": "मेडिकल, जाँच, डॉक्टर और कारीगर",
+    "en": "Medical stores, tests, doctors and workers"
+  },
+  "shops.kinds.SHOP": {
+    "hi": "दुकान",
+    "en": "Shop"
+  },
+  "shops.kinds.MEDICAL": {
+    "hi": "मेडिकल स्टोर",
+    "en": "Medical store"
+  },
+  "shops.kinds.CARE": {
+    "hi": "जाँच सेंटर / अस्पताल",
+    "en": "Test centre / hospital"
+  },
+  "shops.kinds.WORKER": {
+    "hi": "काम करने वाले",
+    "en": "Worker"
+  },
+  "shops.kinds.DOCTOR": {
+    "hi": "डॉक्टर",
+    "en": "Doctor"
+  },
   "sorry.title": {
     "hi": "माफ़ करें — अभी यहाँ डिलीवरी नहीं",
     "en": "Sorry — no delivery here yet"
@@ -7098,8 +7098,32 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Fatanpur Bazaar is the default seller — its price/stock is changed on the product itself. Every offer from another shop shows only after approval."
   },
   "staff.offersToReview": {
-    "hi": "मंज़ूरी के लिए ऑफ़र",
-    "en": "Offers to review"
+    "hi": "मंज़ूरी के लिए सामान",
+    "en": "Goods to review"
+  },
+  "staff.noPhoto": {
+    "hi": "फ़ोटो नहीं",
+    "en": "No photo"
+  },
+  "staff.newItem": {
+    "hi": "नया सामान",
+    "en": "New item"
+  },
+  "staff.inCategory": {
+    "hi": "श्रेणी",
+    "en": "Category"
+  },
+  "staff.watchVideo": {
+    "hi": "वीडियो देखें",
+    "en": "Watch the video"
+  },
+  "staff.goodsOf": {
+    "hi": "इस दुकान का सामान:",
+    "en": "Goods of"
+  },
+  "staff.allGoods": {
+    "hi": "सारा सामान",
+    "en": "All goods"
   },
   "staff.addSeller": {
     "hi": "नई दुकान जोड़ें",
@@ -7162,16 +7186,16 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Remove the login from this shop? The shopkeeper becomes a customer again."
   },
   "staff.pause": {
-    "hi": "रोकें",
-    "en": "Pause"
+    "hi": "ब्लॉक करें",
+    "en": "Block"
   },
   "staff.archive": {
     "hi": "हटाएं (archive)",
     "en": "Archive"
   },
   "staff.activate": {
-    "hi": "चालू करें",
-    "en": "Activate"
+    "hi": "फिर चालू करें",
+    "en": "Start again"
   },
   "staff.reasonPrompt": {
     "hi": "वजह (विक्रेता को दिखेगी)",
@@ -7242,8 +7266,8 @@ export const I18N_DEFAULTS: Readonly<Record<string, { hi: string; en: string }>>
     "en": "Active"
   },
   "staff.sellerStatus.PAUSED": {
-    "hi": "रुकी",
-    "en": "Paused"
+    "hi": "ब्लॉक",
+    "en": "Blocked"
   },
   "staff.sellerStatus.ARCHIVED": {
     "hi": "हटाई",

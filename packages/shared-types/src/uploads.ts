@@ -193,3 +193,6 @@ export function productPhotoGuide(lang: "hi" | "en" = "hi"): string[] {
         "The first photo is the card photo.",
       ];
 }
+
+/** What each listed thing's photo must be: goods and medicines end up as small as product photos, and like a service any shape may be sent. */
+export const goodsPhoto = (subject: string): boolean => subject === 'OFFER' || subject === 'MED_ITEM';

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { CartView, ProductCard, ProductDetail } from '@fb/shared-types';
 import { get, idemKey, patch, post, put, type TestApp, createTestApp } from '../helpers/app';
 import { resetDb } from '../helpers/db';
-import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, issueToken } from '../helpers/fixtures';
+import { createCategory, createCustomer, createProduct, createServiceableAddress, createStaff, grantPermission, issueToken } from '../helpers/fixtures';
 
 /** v2 P3a — sellers, offers, automatic best seller (A33–A35; owner decisions C79–C81). */
 describe('sellers + offers (P3a)', () => {
@@ -179,13 +179,18 @@ describe('sellers + offers (P3a)', () => {
     assert.ok(await t.db('audit_logs').where({ action: 'product.pin_seller' }).first('id'));
   });
 
-  test('SELL-08 permissions: supervisor reads but cannot add sellers; price edit sends offer back to review', async () => {
+  test('SELL-08 permissions: supervisor reads but cannot add sellers; a manager’s price edit sends the offer back to review, the owner’s stands (C314)', async () => {
     const s = await setup();
     const st = await sup();
     assert.equal((await get(t, '/admin/sellers', { token: st })).status, 200);
     assert.equal((await post(t, '/admin/sellers', { token: st, body: { name: 'X Store' } })).status, 403);
     const offerId = await approvedOffer(s, { price: '45.00', stockQty: 5 });
-    const ch = await patch<{ status: string; price: string }>(t, `/admin/offers/${offerId}`, { token: s.tok, body: { price: '47.00' } });
+    const own = await patch<{ status: string; price: string }>(t, `/admin/offers/${offerId}`, { token: s.tok, body: { price: '46.00' } });
+    assert.deepEqual([own.body.data!.status, own.body.data!.price], ['APPROVED', '46.00'], 'the owner needs no second look');
+    const mgr = await createStaff(t.db, 'ADMIN', { globalAdmin: false });
+    for (const p of ['products.manage', 'products.price_change'] as const) await grantPermission(t.db, mgr.id, p, true, mgr.id);
+    const manager = (await issueToken(t.app, mgr)).accessToken;
+    const ch = await patch<{ status: string; price: string }>(t, `/admin/offers/${offerId}`, { token: manager, body: { price: '47.00' } });
     assert.equal(ch.status, 200, JSON.stringify(ch.body));
     assert.equal(ch.body.data!.status, 'PENDING', 'a new price is reviewed again');
     assert.equal((await card(s.p.slug))?.otherSellers, 0, 'hidden until approved again');

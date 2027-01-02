@@ -134,7 +134,7 @@ export function SellerPanel({ lang, initialHome, initialOpen, initialTab = 'open
       </div>
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
       {tab === 'items' ? (
-        <SellerItems lang={lang} />
+        <SellerItems lang={lang} medical={home.medical} care={home.care !== null} />
       ) : tab === 'money' ? (
         money ? (
           <div className="space-y-3">

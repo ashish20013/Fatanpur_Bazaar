@@ -61,10 +61,11 @@ export class AdminCatalogService {
     private readonly settings: SettingsService,
   ) {}
 
-  async list(q: { search?: string; categoryId?: number; lowStock?: boolean; page: number; perPage: number }): Promise<{ items: unknown[]; total: number }> {
+  async list(q: { search?: string; categoryId?: number; sellerId?: number; lowStock?: boolean; page: number; perPage: number }): Promise<{ items: unknown[]; total: number }> {
     const base = this.db('products as p').join('categories as c', 'c.id', 'p.category_id').leftJoin('suppliers as s', 's.id', 'p.supplier_id');
     if (q.search) base.where((w) => w.where('p.name', 'like', `%${q.search}%`).orWhere('p.name_hi', 'like', `%${q.search}%`).orWhere('p.sku', q.search as string));
     if (q.categoryId) base.where('p.category_id', q.categoryId);
+    if (q.sellerId) base.whereExists(this.db('seller_offers as so').whereRaw('so.product_id = p.id').where('so.seller_id', q.sellerId).whereNot('so.status', 'REMOVED'));
     if (q.lowStock) base.whereRaw('p.stock_qty <= p.low_stock_at').where('p.item_type', 'PRODUCT');
     const [{ total }] = (await base.clone().count({ total: 'p.id' })) as { total: number }[];
     const items = await base
@@ -72,7 +73,9 @@ export class AdminCatalogService {
       .orderBy('p.id', 'desc')
       .limit(q.perPage)
       .offset((q.page - 1) * q.perPage)
-      .select('p.id', 'p.name', 'p.name_hi as nameHi', 'p.slug', 'p.sku', 'p.item_type as itemType', 'p.price', 'p.mrp', 'p.stock_qty as stockQty', 'p.low_stock_at as lowStockAt', 'p.is_available as isAvailable', 'p.is_featured as isFeatured', 'c.name_hi as category', 's.name as supplier')
+      .leftJoin('sellers as ls', 'ls.id', 'p.listed_by_seller_id')
+      .leftJoin('seller_offers as lo', (j) => j.on('lo.product_id', 'p.id').andOn('lo.seller_id', 'p.listed_by_seller_id').andOnNull('lo.variant_id'))
+      .select('p.id', 'p.name', 'p.name_hi as nameHi', 'p.slug', 'p.sku', 'p.item_type as itemType', this.db.raw('COALESCE(lo.price, p.price) AS price'), 'p.mrp', this.db.raw('COALESCE(lo.stock_qty, p.stock_qty) AS stockQty'), this.db.raw('COALESCE(ls.name_hi, ls.name) AS shop'), 'lo.status as shopStatus', 'p.low_stock_at as lowStockAt', 'p.is_available as isAvailable', 'p.is_featured as isFeatured', 'c.name_hi as category', 's.name as supplier')
       .select(this.db.raw('(SELECT url_sm FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS image'));
     return { items, total: Number(total) };
   }
@@ -83,6 +86,16 @@ export class AdminCatalogService {
     const images = await this.db('product_images').where({ product_id: id }).orderBy('sort_order');
     const kw = await this.db('product_keywords').where({ product_id: id }).first('keywords');
     return { ...p, keywords: kw?.keywords ?? null, images };
+  }
+
+  /** C311/C314 — the offer behind a shop's own item: price and stock changed on the product are this offer's. */
+  private async ownOffer(id: number): Promise<{ id: number; seller_id: number; price: string; stock_qty: number; status: string } | undefined> {
+    return (await this.db('seller_offers as o').join('products as p', (j) => j.on('p.id', 'o.product_id').andOn('p.listed_by_seller_id', 'o.seller_id')).where('p.id', id).whereNull('o.variant_id').whereNot('o.status', 'REMOVED').first('o.id', 'o.seller_id', 'o.price', 'o.stock_qty', 'o.status')) as { id: number; seller_id: number; price: string; stock_qty: number; status: string } | undefined;
+  }
+
+  private async tellShop(sellerId: number, title: string, body: string, actor: AuthUser): Promise<void> {
+    const s = (await this.db('sellers').where({ id: sellerId }).first('user_id')) as { user_id: number | null } | undefined;
+    if (s?.user_id && Number(s.user_id) !== actor.id) await this.notify.send({ userId: Number(s.user_id), type: 'offer.edited', title, body, linkUrl: '/seller?tab=items', channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
   }
 
   private async saveKeywords(productId: number, keywords: string | null | undefined): Promise<void> {
@@ -166,6 +179,11 @@ export class AdminCatalogService {
     const searchText = await this.searchTextFor(input, this.db);
     const patch = this.row(input, searchText);
     await this.db('products').where({ id }).update(patch);
+    const own = priceChanged ? await this.ownOffer(id) : undefined;
+    if (own) {
+      await this.db('seller_offers').where({ id: own.id }).update({ price: input.price });
+      await this.tellShop(own.seller_id, 'एडमिन ने आपके सामान का दाम बदला', `${input.nameHi ?? input.name}: ₹${own.price} से ₹${input.price}`, actor);
+    }
     // Keep the admin's own keywords as typed so the next edit shows them again (search_text is derived).
     if (input.keywords !== undefined) await this.saveKeywords(id, input.keywords);
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: priceChanged ? 'product.price_change' : 'product.update', entityType: 'product', entityId: id, before: { price: before.price, mrp: before.mrp, is_available: before.is_available }, after: { price: input.price, mrp: input.mrp, is_available: patch.is_available }, ip });
@@ -176,6 +194,11 @@ export class AdminCatalogService {
   async changePrice(id: number, price: string, mrp: string | undefined, actor: AuthUser, ip: string): Promise<{ ok: true }> {
     const before = await this.db('products').where({ id }).first('price', 'mrp');
     if (!before) throw notFound();
+    const own = await this.ownOffer(id);
+    if (own) {
+      await this.db('seller_offers').where({ id: own.id }).update({ price });
+      await this.tellShop(own.seller_id, 'एडमिन ने आपके सामान का दाम बदला', `₹${own.price} से ₹${price}`, actor);
+    }
     await this.db('products').where({ id }).update({ price, ...(mrp ? { mrp } : {}) });
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'product.price_change', entityType: 'product', entityId: id, before, after: { price, mrp: mrp ?? before.mrp }, ip });
     this.catalog.invalidate();
@@ -183,6 +206,15 @@ export class AdminCatalogService {
   }
 
   async changeStock(id: number, b: { set?: number; delta?: number; reason: 'RESTOCK' | 'MANUAL' | 'CORRECTION'; note?: string }, actor: AuthUser, ip: string): Promise<{ before: number; after: number }> {
+    const own = await this.ownOffer(id);
+    if (own) {
+      const was = Number(own.stock_qty);
+      const now = Math.max(0, b.set ?? was + (b.delta ?? 0));
+      await this.db('seller_offers').where({ id: own.id }).update({ stock_qty: now });
+      await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'offer.stock', entityType: 'seller_offer', entityId: own.id, before: { stock: was }, after: { stock: now, reason: b.reason }, reason: b.note ?? null, ip });
+      this.catalog.invalidate();
+      return { before: was, after: now };
+    }
     const r = await this.inventory.setStock(id, b, actor.id);
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'inventory.adjust', entityType: 'product', entityId: id, before: { stock: r.before }, after: { stock: r.after, reason: b.reason }, reason: b.note ?? null, ip });
     if (r.before <= 0 && r.after > 0) await this.notifyBackInStock(id);
@@ -200,12 +232,20 @@ export class AdminCatalogService {
   }
 
   async remove(id: number, actor: AuthUser, ip: string): Promise<{ ok: true }> {
-    const p = await this.db('products').where({ id }).first('id', 'name');
+    const p = await this.db('products').where({ id }).first('id', 'name', 'name_hi', 'listed_by_seller_id');
     if (!p) throw notFound();
     const imgs = (await this.db('product_images').where({ product_id: id }).pluck('url')) as string[];
+    const offers = (await this.db('seller_offers').where({ product_id: id }).pluck('id')) as number[];
+    if (offers.length) {
+      // a waiting photo is in no gallery yet
+      imgs.push(...((await this.db('service_photos').where({ subject: 'OFFER' }).whereIn('subject_id', offers).pluck('url')) as string[]).filter((u) => !imgs.includes(u)));
+      for (const t of ['service_photos', 'service_videos']) await this.db(t).where({ subject: 'OFFER' }).whereIn('subject_id', offers).delete();
+      await this.db('seller_offers').where({ product_id: id }).delete();
+    }
     await this.db('products').where({ id }).delete(); // order_items keep their snapshot (product_id → NULL)
     for (const u of imgs) await this.images.removeByUrl(u);
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: 'product.delete', entityType: 'product', entityId: id, before: p, ip });
+    if (p.listed_by_seller_id) await this.tellShop(Number(p.listed_by_seller_id), 'एडमिन ने आपका सामान हटाया', String(p.name_hi ?? p.name), actor);
     this.catalog.invalidate();
     return { ok: true };
   }
@@ -226,9 +266,10 @@ export class AdminCatalogService {
   }
 
   async removeImage(imageId: number): Promise<void> {
-    const img = await this.db('product_images').where({ id: imageId }).first('url');
+    const img = await this.db('product_images').where({ id: imageId }).first('url', 'offer_id');
     if (!img) throw notFound();
     await this.db('product_images').where({ id: imageId }).delete();
+    if (img.offer_id) await this.db('service_photos').where({ subject: 'OFFER', subject_id: img.offer_id, url: img.url }).delete();
     await this.images.removeByUrl(img.url);
     this.catalog.invalidate();
   }

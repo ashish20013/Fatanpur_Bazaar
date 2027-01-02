@@ -8,6 +8,7 @@ import { Badge, buttonClass } from '../ui';
 import { AdminKycDocs } from './AdminKycDocs';
 import { useAdminAction } from './admin-client';
 import { Notice, inputCls } from './form-kit';
+import { ListedEdit } from './ListedEdit';
 
 type Ad = Omit<WorkAdCard, 'workerName' | 'village' | 'jobsDone'> & { type: string; on: boolean; hiddenReason: string | null };
 export type AdminWorker = { id: number; name: string | null; active: boolean; available: boolean; village: string | null; jobsDone: number; papersWaiting: number; missing: string[]; ads: Ad[] };
@@ -15,7 +16,7 @@ export type AdminWorkType = WorkType & { active: boolean; sortOrder: number };
 const GROUP: Record<WorkGroup, string> = { HOME: 'Home', BUILD: 'Building', FARM: 'Farm', OTHER: 'Other' };
 
 /** v2 P14e — workers (those with papers to check first), their jobs with hide / show, and the kinds of work. */
-export function WorkAdmin({ workers, types }: { workers: { items: AdminWorker[]; total: number }; types: AdminWorkType[] }): React.ReactNode {
+export function WorkAdmin({ workers, types, owner }: { workers: { items: AdminWorker[]; total: number }; types: AdminWorkType[]; owner: boolean }): React.ReactNode {
   const [tab, setTab] = useState<'workers' | 'types'>('workers');
   return (
     <div className="space-y-3">
@@ -26,12 +27,12 @@ export function WorkAdmin({ workers, types }: { workers: { items: AdminWorker[];
           </button>
         ))}
       </div>
-      {tab === 'workers' ? <Workers items={workers.items} /> : <Types types={types} />}
+      {tab === 'workers' ? <Workers items={workers.items} owner={owner} /> : <Types types={types} />}
     </div>
   );
 }
 
-function Workers({ items }: { items: AdminWorker[] }): React.ReactNode {
+function Workers({ items, owner }: { items: AdminWorker[]; owner: boolean }): React.ReactNode {
   const a = useAdminAction();
   const [why, setWhy] = useState<Record<number, string>>({});
   if (!items.length) return <p className="fb-card p-4 text-base">No workers yet. They register from the Services page and appear under Partner applications.</p>;
@@ -70,6 +71,7 @@ function Workers({ items }: { items: AdminWorker[] }): React.ReactNode {
                   </button>
                 </div>
               )}
+              {owner ? <ListedEdit it={{ subject: 'WORK_AD', id: x.id, name: x.title, price: x.price }} a={a} /> : null}
             </div>
           ))}
         </section>

@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CARE_DAY_TYPES, HOSPITAL_TYPES, LAB_TYPES, sayDay, sayTime, type CareBookingView, type CareCentreCard, type CareHow, type CareServiceCard, type CareSlot, type CareType } from '@fb/shared-types';
-import { CardPhoto, ServiceReviews } from '../ServiceFeedback';
+import { CardPhoto, CardVideo, ServiceReviews } from '../ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../Button';
@@ -151,6 +151,7 @@ export function CareShop({ hospital, head }: { hospital?: CareCentreCard; head: 
                 <Text style={styles.small}>{[hospital ? '' : m.reportIn(s.reportHours), s.prep].filter(Boolean).join(' · ')}</Text>
               </View>
             </View>
+            <CardVideo video={s.video} lang={lang} />
             <View style={styles.between}>
               <View style={{ flex: 1 }}>
                 {hospital ? <Text style={styles.help}>{[m.types[s.type], s.freeNow === null ? '' : m.freeNow(s.freeNow)].filter(Boolean).join(' · ')}</Text> : <Text style={styles.strong}>{s.centre.name}</Text>}

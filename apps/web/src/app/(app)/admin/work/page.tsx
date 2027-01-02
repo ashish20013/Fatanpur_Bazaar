@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { WorkAdmin, type AdminWorker, type AdminWorkType } from '@/components/admin/WorkAdmin';
-import { authed } from '@/lib/data';
+import { authed, getMe } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Services</h1>
-      <WorkAdmin workers={workers} types={types} />
+      <WorkAdmin workers={workers} types={types} owner={(await getMe())?.isGlobalAdmin === true} />
     </div>
   );
 }

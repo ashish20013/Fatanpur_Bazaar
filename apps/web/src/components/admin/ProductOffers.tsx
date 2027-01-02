@@ -13,7 +13,7 @@ import type { OfferRow, SellerRow } from './SellersAdmin';
 import { packTitle, type PacksData } from './ProductRulesPanel';
 
 export interface ProductOffersData {
-  product: { id: number; itemType: 'PRODUCT' | 'SERVICE'; pinnedSellerId: number | null };
+  product: { id: number; itemType: 'PRODUCT' | 'SERVICE'; pinnedSellerId: number | null; listedBy?: number | null; waiting?: boolean };
   default: { sellerId: number; sellerName: string; price: string; stockQty: number; codEnabled: boolean | null };
   offers: OfferRow[];
 }
@@ -60,13 +60,14 @@ export function ProductOffers({ lang, data, sellers, packs }: { lang: Lang; data
       <p className="text-sm">{pin === null ? <Badge tone="muted">{t.staff.autoBest}</Badge> : null}</p>
 
       <ul className="grid gap-2">
-        <li className="flex flex-wrap items-center gap-2 rounded border border-line p-2">
+        {/* C311 — a shop's own item has no stock of ours */}
+        {data.product.listedBy ? null : <li className="flex flex-wrap items-center gap-2 rounded border border-line p-2">
           <span className="min-w-0 flex-1">
             <span className="font-semibold">{data.default.sellerName}</span> <Badge tone="ok">{t.staff.defaultSeller}</Badge>
             <span className="block text-sm text-ink-3">{rupees(data.default.price)} · {t.staff.stock} {data.default.stockQty}</span>
           </span>
           {pinBtn(data.default.sellerId, true)}
-        </li>
+        </li>}
         {data.offers.map((o) => (
           <li key={o.id} className="grid gap-2 rounded border border-line p-2">
             <span className="flex flex-wrap items-center gap-2">
@@ -89,7 +90,8 @@ export function ProductOffers({ lang, data, sellers, packs }: { lang: Lang; data
                   <button type="button" disabled={a.busy !== null} onClick={() => setAsk({ id: o.id, action: 'reject' })} className={buttonClass('secondary', 'sm')}>{t.staff.reject}</button>
                 ) : null}
                 <button type="button" disabled={a.busy !== null} onClick={() => setAsk({ id: o.id, action: 'remove' })} className={buttonClass('secondary', 'sm')}>{t.staff.remove}</button>
-                <StockEdit offer={o} onSave={(n) => void a.run(`st${o.id}`, () => call(`/admin/offers/${o.id}`, { method: 'PATCH', body: { stockQty: n } }), t.staff.saved)} label={t.staff.setStock} />
+                <NumEdit key={`q${o.stockQty}`} now={String(o.stockQty)} onSave={(v) => void a.run(`st${o.id}`, () => call(`/admin/offers/${o.id}`, { method: 'PATCH', body: { stockQty: Number(v) } }), t.staff.saved)} label={t.staff.setStock} />
+                <NumEdit key={`p${o.price}`} money now={o.price} onSave={(v) => void a.run(`pr${o.id}`, () => call(`/admin/offers/${o.id}`, { method: 'PATCH', body: { price: v } }), t.staff.saved)} label={t.staff.setPrice} />
               </span>
             ) : null}
             {ask?.id === o.id ? (
@@ -161,12 +163,12 @@ export function ProductOffers({ lang, data, sellers, packs }: { lang: Lang; data
   );
 }
 
-function StockEdit({ offer, onSave, label }: { offer: OfferRow; onSave: (n: number) => void; label: string }): React.ReactNode {
-  const [v, setV] = useState(String(offer.stockQty));
+function NumEdit({ now, onSave, label, money = false }: { now: string; onSave: (v: string) => void; label: string; money?: boolean }): React.ReactNode {
+  const [v, setV] = useState(now);
   return (
     <span className="flex items-center gap-1">
-      <input aria-label={label} inputMode="numeric" className="h-10 w-20 rounded border border-line px-2 text-body" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 6))} />
-      <button type="button" disabled={v === String(offer.stockQty) || v === ''} onClick={() => onSave(Number(v))} className={buttonClass('secondary', 'sm')}>{label}</button>
+      <input aria-label={label} inputMode={money ? 'decimal' : 'numeric'} className={`h-10 rounded border border-line px-2 text-body ${money ? 'w-24' : 'w-20'}`} value={v} onChange={(e) => setV(money ? e.target.value.replace(/[^\d.]/g, '').slice(0, 10) : e.target.value.replace(/\D/g, '').slice(0, 6))} />
+      <button type="button" disabled={v === now || !(money ? /^\d{1,7}(\.\d{1,2})?$/.test(v) && Number(v) > 0 : v !== '')} onClick={() => onSave(v)} className={buttonClass('secondary', 'sm')}>{label}</button>
     </span>
   );
 }

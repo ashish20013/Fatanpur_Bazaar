@@ -157,7 +157,8 @@ export class OffersService {
     for (const r of rows) {
       const list = others.get(Number(r.id));
       if (!list?.length) continue;
-      r.other_sellers = list.length;
+      // on a shop's own item our shop is not one of the sellers
+      r.other_sellers = list.length - (r.listed_by_seller_id && Number(r.stock_qty) <= 0 ? 1 : 0);
       const best = pickBestOffer(this.candidates(def, r as { price: unknown; stock_qty: unknown; item_type?: unknown }, list), w, (r.pinned_seller_id as number | null) ?? null);
       if (!best || best.offerId === null) continue;
       const o = list.find((x) => x.id === best.offerId) as OtherOffer;
@@ -223,7 +224,7 @@ export class OffersService {
    * pack for the "दूसरे विक्रेता (n)" sheet (the page filters it to the chosen pack). One query each.
    */
   async packsForProduct(
-    p: { id: number; price: string; stock_qty: number; is_available: number; item_type: string; unit: string; unit_value: string; pack_label_hi?: string | null; pack_label_en?: string | null; cod_enabled?: number | null; pinned_seller_id?: number | null },
+    p: { id: number; price: string; stock_qty: number; is_available: number; item_type: string; unit: string; unit_value: string; pack_label_hi?: string | null; pack_label_en?: string | null; cod_enabled?: number | null; pinned_seller_id?: number | null; listed_by_seller_id?: number | null },
   ): Promise<{ packs: VariantView[]; offers: OfferView[]; video: { youtubeId: string; sellerName: string } | null }> {
     const def = await this.defaultSeller();
     const service = p.item_type === 'SERVICE';
@@ -257,7 +258,7 @@ export class OffersService {
         offerId: bestOther ? bestOther.id : null,
         seller: bestOther ? sellerRef(bestOther.seller) : null,
       });
-      if (def.status === 'ACTIVE') {
+      if (def.status === 'ACTIVE' && !(p.listed_by_seller_id && g.stock <= 0)) {
         offers.push({
           offerId: null,
           variantId: g.variantId,

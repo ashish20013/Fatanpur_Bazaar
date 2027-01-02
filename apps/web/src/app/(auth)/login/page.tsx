@@ -30,8 +30,8 @@ export default async function LoginPage({
   const [lang, me, settings, sp] = await Promise.all([currentLang(), getMe(), getSettings(), searchParams]);
   const t = dict(lang);
   const next = safeNext(sp.next);
-  // Already logged in → straight to their own home (role comes from the backend).
-  if (me) redirect(me.role === 'CUSTOMER' ? (next ?? '/mera') : ROLE_HOME[me.role]);
+  // Already logged in → back to where he came from, else to his own home (role comes from the backend).
+  if (me) redirect(next ?? (me.role === 'CUSTOMER' ? '/mera' : ROLE_HOME[me.role]));
 
   return (
     <main

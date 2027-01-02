@@ -2,7 +2,7 @@ import { sayTime } from '@fb/shared-types';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { CardPhoto, RatingLine, ServiceReviews } from '../../components/ServiceFeedback';
+import { CardPhoto, CardVideo, RatingLine, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { openConsultPayment } from '../../services/gateway';
@@ -81,6 +81,7 @@ export default function DoctorBookScreen({ navigation, route }: Props): React.JS
     <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       <View style={styles.card}>
         <CardPhoto photo={doc.photo} alt={doc.name} big />
+        <CardVideo video={doc.video} lang={lang === 'en' ? 'en' : 'hi'} />
         <Text style={styles.h1}>{doc.name}</Text>
         <RatingLine rating={doc.rating} lang={lang === 'en' ? 'en' : 'hi'} />
         <Text style={styles.meta}>

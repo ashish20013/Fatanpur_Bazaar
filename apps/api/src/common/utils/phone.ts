@@ -34,3 +34,6 @@ export function maskPhone(stored: string | null | undefined): string {
   if (!p) return '';
   return p.length === 10 ? `${p.slice(0, 4)}XXXX${p.slice(8)}` : 'XXXX';
 }
+
+/** A number typed with spaces, dashes, dots or Hindi digits is still a phone number (nobody's number is public, §2). */
+export const writesPhone = (s: string): boolean => /\d{10}/.test(s.replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 0x966)).replace(/[\s\-.()+_/]/g, ''));

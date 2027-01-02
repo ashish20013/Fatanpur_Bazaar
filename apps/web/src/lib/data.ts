@@ -180,6 +180,10 @@ export async function authedRaw<T>(path: string): Promise<T> {
 export function getShops(): Promise<import('@fb/shared-types').ShopCard[]> {
   return safeApi('/catalog/shops', [], 300);
 }
+/** C313 — everybody accepted who sells or works here, for the "our shops" line. */
+export function getPartners(): Promise<import('@fb/shared-types').PartnerCard[]> {
+  return safeApi('/catalog/partners', [], 300);
+}
 export function getTestimonials(): Promise<import('@fb/shared-types').Testimonial[]> {
   return safeApi('/content/testimonials', [], 300);
 }

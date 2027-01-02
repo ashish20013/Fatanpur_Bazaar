@@ -3,6 +3,7 @@ import type { Knex } from 'knex';
 import { careLawPapers, type CareType, type PartnerRole, type Role } from '@fb/shared-types';
 import { heldRoles, writeRoles, notOwn } from '../../common/held-role';
 import { kindOfShop, type ShopKind } from '../../common/shop-kind';
+import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, notFound, rule } from '../../common/errors';
@@ -55,6 +56,7 @@ export class PartnersService {
     private readonly staff: StaffService,
     private readonly location: LocationService,
     private readonly care: CareService,
+    @Inject(CACHE) private readonly cache: ICacheProvider,
   ) {}
 
   /** While the owner keeps the feature OFF the public endpoints do not exist (404, not 403). */
@@ -239,6 +241,7 @@ export class PartnersService {
 
   /** The one place a CUSTOMER becomes a SELLER / WORKER / DELIVERY_BOY. */
   async approve(id: number, actor: AuthUser, note: string | undefined, ip: string, linkSellerId?: number): Promise<void> {
+    let desk: string | null = null; // where a seller puts up what he sells
     const userId = await this.db.transaction(async (trx) => {
       const app = await this.lockPending(trx, id);
       notOwn(actor, app.user_id);
@@ -253,6 +256,7 @@ export class PartnersService {
       const { care_types: care, care_kind: careKind } = (await trx('partner_applications').where({ id }).first('care_types', 'care_kind')) as { care_types: string | null; care_kind: string | null };
       if (care && !isGlobalAdmin(actor) && !actor.permissions.has('care.manage')) throw new AppError('FORBIDDEN');
       if (care) await this.assertPapers(trx, app.user_id, [careKind === 'HOSPITAL' ? await this.settings.str('hospital_docs_required', 'CLINIC_REG,REGISTRATION,FIRE_NOC,BMW,SHOP_PHOTO,PAN,AADHAAR') : await this.settings.str('care_docs_required', 'CLINIC_REG,REGISTRATION,SHOP_PHOTO,PAN,AADHAAR'), ...careLawPapers(care.split(',') as CareType[])].join(','));
+      if (app.requested_role === 'SELLER') desk = medical ? '/seller/dawa' : care ? '/seller/jaanch' : '/seller?tab=items';
       if (app.requested_role === 'SELLER' && !medical && !care) await this.assertPapers(trx, app.user_id, await this.settings.str('shop_docs_required', 'NONE'));
       const u = await trx('users').where({ id: app.user_id }).forUpdate().first('id', 'role', 'status', 'phone');
       if (!u) throw notFound();
@@ -290,8 +294,9 @@ export class PartnersService {
       return u.id as number;
     });
     this.identity.invalidate(userId);
+    this.cache.delPrefix('catalog:'); // he stands in the "our shops" line from now on
     await this.notify
-      .send({ userId, type: 'partner.approved', title: 'आवेदन मंज़ूर ✓', body: 'दोबारा लॉगिन करें — आपका नया पैनल खुल जाएगा', channels: ['IN_APP', 'PUSH'], dedupeKey: `partner:ok:${id}` })
+      .send({ userId, type: 'partner.approved', title: 'आवेदन मंज़ूर ✓', ...(desk ? { body: 'दोबारा लॉगिन करें, फिर अपने पैनल में सामान या सेवा फ़ोटो के साथ डालें', linkUrl: desk } : { body: 'दोबारा लॉगिन करें — आपका नया पैनल खुल जाएगा' }), channels: ['IN_APP', 'PUSH'], dedupeKey: `partner:ok:${id}` })
       .catch(() => undefined);
   }
 

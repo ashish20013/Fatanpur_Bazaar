@@ -30,6 +30,11 @@ const hi = {
   removeSure: 'ईमेल हटा दें? फिर सिर्फ़ मोबाइल नंबर से लॉगिन होगा।',
   added: 'जुड़ गया।',
   joined: 'आप अपने पुराने खाते में आ गए। अब ईमेल से भी यही खाता खुलेगा।',
+  confirmTitle: 'यह आपका ही खाता है?',
+  confirmLink: (phone: string): string => `यह ईमेल ${phone} नंबर वाले खाते में लिखी है। उस नंबर पर कोड भेजा है। कोड डालते ही वही खाता खुलेगा, और आगे सिर्फ़ ईमेल से भी।`,
+  confirmStaff: (phone: string): string => `यह काम वाला खाता है, इसलिए ${phone} नंबर पर भी कोड भेजा है। "दूसरा ताला" चालू कर लें तो यह नहीं पूछा जाएगा।`,
+  confirmGo: 'खाता खोलें',
+  confirmNotMine: 'यह नंबर मेरा नहीं — नया खाता बनाएँ',
 };
 export type ContactWords = typeof hi;
 const en: ContactWords = {
@@ -63,6 +68,11 @@ const en: ContactWords = {
   removeSure: 'Remove the email? Then only your mobile number opens this account.',
   added: 'Added.',
   joined: 'You are back in your old account. Your email now opens it too.',
+  confirmTitle: 'Is this your account?',
+  confirmLink: (phone) => `This email is written in the account of the number ${phone}. A code was sent to that number. Enter it and that account opens, from now on with the email alone too.`,
+  confirmStaff: (phone) => `This account opens a work panel, so a code was sent to ${phone} as well. Switch on the second lock and this is not asked any more.`,
+  confirmGo: 'Open the account',
+  confirmNotMine: 'That number is not mine — make a new account',
 };
 export const contactWords = { hi, en };
 

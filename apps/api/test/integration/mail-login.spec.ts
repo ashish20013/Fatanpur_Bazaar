@@ -1,6 +1,6 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AuthResponse, MeResponse, MfaChallenge, PersonRow } from '@fb/shared-types';
+import type { AuthResponse, MailConfirm, MeResponse, MfaChallenge, PersonRow } from '@fb/shared-types';
 import { MailService, type Mail, type MailProblem } from '../../src/modules/mail/mail.service';
 import { totpAt, totpStep } from '../../src/common/utils/totp';
 import { del, get, idemKey, patch, post, put, type TestApp, createTestApp } from '../helpers/app';
@@ -280,5 +280,54 @@ describe('login by email (C305)', () => {
     assert.equal((await phoneIn(phone)).user.id, a.user.id);
     assert.equal((await del(t, '/auth/link/mail', { token: a.accessToken })).status, 200);
     assert.equal((await me(a.accessToken)).email, null);
+  });
+
+  /** the letter, answered by a client that knows the second question (C315) */
+  const ask = async (email: string) => {
+    await later();
+    await t.db('otp_requests').delete();
+    await post(t, '/auth/mail/send', { body: { email } });
+    return (await post<MailConfirm & Partial<AuthResponse>>(t, '/auth/mail/verify', { body: { email, otp: code(email), canConfirm: true } })).body.data!;
+  };
+  const answer = (b: object) => post<AuthResponse>(t, '/auth/mail/confirm', { body: b });
+  const sms = (phone: string) => readDevOtp(process.env.STORAGE_PATH as string, phone);
+
+  test('ML-20 an email only typed in the old profile: the number is asked once, then it is the same account, also after a stray one was made', async () => {
+    const phone = uniquePhone().slice(-10);
+    const real = await phoneIn(phone);
+    await t.db('users').where({ id: real.user.id }).update({ email: 'mera@gmail.com' });
+    const stray = await mailIn('mera@gmail.com'); // what happened to the owner: a new empty account
+    assert.notEqual(stray.user.id, real.user.id);
+    const q = await ask('mera@gmail.com');
+    assert.deepEqual([q.confirm, q.phone, q.accessToken], ['LINK', `••••••${phone.slice(-4)}`, undefined]);
+    assert.equal((await answer({ ticket: q.ticket, otp: '000000' })).status, 400, 'a wrong code');
+    assert.equal((await answer({ ticket: `${q.ticket}x`, otp: sms(phone) })).status >= 400, true, 'a changed ticket');
+    const r = await answer({ ticket: q.ticket, otp: sms(phone) });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.data!.user.id, real.user.id);
+    assert.equal((await t.db('users').where({ id: stray.user.id }).first('status')).status, 'DELETED');
+    assert.equal((await ask('mera@gmail.com')).user!.id, real.user.id, 'from now on the email alone');
+  });
+
+  test('ML-21 the address was typed by somebody else: "not mine" gives an account of his own and takes the address away there', async () => {
+    const thief = await phoneIn(uniquePhone().slice(-10));
+    await t.db('users').where({ id: thief.user.id }).update({ email: 'sach@gmail.com' });
+    const q = await ask('sach@gmail.com');
+    const r = await answer({ ticket: q.ticket, fresh: true });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.notEqual(r.body.data!.user.id, thief.user.id);
+    assert.equal((await t.db('users').where({ id: thief.user.id }).first('email')).email, null);
+    assert.equal((await ask('sach@gmail.com')).user!.id, r.body.data!.user.id);
+  });
+
+  test('ML-22 the owner without the second lock: letter and number together open the same account', async () => {
+    const boss = await createStaff(t.db, 'ADMIN', { globalAdmin: true });
+    await t.db('users').where({ id: boss.id }).update({ email: 'boss@example.com', login_email: 'boss@example.com' });
+    const q = await ask('boss@example.com');
+    assert.equal(q.confirm, 'STAFF');
+    assert.equal((await answer({ ticket: q.ticket, fresh: true })).status, 403, 'no new account out of this one');
+    const r = await answer({ ticket: q.ticket, otp: sms(boss.phone.slice(-10)) });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual([r.body.data!.user.id, r.body.data!.user.role], [boss.id, 'ADMIN']);
   });
 });

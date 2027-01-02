@@ -6,6 +6,7 @@ import { RingCheck } from '../components/RingSetup';
 import { WORK_ICON } from '../components/WorkSwitch';
 import { errText } from '../services/api';
 import { useAuth } from '../store/auth';
+import { keepPlace, takeKeptPlace } from './afterLogin';
 import { CustomerNavigator } from './CustomerTabs';
 import { SellerNavigator } from './SellerStack';
 import { WorkerNavigator } from './WorkerStack';
@@ -81,6 +82,13 @@ export function RoleNavigator(): React.JSX.Element | null {
     setMode(m);
     void setStaffMode(m);
   }, []);
+
+  // he chose shopping: to the place where he had pressed "login" (the customer stack is on screen by now)
+  useEffect(() => {
+    if (!isStaff || !mode) return;
+    if (mode === 'customer') takeKeptPlace();
+    else keepPlace(null);
+  }, [isStaff, mode]);
 
   const appMode = useMemo<AppMode>(() => ({ mode, switchTo: choose, canSwitch: isStaff }), [mode, choose, isStaff]);
 

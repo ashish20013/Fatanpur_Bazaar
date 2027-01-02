@@ -1,12 +1,16 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './icons';
 
 /**
  * One overlay for the whole site: a bottom sheet on phones (thumb-reachable, 48px rows) and a
  * centred dialog from 640px up. Escape / backdrop close it, body scroll is locked while open and
  * focus moves into it (keyboard + screen-reader friendly).
+ *
+ * It hangs on <body>, not where it is used: a product card further down the page has `content-visibility: auto`, which
+ * makes the card the frame of everything `fixed` in it, and the whole "Buy" sheet opened squeezed inside the card.
  */
 export function Sheet({
   open,
@@ -41,8 +45,8 @@ export function Sheet({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
-  return (
+  if (!open || typeof document === 'undefined') return null;
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
       <button type="button" aria-label={closeLabel} className="fb-backdrop absolute inset-0 cursor-default bg-[#0b2618]/55 backdrop-blur-[2px]" onClick={onClose} />
       <div
@@ -63,6 +67,7 @@ export function Sheet({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
         {footer ? <div className="shrink-0 border-t border-line bg-card px-4 py-3">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

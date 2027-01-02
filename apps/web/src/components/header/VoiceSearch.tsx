@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
-import { header as nsHeader } from '@/lib/i18n/ns/header';
+import { header as nsHeader } from '@/lib/i18n/ns/headerVoice';
 import { listen, type Listening } from '@/lib/speech';
 import { Icon } from '../icons';
 

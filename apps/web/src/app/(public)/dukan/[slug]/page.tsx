@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { ProductCard, ShopCard } from '@fb/shared-types';
 import { Breadcrumbs, ListBody } from '@/components/list';
 import { JsonLd } from '@/components/JsonLd';
+import { EmptyState } from '@/components/ui';
 import { ApiError, apiPaged, publicApi } from '@/lib/api';
 import { getCart } from '@/lib/data';
 import { dict } from '@/lib/i18n';
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const s = await loadShop(slug);
   if (!s) return buildMetadata({ title: 'दुकान नहीं मिली', description: 'यह दुकान अभी नहीं है', path: `/dukan/${slug}`, noindex: true });
   const nm = s.nameHi ?? s.name;
-  return buildMetadata({ title: `${nm} — ऑनलाइन खरीदें`, description: dict('hi').shops.shopMeta(nm), path: `/dukan/${s.slug}` });
+  return buildMetadata({ title: `${nm} — ऑनलाइन खरीदें`, description: dict('hi').shops.shopMeta(nm), path: `/dukan/${s.slug}`, noindex: s.itemCount === 0 });
 }
 
 /** v2 P3d — one shop's goods at that shop's price (A37 "Shopping by दुकान"). */
@@ -63,10 +64,15 @@ export default async function ShopPage({ params, searchParams }: Params): Promis
     <div className="fb-container space-y-3 py-4">
       <Breadcrumbs items={crumbs} />
       <p className="text-base text-ink-3">
-        {[place, t.shops.items(list.meta.total), shop.ratingCount > 0 ? t.shops.rating(shop.ratingAvg, shop.ratingCount) : null].filter(Boolean).join(' · ')}
+        {[place, list.meta.total ? t.shops.items(list.meta.total) : null, shop.ratingCount > 0 ? t.shops.rating(shop.ratingAvg, shop.ratingCount) : null].filter(Boolean).join(' · ')}
       </p>
-      <ListBody lang={lang} title={name} items={list.items} meta={list.meta} basePath={`/dukan/${shop.slug}`} sort={sort} cartMap={cartMap} moreQuery={query} />
-      <p className="text-sm text-ink-3">{t.shops.shopNote}</p>
+      {list.meta.total ? <ListBody lang={lang} title={name} items={list.items} meta={list.meta} basePath={`/dukan/${shop.slug}`} sort={sort} cartMap={cartMap} moreQuery={query} /> : (
+        <>
+          <h1 className="fb-display text-3xl leading-tight">{name}</h1>
+          <EmptyState icon="basket" title={t.shops.soonLong} />
+        </>
+      )}
+      {list.meta.total ? <p className="text-sm text-ink-3">{t.shops.shopNote}</p> : null}
       <JsonLd data={[breadcrumbLd(crumbs)]} />
     </div>
   );

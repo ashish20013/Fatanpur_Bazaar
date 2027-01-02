@@ -1,18 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { CardExtras, PhotoSubject, ReviewSubject, ReviewSummaryView, ServicePhoto, ServiceReview } from '@fb/shared-types';
+import { goodsPhoto, youtubeId, type CardExtras, type PhotoSubject, type ReviewSubject, type ReviewSummaryView, type ServicePhoto, type ServiceReview, type ServiceVideo } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, isDuplicateKey, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
 import { sanitizeComment } from '../../domain/ratings';
 import { AuditService } from '../audit/audit.service';
+import { CatalogService } from '../catalog/catalog.service';
 import { ImagesService } from '../catalog/images.service';
+import { showOfferMedia } from '../catalog/offer-media';
 import { NotificationService } from '../notifications/notification.service';
 import { SettingsService } from '../settings/settings.service';
 
 type Row = Record<string, unknown>;
 const DAYS = 30;
-const PANEL: Record<PhotoSubject, string> = { WORK_AD: '/worker', CARE_SERVICE: '/seller/jaanch', SELLER: '/seller', DOCTOR: '/doctor-panel', LISTING: '/school/add', VEHICLE: '/delivery/vehicles' };
+const PANEL: Record<PhotoSubject, string> = { WORK_AD: '/worker', CARE_SERVICE: '/seller/jaanch', SELLER: '/seller', DOCTOR: '/doctor-panel', LISTING: '/school/add', VEHICLE: '/delivery/vehicles', OFFER: '/seller?tab=items', MED_ITEM: '/seller/dawa' };
 const REVIEW_PANEL: Record<ReviewSubject, string> = { WORKER: '/worker', RIDER: '/delivery/rides', DOCTOR: '/doctor-panel', SELLER: '/seller', LISTING: '/school/add' };
 
 /** What a finished booking lets its customer review. */
@@ -41,6 +43,7 @@ export class FeedbackService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly notify: NotificationService,
+    private readonly catalog: CatalogService,
   ) {}
 
   // ───────────── for the lists ─────────────
@@ -49,14 +52,20 @@ export class FeedbackService {
     const rows = ids.length ? ((await this.db('service_photos').where({ subject, status: 'APPROVED' }).whereIn('subject_id', ids).orderBy('id').select('subject_id', 'url', 'url_sm')) as Row[]) : [];
     return new Map(rows.map((r) => [Number(r.subject_id), { url: String(r.url), sm: String(r.url_sm) }]));
   }
+  async videos(subject: PhotoSubject, ids: number[]): Promise<Map<number, string>> {
+    if (!ids.length || !(await this.settings.bool('service_video_enabled', true))) return new Map();
+    const rows = (await this.db('service_videos').where({ subject, status: 'APPROVED' }).whereIn('subject_id', ids).orderBy('id').select('subject_id', 'youtube_id')) as Row[];
+    return new Map(rows.map((r) => [Number(r.subject_id), String(r.youtube_id)]));
+  }
   async ratings(subject: ReviewSubject, ids: number[]): Promise<Map<number, NonNullable<CardExtras['rating']>>> {
     const rows = ids.length ? ((await this.db('service_reviews').where({ subject, is_approved: 1 }).whereIn('subject_id', [...new Set(ids)]).groupBy('subject_id').select('subject_id').avg({ a: 'rating' }).count({ n: '*' })) as unknown as { subject_id: number; a: string; n: number }[]) : [];
     return new Map(rows.map((r) => [Number(r.subject_id), { avg: Number(r.a).toFixed(1), count: Number(r.n) }]));
   }
   /** Adds photo and rating to cards. `photoOf` / `ratingOf` say whose they are. */
   async dress<T extends object>(cards: T[], photo: [PhotoSubject, (c: T) => number] | null, rating: [ReviewSubject, (c: T) => number] | null): Promise<(T & CardExtras)[]> {
-    const [p, r] = await Promise.all([photo ? this.photos(photo[0], cards.map(photo[1])) : null, rating ? this.ratings(rating[0], cards.map(rating[1])) : null]);
-    return cards.map((c) => ({ ...c, photo: (photo && p?.get(photo[1](c))) ?? null, rating: (rating && r?.get(rating[1](c))) ?? null }));
+    const ids = photo ? cards.map(photo[1]) : [];
+    const [p, v, r] = await Promise.all([photo ? this.photos(photo[0], ids) : null, photo ? this.videos(photo[0], ids) : null, rating ? this.ratings(rating[0], cards.map(rating[1])) : null]);
+    return cards.map((c) => ({ ...c, photo: (photo && p?.get(photo[1](c))) ?? null, video: (photo && v?.get(photo[1](c))) ?? null, rating: (rating && r?.get(rating[1](c))) ?? null }));
   }
 
   // ───────────── reviews ─────────────
@@ -179,6 +188,8 @@ export class FeedbackService {
       DOCTOR: () => this.db('doctor_profiles').where({ user_id: id }).select('user_id as owner'),
       LISTING: () => this.db('listings').where({ id }).whereNot('status', 'ARCHIVED').select('submitted_by as owner'),
       VEHICLE: () => this.db('ride_vehicles').where({ id }).whereNot('status', 'ARCHIVED').select('rider_id as owner'),
+      OFFER: () => this.db('seller_offers as x').join('sellers as s', 's.id', 'x.seller_id').where('x.id', id).whereNot('x.status', 'REMOVED').whereNot('s.status', 'ARCHIVED').select('s.user_id as owner'),
+      MED_ITEM: () => this.db('med_items as x').join('sellers as s', 's.id', 'x.seller_id').where('x.id', id).whereNot('x.status', 'REMOVED').whereNot('s.status', 'ARCHIVED').select('s.user_id as owner'),
     };
     const row = (await q[subject]().first()) as { owner: number | null } | undefined;
     if (!row || (!admin && Number(row.owner) !== u.id)) throw notFound();
@@ -187,7 +198,7 @@ export class FeedbackService {
 
   async upload(u: AuthUser, subject: PhotoSubject, id: number, buf: Buffer, ip: string): Promise<ServicePhoto> {
     const { admin } = await this.mayUpload(u, subject, id);
-    const img = await this.images.storeProductImage(buf, `${subject.toLowerCase().replace('_', '-')}-${id}`, 'services');
+    const img = await this.images.storeProductImage(buf, `${subject.toLowerCase().replace('_', '-')}-${id}`, 'services', goodsPhoto(subject));
     const [old] = await this.db.transaction(async (trx) => {
       // a waiting photo he sent before is replaced; the approved one stays up until the new one is accepted
       const gone = (await trx('service_photos').where({ subject, subject_id: id }).whereIn('status', admin ? ['PENDING', 'REJECTED', 'APPROVED'] : ['PENDING', 'REJECTED']).forUpdate().select('id', 'url')) as { id: number; url: string }[];
@@ -195,6 +206,7 @@ export class FeedbackService {
       await trx('service_photos').insert({ subject, subject_id: id, url: img.url, url_sm: img.urlSm, status: admin ? 'APPROVED' : 'PENDING', uploaded_by: u.id, ...(admin ? { reviewed_by: u.id, reviewed_at: trx.fn.now() } : {}) });
       return [gone];
     });
+    await this.changed(subject, id);
     for (const g of old ?? []) await this.images.removeByUrl(g.url);
     if (admin) await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'service_photo.set', entityType: subject.toLowerCase(), entityId: id, ip });
     else await this.notify.sendToPermission('content.manage', { type: 'photo.waiting', title: 'सेवा की फ़ोटो जाँचनी है', body: await this.nameOf(subject, id), linkUrl: '/admin/feedback', channels: ['IN_APP'], dedupeKey: `sphoto:${subject}:${id}:${img.url.slice(-20)}` }).catch(() => undefined);
@@ -213,23 +225,80 @@ export class FeedbackService {
     await this.mayUpload(u, subject, id);
     const rows = (await this.db('service_photos').where({ subject, subject_id: id }).select('id', 'url')) as { id: number; url: string }[];
     await this.db('service_photos').whereIn('id', rows.map((r) => r.id)).delete();
+    await this.changed(subject, id);
     for (const r of rows) await this.images.removeByUrl(r.url);
     await this.audit.log({ actorId: u.id, actorRole: u.role, action: 'service_photo.remove', entityType: subject.toLowerCase(), entityId: id, ip });
   }
 
+  /** A shop's photo and video also stand on the product's own page. */
+  private async changed(subject: PhotoSubject, id: number): Promise<void> {
+    if (subject !== 'OFFER') return;
+    await showOfferMedia(this.db, id);
+    this.catalog.invalidate();
+  }
+
+  // ───────────── videos (C312) ─────────────
+
+  /** A YouTube link for one thing he has listed; null takes it away. A new one waits while the accepted one stays up. */
+  async setVideo(u: AuthUser, subject: PhotoSubject, id: number, link: string | null, ip: string): Promise<ServiceVideo | null> {
+    const { admin } = await this.mayUpload(u, subject, id);
+    const yt = link ? youtubeId(link) : null;
+    if (link && !yt) throw new AppError('BUSINESS_RULE', { reason: 'YouTube वीडियो का पूरा लिंक डालें (youtube.com या youtu.be)', reasonEn: 'Paste the full link of a YouTube video (youtube.com or youtu.be)' }, { field: 'link' });
+    const status = admin ? 'APPROVED' : 'PENDING';
+    const same = yt && ((await this.db('service_videos').where({ subject, subject_id: id, youtube_id: yt }).whereNot('status', 'REJECTED').orderBy('id', 'desc').first('status')) as { status: ServiceVideo['status'] } | undefined);
+    if (same && (!admin || same.status === 'APPROVED')) return { subject, subjectId: id, youtubeId: yt, status: same.status, reason: null };
+    await this.db.transaction(async (trx) => {
+      await trx('service_videos').where({ subject, subject_id: id }).modify((q) => void (yt && !admin ? q.whereIn('status', ['PENDING', 'REJECTED']) : q)).delete();
+      if (yt) await trx('service_videos').insert({ subject, subject_id: id, youtube_id: yt, status, uploaded_by: u.id, ...(admin ? { reviewed_by: u.id, reviewed_at: trx.fn.now() } : {}) });
+      else if (subject === 'OFFER') await trx('seller_offers').where({ id }).update({ video_url: null });
+    });
+    await this.changed(subject, id);
+    if (admin || !yt) await this.audit.log({ actorId: u.id, actorRole: u.role, action: yt ? 'service_video.set' : 'service_video.remove', entityType: subject.toLowerCase(), entityId: id, after: { youtubeId: yt }, ip });
+    else await this.notify.sendToPermission('content.manage', { type: 'video.waiting', title: 'वीडियो जाँचना है', body: await this.nameOf(subject, id), linkUrl: '/admin/feedback?tab=VIDEOS', channels: ['IN_APP'], dedupeKey: `svideo:${subject}:${id}:${yt}` }).catch(() => undefined);
+    return yt ? { subject, subjectId: id, youtubeId: yt, status, reason: null } : null;
+  }
+
+  async myVideos(u: AuthUser): Promise<ServiceVideo[]> {
+    const rows = (await this.db('service_videos').where({ uploaded_by: u.id }).orderBy('id').limit(1000)) as Row[];
+    const last = new Map<string, ServiceVideo>();
+    for (const r of rows) last.set(`${String(r.subject)}:${String(r.subject_id)}`, { subject: r.subject as PhotoSubject, subjectId: Number(r.subject_id), youtubeId: String(r.youtube_id), status: r.status as ServiceVideo['status'], reason: (r.reason as string | null) ?? null });
+    return [...last.values()];
+  }
+
+  async decideVideo(id: number, ok: boolean, reason: string | null, actor: AuthUser, ip: string): Promise<void> {
+    const v = (await this.db('service_videos').where({ id }).first()) as Row | undefined;
+    if (!v) throw notFound();
+    if (!ok && !reason) throw new AppError('VALIDATION_FAILED', {}, { field: 'reason' });
+    const subject = v.subject as PhotoSubject;
+    await this.db.transaction(async (trx) => {
+      if (ok) await trx('service_videos').where({ subject, subject_id: v.subject_id, status: 'APPROVED' }).whereNot({ id }).delete();
+      await trx('service_videos').where({ id }).update({ status: ok ? 'APPROVED' : 'REJECTED', reason: ok ? null : reason, reviewed_by: actor.id, reviewed_at: trx.fn.now() });
+      if (!ok && subject === 'OFFER' && v.status === 'APPROVED') await trx('seller_offers').where({ id: v.subject_id }).update({ video_url: null });
+    });
+    await this.changed(subject, Number(v.subject_id));
+    await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: ok ? 'service_video.approve' : 'service_video.reject', entityType: subject.toLowerCase(), entityId: Number(v.subject_id), reason: reason ?? undefined, ip });
+    await this.notify.send({ userId: Number(v.uploaded_by), type: 'video.review', title: ok ? 'आपका वीडियो दिखने लगा' : 'वीडियो बदलना होगा', body: `${await this.nameOf(subject, Number(v.subject_id))}${ok ? '' : `: ${reason}`}`, linkUrl: PANEL[subject], channels: ['IN_APP', 'PUSH'] }).catch(() => undefined);
+  }
+
   private async nameOf(subject: PhotoSubject, id: number): Promise<string> {
-    const [table, key, col] = { WORK_AD: ['work_ads', 'id', 'title'], CARE_SERVICE: ['care_services', 'id', 'name'], SELLER: ['sellers', 'id', 'name'], DOCTOR: ['doctor_profiles', 'user_id', 'display_name'], LISTING: ['listings', 'id', 'name'], VEHICLE: ['ride_vehicles', 'id', 'model'] }[subject] as [string, string, string];
+    if (subject === 'OFFER') {
+      const o = (await this.db('seller_offers as o').join('products as p', 'p.id', 'o.product_id').join('sellers as s', 's.id', 'o.seller_id').where('o.id', id).first('p.name', 'p.name_hi', 's.name as shop')) as { name: string; name_hi: string | null; shop: string } | undefined;
+      return o ? `${o.name_hi ?? o.name} · ${o.shop}` : '';
+    }
+    const [table, key, col] = { WORK_AD: ['work_ads', 'id', 'title'], CARE_SERVICE: ['care_services', 'id', 'name'], SELLER: ['sellers', 'id', 'name'], DOCTOR: ['doctor_profiles', 'user_id', 'display_name'], LISTING: ['listings', 'id', 'name'], VEHICLE: ['ride_vehicles', 'id', 'model'], MED_ITEM: ['med_items', 'id', 'name'] }[subject] as [string, string, string];
     return String(((await this.db(table).where({ [key]: id }).first(col)) as Row | undefined)?.[col] ?? '');
   }
 
   // ───────────── admin ─────────────
 
-  async queue(what: 'PHOTOS' | 'REVIEWS', waiting: boolean, page: number): Promise<{ items: unknown[]; total: number }> {
-    if (what === 'PHOTOS') {
-      const q = this.db('service_photos as p').leftJoin('users as u', 'u.id', 'p.uploaded_by').where('p.status', waiting ? 'PENDING' : 'APPROVED');
+  async queue(what: 'PHOTOS' | 'VIDEOS' | 'REVIEWS', waiting: boolean, page: number): Promise<{ items: unknown[]; total: number }> {
+    if (what !== 'REVIEWS') {
+      const q = this.db(`${what === 'PHOTOS' ? 'service_photos' : 'service_videos'} as p`).leftJoin('users as u', 'u.id', 'p.uploaded_by').where('p.status', waiting ? 'PENDING' : 'APPROVED');
+      // what came with an offer that itself waits is decided together with the offer
+      if (waiting) q.whereNot((w) => w.where('p.subject', 'OFFER').whereIn('p.subject_id', this.db('seller_offers').where({ status: 'PENDING' }).select('id')));
       const [{ n }] = (await q.clone().count({ n: '*' })) as { n: number }[];
       const rows = (await q.orderBy('p.id', waiting ? 'asc' : 'desc').limit(24).offset((page - 1) * 24).select('p.*', 'u.name as by_name')) as Row[];
-      return { total: Number(n), items: await Promise.all(rows.map(async (r) => ({ id: Number(r.id), subject: r.subject, name: await this.nameOf(r.subject as PhotoSubject, Number(r.subject_id)), url: r.url, sm: r.url_sm, by: r.by_name ?? null, at: r.created_at }))) };
+      return { total: Number(n), items: await Promise.all(rows.map(async (r) => ({ id: Number(r.id), subject: r.subject, name: await this.nameOf(r.subject as PhotoSubject, Number(r.subject_id)), ...(what === 'PHOTOS' ? { url: r.url, sm: r.url_sm } : { youtubeId: r.youtube_id }), by: r.by_name ?? null, at: r.created_at }))) };
     }
     // products and services in one list: the admin decides on words, not on tables
     const own = this.db('service_reviews as r').join('users as u', 'u.id', 'r.user_id').where(waiting ? { 'r.is_flagged': 1 } : {}).select('r.id', this.db.raw("'SERVICE' AS source"), 'r.subject', 'r.subject_id', 'r.what', 'r.rating', 'r.comment', 'r.is_approved', 'r.is_flagged', 'r.created_at', 'u.name');
@@ -255,10 +324,12 @@ export class FeedbackService {
         if (old.length) await trx('service_photos').whereIn('id', old.map((o) => o.id)).delete();
         await trx('service_photos').where({ id }).update({ status: 'APPROVED', reason: null, reviewed_by: actor.id, reviewed_at: trx.fn.now() });
       });
+      await this.changed(subject, Number(p.subject_id));
       for (const o of old) await this.images.removeByUrl(o.url);
     } else {
       if (!reason) throw new AppError('VALIDATION_FAILED', {}, { field: 'reason' });
       await this.db('service_photos').where({ id }).update({ status: 'REJECTED', reason, reviewed_by: actor.id, reviewed_at: this.db.fn.now() });
+      await this.changed(subject, Number(p.subject_id)); // one that was already shown comes down
     }
     await this.audit.log({ actorId: actor.id, actorRole: actor.role, action: ok ? 'service_photo.approve' : 'service_photo.reject', entityType: subject.toLowerCase(), entityId: Number(p.subject_id), reason: reason ?? undefined, ip });
     await this.notify

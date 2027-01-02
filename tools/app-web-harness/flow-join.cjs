@@ -43,11 +43,7 @@ const sql = (q) => execSync('mysql --default-character-set=utf8mb4 -uroot fb_dev
     await page.locator('input:not([type=checkbox]):visible').first().fill(otp);
     await tap(/लॉगिन करें|आगे बढ़ें|सत्यापित/); await page.waitForTimeout(4000);
     if (await loc('बाद में').count()) { await loc('बाद में').first().click(); await page.waitForTimeout(1200); }
-    if (!(await loc('मिस्त्री / मज़दूर रजिस्ट्रेशन').count())) await tab('प्रोफ़ाइल');
-    await vis('मिस्त्री / मज़दूर रजिस्ट्रेशन');
-    await tap('मिस्त्री / मज़दूर रजिस्ट्रेशन');
-    await page.waitForTimeout(800);
-    await tap('घर की सेवाएँ');
+    // C316: the form he had tapped opens by itself after the login
     check(await vis('श्रेणी: घर की सेवाएँ'), 'the worker form names its category');
     check(!(await page.getByRole('radio').filter({ visible: true }).count()), 'no choice of other roles');
     await shot(page, dir, 'join-form');

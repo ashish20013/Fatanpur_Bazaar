@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseIntPipe, Post, Query, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseIntPipe, Post, Put, Query, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { PHOTO_SUBJECTS, REVIEW_SUBJECTS, type ServicePhoto } from '@fb/shared-types';
+import { PHOTO_SUBJECTS, REVIEW_SUBJECTS, type ServicePhoto, type ServiceVideo } from '@fb/shared-types';
 import { z } from 'zod';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { AppError, notFound } from '../../common/errors';
@@ -14,7 +14,7 @@ const Ref = z.string().regex(/^(?:(?:DL|RD|DC|CB|MD)-\d{8}-\d{3,6}|SL-\d{1,18})$
 const Create = z.object({ ref: Ref, rating: z.number().int().min(1).max(5), comment: z.string().max(1000).optional() }).strict();
 const Subject = z.object({ subject: z.enum(REVIEW_SUBJECTS), id: z.coerce.number().int().positive() });
 const PhotoOf = z.object({ subject: z.enum(PHOTO_SUBJECTS), id: z.coerce.number().int().positive() });
-const Queue = z.object({ what: z.enum(['PHOTOS', 'REVIEWS']).default('PHOTOS'), waiting: z.enum(['0', '1']).default('1'), page: z.coerce.number().int().min(1).max(500).default(1) });
+const Queue = z.object({ what: z.enum(['PHOTOS', 'VIDEOS', 'REVIEWS']).default('PHOTOS'), waiting: z.enum(['0', '1']).default('1'), page: z.coerce.number().int().min(1).max(500).default(1) });
 
 @Controller()
 export class FeedbackController {
@@ -54,6 +54,15 @@ export class FeedbackController {
     await this.fb.remove(u, p.subject, p.id, clientIp(req));
     return { ok: true };
   }
+  @Get('service-videos')
+  videos(@CurrentUser() u: AuthUser): Promise<ServiceVideo[]> {
+    return this.fb.myVideos(u);
+  }
+  @Put('service-videos/:subject/:id')
+  @RateLimit({ bucket: 'service_photo', by: 'user', limit: 40, windowSec: 3600 })
+  async video(@Param(new ZodPipe(PhotoOf)) p: z.infer<typeof PhotoOf>, @Body(new ZodPipe(z.object({ link: z.string().trim().max(300).nullable() }).strict())) b: { link: string | null }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ video: ServiceVideo | null }> {
+    return { video: await this.fb.setVideo(u, p.subject, p.id, b.link || null, clientIp(req)) };
+  }
 }
 
 /** Photos to look at and reviews that wait (a link, a number, a school), products' too. */
@@ -71,6 +80,12 @@ export class AdminFeedbackController {
   @HttpCode(200)
   async photo(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ ok: z.boolean(), reason: z.string().trim().min(3).max(200).optional() }).strict())) b: { ok: boolean; reason?: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
     await this.fb.decidePhoto(id, b.ok, b.reason ?? null, u, clientIp(req));
+    return { ok: true };
+  }
+  @Post('videos/:id')
+  @HttpCode(200)
+  async videoOk(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ ok: z.boolean(), reason: z.string().trim().min(3).max(200).optional() }).strict())) b: { ok: boolean; reason?: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<{ ok: true }> {
+    await this.fb.decideVideo(id, b.ok, b.reason ?? null, u, clientIp(req));
     return { ok: true };
   }
   @Post('reviews/:id')

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { DoorKey, HomeResponse, JoinRole, RootCategory } from '@fb/shared-types';
 import { api } from './api';
 import { useSettings } from '../store/settings';
+import type { Then } from '../navigation/afterLogin';
 
 /** v2 P12c (C177) — the shop's categories (goods + feature pages) in the owner's order; the home screen fills it. */
 let known: RootCategory[] | null = null;
@@ -56,8 +57,7 @@ export function openCategory(navigate: unknown, c: { slug: string; feature?: Doo
 /** That category's registration. A visitor signs in first: an application needs an account. */
 export function openJoin(navigate: unknown, role: JoinRole, category: { slug: string; name: string } | null, signedIn: boolean): void {
   const go = navigate as Go;
-  if (!signedIn) go('Phone' as never);
-  else if (role === 'SCHOOL') go('SchoolAdd' as never);
-  else if (role === 'CSC') go('Csc' as never);
-  else go('PartnerApply' as never, { role, category: category ?? undefined } as never);
+  const form: Then = role === 'SCHOOL' ? { name: 'SchoolAdd' } : role === 'CSC' ? { name: 'Csc' } : { name: 'PartnerApply', params: { role, category: category ?? undefined } };
+  if (signedIn) go(form.name as never, form.params as never);
+  else go('Phone' as never, { then: form } as never);
 }

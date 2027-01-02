@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
@@ -7,12 +8,14 @@ export interface AdminProductRow {
   id: number; name: string; nameHi: string | null; slug: string; sku: string | null;
   itemType: 'PRODUCT' | 'SERVICE'; price: string; stockQty: number; lowStockAt: number;
   isAvailable: 0 | 1; isFeatured: 0 | 1; category: string | null; supplier: string | null; image: string | null;
+  /** C311 — the shop whose own item it is; its price and stock are that shop's */
+  shop?: string | null; shopStatus?: string | null;
 }
 
 /**
  * Products — the same two things the website's products table lets the shopkeeper do inline:
- * change a price and set the stock. (apps/web/src/components/admin/ProductsAdmin.tsx: "Rozana ka
- * kaam: daam aur stock badalna".) The full form, the photographs and deleting an item stay on
+ * change a price and set the stock; an item can also be deleted (C314). (apps/web/src/components/admin/ProductsAdmin.tsx: "Rozana ka
+ * kaam: daam aur stock badalna".) The full form, the photographs stay on
  * the website, where there is room to do them properly.
  *
  * ⚠️ Price and stock each have their own endpoint, and they are the only ones to use:
@@ -87,6 +90,7 @@ export default function AdminProductsScreen(): React.JSX.Element {
         <Card key={p.id}>
           <Row label="Item" value={p.nameHi ?? p.name} strong />
           <Row label="Category" value={p.category ?? '—'} />
+          {p.shop ? <Row label="Shop" value={p.shopStatus === 'PENDING' ? <Pill text={`${p.shop} · waiting for approval`} tone="warn" /> : p.shop} strong /> : null}
           {p.supplier ? <Row label="Supplier" value={p.supplier} /> : null}
           <Row label="Price" value={`₹${p.price}`} strong />
           <Row label="Type" value={p.itemType} />
@@ -110,6 +114,17 @@ export default function AdminProductsScreen(): React.JSX.Element {
               <Btn label="Save stock" tone="secondary" onPress={() => saveStock(p)} busy={busy === `stock-${p.id}`} icon="box" />
             </>
           ) : null}
+          <Btn
+            label="Delete this item"
+            tone="danger"
+            busy={busy === `del-${p.id}`}
+            onPress={() =>
+              Alert.alert(`Delete ${p.name}?`, 'It leaves the shop for good. Past orders keep it.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete', style: 'destructive', onPress: () => void run(`del-${p.id}`, () => api.delete(`/admin/products/${p.id}`), 'Deleted', () => void load(q, page)) },
+              ])
+            }
+          />
         </Card>
       ))}
       {hasMore ? <Btn label="Load more" tone="secondary" icon="chevron-down" onPress={() => void load(q, page + 1)} /> : null}

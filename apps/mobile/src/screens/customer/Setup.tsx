@@ -35,7 +35,8 @@ export default function SetupScreen({ navigation }: NativeStackScreenProps<Custo
 
   const done = (): void => {
     clearJustRegistered();
-    navigation.replace('Tabs');
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.replace('Tabs');
   };
 
   useEffect(() => {

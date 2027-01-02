@@ -1,19 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { listingWords } from '@fb/shared-types';
 import { api, errText } from '../../services/api';
 import { Button } from '../Button';
 import { Input } from '../Input';
+import { PhotoPick } from '../ServiceFeedback';
+import { ItemForm, type ItemDraft } from './ItemForm';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { sellerItemsDict } from '../../i18n/sellerItems';
 
 type Hit = { id: number; name: string; nameHi: string | null; pack: string | null; categoryHi: string | null; packs: { id: number; label: string }[]; mine: { offerId: number; variantId: number | null; status: string }[] };
-type Offer = { id: number; name: string; nameHi: string | null; packHi: string | null; price: string; stockQty: number; status: string; reason: string | null };
+type Draft = { categoryId: number; description: string | null; unit: string; unitValue: number };
+type Offer = { id: number; productId: number; name: string; nameHi: string | null; packHi: string | null; price: string; stockQty: number; codEnabled: boolean; status: string; reason: string | null; image: string | null; category: string | null; categoryHi: string | null; draft: Draft | null };
 type Req = { id: number; name: string; pack: string; price: string; status: string; reason: string | null };
 const MONEY = /^\d{1,7}(\.\d{1,2})?$/;
 
-/** v2 P9b (C153, A35) — the shop's "मेरा सामान" in the app (same API and words as the website's seller panel). */
-export function SellerItems({ lang }: { lang: 'hi' | 'en' }): React.JSX.Element {
+/** v2 P9b (C153, A35), C311 — the shop's "मेरा सामान" in the app (same API and words as the website's seller panel). `desk` = the way to medicines or tests, which are not listed here. */
+export function SellerItems({ lang, desk }: { lang: 'hi' | 'en'; desk?: { label: string; open: () => void } | null }): React.JSX.Element {
   const d = sellerItemsDict[lang];
+  const w = listingWords[lang];
+  const [open, setOpen] = useState<ItemDraft | 'new' | null>(null);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [pick, setPick] = useState<Hit | null>(null);
@@ -24,7 +30,6 @@ export function SellerItems({ lang }: { lang: 'hi' | 'en' }): React.JSX.Element 
   const [offers, setOffers] = useState<Offer[]>([]);
   const [edits, setEdits] = useState<Record<number, { price: string; stock: string }>>({});
   const [reqs, setReqs] = useState<Req[]>([]);
-  const [req, setReq] = useState({ name: '', pack: '', price: '', stock: '', note: '' });
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -88,23 +93,42 @@ export function SellerItems({ lang }: { lang: 'hi' | 'en' }): React.JSX.Element 
       setQ('');
     }
   };
-  const sendReq = async (): Promise<void> => {
-    if (!MONEY.test(req.price) || Number(req.price) <= 0 || !/^\d{1,6}$/.test(req.stock)) {
-      setErr(d.bad);
-      return;
-    }
-    if (await run('req', () => api.post('/seller/product-requests', { name: req.name.trim(), pack: req.pack.trim(), price: req.price, stockQty: Number(req.stock), note: req.note.trim() || null }), d.reqSent)) {
-      setReq({ name: '', pack: '', price: '', stock: '', note: '' });
-    }
+  const openDraft = (o: Offer): void => {
+    const x = o.draft!;
+    setErr(null);
+    setOk(null);
+    setOpen({ productId: o.productId, categoryId: x.categoryId, name: o.name, nameHi: o.nameHi ?? '', description: x.description ?? '', unit: x.unit, unitValue: String(x.unitValue), price: o.price, stock: String(o.stockQty), cod: o.codEnabled });
   };
+  const remove = (o: Offer): void =>
+    Alert.alert(w.removeSure(name(o.name, o.nameHi)), undefined, [
+      { text: w.cancel, style: 'cancel' },
+      { text: w.remove, style: 'destructive', onPress: () => void run(`r${o.id}`, () => api.delete(`/seller/offers/${o.id}`), w.removed) },
+    ]);
 
   return (
     <View style={styles.wrap}>
       {err ? <Text style={styles.err}>{err}</Text> : null}
       {ok ? <Text style={styles.ok}>{ok}</Text> : null}
 
+      {desk ? <Button label={`${desk.label} →`} variant="secondary" onPress={desk.open} /> : null}
+      {open === 'new' ? (
+        <ItemForm
+          lang={lang}
+          draft={null}
+          onClose={() => setOpen(null)}
+          onDone={(said) => {
+            setOpen(null);
+            setErr(null);
+            setOk(said);
+            void reload();
+          }}
+        />
+      ) : (
+        <Button label={`+ ${w.newOpen}`} onPress={() => { setErr(null); setOk(null); setOpen('new'); }} />
+      )}
+
       <View style={styles.card}>
-        <Text style={styles.h}>{d.listTitle}</Text>
+        <Text style={styles.h}>{w.orCatalog}</Text>
         <Text style={styles.body}>{d.listLead}</Text>
         {pick ? (
           <View style={styles.gap}>
@@ -152,6 +176,22 @@ export function SellerItems({ lang }: { lang: 'hi' | 'en' }): React.JSX.Element 
       {offers.map((o) => {
         const e = edits[o.id] ?? { price: o.price, stock: String(o.stockQty) };
         const changed = e.price !== o.price || e.stock !== String(o.stockQty);
+        // opened where the item stands: the list may be long
+        if (open && open !== 'new' && open.productId === o.productId)
+          return (
+            <ItemForm
+              key={o.id}
+              lang={lang}
+              draft={open}
+              onClose={() => setOpen(null)}
+              onDone={(said) => {
+                setOpen(null);
+                setErr(null);
+                setOk(said);
+                void reload();
+              }}
+            />
+          );
         return (
           <View key={o.id} style={styles.card}>
             <Text style={styles.name}>
@@ -159,9 +199,11 @@ export function SellerItems({ lang }: { lang: 'hi' | 'en' }): React.JSX.Element 
               {o.packHi ? ` · ${o.packHi}` : ''}
             </Text>
             <Text style={[styles.meta, o.status === 'APPROVED' && styles.okText]}>{d.status[o.status] ?? o.status}</Text>
+            {o.category ? <Text style={styles.meta}>{lang === 'hi' ? (o.categoryHi ?? o.category) : o.category}</Text> : null}
             {o.reason ? <Text style={styles.err}>{o.reason}</Text> : null}
             {o.status !== 'REMOVED' ? (
               <>
+                <PhotoPick lang={lang} subject="OFFER" id={o.id} name={name(o.name, o.nameHi)} now={o.image} />
                 <Input label={d.price} value={e.price} keyboardType="decimal-pad" onChangeText={(v) => setEdits({ ...edits, [o.id]: { ...e, price: v.replace(/[^\d.]/g, '') } })} />
                 <Input label={d.stock} value={e.stock} keyboardType="number-pad" onChangeText={(v) => setEdits({ ...edits, [o.id]: { ...e, stock: v.replace(/\D/g, '') } })} />
                 {e.price !== o.price ? <Text style={styles.meta}>{d.priceNote}</Text> : null}
@@ -184,22 +226,20 @@ export function SellerItems({ lang }: { lang: 'hi' | 'en' }): React.JSX.Element 
                     )
                   }
                 />
+                <View style={{ flexDirection: 'row', gap: space[2] }}>
+                  {o.draft ? <Button label={w.edit} variant="secondary" size="sm" fullWidth={false} disabled={busy !== null} onPress={() => openDraft(o)} /> : null}
+                  <Button label={w.remove} variant="ghost" size="sm" fullWidth={false} disabled={busy !== null} onPress={() => remove(o)} />
+                </View>
               </>
             ) : null}
           </View>
         );
       })}
 
+      {/* asked for in the old way, before a shop could list by itself */}
+      {reqs.length ? (
       <View style={styles.card}>
-        <Text style={styles.h}>{d.reqTitle}</Text>
-        <Text style={styles.body}>{d.reqLead}</Text>
-        <Input label={d.reqName} value={req.name} maxLength={150} onChangeText={(v) => setReq({ ...req, name: v })} />
-        <Input label={d.reqPack} value={req.pack} maxLength={60} onChangeText={(v) => setReq({ ...req, pack: v })} />
-        <Input label={d.price} value={req.price} keyboardType="decimal-pad" onChangeText={(v) => setReq({ ...req, price: v.replace(/[^\d.]/g, '') })} />
-        <Input label={d.stock} value={req.stock} keyboardType="number-pad" onChangeText={(v) => setReq({ ...req, stock: v.replace(/\D/g, '') })} />
-        <Input label={d.reqNote} value={req.note} maxLength={500} onChangeText={(v) => setReq({ ...req, note: v })} />
-        <Button label={d.reqSend} loading={busy === 'req'} disabled={busy !== null || req.name.trim().length < 2 || !req.pack.trim()} onPress={() => void sendReq()} />
-        {reqs.length ? <Text style={styles.name}>{d.reqs}</Text> : null}
+        <Text style={styles.name}>{d.reqs}</Text>
         {reqs.map((r) => (
           <View key={r.id}>
             <Text style={styles.body}>
@@ -209,6 +249,7 @@ export function SellerItems({ lang }: { lang: 'hi' | 'en' }): React.JSX.Element 
           </View>
         ))}
       </View>
+      ) : null}
     </View>
   );
 }

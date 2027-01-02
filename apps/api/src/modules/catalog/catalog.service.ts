@@ -37,8 +37,7 @@ import {
   unitLabel,
   discountPercent,
   type CardRow,
-  trimTitle,
-} from './product-mapper';
+  trimTitle, shopStandsSql } from './product-mapper';
 
 export interface ListFilters {
   vertical?: Vertical;
@@ -400,7 +399,7 @@ export class CatalogService {
         )
         .select(
           this.db.raw(
-            '(SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_available = 1) AS product_count',
+            `(SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_available = 1 AND ${shopStandsSql()}) AS product_count`,
           ),
         )) as Record<string, unknown>[];
       const nodes = new Map<number, CategoryNode & { parentId: number | null }>();
@@ -507,10 +506,11 @@ export class CatalogService {
       .join('categories as c', 'c.id', 'p.category_id')
       .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
       .where('p.id', id)
+      .whereRaw(shopStandsSql())
       .where('c.is_active', 1)
       .where((q) => q.whereNull('pc.id').orWhere('pc.is_active', 1))
       .whereIn('c.vertical', verticals)
-      .first('p.id', 'p.price', 'p.stock_qty', 'p.is_available', 'p.item_type', 'p.unit', 'p.unit_value', 'p.pack_label_hi', 'p.pack_label_en', 'p.cod_enabled', 'p.pinned_seller_id');
+      .first('p.id', 'p.price', 'p.stock_qty', 'p.is_available', 'p.item_type', 'p.unit', 'p.unit_value', 'p.pack_label_hi', 'p.pack_label_en', 'p.cod_enabled', 'p.pinned_seller_id', 'p.listed_by_seller_id');
     if (!p) throw notFound();
     return (await this.offers.packsForProduct(p)).packs;
   }
@@ -544,6 +544,8 @@ export class CatalogService {
       );
     if (!p || !Number(p.cat_active) || !(await this.compliance.isEnabled(p.vertical))) throw notFound();
     if (p.root_slug && !Number(p.root_active)) throw notFound();
+    // C311 — a shop's own item: not before it is accepted, and not while its shop is blocked or has taken it off
+    if (p.listed_by_seller_id && (!p.listed_at || !(await this.db('products as p').where('p.id', p.id).whereRaw(shopStandsSql()).first('p.id')))) throw notFound();
     const allImages = (await this.db('product_images')
       .where({ product_id: p.id })
       .orderBy('sort_order')
@@ -813,6 +815,7 @@ export class CatalogService {
         .where('c.is_active', 1)
         .where((q) => q.whereNull('pc.id').orWhere('pc.is_active', 1))
         .where('p.is_available', 1)
+        .whereRaw(shopStandsSql())
         .select('p.slug', 'p.updated_at as updatedAt', 'p.item_type as itemType')
         .limit(5000),
       this.db('categories as c')

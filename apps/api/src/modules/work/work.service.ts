@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { CardExtras, KycDocKind, WorkAdCard, WorkAdMine, WorkGroup, WorkMine, WorkType, WorkUnit } from '@fb/shared-types';
+import type { CardExtras, KycDocKind, PartnerCard, WorkAdCard, WorkAdMine, WorkGroup, WorkMine, WorkType, WorkUnit } from '@fb/shared-types';
 import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, conflict, notFound } from '../../common/errors';
 import type { AuthUser } from '../../common/types';
+import { writesPhone } from '../../common/utils/phone';
 import { AuditService } from '../audit/audit.service';
 import { FeedbackService } from '../feedback/feedback.service';
 import { TalkService } from '../chat/talk.service';
@@ -15,8 +16,6 @@ type Row = Record<string, unknown>;
 const MAX_ADS = 15;
 const PAPERS: readonly KycDocKind[] = ['AADHAAR', 'PAN'];
 const rule = (hi: string, en: string, field?: string): AppError => new AppError('BUSINESS_RULE', { reason: hi, reasonEn: en }, field ? { field } : undefined);
-/** A number typed with spaces, dashes, dots or Hindi digits is still a phone number (nobody's number is public, §2). */
-const hasPhone = (s: string): boolean => /\d{10}/.test(s.replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 0x966)).replace(/[\s\-.()+_/]/g, ''));
 
 export type AdInput = { typeId: number; title: string; about?: string; priceMode: 'FIXED' | 'TALK'; price?: number; unit: WorkUnit };
 export type TypeInput = { group: WorkGroup; name: string; nameHi: string; hint?: string; hintHi?: string; active: boolean; sortOrder: number };
@@ -63,6 +62,18 @@ export class WorkService {
   async types(): Promise<WorkType[]> {
     await this.gate();
     return this.typeRows(true);
+  }
+
+  /** Everybody who has a job on a list right now, once each: "रमेश · बिजली का काम". */
+  async people(): Promise<PartnerCard[]> {
+    await this.gate();
+    const rows = (await this.visible(await this.required()).orderBy([{ column: 'a.refreshed_at', order: 'desc' }, { column: 'a.id', order: 'desc' }]).limit(200).select('a.worker_id', 'u.name', 't.slug', 't.name as type', 't.name_hi as type_hi')) as Row[];
+    const seen = new Map<number, PartnerCard>();
+    for (const r of rows) {
+      const first = String(r.name ?? 'कारीगर').trim().split(/\s+/)[0]!;
+      if (!seen.has(Number(r.worker_id))) seen.set(Number(r.worker_id), { kind: 'WORKER', name: `${first} · ${String(r.type)}`, nameHi: `${first} · ${String(r.type_hi)}`, href: `/sevayen/${String(r.slug)}` });
+    }
+    return [...seen.values()].slice(0, 40);
   }
 
   private async typeRows(activeOnly: boolean): Promise<WorkType[]> {
@@ -145,7 +156,7 @@ export class WorkService {
 
   async save(u: AuthUser, id: number | null, b: AdInput, ip: string): Promise<WorkMine> {
     await this.gate();
-    if (hasPhone(`${b.title} ${b.about ?? ''}`)) throw rule('मोबाइल नंबर न लिखें — ग्राहक यहीं चैट और बुकिंग करते हैं', 'Do not write a phone number — customers chat and book here', 'about');
+    if (writesPhone(`${b.title} ${b.about ?? ''}`)) throw rule('मोबाइल नंबर न लिखें — ग्राहक यहीं चैट और बुकिंग करते हैं', 'Do not write a phone number — customers chat and book here', 'about');
     if (!(await this.db('work_types').where({ id: b.typeId, is_active: 1 }).first('id'))) throw rule('काम का प्रकार चुनें', 'Pick a kind of work', 'typeId');
     const max = await this.settings.int('work_max_price', 50000);
     if (b.priceMode === 'FIXED' && (!b.price || b.price > max)) throw rule(`दाम ₹10 से ₹${max} के बीच लिखें`, `Write a price between ₹10 and ₹${max}`, 'price');

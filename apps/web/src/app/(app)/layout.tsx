@@ -150,7 +150,7 @@ function customerTabs(lang: Lang, chatOn = false): { href: string; label: string
 export default async function AppLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
   const me = await getMeOrFail().catch(() => 'BUSY' as const);
   if (me === 'BUSY') return <BusyScreen />;
-  if (!me) redirect('/login');
+  if (!me) redirect(`/login?next=${encodeURIComponent((await headers()).get('x-fb-here') ?? '/mera')}`);
 
   /*
    * Which shell to draw is a question about the ROUTE, not about the person.

@@ -3,7 +3,7 @@ import { WorkSwitch } from '../../components/WorkSwitch';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SellerHome, SellerMoney, SellerTask } from '@fb/shared-types';
-import { sayStamp } from '@fb/shared-types';
+import { listingWords, sayStamp } from '@fb/shared-types';
 import { api, ApiError, errText } from '../../services/api';
 import { onAlert } from '../../services/socket';
 import { Button } from '../../components/Button';
@@ -30,12 +30,15 @@ import { TalkButtons } from '../../components/TalkButtons';
  * while the screen is open), "पैक करना शुरू करें", "पिकअप के लिए तैयार". Items and order numbers only —
  * never the customer's number or address.
  */
-export default function SellerOrdersScreen({ navigation }: NativeStackScreenProps<SellerStackParamList, 'SellerOrders'>): React.JSX.Element {
+export default function SellerOrdersScreen({ navigation, route }: NativeStackScreenProps<SellerStackParamList, 'SellerOrders'>): React.JSX.Element {
   const { staffLang, setStaffLang } = useLang();
   const lang = staffLang ?? 'hi';
   const d = shopDict[lang];
   const { switchTo } = useAppMode();
-  const [tab, setTab] = useState<'open' | 'done' | 'money' | 'items'>('open');
+  const [tab, setTab] = useState<'open' | 'done' | 'money' | 'items'>(route.params?.tab ?? 'open');
+  useEffect(() => {
+    if (route.params?.tab) setTab(route.params.tab); // a notification about his goods
+  }, [route.params]);
   const [money, setMoney] = useState<SellerMoney | null>(null);
   const [home, setHome] = useState<SellerHome | null>(null);
   const [rows, setRows] = useState<SellerTask[] | null>(null);
@@ -144,7 +147,7 @@ export default function SellerOrdersScreen({ navigation }: NativeStackScreenProp
         ))}
       </View>
       {error ? <Text style={styles.err}>{error}</Text> : null}
-      {tab === 'items' ? <SellerItems lang={lang === 'en' ? 'en' : 'hi'} /> : null}
+      {tab === 'items' ? <SellerItems lang={lang === 'en' ? 'en' : 'hi'} desk={home?.medical && medicalOn ? { label: listingWords[lang === 'en' ? 'en' : 'hi'].medHere, open: () => navigation.navigate('MedDesk') } : home?.care && (home.care === 'HOSPITAL' ? hospitalOn : labsOn) ? { label: listingWords[lang === 'en' ? 'en' : 'hi'].careHere, open: () => navigation.navigate('LabDesk') } : null} /> : null}
       {tab === 'money' && money ? (
         <View style={{ gap: space[2] }}>
           <View style={styles.card}>

@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, type AppStateStatus } from 'react-native';
-import type { AuthResponse, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
+import type { AuthResponse, MailConfirm, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
 import { getWorkRole, setStaffMode, setWorkRole } from '../services/storage';
 import { expectOtp } from '../services/otpFill';
 import { AuthApi } from '../services/auth';
@@ -34,7 +34,9 @@ interface AuthContextValue {
   sendOtp: (phone: string, purpose?: 'LOGIN' | 'STAFF_LOGIN') => Promise<{ expiresIn: number; resendAfter: number }>;
   verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge>;
   sendMail: (email: string) => Promise<{ expiresIn: number; resendAfter: number }>;
-  verifyMail: (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge>;
+  verifyMail: (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge | MailConfirm>;
+  /** C315 — the answer to MailConfirm */
+  confirmMail: (ticket: string, answer: { otp: string } | { fresh: true }) => Promise<VerifyResult | MfaChallenge>;
   /** Adds a proved number. True when that number already had an account and he is in it now. */
   linkPhone: (phone: string, otp: string) => Promise<boolean>;
   /** C268 — staff with the second lock: the code from the authenticator app. Not logged in until `enter` is called. */
@@ -173,8 +175,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     await expectOtp(); // for the code copied in the mail app
     return AuthApi.sendMail(email);
   }, []);
-  const verifyMail = useCallback(async (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult | MfaChallenge> => {
+  const verifyMail = useCallback(async (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult | MfaChallenge | MailConfirm> => {
     const res = await AuthApi.verifyMail(email, otp, referralCode, referralSource);
+    return 'mfa' in res || 'confirm' in res ? res : enter(res);
+  }, [enter]);
+  const confirmMail = useCallback(async (ticket: string, answer: { otp: string } | { fresh: true }): Promise<VerifyResult | MfaChallenge> => {
+    const res = await AuthApi.confirmMail(ticket, answer);
     return 'mfa' in res ? res : enter(res);
   }, [enter]);
   const linkPhone = useCallback(async (phone: string, otp: string): Promise<boolean> => {
@@ -233,13 +239,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       verifyOtp,
       sendMail,
       verifyMail,
+      confirmMail,
       linkPhone,
       passLock,
       logout,
       workAs,
       refreshMe: () => loadMe().then(() => undefined),
     }),
-    [status, user, justRegistered, sendOtp, verifyOtp, sendMail, verifyMail, linkPhone, passLock, logout, workAs, loadMe],
+    [status, user, justRegistered, sendOtp, verifyOtp, sendMail, verifyMail, confirmMail, linkPhone, passLock, logout, workAs, loadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

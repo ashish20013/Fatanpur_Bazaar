@@ -59,7 +59,7 @@ export default function BoardScreen({ route, navigation }: NativeStackScreenProp
   useFocusEffect(useCallback(() => void load(1), [load]));
 
   if (err && !rows) return <ErrorState message={err} onRetry={() => void load(1)} />;
-  const add = (): void => (user ? navigation.navigate('BoardEdit', { kind }) : navigation.navigate('Phone'));
+  const add = (): void => (user ? navigation.navigate('BoardEdit', { kind }) : navigation.navigate('Phone', { then: { name: 'BoardEdit', params: { kind } } }));
   return (
     <FlatList
       data={rows ?? []}

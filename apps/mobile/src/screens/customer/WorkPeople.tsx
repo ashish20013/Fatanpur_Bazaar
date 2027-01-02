@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { DealView, WorkAdCard, WorkType } from '@fb/shared-types';
-import { CardPhoto, ServiceReviews } from '../../components/ServiceFeedback';
+import { CardPhoto, CardVideo, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -107,6 +107,7 @@ export default function WorkPeopleScreen({ route, navigation }: NativeStackScree
             {a.village ? ` · ${a.village}` : ''} · {w.done(a.jobsDone)}
           </Text>
           <Text style={styles.small}>{updatedText(w, a.updatedAt, lang)}</Text>
+          <CardVideo video={a.video} lang={lang} />
           <ServiceReviews lang={lang} subject="WORKER" id={a.workerId} rating={a.rating} />
           <Button label={open === a.id ? w.close : a.priceMode === 'FIXED' ? w.book : a.talk?.chat === false ? w.askPrice : w.talk} variant={a.priceMode === 'FIXED' && open !== a.id ? 'primary' : 'secondary'} loading={busy} onPress={() => tap(a)} />
           {(a.talk?.chat && a.priceMode === 'FIXED') || a.talk?.call ? (

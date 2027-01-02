@@ -28,8 +28,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const doctorDoor = sp.role === 'DOCTOR';
   // v2 P12c — came from one category's registration: only that form is shown
   const only = (['SELLER', 'DELIVERY_BOY', 'WORKER', 'DOCTOR'] as const).find((r) => r === sp.role) ?? null;
-  const back = `/mera/partner?${new URLSearchParams({ ...(slug ? { category: slug } : {}), ...(only ? { role: only } : {}) }).toString()}`;
-  if (!me) redirect(slug || only ? `/login?next=${encodeURIComponent(back)}` : '/login');
+  const back = `/mera/partner?${new URLSearchParams({ ...(slug ? { category: slug } : {}), ...(sp.role && /^[A-Z_]{4,20}$/.test(sp.role) ? { role: sp.role } : {}) }).toString()}`;
+  if (!me) redirect(`/login?next=${encodeURIComponent(back)}`);
   const panels = panelsOf(me.roles, lang);
   // a second shop is possible (a medical store beside a grocery), a second go at being a rider is not
   if (only && only !== 'SELLER' && me.roles.includes(only)) {

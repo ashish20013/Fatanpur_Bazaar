@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { HOSPITAL_TYPES, sayTime, type AddressView, type CareCentreCard, type CareServiceCard } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
-import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
+import { CardPhoto, CardVideo, RatingLine } from '@/components/service/CardPhoto';
 import { ServiceReviews } from '@/components/service/ServiceReviews';
 import { JsonLd } from '@/components/JsonLd';
 import { CareShop } from '@/components/care/CareShop';
@@ -47,6 +47,7 @@ export default async function Page({ params }: P): Promise<ReactNode> {
       <Breadcrumbs items={crumbs} />
       <div className="space-y-1 text-base">
         <CardPhoto photo={h.photo} alt={h.name} big />
+        <CardVideo video={h.video} name={h.name} lang={lang} />
         <h1 className="text-xl font-bold">{h.name}</h1>
         <RatingLine rating={h.rating} lang={lang} />
         {h.address ? <p className="text-ink-2">{h.address}</p> : null}

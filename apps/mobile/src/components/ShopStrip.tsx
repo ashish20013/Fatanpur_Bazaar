@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { ShopCard } from '@fb/shared-types';
+import type { PartnerCard } from '@fb/shared-types';
 import { api } from '../services/api';
 import { useName, useSite } from '../store/lang';
 import { useSettings } from '../store/settings';
@@ -9,25 +9,26 @@ import { colors } from '../theme/tokens';
 /**
  * v2 P13 (owner 25 Dec) — "हमारी दुकानें", one slim line between the bag bar and the tabs, like the website's. The names move
  * right→left on the native driver as soon as they are wider than the line (C228: half as tall as before), stop while a finger is on them, and stand still for "reduce motion".
+ * C313: everybody accepted is in it — shops, medical stores, centres, doctors, workers; a name opens that one's own screen.
  */
-export function ShopStrip({ onShop }: { onShop: (s: ShopCard) => void }): React.JSX.Element | null {
+export function ShopStrip({ onOpen }: { onOpen: (href: string) => void }): React.JSX.Element | null {
   const site = useSite();
   const pick = useName();
   const { shopStripOn } = useSettings();
-  const [shops, setShops] = useState<ShopCard[]>([]);
+  const [shops, setShops] = useState<PartnerCard[]>([]);
   useEffect(() => {
-    if (shopStripOn) void api.get<ShopCard[]>('/catalog/shops').then(setShops, () => undefined);
+    if (shopStripOn) void api.get<PartnerCard[]>('/catalog/partners').then(setShops, () => undefined);
   }, [shopStripOn]);
   if (!shopStripOn || !shops.length) return null;
   return (
     <View style={styles.bar}>
       <Text style={styles.title}>{site.shops.strip}</Text>
-      <Patti shops={shops} onShop={onShop} label={(s) => pick(s.name, s.nameHi)} />
+      <Patti shops={shops} onOpen={onOpen} label={(s) => pick(s.name, s.nameHi)} />
     </View>
   );
 }
 
-function Patti({ shops, onShop, label }: { shops: ShopCard[]; onShop: (s: ShopCard) => void; label: (s: ShopCard) => string }): React.JSX.Element {
+function Patti({ shops, onOpen, label }: { shops: PartnerCard[]; onOpen: (href: string) => void; label: (s: PartnerCard) => string }): React.JSX.Element {
   const [still, setStill] = useState(true);
   const x = useRef(new Animated.Value(0)).current;
   const width = useRef(0);
@@ -62,10 +63,10 @@ function Patti({ shops, onShop, label }: { shops: ShopCard[]; onShop: (s: ShopCa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still]);
 
-  const chip = (s: ShopCard, copy: boolean): React.JSX.Element => (
+  const chip = (s: PartnerCard, copy: boolean): React.JSX.Element => (
     <Pressable
-      key={`${copy ? 'c' : 's'}-${s.slug}`}
-      onPress={() => onShop(s)}
+      key={`${copy ? 'c' : 's'}-${s.href}-${s.name}`}
+      onPress={() => onOpen(s.href)}
       accessibilityRole="link"
       accessibilityElementsHidden={copy}
       importantForAccessibility={copy ? 'no-hide-descendants' : 'auto'}

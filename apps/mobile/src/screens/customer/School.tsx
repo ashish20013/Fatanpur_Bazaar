@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ListingView } from '@fb/shared-types';
-import { CardPhoto, RateService, RatingLine, ServiceReviews } from '../../components/ServiceFeedback';
+import { CardPhoto, CardVideo, RateService, RatingLine, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -50,6 +50,7 @@ export default function SchoolScreen({ route, navigation }: Props): React.JSX.El
   return (
     <ScrollView refreshControl={pull} contentContainerStyle={styles.wrap}>
       <CardPhoto photo={l.photo} alt={l.name} big />
+      <CardVideo video={l.video} lang={L} />
       <Text style={styles.h1}>{l.name}</Text>
       <RatingLine rating={l.rating} lang={L} />
       <Text style={styles.body}>

@@ -28,7 +28,7 @@ export default function HelpScreen({ route, navigation }: NativeStackScreenProps
   const common = { welcome: en ? support.welcomeEn : support.welcomeHi, hours: support.hours, initialText: (route.params?.prefill ?? '').slice(0, 300) };
   return (
     <CareBox title={hi.support.care}>
-      {user ? ready ? <ChatThreadView boxed w={hi.support} source="/chats/support" {...common} /> : null : <GuestChatView {...common} onLogin={() => navigation.replace('Phone')} />}
+      {user ? ready ? <ChatThreadView boxed w={hi.support} source="/chats/support" {...common} /> : null : <GuestChatView {...common} onLogin={() => navigation.replace('Phone', { then: { name: 'Help', params: route.params } })} />}
     </CareBox>
   );
 }

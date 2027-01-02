@@ -37,7 +37,8 @@ export type OtpVerifyDto = z.infer<typeof OtpVerifySchema>;
 // ── C305: login by email, and joining a number and an email in one account ──
 const mailCode = z.string().trim().regex(/^\d{6}$/, 'कोड 6 अंकों का होता है');
 export const MailSendSchema = z.object({ email: emailField });
-export const MailVerifySchema = z.object({ email: emailField, otp: mailCode, ...newCustomerFields, ...deviceFields });
+/** `canConfirm`: this client knows the MailConfirm answer; older apps never get it */
+export const MailVerifySchema = z.object({ email: emailField, otp: mailCode, canConfirm: z.boolean().optional(), ...newCustomerFields, ...deviceFields });
 export type MailVerifyDto = z.infer<typeof MailVerifySchema>;
 export const LinkMailSchema = z.object({ email: emailField, otp: mailCode });
 export const LinkPhoneSendSchema = z.object({ phone });
@@ -54,3 +55,5 @@ export const RefreshSchema = z.object({
   refreshToken: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   deviceId: z.string().max(64).optional(),
 });
+/** the number's code, or `fresh`: that number is not his, he wants an account of his own */
+export const MailConfirmSchema = z.union([z.object({ ticket: z.string().min(20).max(600), otp: z.string().trim().regex(/^\d{6,8}$/), ...deviceFields }), z.object({ ticket: z.string().min(20).max(600), fresh: z.literal(true), ...newCustomerFields, ...deviceFields })]);

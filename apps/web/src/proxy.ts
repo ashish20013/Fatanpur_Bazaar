@@ -142,6 +142,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
    */
   const headers = new Headers(req.headers);
   headers.set('x-fb-path', pathname);
+  headers.set('x-fb-here', pathname + search); // where a login brings him back to
   // Next reads the nonce from this request header and puts it on its own inline scripts.
   let csp = (process.env.FB_CSP ?? '').replace('__NONCE__', Buffer.from(crypto.randomUUID()).toString('base64'));
   if (pathname === '/chat-box') csp = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"); // C294 — shown in our own box

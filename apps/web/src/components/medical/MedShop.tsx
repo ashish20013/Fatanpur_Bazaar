@@ -7,7 +7,7 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { medical as nsMed } from '@/lib/i18n/ns/medical';
-import { CardPhoto } from '../service/CardPhoto';
+import { CardPhoto, CardVideo } from '../service/CardPhoto';
 import { ServiceReviews } from '../service/ServiceReviews';
 import { buttonClass } from '../ui';
 import { MedPic, mmYyyy, rs } from './bits';
@@ -50,6 +50,13 @@ export function MedShop({ lang, stores, initial, addresses, loggedIn, children }
     } catch {
       /* nothing kept */
     }
+    // one store's own link, from the "our shops" line
+    const one = Number(new URLSearchParams(location.search).get('store'));
+    if (stores.some((s) => s.id === one)) {
+      setStore(one);
+      void load('', one);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
   }, []);
   const keep = (b: Bag): void => {
     setBag(b);
@@ -188,6 +195,7 @@ export function MedShop({ lang, stores, initial, addresses, loggedIn, children }
           <div className="min-w-0 flex-1">
             <b>{shown.name}</b>
             {shown.address ? <p className="text-sm text-ink-2">{shown.address}</p> : null}
+            <CardVideo video={shown.video} name={shown.name} lang={lang} />
             <ServiceReviews key={shown.id} lang={lang} subject="SELLER" id={shown.id} rating={shown.rating} />
           </div>
         </div>
@@ -198,13 +206,14 @@ export function MedShop({ lang, stores, initial, addresses, loggedIn, children }
           {found.items.map((i) => (
             <li key={i.id} className="space-y-2 rounded border border-line bg-card p-3 text-base">
               <div className="flex gap-3">
-                <MedPic form={i.form} />
+                <CardPhoto photo={i.photo} alt={i.name} fallback={<MedPic form={i.form} />} />
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-2 text-body"><b>{i.name}</b><b className="tabular-nums">₹{rs(i.price)}</b></p>
                   <p className="text-sm text-ink-2">{i.salt}</p>
                   <p className="text-sm text-ink-2">{i.company} · {i.pack} · {m.expiry} {mmYyyy(i.expiry)}</p>
                 </div>
               </div>
+              <CardVideo video={i.video} name={i.name} lang={lang} />
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 text-sm">
                   <b className="block truncate">{i.store.name}</b>

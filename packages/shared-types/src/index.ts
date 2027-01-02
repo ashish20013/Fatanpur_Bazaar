@@ -37,3 +37,4 @@ export * from './board-words';
 export * from './otp-text';
 export * from './email';
 export * from './contact-words';
+export * from './listing-words';

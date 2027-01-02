@@ -1,6 +1,8 @@
 // App flow (guest customer): product with a shop video → "▶ … का वीडियो देखें" opens YouTube only on tap. v2 P3c.
-// FB_PRODUCT_Q = name of a product whose approved shop offer has a YouTube link.
+// The product is one whose approved shop offer has the video dQw4w9WgXcQ.
+const { execSync } = require('node:child_process');
 const { openApp, shot } = require('./lib.cjs');
+const sql = (q) => execSync('mysql -uroot fb_dev -N', { input: q }).toString().trim();
 const dir = process.argv[2];
 (async () => {
   const { browser, page, errors } = await openApp();
@@ -13,12 +15,8 @@ const dir = process.argv[2];
     await page.addInitScript(() => { window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; }; });
     await page.reload();
     await page.waitForTimeout(3000);
-    await page.locator('[role="search"]').first().click();
-    await page.waitForTimeout(1200);
-    const q = process.env.FB_PRODUCT_Q || 'Product';
-    await page.locator('input[placeholder^="क्या ढूंढ रहे हैं"]').fill(q);
-    await page.waitForTimeout(2500);
-    await page.locator(`:text-is("${q}"):visible`).first().click();
+    // FB_PRODUCT_LINK = /product/<slug>; the search itself has its own flow
+    await page.evaluate((l) => globalThis.__fbOpen(l), process.env.FB_PRODUCT_LINK || `/product/${sql("SELECT p.slug FROM products p JOIN seller_offers o ON o.product_id=p.id JOIN sellers s ON s.id=o.seller_id WHERE o.status='APPROVED' AND s.status='ACTIVE' AND p.is_available=1 AND o.video_url LIKE '%dQw4w9WgXcQ%' ORDER BY o.id DESC LIMIT 1")}`);
     await page.waitForTimeout(2500);
     const body = await texts();
     check(/का वीडियो देखें/.test(body), 'product shows the shop video button');

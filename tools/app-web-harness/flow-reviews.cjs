@@ -34,18 +34,8 @@ const otpFor = (p) => {
     if (await later.count()) { await later.first().click(); await page.waitForTimeout(1500); }
     const asCustomer = page.getByText(/ग्राहक के रूप में/);
     if (await asCustomer.count()) { await asCustomer.first().click(); await page.waitForTimeout(2500); }
-    const search = async (q) => {
-      for (let i = 0; i < 3 && !(await page.getByRole('tab', { name: /होम|Home/ }).isVisible().catch(() => false)); i++) {
-        await page.locator('[aria-label="Back"]:visible, [aria-label="पीछे"]:visible').first().click().catch(() => page.goBack());
-        await page.waitForTimeout(1200);
-      }
-      await page.getByRole('tab', { name: /होम|Home/ }).or(page.getByRole('link', { name: /होम|Home/ })).first().click().catch(() => {});
-      await page.waitForTimeout(1500);
-      await page.locator('[role="search"]').first().click();
-      await page.waitForTimeout(1200);
-      await page.locator('input[placeholder^="क्या ढूंढ रहे हैं"]').fill(q);
-      await page.waitForTimeout(2500);
-    };
+    // C316: the login leaves him on his profile
+    await page.getByRole('tab', { name: /होम|Home/ }).or(page.getByRole('link', { name: /होम|Home/ })).first().click(); await page.waitForTimeout(1500);
     await page.getByText(process.env.FB_CAT_TEXT || 'फल-सब्ज़ी', { exact: true }).first().click();
     await page.waitForTimeout(3000);
     const leafs = page.locator(':text-is("सब्ज़ियाँ"):visible');
@@ -58,8 +48,7 @@ const otpFor = (p) => {
     const after = await page.locator(':text-is("खरीदें"):visible').count();
     check(after < before && after >= 1, `4★ filter narrows the list (${before} → ${after})`);
     await shot(page, dir, 'filters');
-    await search(process.env.FB_PRODUCT_Q || 'आलू');
-    await page.locator(`:text-is("${process.env.FB_PRODUCT_Q || 'आलू'}"):visible`).first().click();
+    await page.evaluate((l) => globalThis.__fbOpen(l), process.env.FB_PRODUCT_LINK || '/product/aloo-potato');
     await page.waitForTimeout(2500);
     body = await texts();
     check(/सभी रिव्यू देखें \(5\)/.test(body), 'product shows "सभी रिव्यू देखें (5)"');

@@ -3,7 +3,7 @@ import type { MedItemMine, MedOrderListItem } from '@fb/shared-types';
 import { notFound } from 'next/navigation';
 import { MedicalAdmin, type AdminMedStore } from '@/components/admin/MedicalAdmin';
 import { ApiError } from '@/lib/api';
-import { authed } from '@/lib/data';
+import { authed, getMe } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,7 @@ export default async function Page(): Promise<ReactNode> {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Medical stores</h1>
-      <MedicalAdmin stores={stores} items={items} orders={orders} />
+      <MedicalAdmin stores={stores} items={items} orders={orders} owner={(await getMe())?.isGlobalAdmin === true} />
     </div>
   );
 }

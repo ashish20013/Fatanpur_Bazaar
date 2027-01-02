@@ -781,3 +781,24 @@ The button on the login page follows `mailButton()` in `shared-types/features.ts
 - Every pull also calls the `onPull` listeners: the public settings, the text overrides, and blocks that load by themselves inside a page (`DealList`, the maps status).
 - A failed reload must leave the page standing: show the error page only when there is nothing loaded yet (`if (err && !data)`).
 - Forms and chats have no pull. Test: harness `flow-pull.cjs` as owner, rider and customer.
+
+## A shop's own goods, photo and video, the "our shops" line (C311–C314, migration 094)
+
+- A shop's own item is a normal `products` row with `listed_by_seller_id`; its price and stock live in that shop's `seller_offers` row and `products.stock_qty` stays 0. `listed_at` is set when the admin first accepts it: until then it is the shop's draft. `shopStandsSql()` in `product-mapper.ts` is the one condition that hides drafts and the goods of a blocked shop; every customer query of goods uses it.
+- `seller-catalog.service.ts`: `categories()` decides what a shop may list in. `admin-catalog.service.ts` → `ownOffer()`: price and stock changed on the product go to the offer.
+- Photo and video of an offer wait in `service_photos` / `service_videos` (subject `OFFER`) and are accepted together with a waiting offer (`catalog/offer-media.ts`); they are not in the photo queue then. `showOfferMedia()` puts them on the product's page.
+- Videos of everything else: `FeedbackService` (`setVideo`, `decideVideo`); `dress()` gives every card `photo` and `video`.
+- `modules/directory`: `GET /catalog/partners` is built from the lists customers already see, so it needs no rule of its own. `/admin/listed/*` is the owner's edit and delete for medicines, tests and workers' jobs.
+- Web: `seller/ItemForm.tsx`, `service/PhotoPick.tsx` (photo and link), `service/CardPhoto.tsx` (`CardVideo`), `admin/ListedEdit.tsx`. App: `seller/ItemForm.tsx`, `ServiceFeedback.tsx`, `admin/ListedEdit.tsx`. Words for both: shared `listing-words.ts`.
+- Tests: `shop-items.spec.ts`; harness `flow-seller-items.cjs`, `flow-owner-goods.cjs`.
+
+## After the login (C315, C316)
+
+- Website: a login link carries `next`. In the browser use `loginHref()` (`lib/safe-next.ts`); pages behind the login get it from the proxy (`x-fb-here`). `LoginForm.enter()` is the only place that decides where he lands.
+- App: `navigation/afterLogin.ts` takes the login screens out of the stack and leaves the rest as it was. A screen that no visitor may see replaces itself with `Phone` and gives `then`, or it would be lost.
+- An email that stands unproved in a profile: `ContactService.mailLogin` answers `MailConfirm`, but only to a client that sends `canConfirm`; an app from before gets the old answer. `POST /auth/mail/confirm` finishes it.
+- Tests: ML-20 to ML-22, harness `flow-login-back.cjs`, `flow-mail.cjs`.
+
+## Sheets on the website (C317)
+
+Everything that covers the screen hangs on `<body>` through `Sheet.tsx`. A `position: fixed` element written inside a card is trapped in it where the card has `content-visibility`, `transform` or `filter`.

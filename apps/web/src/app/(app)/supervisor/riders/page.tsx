@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function Page(): Promise<ReactNode> {
   const me = await getMeOrFail();
-  if (!me) redirect('/login');
+  if (!me) redirect('/login?next=/supervisor/riders');
   const isAdmin = me.role === 'ADMIN';
   const allowed = isAdmin || (me.role === 'SUPERVISOR' && me.permissions.includes('staff.manage_riders'));
   if (!allowed) {

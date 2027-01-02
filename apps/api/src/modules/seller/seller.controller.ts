@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
+import { ITEM_UNITS, type ListingCategory } from '@fb/shared-types';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest } from '../../common/types';
 import { CurrentUser, RateLimit, Roles } from '../../common/decorators';
@@ -25,6 +26,20 @@ const OfferBody = z
   })
   .strict();
 const OfferPatch = z.object({ price: money.optional(), stockQty: z.number().int().min(0).max(100000).optional(), codEnabled: z.boolean().optional(), buyEnabled: z.boolean().optional() }).strict();
+const ItemBody = z
+  .object({
+    categoryId: z.number().int().positive(),
+    name: z.string().trim().min(2).max(150),
+    nameHi: z.string().trim().max(150).nullable().optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    brand: z.string().trim().max(120).nullable().optional(),
+    unit: z.enum(ITEM_UNITS),
+    unitValue: z.number().positive().max(100000),
+    price: money,
+    stockQty: z.number().int().min(0).max(100000),
+    codEnabled: z.boolean().optional(),
+  })
+  .strict();
 const RequestBody = z
   .object({
     name: z.string().trim().min(2).max(150),
@@ -101,6 +116,30 @@ export class SellerController {
   @RateLimit({ bucket: 'seller_list', by: 'user', limit: 100, windowSec: 3600 })
   editOffer(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(OfferPatch)) b: z.infer<typeof OfferPatch>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.listing.updateOffer(u, id, b, clientIp(req));
+  }
+
+  @Delete('offers/:id')
+  @RateLimit({ bucket: 'seller_list', by: 'user', limit: 100, windowSec: 3600 })
+  removeOffer(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.listing.removeOffer(u, id, clientIp(req));
+  }
+
+  // ── C311 — an item that is not in the catalog yet ──
+  @Get('categories')
+  async categories(@CurrentUser() u: AuthUser): Promise<{ categories: ListingCategory[]; preferred: number | null }> {
+    return { categories: await this.listing.categories(), preferred: await this.listing.defaultCategory(u) };
+  }
+
+  @Post('items')
+  @RateLimit({ bucket: 'seller_list', by: 'user', limit: 100, windowSec: 3600 })
+  addItem(@Body(new ZodPipe(ItemBody)) b: z.infer<typeof ItemBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.listing.addItem(u, b, clientIp(req));
+  }
+
+  @Put('items/:id')
+  @RateLimit({ bucket: 'seller_list', by: 'user', limit: 100, windowSec: 3600 })
+  editItem(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ItemBody)) b: z.infer<typeof ItemBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.listing.updateItem(u, id, b, clientIp(req));
   }
 
   @Get('product-requests')

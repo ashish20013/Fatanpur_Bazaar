@@ -5,7 +5,7 @@ import { CareFab } from '@/components/CareFab';
 import { Footer } from '@/components/Footer';
 import { ShopStrip } from '@/components/ShopStrip';
 import { SiteBand } from '@/components/SiteBand';
-import { getShops, getTestimonials } from '@/lib/data';
+import { getPartners, getTestimonials } from '@/lib/data';
 import { Header } from '@/components/Header';
 import { JsonLd } from '@/components/JsonLd';
 import { DevApiWarning } from '@/components/DevApiWarning';
@@ -18,7 +18,7 @@ import { localBusinessLd, organizationLd, websiteLd } from '@/lib/seo';
 
 /** Public shell: header (+ category rail) · page · bag bar · thin black footer. All SSR (SEO). */
 export default async function PublicLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
-  const [s, shops, testimonials] = await Promise.all([getShell(), getShops(), getTestimonials()]);
+  const [s, shops, testimonials] = await Promise.all([getShell(), getPartners(), getTestimonials()]);
   const raw = s.settings.raw;
   const joins = JOIN_ROLES.filter((r) => joinOpen(r, raw));
   const social = [

@@ -17,6 +17,16 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2027-01-02 20:56 IST — Dukaan khud saaman daale, photo aur video har listing par, login ke baad wahi jagah, email se purana khaata (C311–C317); app 2.5 (16)
+Kya maanga gaya: owner 2 Jan 19:11 (video ke saath): login ke baad usi screen par; dukaan hamari shreni me hi saaman daale, photo aur YouTube link ke saath, manzoor dukaan "hamari dukaanen" me apne aap; medical bhi; Buy dabane par sab card ke andar khulta hai; profile me likhi email se login par naya khaata ban gaya; dukaan block karna, kisi ka bhi saaman badalna/hatana; ant me poori jaanch.
+Kya mila (jad): (1) neeche ke card der se bante hain aur browser unke andar khula dabba wahin kaid kar deta hai. (2) Purane profile ki email jaanchi hui nahi thi, login sirf jaanchi hui email dekhta hai. (3) Dukaan ka naya saaman sirf "anurodh" banta tha jo kahin nahi dikhta, aur patti me wahi dukaan aati thi jiska saaman chalu ho. (4) App login ke baad poora stack hata kar home khol deti thi; website ke menu wale login link me wapsi ka pata hi nahi tha.
+Kya kiya: C311 se C317 (faisle register me). Naya: dukaan ka form (shreni, naam, daam, stock, photo, video), manzoori ek saath, YouTube link har listing par aur uski jaanch ka tab, `/catalog/partners`, Global Admin ke liye dawai/jaanch/kaam par "Edit or delete", dukaan ke hisaab se saaman ki list, Block / Start again.
+Files: api catalog, seller, feedback, directory (naya), auth, medical, care, work, partners; shared listing-words (naya), api, settings-registry; web ItemForm, ListedEdit, MailConfirmStep (naye), Sheet, LoginForm, PhotoPick, CardPhoto, SellersAdmin, ProductOffers, ShopStrip, dukan page; app wahi sab + navigation/afterLogin; harness 2 naye flow, 7 purane flow naye raaste ke hisaab se.
+DB: migration 094 — products.listed_by_seller_id, listed_at; product_images.offer_id; service_photos ke do naye vishay; service_videos table; do setting (sab additive). Backup deploy script leti hai.
+Test: unit 234/234 · shared 135/135 · integration 461 me 459 pehli baar me, baaki do test naye niyam ke hisaab se theek karke pass (alag se chalaye) · web E2E 32/32 · website par poora safar: dukaan 17/17, medical 11/11, email 5/5, login wapsi 8/8, Buy 360 aur 1280 · app flow 40 se zyada, sab pass · home JS 159.8 KB (had 160).
+Nahi jaancha: asli phone; asli Zoho se email (sandbox me apna mail server); YouTube ka asli video chalna.
+Owner ko karna hai: staging, live, phir app 2.5 (16). Jo saaman pehle "anurodh" me bheja tha use naye form se dobara daalna hai. Email wala faltu khaata: email se login karke apne number ka code dalte hi purana khaata khulega.
+
 ## 2027-01-02 18:18 IST — App: har screen neeche kheench kar taaza hoti hai (C310); app 2.4 (15)
 Kya maanga gaya: owner 2 Jan: app refresh kaise hota hai; phir "ha", baaki screens par bhi jod do.
 Kya kiya: C310. Ek hook `usePull` aur `AdminScreen` me `onRefresh`. Panel ke saare page, rider ki kamai/itihas/order/naksha, dukaan ki jaanch aur dawai desk, kaam wale ki booking, customer ke saaman, category, khoj, dukaan, cart, order, wallet, profile, plan, refer, booking wagairah. Kheenchne par panel ki setting aur badle hue shabd bhi dobara aate hain (pehle shabd sirf app band karke kholne par). Net na ho to khula page waisa hi rehta hai.

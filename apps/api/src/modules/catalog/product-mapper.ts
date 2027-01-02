@@ -6,7 +6,7 @@ import { toPaise } from '../../common/utils/money';
 /** Columns every listing selects (A9) — one builder so no page grows its own N+1 variant. */
 export const CARD_COLUMNS = [
   'p.id', 'p.name', 'p.name_hi', 'p.slug', 'p.item_type', 'p.unit', 'p.unit_value', 'p.mrp', 'p.price',
-  'p.stock_qty', 'p.is_available', 'p.prescription_required', 'p.rating_avg', 'p.rating_count', 'p.pinned_seller_id', 'p.buy_enabled',
+  'p.stock_qty', 'p.is_available', 'p.prescription_required', 'p.rating_avg', 'p.rating_count', 'p.pinned_seller_id', 'p.buy_enabled', 'p.listed_by_seller_id',
   's.show_on_product', 's.mediator_note as supplier_note',
   // A53 shop hours — product pair wins, else the category's
   'p.open_time', 'p.close_time', 'p.days_mask', 'c.open_time as c_open_time', 'c.close_time as c_close_time', 'c.days_mask as c_days_mask',
@@ -27,6 +27,13 @@ export const IMG_SUBQUERIES = [
 ];
 
 /**
+ * C311 — an item a shop listed itself has no stock of ours behind it: it is shown only while that shop, or another one, is active
+ * and has an accepted offer on it. Ours (no shop behind it) are not touched by this.
+ */
+export const shopStandsSql = (alias = 'p'): string =>
+  `(${alias}.listed_by_seller_id IS NULL OR ${alias}.stock_qty > 0 OR EXISTS (SELECT 1 FROM seller_offers lo JOIN sellers ls ON ls.id = lo.seller_id WHERE lo.product_id = ${alias}.id AND lo.status = 'APPROVED' AND ls.status = 'ACTIVE'))`;
+
+/**
  * The shared FROM/JOIN/WHERE of every product listing: available product, active category whose
  * parent (if any) is active too, and a vertical that Compliance allows. Callers add filters + sort.
  */
@@ -36,6 +43,7 @@ export function cardBase(db: Knex, verticals: readonly string[]): Knex.QueryBuil
     .leftJoin('categories as pc', 'pc.id', 'c.parent_id')
     .leftJoin('suppliers as s', 's.id', 'p.supplier_id')
     .where('p.is_available', 1)
+    .whereRaw(shopStandsSql())
     .where('c.is_active', 1)
     .where((q) => q.whereNull('pc.id').orWhere('pc.is_active', 1))
     .whereIn('c.vertical', verticals as string[])

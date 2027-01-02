@@ -56,8 +56,7 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     await shot(page, dir, 'bulk-when');
     await tap(page, 'आगे बढ़ने के लिए लॉगिन करें');
     await login(page, phone);
-    await menu(page);
-    check(await vis(page, 'लिस्ट भेजें'), 'after login the form is as he left it');
+    check(await vis(page, 'लिस्ट भेजें'), 'after login he is back on the form, as he left it (C316)');
     check((await page.getByLabel('लगभग कितने लोग (न पता हो तो खाली छोड़ें)').inputValue()) === '300', 'people kept');
     await page.waitForTimeout(1500);
     await tap(page, 'लिस्ट भेजें');
@@ -92,10 +91,8 @@ const j = async (path, { token, body, method } = {}) => (await fetch(API + path,
     check(await vis(s, 'Price sent to the customer'), 'admin: price sent');
 
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await page.goBack().catch(() => undefined);
+    await page.evaluate(() => globalThis.__fbOpen('/mera/bada-order'));
     await page.waitForTimeout(1500);
-    if (!(await vis(page, 'मेरे बड़े ऑर्डर', 1500))) await page.getByRole('tab', { name: /प्रोफ़ाइल|प्रोफ़ाइल/ }).or(page.getByRole('link', { name: /प्रोफ़ाइल|प्रोफ़ाइल/ })).first().click();
-    await tap(page, 'मेरे बड़े ऑर्डर');
     await page.getByText(new RegExp(row[0])).filter({ visible: true }).first().click();
     check(await vis(page, 'पक्का दाम आ गया'), 'customer sees the final price');
     await shot(page, dir, 'bulk-quote');

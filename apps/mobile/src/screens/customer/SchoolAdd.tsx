@@ -38,7 +38,7 @@ export default function SchoolAddScreen({ navigation }: Props): React.JSX.Elemen
   useEffect(() => {
     navigation.setOptions({ title: d.addTitle });
     if (!user) {
-      navigation.replace('Phone');
+      navigation.replace('Phone', { then: { name: 'SchoolAdd' } });
       return;
     }
     void load();

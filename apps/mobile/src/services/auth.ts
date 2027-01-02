@@ -1,4 +1,4 @@
-import type { AuthResponse, LinkPhoneResult, MeResponse, MfaChallenge, MfaSetup, OtpSendResponse, Role } from '@fb/shared-types';
+import type { AuthResponse, LinkPhoneResult, MailConfirm, MeResponse, MfaChallenge, MfaSetup, OtpSendResponse, Role } from '@fb/shared-types';
 import { api, setTokens } from './api';
 import { getOrCreateDeviceId } from './storage';
 import { deactivateDeviceToken } from './fcm';
@@ -39,9 +39,17 @@ export const AuthApi = {
   sendMail(email: string): Promise<OtpSendResponse> {
     return api.post<OtpSendResponse>('/auth/mail/send', { email });
   },
-  async verifyMail(email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<AuthResponse | MfaChallenge> {
+  async verifyMail(email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<AuthResponse | MfaChallenge | MailConfirm> {
     const deviceId = await getOrCreateDeviceId();
-    const res = await api.post<AuthResponse | MfaChallenge>('/auth/mail/verify', { email, otp, referralCode, referralSource: referralCode ? referralSource : undefined, deviceId, platform: 'ANDROID' });
+    const res = await api.post<AuthResponse | MfaChallenge | MailConfirm>('/auth/mail/verify', { email, otp, canConfirm: true, referralCode, referralSource: referralCode ? referralSource : undefined, deviceId, platform: 'ANDROID' });
+    if ('mfa' in res || 'confirm' in res) return res;
+    await keepSession(res);
+    return { ...res, user: withRoles(res.user) };
+  },
+  /** C315 — the email stands unproved in an account: the code on its number opens that one, `fresh` a new one. */
+  async confirmMail(ticket: string, answer: { otp: string } | { fresh: true }): Promise<AuthResponse | MfaChallenge> {
+    const deviceId = await getOrCreateDeviceId();
+    const res = await api.post<AuthResponse | MfaChallenge>('/auth/mail/confirm', { ticket, ...answer, deviceId, platform: 'ANDROID' });
     if ('mfa' in res) return res;
     await keepSession(res);
     return { ...res, user: withRoles(res.user) };

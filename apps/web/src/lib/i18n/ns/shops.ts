@@ -17,6 +17,10 @@ const hi = {
   rates: 'आज के भाव',
   schools: 'स्कूल और कोचिंग',
   none: 'अभी कोई दुकान नहीं।',
+  soon: 'सामान जल्द आएगा',
+  soonLong: 'यह दुकान जुड़ गई है, इसका सामान जल्द यहाँ दिखेगा।',
+  others: 'मेडिकल, जाँच, डॉक्टर और कारीगर',
+  kinds: { SHOP: 'दुकान', MEDICAL: 'मेडिकल स्टोर', CARE: 'जाँच सेंटर / अस्पताल', WORKER: 'काम करने वाले', DOCTOR: 'डॉक्टर' },
 };
 
 const en: Widen<typeof hi> = {
@@ -35,6 +39,10 @@ const en: Widen<typeof hi> = {
   rates: "Today's rates",
   schools: 'Schools & coaching',
   none: 'No shops yet.',
+  soon: 'goods coming soon',
+  soonLong: 'This shop has just joined. Its goods will be here soon.',
+  others: 'Medical stores, tests, doctors and workers',
+  kinds: { SHOP: 'Shop', MEDICAL: 'Medical store', CARE: 'Test centre / hospital', WORKER: 'Worker', DOCTOR: 'Doctor' },
 };
 
 export const shops = { hi, en };

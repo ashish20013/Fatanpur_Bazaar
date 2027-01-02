@@ -20,7 +20,6 @@ import { NotificationService } from '../notifications/notification.service';
 import { Fast2SmsProvider, Msg91Provider, NullSmsProvider, type ISmsProvider } from './sms.provider';
 import { isNumberBlocked } from '../people/blocked-number';
 import { MfaService } from './mfa.service';
-import { MailCodeService } from './mail-code.service';
 import { MiniMothProvider } from './minimoth.provider';
 import { REFRESH_RACE_GRACE_SEC, TokenService, type DeviceInfo } from './token.service';
 import type { MailVerifyDto, OtpSendDto, OtpVerifyDto } from './auth.schemas';
@@ -79,7 +78,6 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly limiter: RateLimitService,
     private readonly mfa: MfaService,
-    private readonly mailCodes: MailCodeService,
     private readonly identity: IdentityService,
     private readonly notify: NotificationService,
   ) {}
@@ -337,9 +335,8 @@ export class AuthService {
     return this.openSession(user, device, isNewUser);
   }
 
-  /** C305 — the same door with an email address. An address nobody has opens a customer account without a number. */
-  async verifyMail(dto: MailVerifyDto, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
-    const key = await this.mailCodes.prove(dto.email, dto.otp, null);
+  /** C305 — the same door with an email address that has just been proved (ContactService). An address nobody has opens a customer account without a number. */
+  async openMail(key: string, dto: Pick<MailVerifyDto, 'email' | 'name' | 'referralCode' | 'referralSource'>, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
     const { user, isNewUser } = await this.db.transaction(async (trx) => {
       const existing = (await trx('users').where({ login_email: key }).forUpdate().first('id', 'phone', 'name', 'role', 'status', 'phone_verified', 'referral_code', 'login_email_at')) as (UserRow & { login_email_at: string | null }) | undefined;
       if (!existing) {
@@ -360,6 +357,15 @@ export class AuthService {
     }
     if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
     return this.openSession(user, device, isNewUser);
+  }
+
+  /** Both the mailbox and the number were proved: in, by the same rules as a login with the number. */
+  async openProved(userId: number, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
+    const user = (await this.db('users').where({ id: userId }).first('id', 'name', 'phone', 'role', 'status')) as (SessionUser & { status: string }) | undefined;
+    if (!user || user.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
+    const mfa = await this.mfa.owed(user as UserRow);
+    if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
+    return this.openSession(user, device, false);
   }
 
   /** Second step for staff with the lock on: the ticket from the OTP step and the authenticator's code. */

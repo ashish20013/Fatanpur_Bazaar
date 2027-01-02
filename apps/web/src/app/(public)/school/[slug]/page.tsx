@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import type { ListingView } from '@fb/shared-types';
 import { Breadcrumbs } from '@/components/list';
-import { CardPhoto, RatingLine } from '@/components/service/CardPhoto';
+import { CardPhoto, CardVideo, RatingLine } from '@/components/service/CardPhoto';
 import { RateSchool } from '@/components/service/RateService';
 import { ServiceReviews } from '@/components/service/ServiceReviews';
 import { JsonLd } from '@/components/JsonLd';
@@ -65,6 +65,7 @@ export default async function Page({ params }: Params): Promise<ReactNode> {
       />
       <Breadcrumbs items={crumbs} />
       <CardPhoto photo={l.photo} alt={l.name} big />
+      <CardVideo video={l.video} name={l.name} lang={lang} />
       <h1 className="text-xl font-bold">{l.name}</h1>
       <RatingLine rating={l.rating} lang={lang} />
       <p className="text-base text-ink-2">

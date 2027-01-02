@@ -9,7 +9,7 @@ import { pickNs } from '@/lib/i18n/pick';
 import { care as nsCare, careWords } from '@/lib/i18n/ns/care';
 import { AddressPick, RxPhoto, defaultAddress } from '../medical/RxPhoto';
 import { rs } from '../medical/bits';
-import { CardPhoto } from '../service/CardPhoto';
+import { CardPhoto, CardVideo } from '../service/CardPhoto';
 import { ServiceReviews } from '../service/ServiceReviews';
 import { buttonClass } from '../ui';
 import { CarePic, choice, input, istDay, pill } from './bits';
@@ -118,6 +118,7 @@ export function CareShop({ types, initial, hasCentres, ...c }: Common & { types:
                   {c.hospitalId ? s.prep ? <p className="text-sm text-ink-2">{s.prep}</p> : null : <p className="text-sm text-ink-2">{m.reportIn(s.reportHours)}{s.prep ? ` · ${s.prep}` : ''}</p>}
                 </div>
               </div>
+              <CardVideo video={s.video} name={s.name} lang={c.lang} />
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 text-sm">
                   {c.hospitalId ? <span className="block text-ink-2">{m.types[s.type]}{s.freeNow === null ? '' : ` · ${m.freeNow(s.freeNow)}`}</span> : <b className="block truncate">{s.centre.name}</b>}

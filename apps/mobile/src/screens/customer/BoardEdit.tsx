@@ -62,7 +62,7 @@ export default function BoardEditScreen(): React.JSX.Element {
   };
   useEffect(() => {
     nav.setOptions({ title: id ? `${w.edit}: ${w.name[kind]}` : w.add[kind] });
-    if (!user) return go.replace('Phone');
+    if (!user) return go.replace('Phone', { then: { name: 'BoardEdit', params: { kind, id } } });
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, []);

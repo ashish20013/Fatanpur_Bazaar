@@ -17,7 +17,7 @@ import { medDict } from '../i18n/medical';
 import { useLang, useRiderDict } from '../store/lang';
 
 // v2 P7a — the shop's panel (orders, items, money in one screen); P14g — a medical store's desk, one order and its chat.
-export type SellerStackParamList = { Help: undefined; SellerOrders: undefined; MedDesk: undefined; SellerMedOrder: { number: string }; SellerChat: { id: number }; LabDesk: undefined; SellerLabBooking: { number: string } };
+export type SellerStackParamList = { Help: undefined; SellerOrders: { tab?: 'items' } | undefined; MedDesk: undefined; SellerMedOrder: { number: string }; SellerChat: { id: number }; LabDesk: undefined; SellerLabBooking: { number: string } };
 const gate = { MedDesk: gated(MedDeskScreen, 'medicalOn'), SellerMedOrder: gated(SellerMedOrderScreen, 'medicalOn'), LabDesk: gated(LabDeskScreen, 'labsOn', 'hospitalOn'), SellerLabBooking: gated(SellerLabBookingScreen, 'labsOn', 'hospitalOn') };
 const Stack = createNativeStackNavigator<SellerStackParamList>();
 

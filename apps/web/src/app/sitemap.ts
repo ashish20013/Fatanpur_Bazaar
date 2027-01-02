@@ -34,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     safeApi<CatalogSitemap>('/catalog/sitemap', { products: [], categories: [], verticals: [] }, 3600),
     safeApi<ContentSitemap>('/content/sitemap', { blog: [], pages: [] }, 3600),
     safeApi<{ villages: AreaEntry[] }>('/catalog/areas', { villages: [] }, 3600),
-    safeApi<{ slug: string }[]>('/catalog/shops', [], 3600),
+    safeApi<{ slug: string; itemCount: number }[]>('/catalog/shops', [], 3600),
     // v2 P9a — only boards whose feature is on come back
     safeApi<{ slug: string }[]>('/rates', [], 300),
     // v2 P9b-2 — approved school/coaching listings (404 → [] while the feature is off)
@@ -63,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const p of catalog.products) entries.push({ url: `${SITE_URL}/${p.itemType === 'SERVICE' ? 'service' : 'product'}/${p.slug}`, lastModified: new Date(p.updatedAt), changeFrequency: 'daily', priority: 0.6 });
   // P3d — shop pages (only shops that are open and have stock come back from the API)
   if (shops.length) entries.push({ url: `${SITE_URL}/dukan`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
-  for (const sh of shops) entries.push({ url: `${SITE_URL}/dukan/${sh.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
+  for (const sh of shops.filter((x) => x.itemCount > 0)) entries.push({ url: `${SITE_URL}/dukan/${sh.slug}`, lastModified: now, changeFrequency: 'daily', priority: 0.6 });
   if (schools) {
     entries.push({ url: `${SITE_URL}/school`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 });
     for (const l of schools) entries.push({ url: `${SITE_URL}/school/${l.slug}`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 });

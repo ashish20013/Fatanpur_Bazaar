@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { emailKey, maskEmail, type MfaChallenge, type Role } from '@fb/shared-types';
+import { emailKey, maskEmail, type MailConfirm, type MfaChallenge, type Role } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, conflict, isDuplicateKey } from '../../common/errors';
@@ -14,6 +14,8 @@ import { NotificationService } from '../notifications/notification.service';
 import { isNumberBlocked } from '../people/blocked-number';
 import { AuthService, type VerifyResult } from './auth.service';
 import { MailCodeService } from './mail-code.service';
+import type { MailVerifyDto } from './auth.schemas';
+import { signToken, verifyToken } from '../../common/utils/hash';
 import { TokenService, type DeviceInfo } from './token.service';
 
 interface Account {
@@ -70,6 +72,83 @@ export class ContactService {
     private readonly notify: NotificationService,
     private readonly mail: MailService,
   ) {}
+
+  // ───────────── C315: login with an email ─────────────
+
+  private static readonly TICKET_SEC = 600;
+
+  async mailLogin(b: MailVerifyDto, device: DeviceInfo): Promise<VerifyResult | MfaChallenge | MailConfirm> {
+    const key = await this.codes.prove(b.email, b.otp, null);
+    if (!b.canConfirm) return this.auth.openMail(key, b, device);
+    const typed = await this.typedIn(key, b.email);
+    if (typed) return this.askNumber('LINK', typed, key, b.email, device);
+    try {
+      return await this.auth.openMail(key, b, device);
+    } catch (e) {
+      if (!(e instanceof AppError) || e.code !== 'MAIL_STAFF_LOCK') throw e;
+      const staff = (await this.db('users').where({ login_email: key }).first('id', 'phone')) as { id: number; phone: string };
+      if (!hasPhone(staff.phone)) throw e;
+      return this.askNumber('STAFF', staff, key, b.email, device);
+    }
+  }
+
+  /**
+   * Before C305 the profile took an email as plain text. Somebody who wrote his there believes it opens his account, and got a new
+   * empty one instead. That text proves nothing (anybody could have typed this address), so the number is asked as well.
+   */
+  private async typedIn(key: string, email: string): Promise<{ id: number; phone: string } | null> {
+    const own = (await this.db('users').where({ login_email: key }).first('id', 'phone', 'name', 'role', 'status', 'email', 'login_email')) as Account | undefined;
+    if (own && (hasPhone(own.phone) || (await this.used(this.db, own)))) return null;
+    const rows = (await this.db('users').whereNull('login_email').where({ status: 'ACTIVE' }).whereIn('email', [...new Set([email, key])]).orderBy('last_login_at', 'desc').limit(5).select('id', 'phone')) as { id: number; phone: string }[];
+    return rows.find((r) => hasPhone(r.phone)) ?? null;
+  }
+
+  private async askNumber(confirm: MailConfirm['confirm'], to: { id: number; phone: string }, key: string, email: string, device: DeviceInfo): Promise<MailConfirm> {
+    try {
+      await this.auth.sendOtp({ phone: localPhone(to.phone), purpose: 'LOGIN' }, device.ip ?? '');
+    } catch (e) {
+      // one that went out a moment ago is as good
+      if (!(e instanceof AppError) || e.code !== 'OTP_COOLDOWN') throw e;
+    }
+    const ticket = signToken({ uid: to.id, key, email, confirm, use: 'mail', exp: Date.now() + ContactService.TICKET_SEC * 1000 }, this.ticketKey());
+    return { confirm, ticket, expiresIn: ContactService.TICKET_SEC, phone: `••••••${localPhone(to.phone).slice(-4)}` };
+  }
+  private ticketKey(): string {
+    return `mail:${this.env.JWT_SECRET}`;
+  }
+
+  async confirmMailLogin(b: { ticket: string; otp?: string; fresh?: true; name?: string; referralCode?: string; referralSource?: MailVerifyDto['referralSource'] }, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
+    const t = verifyToken<{ uid: number; key: string; email: string; confirm: MailConfirm['confirm']; use: string; exp: number }>(b.ticket, this.ticketKey());
+    if (!t || t.use !== 'mail' || t.exp < Date.now()) throw new AppError('MFA_TICKET_EXPIRED');
+    const ip = device.ip ?? '';
+    if (b.fresh) {
+      if (t.confirm !== 'LINK') throw new AppError('FORBIDDEN');
+      // the mailbox is his, so the other account never had a right to this address
+      await this.db('users').where({ id: t.uid }).whereNull('login_email').update({ email: null });
+      await this.audit.log({ actorId: t.uid, action: 'account.email_untyped', entityType: 'user', entityId: t.uid, before: { email: maskEmail(t.email) }, ip });
+      return this.auth.openMail(t.key, { email: t.email, name: b.name, referralCode: b.referralCode, referralSource: b.referralSource }, device);
+    }
+    const target = (await this.db('users').where({ id: t.uid, status: 'ACTIVE' }).first('phone')) as { phone: string } | undefined;
+    if (!target || !hasPhone(target.phone)) throw new AppError('ACCOUNT_DISABLED');
+    await this.auth.proveNumber({ phone: localPhone(target.phone), otp: b.otp! });
+    if (t.confirm === 'LINK') {
+      await this.unique(() =>
+        this.db.transaction(async (trx) => {
+          const me = (await this.lock(trx, { id: t.uid }))!;
+          const stray = await this.lock(trx, { login_email: t.key });
+          if (stray && stray.id !== me.id) {
+            if (hasPhone(stray.phone) || (await this.used(trx, stray))) throw conflict('यह ईमेल एक दूसरे खाते में जुड़ चुकी है। कस्टमर केयर से कहें, वे देखकर जोड़ देंगे।', undefined, 'This email already belongs to another account. Ask customer care, they will check and join them.');
+            await this.giveUp(trx, stray, me);
+          }
+          await trx('users').where({ id: me.id }).update({ email: t.email, login_email: t.key, login_email_at: trx.fn.now(), phone_verified: 1 });
+          await this.audit.log({ actorId: me.id, actorRole: me.role, action: 'account.email_add', entityType: 'user', entityId: me.id, after: { email: maskEmail(t.email), joined: stray && stray.id !== me.id ? stray.id : null }, ip }, trx);
+        }),
+      );
+      this.identity.invalidate(t.uid);
+    }
+    await this.db('users').where({ id: t.uid }).update({ last_login_at: this.db.fn.now() });
+    return this.auth.openProved(t.uid, device);
+  }
 
   /** `sid`: the login he is doing this from. It stays; when an address stops opening the account, every other one ends. */
   async addMail(user: AuthUser, email: string, otp: string, sid: number | undefined, ip: string): Promise<{ email: string }> {
@@ -163,7 +242,7 @@ export class ContactService {
     return (await trx('users').where(by).forUpdate().first('id', 'phone', 'name', 'role', 'status', 'email', 'login_email')) as Account | undefined;
   }
 
-  private async used(trx: Knex.Transaction, a: Account): Promise<boolean> {
+  private async used(trx: Knex | Knex.Transaction, a: Account): Promise<boolean> {
     if (a.role !== 'CUSTOMER' || a.status !== 'ACTIVE') return true;
     if (await trx('wallets').where({ user_id: a.id }).where('balance', '<>', 0).first('id')) return true;
     for (const [table, column] of USED) if (await trx(table).where({ [column]: a.id }).first(column)) return true;

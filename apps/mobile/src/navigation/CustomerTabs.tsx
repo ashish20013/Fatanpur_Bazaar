@@ -16,6 +16,7 @@ import { CareFab, setBottomBar } from '../components/CareFab';
 
 import { Icon } from '../components/Icon';
 import { ShopStrip } from '../components/ShopStrip';
+import { openLink } from './openLink';
 import HomeScreen from '../screens/customer/Home';
 import CategoriesScreen from '../screens/customer/Categories';
 import SearchScreen from '../screens/customer/Search';
@@ -75,6 +76,7 @@ import HelpScreen from '../screens/customer/Help';
 import ChatsScreen from '../screens/customer/Chats';
 import ChatScreen from '../screens/customer/Chat';
 import SetupScreen from '../screens/customer/Setup';
+import type { Then } from './afterLogin';
 import PhoneScreen from '../screens/auth/Phone';
 import OtpScreen from '../screens/auth/Otp';
 import { NotifyAsk } from '../components/NotifyAsk';
@@ -98,7 +100,7 @@ const gate = {
 
 export type CustomerStackParamList = {
   /** Reached only when a guest tries to do something that needs an account. */
-  Phone: undefined;
+  Phone: { then?: Then } | undefined;
   Otp: { to: string; mail: boolean; resendAfter: number };
   /** First OTP of a brand-new account: "where should we bring it?" (skippable). */
   Setup: undefined;
@@ -157,7 +159,7 @@ export type CustomerStackParamList = {
   Hospital: { id: number };
   LabBooking: { number: string };
   MyLabs: undefined;
-  Medical: undefined;
+  Medical: { store?: number } | undefined;
   MedOrder: { number: string };
   MyMedicines: undefined;
   RideBook: undefined;
@@ -207,7 +209,7 @@ function Tabs(): React.JSX.Element {
       tabBar={(p) => typing ? null : (
         <View onLayout={(e) => setBottomBar(e.nativeEvent.layout.height)}>
           <BagBar place="tabs" />
-          {p.state.routes[p.state.index]?.name === 'Cart' ? null : <ShopStrip onShop={(s) => (p.navigation.navigate as (n: string, q: object) => void)('Shop', { slug: s.slug })} />}
+          {p.state.routes[p.state.index]?.name === 'Cart' ? null : <ShopStrip onOpen={openLink} />}
           <BottomTabBar {...p} />
         </View>
       )}

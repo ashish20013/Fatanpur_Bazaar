@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { launchImageLibrary } from 'react-native-image-picker';
-import { checkImage, imageRuleHint, type CardExtras, type PhotoSubject, type ReviewSubject, type ReviewSummaryView, type ServicePhoto, type ServiceReview } from '@fb/shared-types';
+import { Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { launchImageLibrary, type Asset } from 'react-native-image-picker';
+import { checkImage, imageRuleHint, listingWords, youtubeId, youtubeWatchUrl, type CardExtras, type PhotoSubject, type ReviewSubject, type ReviewSummaryView, type ServicePhoto, type ServiceReview, type ServiceVideo } from '@fb/shared-types';
 import type { OrderReviewTarget } from '@fb/shared-types';
 import { chatDay } from '@fb/shared-types/dist/chat-time';
 import { assetUrl } from '../config';
@@ -18,6 +18,11 @@ type Data = ReviewSummaryView & { items: ServiceReview[] };
 export function CardPhoto({ photo, alt, big = false, fallback = null }: { photo?: CardExtras['photo']; alt: string; big?: boolean; fallback?: React.ReactNode }): React.JSX.Element | null {
   if (!photo) return <>{fallback}</>;
   return <Image source={{ uri: assetUrl(big ? photo.url : photo.sm) }} accessibilityLabel={alt} style={big ? styles.big : styles.photo} resizeMode="cover" />;
+}
+
+/** C312 — the accepted video of a service, medicine or shop; it opens in YouTube, nothing loads here before the tap. */
+export function CardVideo({ video, lang }: { video?: CardExtras['video']; lang: L }): React.JSX.Element | null {
+  return video ? <Button label={listingWords[lang].play} variant="secondary" size="sm" fullWidth={false} onPress={() => void Linking.openURL(youtubeWatchUrl(video)).catch(() => undefined)} /> : null;
 }
 
 /** "★ 4.6 · 12 रिव्यू" */
@@ -171,19 +176,48 @@ export function RateOrder({ lang, orderNumber, targets }: { lang: L; orderNumber
   );
 }
 
-/** All my photos come with one request, however many jobs or tests are on the screen. */
-let mine: Promise<ServicePhoto[]> | null = null;
-let at = 0;
-const myPhotos = (): Promise<ServicePhoto[]> => {
-  if (!mine || Date.now() - at > 15_000) {
-    at = Date.now();
-    mine = api.get<ServicePhoto[]>('/service-photos').catch(() => []);
-  }
-  return mine;
-};
+/** All my photos (or videos) come with one request, however many jobs or tests are on the screen. */
+function shared<T>(path: string): { get: () => Promise<T[]>; drop: () => void } {
+  let mine: Promise<T[]> | null = null;
+  let at = 0;
+  return {
+    get: () => {
+      if (!mine || Date.now() - at > 15_000) {
+        at = Date.now();
+        mine = api.get<T[]>(path).catch(() => []);
+      }
+      return mine;
+    },
+    drop: () => void (mine = null),
+  };
+}
+const photos = shared<ServicePhoto>('/service-photos');
+const videos = shared<ServiceVideo>('/service-videos');
 
-/** C234 — the owner's photo of one service: put, change, remove, and whether customers see it yet. */
-export function PhotoPick({ lang, subject, id, name }: { lang: L; subject: PhotoSubject; id: number; name: string }): React.JSX.Element {
+/** One photo from the phone, checked before a byte is sent; a string is what is wrong with it, null = he closed the gallery. */
+export async function choosePhoto(lang: L): Promise<Asset | string | null> {
+  const r = await launchImageLibrary({ mediaType: 'photo', quality: 0.8, maxWidth: 2000, maxHeight: 2000, selectionLimit: 1 });
+  const a = r.assets?.[0];
+  if (r.didCancel || !a?.uri) return null;
+  const bad = a.width && a.height ? checkImage('services', { bytes: a.fileSize ?? 0, width: a.width, height: a.height }) : null;
+  return bad ? bad[lang] : a;
+}
+export async function sendPhoto(subject: PhotoSubject, id: number, a: Asset): Promise<ServicePhoto> {
+  const fd = new FormData();
+  fd.append('photo', (await filePart(a.uri!, a.fileName ?? 'photo.jpg', a.type ?? 'image/jpeg')) as Blob);
+  const x = await api.upload<ServicePhoto>(`/service-photos/${subject}/${id}`, fd);
+  photos.drop();
+  return x;
+}
+/** C312 — its YouTube link; null takes it away. */
+export async function sendVideo(subject: PhotoSubject, id: number, link: string | null): Promise<ServiceVideo | null> {
+  const r = await api.put<{ video: ServiceVideo | null }>(`/service-videos/${subject}/${id}`, { link });
+  videos.drop();
+  return r.video;
+}
+
+/** C234, C312 — the owner's photo and video of one service: put, change, remove, and whether customers see it yet. */
+export function PhotoPick({ lang, subject, id, name, now = null }: { lang: L; subject: PhotoSubject; id: number; name: string; /** the picture the catalog has of it */ now?: string | null }): React.JSX.Element {
   const f = feedbackDict[lang];
   const [p, setP] = useState<ServicePhoto | null>(null);
   const [busy, setBusy] = useState(false);
@@ -191,25 +225,19 @@ export function PhotoPick({ lang, subject, id, name }: { lang: L; subject: Photo
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
-    void myPhotos().then((all) => live.current && setP(all.find((x) => x.subject === subject && x.subjectId === id) ?? null));
+    void photos.get().then((all) => live.current && setP(all.find((x) => x.subject === subject && x.subjectId === id) ?? null));
     return () => {
       live.current = false;
     };
   }, [subject, id]);
   const pick = async (): Promise<void> => {
     setErr(null);
-    const r = await launchImageLibrary({ mediaType: 'photo', quality: 0.8, maxWidth: 2000, maxHeight: 2000, selectionLimit: 1 });
-    const a = r.assets?.[0];
-    if (r.didCancel || !a?.uri) return;
-    const bad = a.width && a.height ? checkImage('services', { bytes: a.fileSize ?? 0, width: a.width, height: a.height }) : null;
-    if (bad) return setErr(bad[lang]);
+    const a = await choosePhoto(lang);
+    if (!a) return;
+    if (typeof a === 'string') return setErr(a);
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append('photo', (await filePart(a.uri, a.fileName ?? 'photo.jpg', a.type ?? 'image/jpeg')) as Blob);
-      const x = await api.upload<ServicePhoto>(`/service-photos/${subject}/${id}`, fd);
-      mine = null;
-      setP(x);
+      setP(await sendPhoto(subject, id, a));
     } catch (e) {
       setErr(errText(e, lang === 'en'));
     } finally {
@@ -220,7 +248,7 @@ export function PhotoPick({ lang, subject, id, name }: { lang: L; subject: Photo
     setBusy(true);
     await api.delete(`/service-photos/${subject}/${id}`).then(
       () => {
-        mine = null;
+        photos.drop();
         setP(null);
       },
       () => undefined,
@@ -229,7 +257,7 @@ export function PhotoPick({ lang, subject, id, name }: { lang: L; subject: Photo
   };
   return (
     <View style={styles.pick}>
-      {p && p.status !== 'REJECTED' ? <Image source={{ uri: assetUrl(p.sm) }} accessibilityLabel={name} style={styles.photo} /> : null}
+      {p && p.status !== 'REJECTED' ? <Image source={{ uri: assetUrl(p.sm) }} accessibilityLabel={name} style={styles.photo} /> : now ? <Image source={{ uri: assetUrl(now) }} accessibilityLabel={name} style={styles.photo} /> : null}
       <View style={{ flex: 1, gap: space[1] }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${p ? f.photoChange : f.photoAdd}: ${name}`} disabled={busy} onPress={() => void pick()} style={styles.btn}>
@@ -243,7 +271,65 @@ export function PhotoPick({ lang, subject, id, name }: { lang: L; subject: Photo
         </View>
         <Text style={[styles.small, p?.status === 'REJECTED' && { color: colors.danger }]}>{!p ? imageRuleHint('services', lang) : p.status === 'PENDING' ? f.photoWait : p.status === 'REJECTED' ? f.photoNo(p.reason ?? '') : f.photoOk}</Text>
         {err ? <Text style={styles.err}>{err}</Text> : null}
+        <VideoPick lang={lang} subject={subject} id={id} name={name} />
       </View>
+    </View>
+  );
+}
+
+/** C312 — the YouTube link that goes with the photo. */
+function VideoPick({ lang, subject, id, name }: { lang: L; subject: PhotoSubject; id: number; name: string }): React.JSX.Element {
+  const w = listingWords[lang];
+  const [v, setV] = useState<ServiceVideo | null>(null);
+  const [link, setLink] = useState<string | null>(null); // null = the field is closed
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void videos.get().then((all) => live && setV(all.find((x) => x.subject === subject && x.subjectId === id) ?? null));
+    return () => {
+      live = false;
+    };
+  }, [subject, id]);
+  const save = async (to: string | null): Promise<void> => {
+    if (to !== null && !youtubeId(to)) return setErr(w.videoBad);
+    setBusy(true);
+    setErr(null);
+    try {
+      setV(await sendVideo(subject, id, to));
+      setLink(null);
+    } catch (e) {
+      setErr(errText(e, lang === 'en'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ gap: space[1] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        {link === null ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${v ? w.vChange : w.vAdd}: ${name}`} disabled={busy} onPress={() => setLink('')} style={[styles.btn, styles.bare]}>
+            <Text style={styles.link}>{v ? w.vChange : w.vAdd}</Text>
+          </Pressable>
+        ) : null}
+        {v ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${w.vRemove}: ${name}`} disabled={busy} onPress={() => void save(null)} style={[styles.btn, styles.bare]}>
+            <Text style={[styles.link, { color: colors.danger }]}>{w.vRemove}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {link !== null ? (
+        <>
+          <TextInput value={link} onChangeText={(x) => setLink(x.trim())} maxLength={300} keyboardType="url" autoCapitalize="none" autoCorrect={false} accessibilityLabel={w.video} placeholder="https://youtu.be/…" placeholderTextColor={colors.ink3} style={[styles.input, { minHeight: 48 }]} />
+          <Text style={styles.small}>{w.videoHint}</Text>
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Button label={w.vSave} variant="secondary" size="sm" fullWidth={false} loading={busy} disabled={!link} onPress={() => void save(link)} />
+            <Button label={w.cancel} variant="ghost" size="sm" fullWidth={false} disabled={busy} onPress={() => { setLink(null); setErr(null); }} />
+          </View>
+        </>
+      ) : null}
+      {v ? <Text style={[styles.small, v.status === 'REJECTED' && { color: colors.danger }]}>{v.status === 'PENDING' ? w.vWait : v.status === 'REJECTED' ? w.vNo(v.reason ?? '') : w.vOk}</Text> : null}
+      {err ? <Text style={styles.err}>{err}</Text> : null}
     </View>
   );
 }
@@ -270,5 +356,6 @@ const styles = StyleSheet.create({
   star: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 64, borderWidth: 1, borderColor: colors.line2, borderRadius: radius.md, padding: space[3], fontSize: t.md, color: colors.ink, textAlignVertical: 'top' },
   pick: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  bare: { borderColor: 'transparent', paddingHorizontal: 0 },
   btn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.em700 },
 });

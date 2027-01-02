@@ -1,14 +1,19 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { listingWords } from '@fb/shared-types/dist/listing-words';
 import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { sellerItems } from '@/lib/i18n/ns/sellerItems';
+import { PhotoPick } from '../service/PhotoPick';
 import { buttonClass } from '../ui';
+import { ItemForm, type ItemDraft } from './ItemForm';
 
 type Hit = { id: number; name: string; nameHi: string | null; pack: string | null; categoryHi: string | null; packs: { id: number; label: string }[]; mine: { offerId: number; variantId: number | null; status: string }[] };
-type Offer = { id: number; name: string; nameHi: string | null; packHi: string | null; price: string; stockQty: number; codEnabled: boolean; status: string; reason: string | null };
+type Draft = { categoryId: number; description: string | null; brand: string | null; unit: string; unitValue: number };
+type Offer = { id: number; productId: number; name: string; nameHi: string | null; packHi: string | null; price: string; stockQty: number; codEnabled: boolean; status: string; reason: string | null; image: string | null; category: string | null; categoryHi: string | null; draft: Draft | null };
 type Req = { id: number; name: string; pack: string; price: string; status: string; reason: string | null };
 
 const MONEY = /^\d{1,7}(\.\d{1,2})?$/;
@@ -16,10 +21,12 @@ const field = 'h-12 w-full rounded-lg border border-line bg-white px-3 text-base
 
 /**
  * v2 P9b (C153, A35) — "मेरा सामान": the shop lists its price/stock on catalog items, edits stock or price
- * (a price change goes back for approval), and asks for items that are not in the catalog yet.
+ * (a price change goes back for approval). C311 — an item we do not have yet it puts up itself, in one of our categories.
  */
-export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
+export function SellerItems({ lang, medical = false, care = false }: { lang: Lang; medical?: boolean; care?: boolean }): React.ReactNode {
   const t = pickNs(lang, { sellerItems }).sellerItems;
+  const w = listingWords[lang];
+  const [open, setOpen] = useState<ItemDraft | 'new' | null>(null);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [pick, setPick] = useState<Hit | null>(null);
@@ -27,7 +34,6 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
   const [offers, setOffers] = useState<Offer[]>([]);
   const [edits, setEdits] = useState<Record<number, { price: string; stock: string }>>({});
   const [reqs, setReqs] = useState<Req[]>([]);
-  const [req, setReq] = useState({ name: '', pack: '', price: '', stock: '', note: '' });
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -93,17 +99,12 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
     }
   };
 
-  const sendReq = async (): Promise<void> => {
-    if (!MONEY.test(req.price) || Number(req.price) <= 0 || !/^\d{1,6}$/.test(req.stock)) {
-      setErr(t.bad);
-      return;
-    }
-    const done = await run(
-      'req',
-      () => call('/seller/product-requests', { method: 'POST', body: { name: req.name.trim(), pack: req.pack.trim(), price: req.price, stockQty: Number(req.stock), note: req.note.trim() || null } }),
-      t.reqSent,
-    );
-    if (done) setReq({ name: '', pack: '', price: '', stock: '', note: '' });
+  const openDraft = (o: Offer): void => {
+    const d = o.draft!;
+    setErr(null);
+    setOk(null);
+    setOpen({ productId: o.productId, categoryId: d.categoryId, name: o.name, nameHi: o.nameHi ?? '', description: d.description ?? '', unit: d.unit, unitValue: String(d.unitValue), price: o.price, stock: String(o.stockQty), cod: o.codEnabled });
+    window.scrollTo({ top: 0 });
   };
 
   const name = (n: string, h: string | null): string => (lang === 'hi' ? (h ?? n) : n);
@@ -113,8 +114,29 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
       {err ? <p role="alert" className="text-base text-danger">{err}</p> : null}
       {ok ? <p role="status" className="fb-card bg-em-50 p-3 text-base text-em-700">{ok}</p> : null}
 
+      {medical ? <Link href="/seller/dawa" className="fb-card block p-3 text-base font-semibold">{w.medHere} →</Link> : null}
+      {care ? <Link href="/seller/jaanch" className="fb-card block p-3 text-base font-semibold">{w.careHere} →</Link> : null}
+      {open ? (
+        <ItemForm
+          key={open === 'new' ? 'new' : open.productId}
+          lang={lang}
+          draft={open === 'new' ? null : open}
+          onClose={() => setOpen(null)}
+          onDone={(said) => {
+            setOpen(null);
+            setErr(null);
+            setOk(said);
+            void reload();
+          }}
+        />
+      ) : (
+        <button type="button" onClick={() => { setOk(null); setErr(null); setOpen('new'); }} className={buttonClass('primary', 'lg', true)}>
+          + {w.newOpen}
+        </button>
+      )}
+
       <section className="fb-card space-y-3 p-4">
-        <h2 className="text-lg font-bold">{t.listTitle}</h2>
+        <h2 className="text-lg font-bold">{w.orCatalog}</h2>
         <p className="text-base text-ink-2">{t.listLead}</p>
         {pick ? (
           <div className="space-y-2">
@@ -200,7 +222,9 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
                 </p>
                 <span className={`rounded-sm px-2 py-0.5 text-sm ${o.status === 'APPROVED' ? 'bg-em-50 text-em-700' : o.status === 'PENDING' ? 'bg-au-50 text-au-700' : 'bg-paper-2 text-ink-2'}`}>{t.status[o.status] ?? o.status}</span>
               </div>
+              {o.category ? <p className="text-sm text-ink-3">{lang === 'hi' ? (o.categoryHi ?? o.category) : o.category}</p> : null}
               {o.reason ? <p className="text-sm text-danger">{o.reason}</p> : null}
+              {o.status !== 'REMOVED' ? <PhotoPick lang={lang} subject="OFFER" id={o.id} name={name(o.name, o.nameHi)} now={o.image} /> : null}
               {o.status !== 'REMOVED' ? (
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="block text-sm">
@@ -231,6 +255,19 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
                   >
                     {t.save}
                   </button>
+                  {o.draft ? (
+                    <button type="button" disabled={busy !== null} onClick={() => openDraft(o)} className={buttonClass('secondary', 'md')}>{w.edit}</button>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => {
+                      if (window.confirm(w.removeSure(name(o.name, o.nameHi)))) void run(`r${o.id}`, () => call(`/seller/offers/${o.id}`, { method: 'DELETE' }), w.removed);
+                    }}
+                    className={`${buttonClass('ghost', 'md')} text-danger`}
+                  >
+                    {w.remove}
+                  </button>
                 </div>
               ) : null}
               {e.price !== o.price ? <p className="text-sm text-ink-3">{t.priceNote}</p> : null}
@@ -239,36 +276,9 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
         })}
       </section>
 
-      <section className="fb-card space-y-3 p-4">
-        <h2 className="text-lg font-bold">{t.reqTitle}</h2>
-        <p className="text-base text-ink-2">{t.reqLead}</p>
-        <label className="block text-sm">
-          {t.reqName}
-          <input className={`${field} mt-1`} value={req.name} maxLength={150} onChange={(e) => setReq({ ...req, name: e.target.value })} />
-        </label>
-        <label className="block text-sm">
-          {t.reqPack}
-          <input className={`${field} mt-1`} value={req.pack} maxLength={60} onChange={(e) => setReq({ ...req, pack: e.target.value })} />
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block text-sm">
-            {t.price}
-            <input className={`${field} mt-1 tabular-nums`} inputMode="decimal" value={req.price} onChange={(e) => setReq({ ...req, price: e.target.value.replace(/[^\d.]/g, '') })} />
-          </label>
-          <label className="block text-sm">
-            {t.stock}
-            <input className={`${field} mt-1 tabular-nums`} inputMode="numeric" value={req.stock} onChange={(e) => setReq({ ...req, stock: e.target.value.replace(/\D/g, '') })} />
-          </label>
-        </div>
-        <label className="block text-sm">
-          {t.reqNote}
-          <input className={`${field} mt-1`} value={req.note} maxLength={500} onChange={(e) => setReq({ ...req, note: e.target.value })} />
-        </label>
-        <button type="button" className={buttonClass('primary', 'md')} disabled={busy !== null || req.name.trim().length < 2 || !req.pack.trim()} onClick={() => void sendReq()}>
-          {t.reqSend}
-        </button>
-        {reqs.length ? (
-          <div className="space-y-1 pt-2">
+      {/* asked for in the old way, before a shop could list by itself */}
+      {reqs.length ? (
+          <div className="fb-card space-y-1 p-4">
             <p className="font-semibold">{t.reqs}</p>
             <ul className="space-y-1">
               {reqs.map((r) => (
@@ -280,7 +290,6 @@ export function SellerItems({ lang }: { lang: Lang }): React.ReactNode {
             </ul>
           </div>
         ) : null}
-      </section>
     </div>
   );
 }

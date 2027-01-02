@@ -106,9 +106,12 @@ describe('text overrides (A32)', () => {
     const nsDir = join(process.cwd(), '../web/src/lib/i18n/ns'); // tests run from apps/api
     const names = readdirSync(nsDir).filter((f) => f.endsWith('.ts')).map((f) => f.slice(0, -3));
     const listed = new Set(Object.keys(I18N_DEFAULTS).map((k) => k.split('.')[0]));
+    assert.ok(I18N_DEFAULTS['header.voiceHint'], 'header is in two files, all its words are here');
     for (const n of names) {
       const src = readFileSync(join(nsDir, `${n}.ts`), 'utf8');
-      if (/:\s*'[^']+'/.test(src)) assert.ok(listed.has(n), `namespace ${n} missing from i18n-keys.ts`);
+      // the exported name is the namespace; a page that needs few of its words may keep them in a file of their own
+      const ns = /export const (\w+) = \{ hi, en \}/.exec(src)?.[1] ?? n;
+      if (/:\s*'[^']+'/.test(src)) assert.ok(listed.has(ns), `namespace ${ns} missing from i18n-keys.ts`);
     }
   });
 });

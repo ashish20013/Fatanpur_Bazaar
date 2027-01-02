@@ -3,11 +3,12 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/RootNavigator';
-import { contactWords, type MfaChallenge } from '@fb/shared-types';
+import { contactWords, type MailConfirm, type MfaChallenge } from '@fb/shared-types';
 import { LockStep } from '../../components/LockStep';
-import { useAuth } from '../../store/auth';
+import { MailConfirmStep } from '../../components/MailConfirmStep';
+import { useAuth, type VerifyResult } from '../../store/auth';
 import { ApiError } from '../../services/api';
-import { navigationRef } from '../../navigation/ref';
+import { goBackTo, keepPlace, placeUnder, type Place } from '../../navigation/afterLogin';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { colors, space, type as t } from '../../theme/tokens';
@@ -50,6 +51,7 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
   });
   const [loading, setLoading] = useState(false);
   const [lock, setLock] = useState<MfaChallenge | null>(null);
+  const [ask, setAsk] = useState<MailConfirm | null>(null);
   const [resendLeft, setResendLeft] = useState(resendAfter);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -64,12 +66,13 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     if (otp.length < 6 || otp.length > 8) return; // 6 for customers; Play-review/test codes may be 8
     setError(null);
     setLoading(true);
+    place.current = placeUnder(navigation.getState());
     try {
       const code = referralOn && /^[A-Z2-9]{6,12}$/.test(referral.trim()) ? referral.trim() : undefined;
       const r = mail ? await verifyMail(to, otp, code, code ? refSource : undefined) : await verifyOtp(to, otp, undefined, code, code ? refSource : undefined);
       void clearInvite();
-      if ('mfa' in r) setLock(r);
-      else goIn(r.isNewUser);
+      if ('confirm' in r) setAsk(r);
+      else proved(r);
     } catch (e) {
       setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
     } finally {
@@ -77,21 +80,17 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     }
   };
 
-  const goIn = (isNewUser: boolean): void => {
-    /*
-     * Say where to go, rather than hoping a re-render lands somewhere sensible.
-     *
-     * `reset` and not `navigate`: the login screens must leave the stack behind them, so the
-     * back button from the shop does not walk back into an OTP form for a session that
-     * already exists.
-     *
-     * A brand-new account goes to the address screen; anybody who already shops here — on the
-     * website or in the app — goes straight to the goods. They have a profile and an address
-     * on file already and must never be asked for them a second time.
-     */
-    if (navigationRef.isReady()) {
-      navigationRef.reset({ index: 0, routes: [{ name: isNewUser ? 'Setup' : 'Tabs' }] });
-    }
+  // taken before the session exists: the moment staff are logged in, the "panel or shopping?" question replaces this stack
+  const place = useRef<Place[]>([]);
+
+  /** The login screens leave the stack and everything under them stays: he is back where he pressed "login" (C316). */
+  const goIn = (isNewUser: boolean, staff: boolean): void => {
+    if (staff) keepPlace(place.current);
+    else goBackTo(place.current, isNewUser);
+  };
+  const proved = (r: VerifyResult | MfaChallenge): void => {
+    if ('mfa' in r) setLock(r);
+    else goIn(r.isNewUser, r.user.role !== 'CUSTOMER');
   };
 
   const resend = async (): Promise<void> => {
@@ -105,7 +104,8 @@ export default function OtpScreen({ route, navigation }: NativeStackScreenProps<
     }
   };
 
-  if (lock) return <LockStep challenge={lock} onIn={() => goIn(false)} onBack={() => navigation.goBack()} />;
+  if (lock) return <LockStep challenge={lock} onIn={() => goIn(false, true)} onBack={() => navigation.goBack()} />;
+  if (ask) return <MailConfirmStep ask={ask} onIn={proved} onBack={() => navigation.goBack()} />;
 
   return (
     <SafeAreaView style={styles.safe}>

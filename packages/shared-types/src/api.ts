@@ -96,6 +96,17 @@ export interface MfaChallenge {
   ticket: string;
   expiresIn: number;
 }
+/**
+ * C315 — the mailbox is his, and his own account is known, but the number has to say so too: the email was only typed there and
+ * never proved (LINK), or the account opens a panel and has no second lock (STAFF). A code has gone to that number.
+ */
+export interface MailConfirm {
+  confirm: 'LINK' | 'STAFF';
+  ticket: string;
+  expiresIn: number;
+  /** "••••••1234" */
+  phone: string;
+}
 export interface MfaSetup {
   secret: string;
   uri: string;
@@ -652,6 +663,25 @@ export interface ShopCard {
   ratingCount: number;
   itemCount: number;
 }
+
+/** C313 — one name in the "our shops" line: a shop, a medical store, a test centre or hospital, a worker or a doctor. */
+export interface PartnerCard {
+  kind: 'SHOP' | 'MEDICAL' | 'CARE' | 'WORKER' | 'DOCTOR';
+  name: string;
+  nameHi: string | null;
+  /** the website path of its page; the app opens the same path as a screen */
+  href: string;
+}
+
+/** C311 — what a shop may list goods in, and the sizes it can pick from. */
+export interface ListingCategory {
+  id: number;
+  name: string;
+  nameHi: string | null;
+  parentId: number | null;
+}
+export const ITEM_UNITS = ['kg', 'g', 'litre', 'ml', 'piece', 'packet', 'dozen', 'bundle', 'box', 'bottle', 'bag', 'pair', 'set', 'metre'] as const;
+export type ItemUnit = (typeof ITEM_UNITS)[number];
 
 /** v2 P3d — a customer's words in the band above the footer (Global Admin → Testimonials). */
 export interface Testimonial {
@@ -1359,7 +1389,8 @@ export interface WorkType {
   people: number;
 }
 // ── C234, C235: the photo and the reviews of a service ──
-export const PHOTO_SUBJECTS = ['WORK_AD', 'CARE_SERVICE', 'SELLER', 'DOCTOR', 'LISTING', 'VEHICLE'] as const;
+/** OFFER = what a shop sells (its offer's id), MED_ITEM = a medicine of a medical store */
+export const PHOTO_SUBJECTS = ['WORK_AD', 'CARE_SERVICE', 'SELLER', 'DOCTOR', 'LISTING', 'VEHICLE', 'OFFER', 'MED_ITEM'] as const;
 export type PhotoSubject = (typeof PHOTO_SUBJECTS)[number];
 export const REVIEW_SUBJECTS = ['WORKER', 'RIDER', 'DOCTOR', 'SELLER', 'LISTING'] as const;
 export type ReviewSubject = (typeof REVIEW_SUBJECTS)[number];
@@ -1369,6 +1400,8 @@ export interface CardExtras {
   talk?: { chat: boolean; call: boolean };
   /** 600×600 and 300×300; null = no accepted photo */
   photo: { url: string; sm: string } | null;
+  /** C312 — YouTube id of an accepted video */
+  video?: string | null;
   /** null = nobody has said anything yet */
   rating: { avg: string; count: number } | null;
 }
@@ -1377,6 +1410,13 @@ export interface ServicePhoto {
   subjectId: number;
   url: string;
   sm: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reason: string | null;
+}
+export interface ServiceVideo {
+  subject: PhotoSubject;
+  subjectId: number;
+  youtubeId: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   reason: string | null;
 }

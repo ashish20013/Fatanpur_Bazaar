@@ -10,3 +10,9 @@ export function safeNext(next: unknown): string | null {
   if (/[\u0000-\u001f\\]/.test(next)) return null;
   return next;
 }
+
+/** The login link of the page he is on, so that he comes back to it (only in the browser). */
+export function loginHref(of: Window = window): string {
+  const here = of.location.pathname + of.location.search;
+  return here === '/' || !safeNext(here) ? '/login?next=/' : `/login?next=${encodeURIComponent(here)}`;
+}

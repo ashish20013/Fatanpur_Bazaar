@@ -34,7 +34,7 @@ export interface StoredImage {
 export class ImagesService {
   constructor(@Inject(ENV) private readonly env: Env) {}
 
-  async storeProductImage(buf: Buffer, slug: string, kind: ImageKind = 'products'): Promise<StoredImage> {
+  async storeProductImage(buf: Buffer, slug: string, kind: ImageKind = 'products', light = false): Promise<StoredImage> {
     // The hard ceiling first, before sharp is asked to decode anything: a 40 MB file must be
     // refused on its length alone, not after the server has tried to build a bitmap out of it.
     if (buf.length > this.env.UPLOAD_MAX_MB * 1024 * 1024) throw new AppError('PAYLOAD_TOO_LARGE');
@@ -69,7 +69,7 @@ export class ImagesService {
       for (const w of widths) {
         const file = `${base}-${w}.webp`;
         // Product shots are squared (1:1 grid, zero CLS); banners keep the 6.4:1 advertising strip.
-        const square = kind === 'products' ? await productSquare(buf, w) : null;
+        const square = kind === 'products' || light ? await productSquare(buf, w) : null;
         const pipeline = square ?? openPhoto(buf).rotate().resize(kind === 'banners' ? { width: w, height: Math.round(w / 6.4), fit: 'cover' } : { width: w, height: w, fit: 'cover', position: 'attention' });
         /*
          * The rail loads six to eleven category pictures before anything is tapped, so their weight is
@@ -79,7 +79,7 @@ export class ImagesService {
          * before it is bought and keeps the higher setting.
          */
         const quality = kind === 'categories' && w <= 320 ? 72 : 82;
-        const target = kind === 'products' || kind === 'board' ? PRODUCT_TARGET_BYTES[w] : undefined;
+        const target = kind === 'products' || kind === 'board' || light ? PRODUCT_TARGET_BYTES[w] : undefined;
         const out = target ? await fitToBytes(pipeline, target, kind === 'board') : await pipeline.webp({ quality }).toBuffer({ resolveWithObject: true });
         await writeFile(join(dir, file), out.data);
         if (w === 600) w600 = { width: out.info.width, height: out.info.height };

@@ -31,6 +31,8 @@ export interface MedItemCard {
   /** "2027-08" — the month printed on the pack that runs out first */
   expiry: string;
   store: { id: number; name: string; isOpen: boolean; deliveryFee: string; deliveryMin: number };
+  photo?: CardExtras['photo'];
+  video?: string | null;
 }
 /** the store's own line (and the admin's) */
 export interface MedItemMine extends Omit<MedItemCard, 'store' | 'inStock'> {

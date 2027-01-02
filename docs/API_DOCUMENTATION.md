@@ -652,6 +652,9 @@ Assignment `items` now carry `itemId`. Public settings: `complaint_window_min`, 
 | GET/POST | `/seller/offers` | POST `{productId, variantId?, price, stockQty, codEnabled?, buyEnabled?}` → PENDING offer of the caller's shop |
 | PATCH | `/seller/offers/:id` | `{price?, stockQty?, codEnabled?, buyEnabled?}`; another shop's → 404; price change → PENDING |
 | GET/POST | `/seller/product-requests` | POST `{name, pack, price, stockQty, categoryId?, note?}` |
+| GET | `/seller/categories` | C311 — `{categories, preferred}`: our live goods categories a shop may list in |
+| POST/PUT | `/seller/items` · `/seller/items/:productId` | C311 — a shop's own new item `{categoryId, name, nameHi?, description?, brand?, unit, unitValue, price, stockQty, codEnabled?}` → `{productId, offerId}`; PUT only until it is accepted. Photo and video follow under `OFFER/:offerId` |
+| DELETE | `/seller/offers/:id` | the shop stops selling it; a never accepted item goes altogether |
 | GET | `/admin/product-requests?status=NEW|DONE|REJECTED` | products.view, paged |
 | POST | `/admin/product-requests/:id/done` · `/reject` | products.manage; `{productId?}` / `{reason}` |
 | — | `POST /partners/applications` | new optional `categorySlug` (SELLER) |
@@ -916,3 +919,11 @@ The same `/care` routes; a list without `kind` means test centres only.
 - `POST /chats/<what>/:ref` opens the talk. `shop`: the customer sends `FB-….<sellerId>`, the shop `FB-…`. 409 `{reason: 'OFF'}` when neither chat nor call is allowed.
 - `ChatView.watched`; `ChatView.blocked` also `OFF` and `THEY_START`.
 - `GET /admin/talk-rules` (Global Admin) → `TalkAdminView` · `GET /admin/talk-rules/person/:id` and `PUT /admin/talk-rules {service, scope: ALL | CATEGORY | LISTING, refKey, chat, call, watch, handlerId}` (`partners.review`; other scopes than LISTING only the Global Admin). All four empty = the rule goes.
+
+## Videos, the "our shops" line, the owner's edits, email confirm (C311–C315)
+
+- `GET /service-videos` (mine) · `PUT /service-videos/:subject/:id` `{link: "https://youtu.be/…" | null}` · `GET /admin/feedback?what=VIDEOS&waiting=1|0` · `POST /admin/feedback/videos/:id` `{ok, reason?}` (content.manage). New subjects for photo and video: `OFFER`, `MED_ITEM`.
+- `GET /catalog/partners` (public) → `[{kind: SHOP|MEDICAL|CARE|WORKER|DOCTOR, name, nameHi, href}]`.
+- `GET /admin/products?sellerId=` — goods of one shop; rows carry `shop`, `shopStatus`.
+- `PATCH /admin/listed/:subject/:id` `{name?, about?, price?, stockQty?, rxRequired?}` · `POST /admin/listed/:subject/:id/remove` `{reason}` — subject `MED_ITEM`, `CARE_SERVICE`, `WORK_AD`; Global Admin only.
+- `POST /auth/mail/verify` with `canConfirm: true` may answer `{confirm: LINK|STAFF, ticket, expiresIn, phone: "••••••1234"}`. Then `POST /auth/mail/confirm` `{ticket, otp}` or `{ticket, fresh: true}` → a login.

@@ -1,6 +1,7 @@
-import { packName, packText, plainCode } from '@fb/shared-types';
+import { packName, packText, plainCode, youtubeWatchUrl } from '@fb/shared-types';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { assetUrl } from '../../config';
 import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Check, Empty, Field, Pill, TextField } from '../../components/admin/AdminKit';
@@ -38,9 +39,16 @@ interface Offer {
   defaultPrice?: string;
   /** the pack it is for, when the product has more than one */
   pack?: string | null;
+  /** C311 — the shop's own item, never on sale before */
+  isNew?: boolean;
+  category?: string | null;
+  description?: string | null;
+  image?: string | null;
+  photo?: { url: string; sm: string } | null;
+  youtubeId?: string | null;
 }
 interface ProductOffers {
-  product: { id: number; name: string; itemType: string; pinnedSellerId: number | null };
+  product: { id: number; name: string; itemType: string; pinnedSellerId: number | null; listedBy?: number | null };
   default: { sellerId: number; sellerName: string; price: string; stockQty: number };
   offers: Offer[];
 }
@@ -72,7 +80,7 @@ interface ProductHit {
   itemType: string;
 }
 
-const ACTIONS = { approve: 'Approve', reject: 'Reject', remove: 'Remove', PAUSED: 'Pause', ARCHIVED: 'Archive' } as const;
+const ACTIONS = { approve: 'Approve', reject: 'Reject', remove: 'Remove', PAUSED: 'Block', ARCHIVED: 'Archive' } as const;
 
 type ProductRequest = { id: number; sellerName: string; categoryHi: string | null; name: string; pack: string; price: string; stockQty: number; note: string | null };
 
@@ -186,14 +194,18 @@ export default function AdminSellersScreen(): React.JSX.Element {
         </Card>
       ) : null}
 
-      <Text style={styles.h2}>Offers to review · {queue.length}</Text>
+      <Text style={styles.h2}>Goods to review · {queue.length}</Text>
       {queue.length === 0 ? <Empty text="Nothing to review" /> : null}
       {queue.map((o) => (
         <Card key={o.id}>
+          {o.isNew ? <Pill text={`New item${o.category ? ` in ${o.category}` : ''}`} tone="warn" /> : null}
+          {o.photo || o.image ? <Image source={{ uri: assetUrl(o.photo?.url ?? o.image!) }} accessibilityLabel={o.product?.name} style={styles.photo} /> : o.isNew ? <Text style={styles.err}>No photo</Text> : null}
           <Text style={styles.bold}>{o.product?.nameHi ?? o.product?.name ?? `#${o.productId}`} · {o.seller.nameHi ?? o.seller.name}</Text>
           <Text style={styles.meta}>
             {o.pack ? `${o.pack} · ` : ''}₹{o.price} · stock {o.stockQty}{o.defaultPrice ? ` · Fatanpur Bazaar ₹${o.defaultPrice}` : ''} · {o.codEnabled ? 'COD' : 'no COD'}
           </Text>
+          {o.isNew && o.description ? <Text style={styles.meta}>{o.description}</Text> : null}
+          {o.youtubeId ? <Btn label="Watch the video" tone="secondary" onPress={() => void Linking.openURL(youtubeWatchUrl(o.youtubeId!)).catch(() => undefined)} /> : null}
           <View style={styles.row}>
             <Btn label="Approve" busy={busy === `o${o.id}`} onPress={() => review(o, 'approve')} />
             <Btn label="Reject" tone="secondary" onPress={() => review(o, 'reject')} />
@@ -230,7 +242,7 @@ export default function AdminSellersScreen(): React.JSX.Element {
         <Card key={s.id}>
           <View style={styles.headRow}>
             <Text style={[styles.bold, { flex: 1 }]} numberOfLines={1}>{s.nameHi ?? s.name}</Text>
-            {s.isDefault ? <Pill text="Default" tone="ok" /> : <Pill text={s.status} tone={s.status === 'ACTIVE' ? 'ok' : 'warn'} />}
+            {s.isDefault ? <Pill text="Default" tone="ok" /> : <Pill text={s.status === 'PAUSED' ? 'Blocked' : plainCode(s.status)} tone={s.status === 'ACTIVE' ? 'ok' : 'warn'} />}
           </View>
           <Text style={styles.meta}>
             {s.commissionPct}% · {s.codEnabled ? 'COD' : 'no COD'}{s.isDefault ? '' : ` · ${s.approvedOffers ?? 0} live · ${s.pendingOffers ?? 0} pending`}
@@ -267,11 +279,11 @@ export default function AdminSellersScreen(): React.JSX.Element {
           )}
           {s.isDefault ? null : s.status === 'ACTIVE' ? (
             <View style={styles.row}>
-              <Btn label="Pause" tone="secondary" onPress={() => setStatus(s, 'PAUSED')} />
+              <Btn label="Block" tone="secondary" onPress={() => setStatus(s, 'PAUSED')} />
               <Btn label="Archive" tone="secondary" onPress={() => setStatus(s, 'ARCHIVED')} />
             </View>
           ) : (
-            <Btn label="Activate" tone="secondary" busy={busy === `s${s.id}`} onPress={() => setStatus(s, 'ACTIVE')} />
+            <Btn label="Start again" tone="secondary" busy={busy === `s${s.id}`} onPress={() => setStatus(s, 'ACTIVE')} />
           )}
         </Card>
       ))}
@@ -290,11 +302,11 @@ export default function AdminSellersScreen(): React.JSX.Element {
         <Card>
           <Text style={styles.bold}>{po.product.name}</Text>
           <Text style={styles.meta}>{pin === null ? 'Best seller: automatic' : 'Best seller: pinned'}</Text>
-          <View style={styles.offer}>
+          {po.product.listedBy ? null : <View style={styles.offer}>
             <Text style={styles.bold}>{po.default.sellerName} <Text style={styles.meta}>(default)</Text></Text>
             <Text style={styles.meta}>₹{po.default.price} · stock {po.default.stockQty}</Text>
             <Btn label={pin === po.default.sellerId ? 'Unpin' : 'Pin'} tone="secondary" onPress={() => setPin(pin === po.default.sellerId ? null : po.default.sellerId)} />
-          </View>
+          </View>}
           {po.offers.map((o) => (
             <View key={o.id} style={styles.offer}>
               <Text style={styles.bold}>{o.seller.nameHi ?? o.seller.name} <Text style={styles.meta}>· {plainCode(o.status)}</Text></Text>
@@ -368,7 +380,8 @@ export default function AdminSellersScreen(): React.JSX.Element {
         </Card>
       ) : null}
 
-      {po && packs && packs.base.itemType === 'PRODUCT' ? (
+      {/* a shop's own item has one size, with that shop's price and stock */}
+      {po && !po.product.listedBy && packs && packs.base.itemType === 'PRODUCT' ? (
         <Card>
           <Text style={styles.bold}>Packs / sizes</Text>
           <Text style={styles.meta}>Every pack has its own name, quantity, price and stock. Two packs of the same quantity need different names.</Text>
@@ -421,6 +434,7 @@ export default function AdminSellersScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   help: { fontSize: t.sm, color: colors.ink3, marginBottom: space[3] },
   h2: { fontSize: t.lg, fontWeight: '700', color: colors.ink, marginTop: space[4], marginBottom: space[2] },
+  photo: { width: 160, height: 160, borderRadius: radius.md, backgroundColor: colors.paper2 },
   bold: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   meta: { fontSize: t.sm, color: colors.ink3 },
   err: { fontSize: t.md, color: colors.danger, marginTop: space[2] },

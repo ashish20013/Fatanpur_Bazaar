@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import type { AuthUser, MailButton, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
+import type { AuthUser, MailButton, MailConfirm, MfaChallenge, OtpSendResponse } from '@fb/shared-types';
 import { contactWords } from '@fb/shared-types/dist/contact-words';
 import { cleanEmail } from '@fb/shared-types/dist/email';
 import { copiedOtp } from '@fb/shared-types/dist/otp-text';
@@ -15,7 +15,7 @@ import { voiceGuide as nsVoiceGuide } from '@/lib/i18n/ns/voiceGuide';
 import { safeNext } from '@/lib/safe-next';
 import { GuideBar } from './GuideBar';
 import { TypoHint } from './ContactAdd';
-import { panelsOf } from '@/lib/panels';
+import { panelsOf, roleOfPath } from '@/lib/panels';
 import { Icon } from './icons';
 import { buttonClass } from './ui';
 
@@ -30,6 +30,7 @@ interface VerifyOut {
 }
 
 const LockStep = dynamic(() => import('./LockStep').then((m) => m.LockStep));
+const MailConfirmStep = dynamic(() => import('./MailConfirmStep').then((m) => m.MailConfirmStep));
 
 export async function post<T>(action: string, body: Record<string, unknown>): Promise<T> {
   let res: Response;
@@ -96,6 +97,7 @@ export function LoginForm({ lang, next, guideOn = false, mailButton = 'NONE' }: 
    * theirs, and the two buttons cost them one tap.
    */
   const [lock, setLock] = useState<MfaChallenge | null>(null);
+  const [confirm, setConfirm] = useState<MailConfirm | null>(null);
   const [choice, setChoice] = useState<{ user: AuthUser; redirect: string } | null>(null);
 
   useEffect(() => {
@@ -157,25 +159,14 @@ export function LoginForm({ lang, next, guideOn = false, mailButton = 'NONE' }: 
     setBusy(true);
     setErr(null);
     try {
-      const r = await post<VerifyOut | MfaChallenge>(mail ? 'mail-verify' : 'otp-verify', {
-        ...(mail ? { email } : { phone }),
+      const r = await post<VerifyOut | MfaChallenge | MailConfirm>(mail ? 'mail-verify' : 'otp-verify', {
+        ...(mail ? { email, canConfirm: true } : { phone }),
         otp,
         referralCode: referral.trim() || undefined,
         referralSource: referral.trim() ? (refFromLink ? 'LINK' : 'CODE') : undefined,
       });
-      if ('mfa' in r) {
-        setLock(r);
-        return;
-      }
-      // ⚠️ Redirect backend ke role se aata hai — client apna role tay nahi karta.
-      // ⚠️ `next` is sanitised: only same-site paths (no //host, no scheme) — no open redirect.
-      if (r.user.role === 'CUSTOMER') {
-        go(safeNext(next) ?? r.redirect);
-        return;
-      }
-      // Staff choose. This is presentation only — which screens they may actually open is decided
-      // by the guards on the server, and picking "shop as a customer" takes nothing away from them.
-      setChoice({ user: r.user, redirect: r.redirect });
+      if ('confirm' in r) setConfirm(r);
+      else proved(r);
     } catch (e) {
       setErr(e instanceof Error ? e.message : t.common.error);
     } finally {
@@ -183,15 +174,42 @@ export function LoginForm({ lang, next, guideOn = false, mailButton = 'NONE' }: 
     }
   }
 
+  /** Who he is stands; a second lock may still be in the way. */
+  function proved(r: Pick<VerifyOut, 'user' | 'redirect'> | MfaChallenge): void {
+    if ('mfa' in r) setLock(r);
+    else enter(r);
+  }
+
+  function enter(r: Pick<VerifyOut, 'user' | 'redirect'>): void {
+    // ⚠️ `next` is sanitised: only same-site paths (no //host, no scheme) — no open redirect.
+    const to = safeNext(next);
+    // ⚠️ Redirect backend ke role se aata hai — client apna role tay nahi karta.
+    if (r.user.role === 'CUSTOMER') return go(to ?? r.redirect);
+    // His session ran out inside a panel: that very page again (a full load, as the frame belongs to the role).
+    const area = to && roleOfPath(to.split('?')[0]!);
+    if (to && area && r.user.roles?.includes(area)) return location.assign(to);
+    // Staff choose. This is presentation only — which screens they may actually open is decided
+    // by the guards on the server, and picking "shop as a customer" takes nothing away from them.
+    setChoice({ user: r.user, redirect: r.redirect });
+  }
+
   const field =
     'h-12 w-full rounded border border-line-2 bg-card px-3 text-body outline-none transition-colors duration-150 focus:border-em-600';
+
+  function restart(): void {
+    setLock(null);
+    setConfirm(null);
+    setStep('phone');
+    setOtp('');
+  }
 
   function go(to: string): void {
     router.replace(to);
     router.refresh();
   }
 
-  if (lock && !choice) return <LockStep lang={lang} challenge={lock} onDone={(r) => setChoice(r)} onBack={() => { setLock(null); setStep('phone'); setOtp(''); }} />;
+  if (lock && !choice) return <LockStep lang={lang} challenge={lock} onDone={enter} onBack={restart} />;
+  if (confirm && !lock && !choice) return <MailConfirmStep lang={lang} ask={confirm} onDone={proved} onBack={restart} />;
 
   if (choice) {
     const panels = panelsOf(choice.user.roles, lang);

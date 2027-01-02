@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { CareCentreCard } from '@fb/shared-types';
-import { CardPhoto, ServiceReviews } from '../../components/ServiceFeedback';
+import { CardPhoto, CardVideo, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { ErrorState } from '../../components/EmptyState';
@@ -30,6 +30,7 @@ export default function HospitalScreen({ route }: NativeStackScreenProps<Custome
       head={
         <>
           <CardPhoto photo={h.photo} alt={h.name} big />
+          <CardVideo video={h.video} lang={lang} />
           <Text style={styles.h1}>{h.name}</Text>
           <HospitalFacts h={h} lang={lang} />
           <ServiceReviews lang={lang} subject="SELLER" id={h.id} rating={h.rating} />

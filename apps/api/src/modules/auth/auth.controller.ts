@@ -8,7 +8,7 @@ import { ContactService } from './contact.service';
 import { MailCodeService } from './mail-code.service';
 import { TokenService, type DeviceInfo } from './token.service';
 import { MfaService } from './mfa.service';
-import { LinkMailSchema, LinkPhoneSchema, LinkPhoneSendSchema, MailSendSchema, MailVerifySchema, MfaCodeSchema, MfaLoginSchema, MfaTicketSchema, OtpSendSchema, OtpVerifySchema, RefreshSchema, type MailVerifyDto, type OtpSendDto, type OtpVerifyDto } from './auth.schemas';
+import { LinkMailSchema, LinkPhoneSchema, LinkPhoneSendSchema, MailConfirmSchema, MailSendSchema, MailVerifySchema, MfaCodeSchema, MfaLoginSchema, MfaTicketSchema, OtpSendSchema, OtpVerifySchema, RefreshSchema, type MailVerifyDto, type OtpSendDto, type OtpVerifyDto } from './auth.schemas';
 import type { z } from 'zod';
 
 /**
@@ -57,7 +57,16 @@ export class AuthController {
   @HttpCode(200)
   @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 90, windowSec: 900 })
   mailVerify(@Body(new ZodPipe(MailVerifySchema)) b: MailVerifyDto, @Req() req: AppRequest): Promise<unknown> {
-    return this.auth.verifyMail(b, deviceOf(req, b));
+    return this.contacts.mailLogin(b, deviceOf(req, b));
+  }
+
+  /** C315 — the second half of an email login that also needs the account's number. */
+  @Public()
+  @Post('mail/confirm')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'login:ip', by: 'ip', limit: 90, windowSec: 900 })
+  mailConfirm(@Body(new ZodPipe(MailConfirmSchema)) b: z.infer<typeof MailConfirmSchema>, @Req() req: AppRequest): Promise<unknown> {
+    return this.contacts.confirmMailLogin(b, deviceOf(req, b));
   }
 
   // ── joining the two in one account, for somebody logged in ──

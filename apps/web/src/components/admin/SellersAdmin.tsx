@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { youtubeWatchUrl } from '@fb/shared-types/dist/how-videos';
 import { call } from '@/lib/client';
-import { rupees } from '@/lib/format';
+import { PUBLIC_API_URL } from '@/lib/env';
+import { imageUrl, rupees } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { common as nsCommon } from '@/lib/i18n/ns/common';
@@ -46,6 +48,15 @@ export interface OfferRow {
   defaultPrice?: string;
   /** the pack it is for, when the product has more than one */
   pack?: string | null;
+  /** C311 — the shop's own item, never on sale before */
+  isNew?: boolean;
+  category?: string | null;
+  description?: string | null;
+  /** what the catalog already shows for this product */
+  image?: string | null;
+  /** the shop's own photo and video that wait with the offer, or are accepted */
+  photo?: { url: string; sm: string } | null;
+  youtubeId?: string | null;
 }
 
 const field = 'h-12 w-full rounded border border-line px-3 text-body';
@@ -113,8 +124,15 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
         ) : (
           <ul className="grid gap-2">
             {queue.map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-card p-3">
+              <li key={o.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-line bg-card p-3">
+                {o.photo || o.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- made at its final size by our own server
+                  <img src={imageUrl(o.photo?.url ?? o.image ?? null, PUBLIC_API_URL) ?? undefined} width={600} height={600} alt={o.product ? nm(o.product) : ''} loading="lazy" className="h-28 w-28 shrink-0 rounded-lg object-cover" />
+                ) : !o.isNew ? null : (
+                  <span className="grid h-28 w-28 shrink-0 place-items-center rounded-lg bg-paper-2 p-2 text-center text-sm text-danger">{t.staff.noPhoto}</span>
+                )}
                 <div className="min-w-0 flex-1">
+                  {o.isNew ? <p className="mb-1"><Badge tone="warn">{t.staff.newItem}</Badge>{o.category ? <span className="text-sm text-ink-2"> {t.staff.inCategory}: <b>{o.category}</b></span> : null}</p> : null}
                   <p className="font-semibold">
                     {o.product ? <Link href={`/admin/products/${o.product.id}`}>{nm(o.product)}</Link> : `#${o.productId}`} · {nm(o.seller)}
                   </p>
@@ -122,6 +140,8 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
                     {o.pack ? `${o.pack} · ` : ''}{rupees(o.price)} · {t.staff.stock} {o.stockQty}
                     {o.defaultPrice ? ` · ${t.staff.defaultPrice} ${rupees(o.defaultPrice)}` : ''} · {o.codEnabled ? 'COD' : t.staff.off}
                   </p>
+                  {o.isNew && o.description ? <p className="text-sm text-ink-2">{o.description}</p> : null}
+                  {o.youtubeId ? <a href={youtubeWatchUrl(o.youtubeId)} target="_blank" rel="noreferrer" className="text-base font-semibold text-em-700">▶ {t.staff.watchVideo}</a> : null}
                 </div>
                 <div className="flex gap-2">
                   <button type="button" disabled={a.busy !== null} onClick={() => review(o, 'approve')} className={buttonClass('primary', 'sm')}>{t.staff.approve}</button>
@@ -218,7 +238,7 @@ export function SellersAdmin({ lang, sellers, queue }: { lang: Lang; sellers: Se
                 </Td>
                 <Td>{s.commissionPct}%</Td>
                 <Td>{s.codEnabled ? t.staff.on : t.staff.off}</Td>
-                <Td>{s.isDefault ? '—' : t.staff.offersN(s.approvedOffers ?? 0, s.pendingOffers ?? 0)}</Td>
+                <Td>{s.isDefault ? '—' : <Link href={`/admin/products?sellerId=${s.id}`} className="font-semibold text-em-700">{t.staff.offersN(s.approvedOffers ?? 0, s.pendingOffers ?? 0)}</Link>}</Td>
                 <Td>
                   {s.isDefault ? null : s.status === 'ACTIVE' ? (
                     <span className="flex gap-2">

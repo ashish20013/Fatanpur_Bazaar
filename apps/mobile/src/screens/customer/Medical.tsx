@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MedItemCard, MedOrderView, MedStoreCard } from '@fb/shared-types';
-import { CardPhoto, ServiceReviews } from '../../components/ServiceFeedback';
+import { CardPhoto, CardVideo, ServiceReviews } from '../../components/ServiceFeedback';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
@@ -22,7 +22,7 @@ type Found = { items: MedItemCard[]; total: number };
 let kept: Bag = [];
 
 /** v2 P14g (C204, C205) — medicines of verified stores and a prescription for whichever has it (same as the website /medical). */
-export default function MedicalScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'Medical'>): React.JSX.Element {
+export default function MedicalScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'Medical'>): React.JSX.Element {
   const lang = useLang().lang === 'en' ? 'en' : 'hi';
   const m = medDict[lang];
   const { user } = useAuth();
@@ -30,7 +30,7 @@ export default function MedicalScreen({ navigation }: NativeStackScreenProps<Cus
   const [stores, setStores] = useState<MedStoreCard[] | null>(null);
   const [found, setFound] = useState<Found>({ items: [], total: 0 });
   const [q, setQ] = useState('');
-  const [store, setStore] = useState<number | null>(null);
+  const [store, setStore] = useState<number | null>(route.params?.store ?? null); // one store's own link ("our shops" line)
   const [bag, setBag] = useState<Bag>(kept);
   const [swap, setSwap] = useState<MedItemCard | null>(null);
   const [step, setStep] = useState<'list' | 'send' | 'parchi'>('list');
@@ -44,14 +44,14 @@ export default function MedicalScreen({ navigation }: NativeStackScreenProps<Cus
   const list = useCallback((text: string, storeId: number | null, page = 1) => api.get<Found>(`/med/items?page=${page}&q=${encodeURIComponent(text.trim())}${storeId ? `&store=${storeId}` : ''}`), []);
   const load = useCallback(async () => {
     try {
-      const [s, f] = await Promise.all([api.get<MedStoreCard[]>('/med/stores'), list('', null)]);
+      const [s, f] = await Promise.all([api.get<MedStoreCard[]>('/med/stores'), list('', route.params?.store ?? null)]);
       setStores(s);
       setFound(f);
       setErr(null);
     } catch (e) {
       setErr(errText(e, lang === 'en'));
     }
-  }, [lang, list]);
+  }, [lang, list, route.params?.store]);
   useEffect(() => void load(), [load]);
   const find = async (text: string, storeId: number | null, page = 1): Promise<void> => {
     setErr(null);
@@ -200,7 +200,7 @@ export default function MedicalScreen({ navigation }: NativeStackScreenProps<Cus
         {found.items.map((i) => (
           <View key={i.id} style={styles.card}>
             <View style={{ flexDirection: 'row', gap: space[3] }}>
-              <MedPic form={i.form} />
+              <CardPhoto photo={i.photo} alt={i.name} fallback={<MedPic form={i.form} />} />
               <View style={{ flex: 1 }}>
                 <View style={styles.between}>
                   <Text style={[styles.strong, { flex: 1 }]}>{i.name}</Text>
@@ -212,6 +212,7 @@ export default function MedicalScreen({ navigation }: NativeStackScreenProps<Cus
                 </Text>
               </View>
             </View>
+            <CardVideo video={i.video} lang={lang} />
             <View style={styles.between}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.strong}>{i.store.name}</Text>
@@ -253,6 +254,7 @@ export default function MedicalScreen({ navigation }: NativeStackScreenProps<Cus
               {m.licence} {s.licenceNo} · {m.pharmacist} {s.pharmacist}
             </Text>
             <CardPhoto photo={s.photo} alt={s.name} />
+            <CardVideo video={s.video} lang={lang} />
             <ServiceReviews lang={lang} subject="SELLER" id={s.id} rating={s.rating} />
           </View>
         ))}

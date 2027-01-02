@@ -201,12 +201,15 @@ export class CareService {
     if (ids.length) await conn('care_centre_depts').insert(ids.map((dept_id) => ({ seller_id: sellerId, dept_id })));
   }
 
+  async assertAllowed(text: string): Promise<void> {
+    const words = (await this.settings.str('care_blocked_words', '')).split(',').map((w) => w.trim().toLowerCase()).filter((w) => w.length > 2);
+    if (words.some((w) => text.toLowerCase().includes(w))) throw rule('यह जाँच यहाँ नहीं दी जा सकती — भ्रूण का लिंग बताना अपराध है', 'This cannot be listed — telling the sex of an unborn child is a crime', 'name');
+  }
+
   async saveService(u: AuthUser, id: number | null, b: ServiceInput, ip: string): Promise<CareCentreMine> {
     const c = await this.working(u);
     if (!String(c.types).split(',').includes(b.type)) throw rule('इस तरह की जाँच के लिए पहले उसका सरकारी काग़ज़ भेजें — एडमिन जाँचकर चालू करेंगे', 'Send the government paper for this kind of test first — the admin will switch it on', 'type');
-    const words = (await this.settings.str('care_blocked_words', '')).split(',').map((w) => w.trim().toLowerCase()).filter((w) => w.length > 2);
-    const text = `${b.name} ${b.detail ?? ''} ${b.prep ?? ''}`.toLowerCase();
-    if (words.some((w) => text.includes(w))) throw rule('यह जाँच यहाँ नहीं दी जा सकती — भ्रूण का लिंग बताना अपराध है', 'This cannot be listed — telling the sex of an unborn child is a crime', 'name');
+    await this.assertAllowed(`${b.name} ${b.detail ?? ''} ${b.prep ?? ''}`);
     const row = {
       type: b.type, name: b.name, detail: b.detail || null, prep: b.prep || null, price: b.price.toFixed(2), report_hours: b.reportHours,
       rx_required: b.rxRequired || CARE_RX_TYPES.includes(b.type) ? 1 : 0, at_home: b.atHome && HOME_TYPES.includes(b.type) ? 1 : 0, doctor: b.doctor || null, free_now: CARE_DAY_TYPES.includes(b.type) ? (b.freeNow ?? null) : null,

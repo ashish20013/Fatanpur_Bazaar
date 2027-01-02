@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { AuthResponse, LinkPhoneResult, MfaChallenge, MfaSetup, OtpSendResponse } from '@fb/shared-types';
+import type { AuthResponse, LinkPhoneResult, MailConfirm, MfaChallenge, MfaSetup, OtpSendResponse } from '@fb/shared-types';
 import { API_INTERNAL_URL } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
 import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE, clearedCookies, sessionCookies } from '@/lib/session';
@@ -11,9 +11,9 @@ import { AT_COOKIE, GUEST_COOKIE, RT_COOKIE, clearedCookies, sessionCookies } fr
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ACTIONS = new Set(['otp-send', 'otp-verify', 'mail-send', 'mail-verify', 'link-phone', 'mfa-setup', 'mfa-verify', 'mfa-confirm', 'logout']);
+const ACTIONS = new Set(['otp-send', 'otp-verify', 'mail-send', 'mail-verify', 'mail-confirm', 'link-phone', 'mfa-setup', 'mfa-verify', 'mfa-confirm', 'logout']);
 /** steps that end in a session, and the API route behind each */
-const LOGIN_STEPS: Record<string, string> = { 'otp-verify': '/auth/otp/verify', 'mail-verify': '/auth/mail/verify', 'mfa-verify': '/auth/mfa/verify', 'mfa-confirm': '/auth/mfa/setup/confirm' };
+const LOGIN_STEPS: Record<string, string> = { 'otp-verify': '/auth/otp/verify', 'mail-verify': '/auth/mail/verify', 'mail-confirm': '/auth/mail/confirm', 'mfa-verify': '/auth/mfa/verify', 'mfa-confirm': '/auth/mfa/setup/confirm' };
 
 interface ApiEnvelope<T> {
   ok: boolean;
@@ -81,10 +81,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
 
   const loginPath = LOGIN_STEPS[action];
   if (loginPath) {
-    const { status, json } = await callApi<(AuthResponse & { backupCodes?: string[] }) | MfaChallenge>(loginPath, { ...body, platform: 'WEB' }, ip);
+    const { status, json } = await callApi<(AuthResponse & { backupCodes?: string[] }) | MfaChallenge | MailConfirm>(loginPath, { ...body, platform: 'WEB' }, ip);
     if (!json.ok || !json.data) return NextResponse.json(json, { status });
     // C268 — the OTP was right but this person has a second lock: no cookie yet, only the ticket for the next step
-    if ('mfa' in json.data) return NextResponse.json({ ok: true, data: json.data });
+    if ('mfa' in json.data || 'confirm' in json.data) return NextResponse.json({ ok: true, data: json.data });
     const auth = json.data;
     // Token cookie me; client ko sirf user + redirect milta hai.
     const out = NextResponse.json({ ok: true, data: { user: auth.user, redirect: auth.redirect, isNewUser: auth.isNewUser, backupCodes: auth.backupCodes } });

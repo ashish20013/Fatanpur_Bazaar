@@ -9,6 +9,7 @@ import { Badge, buttonClass } from '../ui';
 import { AdminKycDocs } from './AdminKycDocs';
 import { useAdminAction } from './admin-client';
 import { Notice, inputCls } from './form-kit';
+import { ListedEdit } from './ListedEdit';
 
 export type AdminMedStore = MedStoreCard & { licenceTill: string; pharmacistReg: string; userId: number | null; commissionPct: string; blockedReason: string | null; stopped: string | null };
 type Items = { items: MedItemMine[]; total: number };
@@ -17,7 +18,7 @@ const ST: Record<MedStatus, string> = { OPEN: 'Prescription, no store yet', TAKE
 const TABS = ['orders', 'items', 'stores'] as const;
 
 /** v2 P14g — medical stores for the admin: orders that wait, returns, medicines to check, and each store's licence. */
-export function MedicalAdmin({ stores, items, orders }: { stores: AdminMedStore[]; items: Items; orders: Orders }): React.ReactNode {
+export function MedicalAdmin({ stores, items, orders, owner }: { stores: AdminMedStore[]; items: Items; orders: Orders; owner: boolean }): React.ReactNode {
   const [tab, setTab] = useState<(typeof TABS)[number]>('orders');
   const waiting = items.items.filter((i) => i.status === 'PENDING').length;
   const label = { orders: `Orders (${orders.total})`, items: waiting ? `Medicines (${waiting} to check)` : `Medicines (${items.total})`, stores: `Stores (${stores.length})` };
@@ -30,7 +31,7 @@ export function MedicalAdmin({ stores, items, orders }: { stores: AdminMedStore[
           </button>
         ))}
       </div>
-      {tab === 'orders' ? <OrdersTab initial={orders} /> : tab === 'items' ? <ItemsTab initial={items} /> : <Stores stores={stores} />}
+      {tab === 'orders' ? <OrdersTab initial={orders} /> : tab === 'items' ? <ItemsTab initial={items} owner={owner} /> : <Stores stores={stores} />}
     </div>
   );
 }
@@ -155,7 +156,7 @@ function Trip({ o, busy, act }: { o: MedOrderView; busy: boolean; act: (path: st
   );
 }
 
-function ItemsTab({ initial }: { initial: Items }): React.ReactNode {
+function ItemsTab({ initial, owner }: { initial: Items; owner: boolean }): React.ReactNode {
   const a = useAdminAction();
   const [data, setData] = useState(initial);
   const [q, setQ] = useState('');
@@ -194,6 +195,7 @@ function ItemsTab({ initial }: { initial: Items }): React.ReactNode {
                 <button type="button" disabled={a.busy !== null || (why[i.id] ?? '').trim().length < 3} onClick={() => decide(i.id, false)} className={buttonClass('secondary', 'sm')}>Hide</button>
               </>
             ) : null}
+            {owner ? <ListedEdit it={{ subject: 'MED_ITEM', id: i.id, name: i.name, price: i.price, stockQty: i.stockQty, rxRequired: i.rxRequired }} a={a} onDone={load} /> : null}
           </div>
         </section>
       ))}

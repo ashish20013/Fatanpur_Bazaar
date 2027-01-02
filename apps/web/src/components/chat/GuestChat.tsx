@@ -7,6 +7,7 @@ import { call, errText } from '@/lib/client';
 import type { Lang } from '@/lib/i18n';
 import { pickNs } from '@/lib/i18n/pick';
 import { support as nsSupport } from '@/lib/i18n/ns/support';
+import { loginHref } from '@/lib/safe-next';
 import { buttonClass } from '../ui';
 import { ChatLog } from './ChatLog';
 
@@ -100,7 +101,7 @@ export function GuestChat({ lang, welcome, hours, initialText = '', boxed = fals
         </div>
       </form>
       <p className="text-sm text-ink-3">
-        {t.guestHint} <Link href="/login" target={boxed ? '_top' : undefined} className="font-semibold">{t.login}</Link>
+        {t.guestHint} <Link href="/login" onClick={(e) => { const top = window.top ?? window; e.preventDefault(); top.location.assign(loginHref(top)); }} target={boxed ? '_top' : undefined} className="font-semibold">{t.login}</Link>
       </p>
     </section>
   );

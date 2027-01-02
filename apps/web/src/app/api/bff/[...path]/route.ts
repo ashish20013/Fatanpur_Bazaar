@@ -9,7 +9,7 @@ import { roleOfPath } from '@/lib/panels';
 import { AT_COOKIE, GUEST_COOKIE } from '@/lib/session';
 
 /** Staff changed something the shop's pages show. */
-const CATALOG_WRITE = /^\/v1\/admin\/(products|product-images|variants|offers|sellers|categories|suppliers|banners)(\/|$)/;
+const CATALOG_WRITE = /^\/v1\/(admin\/(products|product-images|variants|offers|sellers|categories|suppliers|banners|partners|listed|feedback|med|care|work)|seller\/(offers|items))(\/|$)/;
 
 /**
  * BFF proxy: browser → yahan → API. Access token httpOnly cookie se lagta hai, isliye
