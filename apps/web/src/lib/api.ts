@@ -1,12 +1,13 @@
-import type { ApiResponse, PageMeta } from '@fb/shared-types';
+import { ROLE_HEADER, type ApiResponse, type PageMeta } from '@fb/shared-types';
 import { API_INTERNAL_URL } from './env';
 import { clientIpFrom, edgeHeaders } from './edge';
+import { roleOfPath } from './panels';
 
 /** A slow API must not hold every page open. Five seconds is already a very long page on 3G. */
 const TIMEOUT_MS = 5_000;
 
 /**
- * The shopper's address, read from this request's headers — but only for calls made on his behalf.
+ * The shopper's address and the panel he has open (C292), read from this request's headers — but only for calls made on his behalf.
  *
  * ⚠️ Not for cached public reads. Next keys its fetch cache on the request headers, so a page
  * fetched with each visitor's address would be a different cache entry for every visitor and the
@@ -16,12 +17,14 @@ const TIMEOUT_MS = 5_000;
  * `next/headers` only works while rendering a request; outside one (a build, a cron) there is no
  * shopper, and null is the honest answer.
  */
-async function shopperIp(): Promise<string | null> {
+async function onBehalf(): Promise<Record<string, string>> {
   try {
     const { headers } = await import('next/headers');
-    return clientIpFrom(await headers());
+    const h = await headers();
+    const role = roleOfPath(h.get('x-fb-path') ?? '');
+    return { ...edgeHeaders(clientIpFrom(h)), ...(role ? { [ROLE_HEADER]: role } : {}) };
   } catch {
-    return null;
+    return edgeHeaders(null);
   }
 }
 
@@ -61,6 +64,10 @@ export interface ApiOptions {
   signal?: AbortSignal;
 }
 
+/** On every cached /catalog read: a change in the admin panel drops them all, so a new price or pack shows on the next page opened. */
+export const CATALOG_TAG = 'catalog';
+const tagsOf = (path: string, o: ApiOptions): string[] => [...(o.tags ?? []), ...(path.startsWith('/catalog/') ? [CATALOG_TAG] : [])];
+
 export interface Paged<T> {
   items: T[];
   meta: PageMeta;
@@ -81,11 +88,11 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   const cached = !opts.token && !opts.method && opts.revalidate !== undefined;
   const init: RequestInit & { next?: { revalidate?: number; tags?: string[] } } = {
     method: opts.method ?? 'GET',
-    headers: { ...buildHeaders(opts), ...edgeHeaders(cached ? null : await shopperIp()) },
+    headers: { ...buildHeaders(opts), ...(cached ? edgeHeaders(null) : await onBehalf()) },
     signal: opts.signal ?? AbortSignal.timeout(TIMEOUT_MS),
   };
   if (opts.body !== undefined) init.body = opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body);
-  if (cached) init.next = { revalidate: opts.revalidate, tags: opts.tags };
+  if (cached) init.next = { revalidate: opts.revalidate, tags: tagsOf(path, opts) };
   else init.cache = 'no-store';
 
   let res: Response;
@@ -116,9 +123,9 @@ export async function apiPaged<T>(path: string, opts: ApiOptions = {}): Promise<
   try {
     res = await fetch(url, {
       method: opts.method ?? 'GET',
-      headers: { ...buildHeaders(opts), ...edgeHeaders(cached ? null : await shopperIp()) },
+      headers: { ...buildHeaders(opts), ...(cached ? edgeHeaders(null) : await onBehalf()) },
       cache: cached ? undefined : 'no-store',
-      next: cached ? { revalidate: opts.revalidate, tags: opts.tags } : undefined,
+      next: cached ? { revalidate: opts.revalidate, tags: tagsOf(path, opts) } : undefined,
       signal: opts.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     } as RequestInit);
   } catch (e) {
@@ -155,9 +162,9 @@ export function apiFailure(): { path: string; reason: string; at: number } | nul
   return lastApiFailure && Date.now() - lastApiFailure.at < 60_000 ? lastApiFailure : null;
 }
 
-export async function safeApi<T>(path: string, fallback: T, revalidate = 60): Promise<T> {
+export async function safeApi<T>(path: string, fallback: T, revalidate = 60, tags?: string[]): Promise<T> {
   try {
-    return await publicApi<T>(path, revalidate);
+    return await publicApi<T>(path, revalidate, tags);
   } catch (e) {
     const reason = e instanceof ApiError ? `${e.status} ${e.code}` : String((e as Error)?.message ?? e);
     lastApiFailure = { path, reason, at: Date.now() };

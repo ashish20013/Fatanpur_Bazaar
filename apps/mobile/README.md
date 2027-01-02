@@ -28,7 +28,6 @@ cp .env.example .env
 | ----------------- | --------------------------------------------------------------------------------------------- |
 | `API_BASE_URL`    | API host, no `/v1`, no trailing slash. Emulator dev: `http://10.0.2.2:3000`. Real device on the same Wi-Fi as your dev machine: `http://<your-lan-ip>:3000`. **Production must be `https://`** — see the cleartext note in `android/README.md` §2. |
 | `SOCKET_PATH`     | Must match the API's `SOCKET_PATH` env (default `/socket`).                                  |
-| `SUPPORT_PHONE`   | Shown on the out-of-area "sorry" screen and in Profile.                                       |
 
 `react-native-config` reads `.env` at **native build time** — editing it needs a rebuild
 (`npm run android` again), a Metro reload is not enough.
@@ -75,7 +74,7 @@ src/components/        + AddressForm, UpiPayment (shared between Checkout and Pr
 Design notes worth knowing before you touch this code:
 
 - **No map SDK is bundled.** `Navigate.tsx` hands off to whatever maps app is already on the
-  phone (`Linking.openURL` to a Google Maps universal link); `LiveLocation.tsx` and
+  phone (`Linking.openURL` through `store/mapMode.ts`: Google Maps while Google is on, else `geo:`); `LiveLocation.tsx` and
   `OrderTracking.tsx` show status text/dots, not a map view. This was a deliberate call for
   §3/§9 of `docs/BUILD_PROMPT.md` — `react-native-maps` plus tile rendering is real weight on
   a 2–4 GB Android phone for very little gain when the rider is a phone call away. If the
@@ -119,10 +118,9 @@ Design notes worth knowing before you touch this code:
 - **Release keystore** — generate it per `android/README.md` §5 and store it (and its
   passwords) somewhere safe outside git; losing it means the Play Store listing can never be
   updated again under the same app.
-- **Exact business config** (support phone, UPI VPA, coordinates, village list) is owned by
+- **Exact business config** (UPI VPA, coordinates, village list) is owned by
   the top-level `docs/NEXT-STEPS.md` in the monorepo, not duplicated here — this app just
-  reads it from the API (`/service-area/villages`, `/payments/upi-details/:orderNumber`,
-  `SUPPORT_PHONE` in `.env`).
+  reads it from the API (`/service-area/villages`, `/payments/upi-details/:orderNumber`).
 - **Play Store listing** (screenshots, privacy policy URL, content rating, data-safety form)
   — not something code can produce; the privacy policy text itself lives in the website's
   legal pages per `docs/BUILD_PROMPT.md` §11.

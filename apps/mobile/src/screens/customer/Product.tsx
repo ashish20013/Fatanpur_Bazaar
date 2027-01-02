@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProductDetail } from '@fb/shared-types';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
@@ -10,27 +10,30 @@ import { Button } from '../../components/Button';
 import { QtyStepper } from '../../components/QtyStepper';
 import { Input } from '../../components/Input';
 import { ProductTile } from '../../components/ProductTile';
-import { Icon } from '../../components/Icon';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useName, useT, useUnitLabel } from '../../store/lang';
 import { useSite } from '../../store/lang';
-import { rupees } from '../../utils/format';
-import { assetUrl, CONFIG } from '../../config';
+import { assetUrl } from '../../config';
 import { useBuy } from '../../hooks/useBuy';
+import { usePackLines } from '../../hooks/usePackLines';
+import { PackSheet } from '../../components/PackSheet';
+import { OtherSellers } from '../../components/OtherSellers';
+import { usePull } from '../../hooks/usePull';
 
+/** As the API sends it: first name only (P3b-2). */
 interface Review {
-  id: number;
   rating: number;
   comment: string | null;
-  customerName: string;
+  name: string | null;
   createdAt: string;
 }
 
 export default function ProductScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'Product'>): React.JSX.Element {
   const pick = useName();
   const unitOf = useUnitLabel();
+  const packLines = usePackLines();
   const hi = useT();
   const site = useSite();
   const { slug } = route.params;
@@ -42,22 +45,36 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
   const [notifyPhone, setNotifyPhone] = useState('');
   const [notified, setNotified] = useState(false);
 
-  useEffect(() => {
-    setProduct(null);
-    setError(null);
+  const load = (): Promise<void> =>
     api
       .get<ProductDetail>(`/catalog/products/${slug}`)
       .then((p) => {
         setProduct(p);
         navigation.setOptions({ title: pick(p.name, p.nameHi) });
-        return api.get<Review[]>(`/catalog/products/${p.id}/reviews`);
+        return api.get<Review[]>(`/catalog/products/${p.id}/reviews?perPage=3`);
       })
       .then(setReviews)
       .catch((e) => setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong));
+  useEffect(() => {
+    setProduct(null);
+    setError(null);
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
+  const pull = usePull(load);
 
-  const cartItem = product ? cart?.items.find((i) => i.productId === product.id) : undefined;
+  // P3b (A36) — several packs: chips pick one; its best seller decides price, stock and the buy button.
+  const [sel, setSel] = useState<number | null>(null);
+  const packs = product?.variants ?? [];
+  const many = packs.length > 1;
+  const pack = many && sel !== null ? packs[sel] : null; // C225 — nothing is chosen for him
+  const low = many ? packs.reduce((a, v) => (Number(v.price) < Number(a.price) ? v : a), packs[0]) : null;
+  const [asking, setAsking] = useState(false);
+  const variantId = pack?.variantId ?? null;
+  const cartItem = product ? cart?.items.find((i) => i.productId === product.id && (i.variantId ?? null) === variantId) : undefined;
+  const view = product
+    ? { price: pack ? pack.price : low ? low.price : product.price, seller: pack ? pack.seller : low ? null : product.seller, inStock: pack ? pack.inStock : many ? packs.some((v) => v.inStock) : product.inStock, offerId: pack ? pack.offerId : product.offerId }
+    : null;
 
   /*
    * ⚠️ The picture box is as wide as the screen, measured — it used to be a hard-coded 360.
@@ -82,7 +99,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
     }
   };
 
-  if (error) return <ErrorState message={error} onRetry={() => navigation.replace('Product', { slug })} />;
+  if (error && !product) return <ErrorState message={error} onRetry={() => navigation.replace('Product', { slug })} />;
   if (!product) {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
@@ -97,7 +114,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
 
   return (
     <View style={styles.screen}>
-      <ScrollView>
+      <ScrollView refreshControl={pull}>
         <FlatList
           horizontal
           pagingEnabled
@@ -117,18 +134,39 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
           <Text style={styles.unit}>{unitOf(product.unitValue, product.unit)}</Text>
           {product.supplier ? <Text style={styles.supplier}>{hi.product.supplierPrefix(product.supplier.name)}</Text> : null}
 
+          {many ? (
+            <View style={styles.packs} accessibilityRole="radiogroup" accessibilityLabel={site.product.packTitle}>
+              {packs.map((v, i) => {
+                const line = packLines(v);
+                return (
+                <Pressable key={v.variantId ?? 'base'} onPress={() => setSel(i)} accessibilityRole="radio" accessibilityState={{ selected: i === sel }} style={[styles.pack, i === sel && styles.packOn, !v.inStock && { opacity: 0.6 }]}>
+                  <Text style={styles.packName}>{line.title}</Text>
+                  {line.size ? <Text style={styles.unit}>{line.size}</Text> : null}
+                  <Money value={v.price} size={t.sm} />
+                </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {/* C09 — selling price only: no MRP strike, no "% छूट" */}
           <View style={styles.priceRow}>
-            <Money value={product.price} size={t.xxl} />
-            {Number(product.mrp) > Number(product.price) ? <Money value={product.mrp} size={t.md} color={colors.ink3} strike /> : null}
-            {product.discountPercent > 0 ? <Text style={styles.discountTag}>{product.discountPercent}% छूट</Text> : null}
+            {many && !pack ? <Text style={styles.name}>{site.product.fromPrice(`₹${Number(view!.price)}`)}</Text> : <Money value={view!.price} size={t.xxl} />}
+            {/* P3a — the price is another shop's (A34 best seller) */}
+            {view!.seller ? <Text style={styles.unit}>{site.product.from(pick(view!.seller.name, view!.seller.nameHi))}</Text> : null}
           </View>
 
-          {product.prescriptionRequired ? <Text style={styles.rxNote}>💊 {hi.product.prescriptionNeeded}</Text> : null}
+          {product.prescriptionRequired ? <Text style={styles.rxNote}>{hi.product.prescriptionNeeded}</Text> : null}
 
           <View style={styles.actionRow}>
-            {!product.inStock ? (
+            {product.buyEnabled === false ? (
+              // MASTER §6 — buying is off: ask instead
+              <Button label={site.product.ask} onPress={() => navigation.navigate('Enquiry', { slug: product.slug, productId: product.id, name: pick(product.name, product.nameHi) })} />
+            ) : pack && !pack.inStock ? (
+              <Text style={styles.outOfStockLabel}>{hi.product.outOfStock}</Text>
+            ) : !view!.inStock ? (
               notified ? (
-                <Text style={styles.notifiedText}>✅ {hi.product.notified}</Text>
+                <Text style={styles.notifiedText}>{hi.product.notified}</Text>
               ) : (
                 <View style={{ flex: 1, gap: space[2] }}>
                   <Text style={styles.outOfStockLabel}>{hi.product.outOfStock}</Text>
@@ -140,12 +178,26 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
                   </View>
                 </View>
               )
+            ) : many && !pack ? (
+              <Button label={site.buy.buy} onPress={() => setAsking(true)} />
             ) : cartItem ? (
               <QtyStepper quantity={cartItem.quantity} max={product.maxQtyPerOrder || undefined} onChange={(q) => setQuantity(cartItem.id, q)} />
             ) : (
-              <Button label={site.buy.buy} onPress={() => void buy(product.id, 1)} />
+              <Button label={site.buy.buy} onPress={() => void buy(product.id, 1, undefined, undefined, view!.offerId, variantId)} />
             )}
           </View>
+
+          {asking ? <PackSheet slug={product.slug} onClose={() => setAsking(false)} /> : null}
+          {product.buyEnabled === false || (many && !pack) ? null : (
+            <OtherSellers offers={(product.offers ?? []).filter((o) => (o.variantId ?? null) === variantId)} cartOfferId={cartItem ? (cartItem.offerId ?? null) : undefined} onPick={(offerId) => buy(product.id, 1, undefined, undefined, offerId, variantId)} />
+          )}
+          {product.video && /^[\w-]{11}$/.test(product.video.youtubeId) ? (
+              <View style={{ marginTop: space[3] }}>
+                {/* P3c — a shop's video opens in YouTube; nothing loads in the app until tapped */}
+                <Button variant="secondary" label={site.product.videoPlay(product.video.sellerName)} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${product.video?.youtubeId}`)} />
+                <Text style={{ fontSize: t.base, color: colors.ink3, marginTop: space[1] }}>{site.product.videoNote}</Text>
+              </View>
+            ) : null}
 
           {product.description || product.descriptionHi ? (
             <View style={styles.section}>
@@ -165,7 +217,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
               <View style={styles.relatedGrid}>
                 {product.related.slice(0, 6).map((item) => (
                   <View key={item.id} style={styles.relatedCell}>
-                    <ProductTile p={item} onPress={() => navigation.push('Product', { slug: item.slug })} onAdd={() => void buy(item.id, 1)} onQtyChange={() => undefined} />
+                    <ProductTile p={item} onPress={() => navigation.push('Product', { slug: item.slug })} onAdd={() => void buy(item.id, 1, undefined, undefined, item.offerId, item.variantId)} onQtyChange={() => undefined} />
                   </View>
                 ))}
               </View>
@@ -179,14 +231,20 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
             ) : reviews.length === 0 ? (
               <Text style={styles.noReviews}>{hi.product.noReviews}</Text>
             ) : (
-              reviews.map((r) => (
-                <View key={r.id} style={styles.reviewRow}>
+              reviews.map((r, i) => (
+                <View key={i} style={styles.reviewRow}>
                   <Text style={styles.reviewStars}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
-                  <Text style={styles.reviewAuthor}>{r.customerName}</Text>
+                  <Text style={styles.reviewAuthor}>{r.name ?? site.product.customer}</Text>
                   {r.comment ? <Text style={styles.reviewComment}>{r.comment}</Text> : null}
                 </View>
               ))
             )}
+            {/* P3b-2 — every review, paged */}
+            {product.rating.count > (reviews?.length ?? 0) ? (
+              <Pressable accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => navigation.navigate('Reviews', { productId: product.id, name: pick(product.name, product.nameHi) })}>
+                <Text style={{ color: colors.em700, fontWeight: '700', fontSize: t.md }}>{site.product.allReviews(product.rating.count)} →</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </ScrollView>
@@ -205,6 +263,10 @@ const styles = StyleSheet.create({
   unit: { fontSize: t.sm, color: colors.ink3, marginTop: 2 },
   supplier: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space[3], marginTop: space[3] },
+  packs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[3] },
+  pack: { minHeight: 48, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, justifyContent: 'center' },
+  packOn: { borderColor: colors.em700, backgroundColor: colors.em50, borderWidth: 2 },
+  packName: { fontSize: t.md, fontWeight: '700', color: colors.ink },
   discountTag: { fontSize: t.xs, color: colors.a700, fontWeight: '700', backgroundColor: colors.a100, paddingHorizontal: space[2], borderRadius: radius.sm },
   rxNote: { marginTop: space[2], fontSize: t.sm, color: colors.warn, fontWeight: '600' },
   actionRow: { marginTop: space[4] },

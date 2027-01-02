@@ -4,13 +4,14 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
-import { en } from '../../i18n/en';
+import { useRiderDict, useStamp } from '../../store/lang';
+import { usePull } from '../../hooks/usePull';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'Earnings'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -30,6 +31,8 @@ interface WalletTxn {
 }
 
 export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const stamp = useStamp(true);
   const bottomPad = useScrollBottomPad();
   const [summary, setSummary] = useState<EarningsSummary | null>(null);
   const [items, setItems] = useState<WalletTxn[] | null>(null);
@@ -45,6 +48,7 @@ export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element
       setError(errText(e, true));
     }
   }, []);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -70,18 +74,18 @@ export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element
       <Text style={styles.historyTitle}>{en.wallet.history}</Text>
       {items === null ? (
         <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
-      ) : items.length === 0 ? (
-        <EmptyState icon="👛" title={en.wallet.empty} />
       ) : (
         <FlatList
+          refreshControl={pull}
+          ListEmptyComponent={<EmptyState icon="wallet" title={en.wallet.empty} />}
           data={items}
           keyExtractor={(i) => String(i.id)}
-          contentContainerStyle={{ padding: space[4], gap: space[2], paddingBottom: bottomPad }}
+          contentContainerStyle={{ paddingHorizontal: space[4], paddingVertical: space[2], paddingBottom: bottomPad }}
           renderItem={({ item }) => (
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.source}>{en.wallet.sourceLabel[item.source] ?? item.source}</Text>
-                <Text style={styles.date}>{new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>
+                <Text style={styles.date}>{stamp(item.createdAt, true)}</Text>
               </View>
               <Money value={item.amount} size={t.md} color={item.type === 'CREDIT' ? colors.g700 : colors.danger} />
             </View>
@@ -109,7 +113,7 @@ const styles = StyleSheet.create({
   kpiLabel: { fontSize: t.xs, color: colors.ink3, marginBottom: space[1] },
   kpiNum: { fontSize: t.xl, fontWeight: '700', color: colors.ink },
   historyTitle: { fontSize: t.base, fontWeight: '700', color: colors.ink, marginHorizontal: space[4] },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: space[3] },
   source: { fontSize: t.base, fontWeight: '600', color: colors.ink },
   date: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
 });

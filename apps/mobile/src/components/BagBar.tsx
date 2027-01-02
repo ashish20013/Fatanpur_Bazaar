@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigationRef } from '../navigation/ref';
 import { useCart } from '../store/cart';
 import { assetUrl } from '../config';
-import { useScrollBottomPad } from '../navigation/useScrollPad';
 import { Icon } from './Icon';
 import { Money } from './Money';
 import { QtyStepper } from './QtyStepper';
+import { setBottomBar } from './CareFab';
+import { useKeyboardUp } from '../navigation/edges';
 import { Sheet } from './Sheet';
 import { colors, font, radius, shadow2, space, type as t } from '../theme/tokens';
 import { useName, useSite } from '../store/lang';
@@ -25,43 +27,55 @@ import { useName, useSite } from '../store/lang';
  * It hides itself on the screens where it would be in the way — the cart and checkout have their
  * own buttons, and it must never cover the login or the address form.
  */
-const HIDE_ON = new Set(['Cart', 'Checkout', 'Phone', 'Otp', 'Setup']);
+const HIDE_ON = new Set(['Cart', 'Checkout', 'Phone', 'Otp', 'Setup', 'Medical', 'MedOrder', 'Labs', 'LabBooking', 'Hospitals', 'Hospital']);
 /** The website shows at most three faces, overlapping. */
 const THUMBS = 3;
 
-export function BagBar(): React.JSX.Element | null {
+/** The tab screens: there the bar stands above the shops line and the tabs (CustomerTabs draws it). */
+const TABS = new Set(['Home', 'Orders', 'Profile']);
+
+/**
+ * It takes its own room instead of lying over the page: on a long page the last button (stop the plan, cancel…) used
+ * to end up behind it, out of reach however far one scrolled.
+ */
+export function BagBar({ place }: { place: 'tabs' | 'page' }): React.JSX.Element | null {
   const pick = useName();
   const site = useSite();
   const { cart, itemCount, setQty, removeItem } = useCart();
   const [open, setOpen] = useState(false);
-  const bottom = useScrollBottomPad();
+  const insets = useSafeAreaInsets();
+  const typing = useKeyboardUp();
 
   /*
    * Which screen is actually on top.
    *
-   * ⚠️ This bar is mounted once ABOVE the navigator (one bar, as on the website — not a copy in
-   * every screen), which means it is not inside a navigator and the navigation hooks throw here.
+   * ⚠️ This bar is mounted ABOVE the navigator (as on the website — not a copy in every screen),
+   * which means it is not inside a navigator and the navigation hooks throw here.
    * It asks the container ref instead: `getCurrentRoute()` already returns the innermost active
    * route, so a tab inside the stack comes back as 'Cart' rather than 'Tabs'.
    */
   const [active, setActive] = useState('Home');
   useEffect(() => {
     const read = (): void => {
-      if (navigationRef.isReady()) setActive(navigationRef.getCurrentRoute()?.name ?? 'Home');
+      const name = navigationRef.isReady() ? (navigationRef.getCurrentRoute()?.name ?? 'Home') : 'Help';
+      if (name !== 'Help') setActive(name); // customer care is a box over the page, the page under it stays
     };
     read();
     return navigationRef.addListener('state', read);
   }, []);
 
-  if (!cart || itemCount === 0 || HIDE_ON.has(active)) return null;
+  const shown = !typing && !!cart && itemCount > 0 && !HIDE_ON.has(active) && TABS.has(active) === (place === 'tabs');
+  // the customer care icon stands above this bar
+  useEffect(() => {
+    if (place === 'page' && !shown) setBottomBar(0, 'page');
+  }, [place, shown]);
+  if (!cart || !shown) return null;
 
   const thumbs = cart.items.slice(0, THUMBS);
 
   return (
     <>
-      {/* Sits just above the tab bar — `useScrollBottomPad` is the same measurement the scrolling
-          screens use to keep their last row clear of it. */}
-      <View style={[styles.wrap, { bottom: bottom - space[2] }]} pointerEvents="box-none">
+      <View style={[styles.wrap, { paddingBottom: space[2] + (place === 'page' ? insets.bottom : 0) }]} onLayout={place === 'page' ? (e) => setBottomBar(e.nativeEvent.layout.height, 'page') : undefined}>
         <View style={styles.bar}>
           <Pressable style={styles.left} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={site.bag.open}>
             <View style={styles.thumbs}>
@@ -126,13 +140,13 @@ export function BagBar(): React.JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, paddingHorizontal: space[3] },
+  wrap: { paddingHorizontal: space[3], paddingTop: space[2], backgroundColor: colors.paper },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
     backgroundColor: colors.em800,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: 'rgba(203,169,84,0.4)',
     padding: space[2],
@@ -159,6 +173,6 @@ const styles = StyleSheet.create({
   ctaText: { color: colors.em900, fontFamily: font.bodySemi, fontSize: t.body },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: colors.line },
   rowName: { fontSize: t.body, color: colors.ink, fontFamily: font.bodySemi },
-  sheetCta: { height: 52, borderRadius: radius.md, backgroundColor: colors.em700, alignItems: 'center', justifyContent: 'center', marginTop: space[3] },
+  sheetCta: { minHeight: 52, borderRadius: radius.md, backgroundColor: colors.em700, alignItems: 'center', justifyContent: 'center', marginTop: space[3] },
   sheetCtaText: { color: colors.white, fontFamily: font.bodySemi, fontSize: t.body },
 });

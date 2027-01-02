@@ -1,24 +1,29 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, NativeModules, Platform, Vibration } from 'react-native';
-import { api } from '../services/api';
+import { AppState, Vibration } from 'react-native';
+import { api, errText } from '../services/api';
 import { onAlert } from '../services/socket';
+import { isTest, phone, quietly, type Launch } from '../services/phoneAlerts';
+import { openLink } from '../navigation/openLink';
+import { launchedForCall } from '../services/callClient';
+import { isQuiet } from '@fb/shared-types';
 import { useAuth } from './auth';
+import { useSettings } from './settings';
 
-/**
- * Native ringing and the lock-screen card. Absent in a build without the module (and on iOS),
- * so every call is optional — the in-app card still works, it just does not ring.
- */
-const OrderAlert = NativeModules.OrderAlert as
-  | {
-      createChannels: () => Promise<boolean>;
-      canFullScreen: () => Promise<boolean>;
-      isLocked: () => Promise<boolean>;
-      showIncoming: (p: { orderNumber: string; title: string; body: string; urgent?: boolean }) => Promise<boolean>;
-      cancel: () => Promise<boolean>;
-      startRinging: (loop: boolean, vibrate: boolean) => Promise<boolean>;
-      stopRinging: () => Promise<boolean>;
-    }
-  | undefined;
+/** A job that rings but is taken on its own page: a shop's order, work for a worker, a ride, medicines to bring. */
+export interface WorkAlert {
+  tag: string;
+  title: string;
+  body: string;
+  link?: string;
+  /** only tells, does not ring */
+  quiet?: boolean;
+  /** a ride that is still looking for a rider: he may say that he is busy */
+  ride?: string;
+}
+/** how long a card rings when the sender did not say */
+const RING_SEC = 45;
+/** what a phone must ring for (the server's LOUD_KINDS without calls) */
+const JOB_KINDS = new Set(['pool', 'incoming_order', 'seller_order', 'worker_offer', 'ride_offer']);
 
 export interface IncomingOrder {
   orderNumber: string;
@@ -53,6 +58,11 @@ interface AlertState {
   info: InfoAlert | null;
   /** An order nobody has taken. */
   escalation: Escalation | null;
+  /** a ringing job with its own page */
+  work: WorkAlert | null;
+  dismissWork: () => void;
+  /** A push while the app is open. True = it has its own card, no banner needed. */
+  fromPush: (data: Record<string, unknown>, title: string, body: string) => boolean;
   accept: (orderNumber: string) => Promise<void>;
   reject: (orderNumber: string, reason?: string) => Promise<void>;
   dismissIncoming: () => void;
@@ -74,8 +84,9 @@ function parseOrder(p: Record<string, unknown>): IncomingOrder | null {
   const orderNumber = typeof p.orderNumber === 'string' ? p.orderNumber.trim() : '';
   if (!orderNumber) return null;
   const str = (k: string): string | undefined => (typeof p[k] === 'string' ? (p[k] as string) : undefined);
-  const num = (k: string): number | undefined => (typeof p[k] === 'number' ? (p[k] as number) : undefined);
-  const bool = (k: string): boolean | undefined => (typeof p[k] === 'boolean' ? (p[k] as boolean) : undefined);
+  // a push carries text only: '3', '1', '0'
+  const num = (k: string): number | undefined => (p[k] === undefined || p[k] === '' || !Number.isFinite(Number(p[k])) ? undefined : Number(p[k]));
+  const bool = (k: string): boolean | undefined => (typeof p[k] === 'boolean' ? (p[k] as boolean) : p[k] === '1' ? true : p[k] === '0' ? false : undefined);
   return {
     orderNumber,
     customer: str('customer'),
@@ -97,6 +108,9 @@ const Ctx = createContext<AlertState>({
   incoming: null,
   info: null,
   escalation: null,
+  work: null,
+  dismissWork: () => undefined,
+  fromPush: () => false,
   accept: async () => undefined,
   reject: async () => undefined,
   dismissIncoming: () => undefined,
@@ -119,38 +133,46 @@ const Ctx = createContext<AlertState>({
  * accept button by anything the server sends, because this is the only code that can set it.
  */
 export function AlertProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const { user } = useAuth();
+  const { user, workAs } = useAuth();
   const [incoming, setIncoming] = useState<IncomingOrder | null>(null);
   const [info, setInfo] = useState<InfoAlert | null>(null);
   const [escalation, setEscalation] = useState<Escalation | null>(null);
+  const [work, setWork] = useState<WorkAlert | null>(null);
+  const workTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** tapped before we knew who is signed in */
+  const [launch, setLaunch] = useState<Launch | null>(null);
+  const { night } = useSettings();
   const ringing = useRef(false);
   const infoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expiryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isRider = user?.role === 'DELIVERY_BOY';
-  const isWatcher = user?.role === 'ADMIN' || user?.role === 'SUPERVISOR';
+  // C292 — his phone rings for every kind of work he has, whichever panel is open
+  const roles = user?.roles ?? [];
+  const isRider = roles.includes('DELIVERY_BOY');
+  const isWatcher = roles.includes('ADMIN') || roles.includes('SUPERVISOR');
 
   const silence = useCallback((): void => {
     if (!ringing.current) return;
     ringing.current = false;
-    void OrderAlert?.stopRinging().catch(() => undefined);
+    quietly(phone?.stopRinging());
     Vibration.cancel();
-    void OrderAlert?.cancel().catch(() => undefined);
+    quietly(phone?.cancel());
   }, []);
 
   const ring = useCallback((withSound: boolean, withBuzz: boolean, loop: boolean): void => {
+    if (isQuiet(night)) return; // C293 — the card shows, the phone stays silent
     ringing.current = true;
-    if (OrderAlert) {
-      void OrderAlert.startRinging(loop, withBuzz).catch(() => undefined);
+    if (phone) {
+      if (withSound || withBuzz) quietly(phone.startRinging(loop, withBuzz));
       return;
     }
     // No native module (an older build): at least buzz, which JS can do on its own.
     if (withBuzz) Vibration.vibrate(loop ? [0, 600, 400, 600] : [0, 400], loop);
-  }, []);
+  }, [night]);
 
   /** Channels have to exist before the first push, so do it once at startup. */
   useEffect(() => {
-    if (Platform.OS === 'android') void OrderAlert?.createChannels().catch(() => undefined);
+    quietly(phone?.createChannels());
   }, []);
 
   const clearExpiry = (): void => {
@@ -181,7 +203,9 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       if (!isRider) return; // never on a watcher's phone, whatever arrives
       clearExpiry();
       setIncoming(o);
-      ring(o.ringtone !== false, o.vibration !== false, true);
+      if (AppState.currentState === 'active') ring(o.ringtone !== false, o.vibration !== false, true);
+      // the app is behind another one or the phone is locked: only Android can show and ring now
+      else if (!isQuiet(night)) quietly(phone?.showIncoming({ tag: o.orderNumber, title: 'नया ऑर्डर आया!', body: [o.village, o.amount ? `₹${o.amount}` : ''].filter(Boolean).join(' · '), ringSec: RING_SEC, sound: o.ringtone !== false, takeable: true, data: JSON.stringify(o) }));
       if (o.expiresAt) {
         const ms = new Date(o.expiresAt).getTime() - Date.now();
         if (ms > 0) {
@@ -194,7 +218,26 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
         }
       }
     },
-    [isRider, ring, silence],
+    [isRider, ring, silence, night],
+  );
+
+  const dismissWork = useCallback((): void => {
+    if (workTimer.current) clearTimeout(workTimer.current);
+    workTimer.current = null;
+    silence();
+    setWork(null);
+  }, [silence]);
+
+  const showWork = useCallback(
+    (w: WorkAlert): void => {
+      if (workTimer.current) clearTimeout(workTimer.current);
+      setWork(w);
+      if (w.quiet) return;
+      ring(true, true, true);
+      // the card stays until he presses something; the noise does not
+      workTimer.current = setTimeout(silence, RING_SEC * 1000);
+    },
+    [ring, silence],
   );
 
   const showInfoAlert = useCallback(
@@ -235,6 +278,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
         const orderNumber = typeof p.orderNumber === 'string' ? p.orderNumber : '';
         if (!orderNumber) return;
         setEscalation((e) => (e && e.orderNumber === orderNumber ? null : e));
+        quietly(phone?.cancelOne(orderNumber));
         setIncoming((i) => {
           if (i && i.orderNumber === orderNumber) {
             silence();
@@ -253,6 +297,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       onAlert('pool.order.gone', (p) => {
         const orderNumber = typeof p.orderNumber === 'string' ? p.orderNumber : '';
         if (!orderNumber) return;
+        quietly(phone?.cancelOne(orderNumber));
         setIncoming((i) => {
           if (i && i.orderNumber === orderNumber) {
             silence();
@@ -264,6 +309,42 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
     ];
     return () => offs.forEach((off) => off());
   }, [user, showIncoming, showInfoAlert, isWatcher, ring, silence]);
+
+  const fromPush = useCallback(
+    (data: Record<string, unknown>, title: string, body: string): boolean => {
+      if (!JOB_KINDS.has(String(data.kind ?? ''))) return false;
+      const link = typeof data.link === 'string' ? data.link : undefined;
+      const tag = String(data.orderNumber ?? data.rideNumber ?? link ?? title);
+      if (isTest(tag)) return true; // the phone itself rings for a test
+      const o = String(data.actions ?? '').includes('ACCEPT') && isRider ? parseOrder(data) : null;
+      if (!o) showWork({ tag, title, body, link, ...(data.kind === 'ride_offer' && data.rideNumber && data.taken !== '1' ? { ride: String(data.rideNumber) } : {}) });
+      // two pushes and the live connection may all tell of one order
+      else if (incoming?.orderNumber !== o.orderNumber && !(o.expiresAt && new Date(o.expiresAt).getTime() <= Date.now())) showIncoming(o);
+      return true;
+    },
+    [incoming, isRider, showIncoming, showWork],
+  );
+
+  // ── he opened the app from a ringing notification (or Android did, over the lock screen) ──
+  useEffect(() => {
+    const look = (): void => {
+      if (!phone) return;
+      void phone
+        .takeLaunch()
+        .then((l) => {
+          if (l?.callId) launchedForCall(l.callId, l.action === 'ANSWER');
+          else if (l) setLaunch(l);
+          // he is in the app: whatever rings outside may stop
+          else quietly(phone?.cancel());
+        })
+        .catch(() => undefined);
+    };
+    look();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') look();
+    });
+    return () => sub.remove();
+  }, []);
 
   /*
    * Going to the background stops the sound.
@@ -288,6 +369,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       setIncoming(null);
       setInfo(null);
       setEscalation(null);
+      setWork(null);
     }
   }, [user, silence]);
 
@@ -297,9 +379,16 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
       // that keeps screaming after the rider has pressed accept is the complaint everyone has
       // about these apps.
       dismissIncoming();
-      await api.post(`/delivery/claim/${orderNumber}`, {});
+      try {
+        await api.post(`/delivery/claim/${orderNumber}`, {});
+        if (user?.role !== 'DELIVERY_BOY') await workAs('DELIVERY_BOY').catch(() => undefined); // the parcel is on the rider's screens
+      } catch (e) {
+        // the card is gone by now, and from the lock screen there never was one
+        setWork({ tag: orderNumber, title: `ऑर्डर ${orderNumber} नहीं मिला`, body: errText(e), quiet: true });
+        throw e;
+      }
     },
-    [dismissIncoming],
+    [dismissIncoming, user?.role, workAs],
   );
 
   const reject = useCallback(
@@ -310,9 +399,29 @@ export function AlertProvider({ children }: { children: React.ReactNode }): Reac
     [dismissIncoming],
   );
 
+  useEffect(() => {
+    if (!launch || !user) return;
+    setLaunch(null);
+    quietly(phone?.cancel());
+    let data: Record<string, unknown> = {};
+    try {
+      data = JSON.parse(launch.data || '{}') as Record<string, unknown>;
+    } catch {
+      /* an entry without details still opens the app */
+    }
+    const link = typeof data.link === 'string' ? data.link : undefined;
+    if (isTest(launch.tag)) return;
+    if (launch.action === 'ACCEPT' && launch.tag && isRider) {
+      void accept(launch.tag).catch(() => undefined);
+      openLink(link);
+    } else if (launch.action === 'OPEN' && !(isRider && String(data.actions ?? '').includes('ACCEPT'))) openLink(link);
+    // the lock screen opened us: same card, still ringing. (A rider who tapped also gets the card: he has to say yes or no.)
+    else if (!fromPush({ kind: 'incoming_order', ...data }, launch.title ?? '', launch.body ?? '')) openLink(link);
+  }, [launch, user, isRider, accept, fromPush]);
+
   const value = useMemo<AlertState>(
-    () => ({ incoming, info, escalation, accept, reject, dismissIncoming, dismissInfo, dismissEscalation, simulate: showIncoming }),
-    [incoming, info, escalation, accept, reject, dismissIncoming, dismissInfo, dismissEscalation, showIncoming],
+    () => ({ incoming, info, escalation, work, dismissWork, fromPush, accept, reject, dismissIncoming, dismissInfo, dismissEscalation, simulate: showIncoming }),
+    [incoming, info, escalation, work, dismissWork, fromPush, accept, reject, dismissIncoming, dismissInfo, dismissEscalation, showIncoming],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

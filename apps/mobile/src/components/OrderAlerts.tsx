@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ORDER_STATUS_LABEL_HI, type OrderStatus } from '@fb/shared-types';
 import { api, errText } from '../services/api';
-import { useAlerts, type Escalation, type IncomingOrder } from '../store/alerts';
+import { useAlerts, type Escalation, type IncomingOrder, type WorkAlert } from '../store/alerts';
+import { useRingWords } from '../i18n/ringing';
+import { openLink } from '../navigation/openLink';
 import { navigationRef } from '../navigation/ref';
 import { Icon } from './Icon';
 import { colors, font, radius, shadow2, space, type as t } from '../theme/tokens';
@@ -179,6 +182,14 @@ function InfoBanner(): React.JSX.Element | null {
   );
 }
 
+const CAUSE: Record<string, string> = {
+  TIMEOUT: 'समय निकल गया, किसी ने नहीं लिया',
+  REJECTED: 'डिलीवरी बॉय ने मना किया',
+  ALL_DECLINED: 'सबने मना कर दिया',
+  NO_RIDER: 'ड्यूटी पर कोई नहीं है',
+  EXPIRED: 'लेने का समय ख़त्म हुआ',
+};
+
 /** An order nobody has taken, with the two things a supervisor can actually do about it. */
 function EscalationCard({ e }: { e: Escalation }): React.JSX.Element {
   const { dismissEscalation } = useAlerts();
@@ -220,15 +231,15 @@ function EscalationCard({ e }: { e: Escalation }): React.JSX.Element {
             </Pressable>
           </View>
 
-          <Text style={styles.warnLine}>THIS ORDER HAS NOT BEEN ASSIGNED TO ANY DELIVERY BOY YET.</Text>
+          <Text style={styles.warnLine}>This order has not been assigned to any delivery boy yet.</Text>
 
           <ScrollView style={{ maxHeight: 240 }}>
             <Row label="ग्राहक" value={e.customer ?? ''} />
             <Row label="पता" value={e.address ?? ''} />
             <Row label="रकम" value={money(e.amount)} />
-            <Row label="स्थिति" value={e.status ?? ''} />
+            <Row label="स्थिति" value={ORDER_STATUS_LABEL_HI[e.status as OrderStatus] ?? ''} />
             <Row label="कितनी देर से" value={e.placedAt ? `${Math.max(1, Math.round((Date.now() - new Date(e.placedAt).getTime()) / 60000))} मिनट` : ''} />
-            <Row label="कारण" value={e.cause ?? ''} />
+            <Row label="कारण" value={CAUSE[e.cause ?? ''] ?? ''} />
           </ScrollView>
 
           {note ? <Text style={styles.note}>{note}</Text> : null}
@@ -263,12 +274,59 @@ function EscalationCard({ e }: { e: Escalation }): React.JSX.Element {
   );
 }
 
+/** A shop's order, work, a ride: rings, says what it is, and opens the page where it is answered. */
+function WorkCard({ w }: { w: WorkAlert }): React.JSX.Element {
+  const { dismissWork } = useAlerts();
+  const insets = useSafeAreaInsets();
+  const d = useRingWords();
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={dismissWork}>
+      <View style={styles.backdrop}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + space[4] }]} accessibilityRole="alert">
+          <View style={styles.headRow}>
+            <View style={[styles.pulse, w.quiet && styles.pulseWarn]}>
+              <Icon name={w.quiet ? 'alert-triangle' : 'bell'} size={22} color={w.quiet ? colors.white : colors.em900} />
+            </View>
+            <Text style={[styles.headTitle, { flex: 1 }]}>{w.title}</Text>
+          </View>
+          <Text style={styles.workBody}>{w.body}</Text>
+          <View style={styles.actions}>
+            <Pressable
+              style={[styles.btn, styles.rejectBtn]}
+              onPress={() => {
+                dismissWork();
+                if (w.ride) void api.post(`/rider/rides/${w.ride}/decline`, {}).catch(() => undefined); // the next rider is asked sooner
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.rejectText}>{w.quiet ? d.ok : w.ride ? d.busy : d.later}</Text>
+            </Pressable>
+            {w.link ? (
+              <Pressable
+                style={[styles.btn, styles.acceptBtn]}
+                onPress={() => {
+                  dismissWork();
+                  openLink(w.link);
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.acceptText}>{d.see}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 /** Mounted once, above the navigator. */
 export function OrderAlerts(): React.JSX.Element | null {
-  const { incoming, escalation } = useAlerts();
+  const { incoming, escalation, work } = useAlerts();
   // One at a time, loudest first: a rider's ringing card outranks everything, and an escalation
   // outranks the quiet banner because somebody is waiting for their shopping.
   if (incoming) return <IncomingCard order={incoming} />;
+  if (work) return <WorkCard w={work} />;
   if (escalation) return <EscalationCard e={escalation} />;
   return <InfoBanner />;
 }
@@ -299,11 +357,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.line },
   rowLabel: { width: 96, fontSize: t.base, color: colors.ink3 },
   rowValue: { flex: 1, minWidth: 0, fontSize: t.body, color: colors.ink, fontFamily: font.bodySemi },
+  workBody: { fontSize: t.body, color: colors.ink, lineHeight: 22 },
   warnLine: { fontSize: t.base, fontFamily: font.bodySemi, color: colors.danger, lineHeight: 19 },
   note: { fontSize: t.base, color: colors.em700, fontFamily: font.bodySemi },
   error: { fontSize: t.base, color: colors.danger },
   actions: { flexDirection: 'row', gap: space[3], marginTop: space[1] },
-  btn: { flex: 1, height: 54, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  btn: { flex: 1, minHeight: 54, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   btnBusy: { opacity: 0.6 },
   rejectBtn: { backgroundColor: colors.paper2, borderWidth: 1, borderColor: colors.line2 },
   rejectText: { fontFamily: font.bodySemi, fontSize: t.body, color: colors.ink2 },

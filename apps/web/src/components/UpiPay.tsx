@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import type { UpiDetails } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { payment as nsPayment } from '@/lib/i18n/ns/payment';
 import { Icon } from './icons';
 import { SafeImg } from './SafeImg';
 import { buttonClass } from './ui';
@@ -30,7 +32,7 @@ import { buttonClass } from './ui';
  * (`gateway_enabled`).
  */
 export function UpiPay({ lang, orderNumber, upi }: { lang: Lang; orderNumber: string; upi: UpiDetails }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { payment: nsPayment });
   const router = useRouter();
   const [utr, setUtr] = useState('');
   const [showUtr, setShowUtr] = useState(false);
@@ -43,7 +45,7 @@ export function UpiPay({ lang, orderNumber, upi }: { lang: Lang; orderNumber: st
 
   if (done) {
     return (
-      <p className="flex items-center gap-2 rounded-xl border border-em-300 bg-g-50 px-4 py-3 text-base font-semibold text-em-800">
+      <p className="flex items-center gap-2 rounded-lg border border-em-300 bg-g-50 px-4 py-3 text-base font-semibold text-em-800">
         <Icon name="circle-check" size={20} className="shrink-0" /> {t.payment.confirmed}
       </p>
     );
@@ -85,7 +87,7 @@ export function UpiPay({ lang, orderNumber, upi }: { lang: Lang; orderNumber: st
       </a>
       <div className="hidden sm:block">
         <p className="mb-1 text-base text-ink-2">{t.payment.scan}</p>
-        <SafeImg src={qr} alt={t.payment.scan} width={220} height={220} className="rounded-xl border border-line bg-white p-2 shadow-1" fallback={<div className="grid h-[220px] w-[220px] place-items-center rounded-xl border border-line bg-white p-2 text-ink-3 shadow-1"><Icon name="qrcode" size={48} /><span className="mt-1 text-sm">{t.payment.scan}</span></div>} />
+        <SafeImg src={qr} alt={t.payment.scan} width={220} height={220} className="rounded-lg border border-line bg-white p-2 shadow-1" fallback={<div className="grid h-[220px] w-[220px] place-items-center rounded-lg border border-line bg-white p-2 text-ink-3 shadow-1"><Icon name="qrcode" size={48} /><span className="mt-1 text-sm">{t.payment.scan}</span></div>} />
       </div>
 
       {/* Step 2 — say so. One tap, and the order is confirmed. */}
@@ -93,7 +95,7 @@ export function UpiPay({ lang, orderNumber, upi }: { lang: Lang; orderNumber: st
         <button type="button" disabled={busy} onClick={() => void confirmPaid()} className={buttonClass('primary', 'lg', true)}>
           <Icon name="circle-check" size={20} /> {busy ? t.payment.confirming : t.payment.paidCta}
         </button>
-        <p className="mt-1.5 text-center text-sm text-ink-3">{t.payment.paidHint}</p>
+        <p className="mt-1.5 text-sm text-ink-3">{t.payment.paidHint}</p>
       </div>
 
       {/* Optional, and out of the way — it helps the shopkeeper, it is not the customer's job. */}

@@ -5,9 +5,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { call, errText } from '@/lib/client';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
+import { VillageRulesPanel, type Rules } from './VillageRulesPanel';
 
 export interface VillageRow {
   id: number;
@@ -24,9 +29,19 @@ export interface VillageRow {
   isPopular: 0 | 1 | boolean;
   orderCount30d: number;
   aliases: string[];
+  ruleEtaMinutes: number | null;
+  ruleMinOrder: string | null;
+  ruleDeliveryFee: string | null;
+  ruleCodEnabled: 0 | 1 | boolean | null;
 }
 
 const on = (v: VillageRow['isActive']): boolean => v === 1 || v === true;
+const rulesOf = (v: VillageRow): Rules => ({
+  ruleEtaMinutes: v.ruleEtaMinutes === null || v.ruleEtaMinutes === undefined ? null : Number(v.ruleEtaMinutes),
+  ruleMinOrder: v.ruleMinOrder ?? null,
+  ruleDeliveryFee: v.ruleDeliveryFee ?? null,
+  ruleCodEnabled: v.ruleCodEnabled === null || v.ruleCodEnabled === undefined ? null : v.ruleCodEnabled === 1 || v.ruleCodEnabled === true,
+});
 
 /**
  * A8.10 — sabse zyada istemaal hone wali admin screen.
@@ -34,7 +49,7 @@ const on = (v: VillageRow['isActive']): boolean => v === 1 || v === true;
  * ⚠️ Zone badalne par is_active apne aap NAHI badalta (A8.6) — wo sirf suggestion deta hai.
  */
 export function VillagesAdmin({ lang, rows }: { lang: Lang; rows: VillageRow[] }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [list, setList] = useState(rows);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -42,6 +57,7 @@ export function VillagesAdmin({ lang, rows }: { lang: Lang; rows: VillageRow[] }
   const [aliasFor, setAliasFor] = useState<number | null>(null);
   const [alias, setAlias] = useState('');
   const [adding, setAdding] = useState(false);
+  const [rulesFor, setRulesFor] = useState<number | null>(null);
   const [newV, setNewV] = useState({ name: '', nameHi: '', coords: '' });
 
   async function patch(v: VillageRow, body: Record<string, unknown>): Promise<void> {
@@ -155,12 +171,13 @@ export function VillagesAdmin({ lang, rows }: { lang: Lang; rows: VillageRow[] }
             <Th align="right">{t.staff.eta}</Th>
             <Th>{t.staff.aliases}</Th>
             <Th align="center">{t.staff.onOff}</Th>
+            <Th align="center">{t.staff.rules}</Th>
           </tr>
         </thead>
         <tbody>
           {/* A switched-off village is greyed by BACKGROUND, not by opacity: fading the whole row
               dropped its text to 3.1:1 against white, below the AA minimum. */}
-          {list.map((v) => (
+          {list.map((v) => [
             <tr key={v.id} className={on(v.isActive) ? '' : 'bg-paper-2'}>
               <Td>
                 <span className={`font-semibold${on(v.isActive) ? '' : ' text-ink-2'}`}>{v.nameHi ?? v.name}</span>
@@ -241,8 +258,23 @@ export function VillagesAdmin({ lang, rows }: { lang: Lang; rows: VillageRow[] }
                   {on(v.isActive) ? t.staff.on : t.staff.off}
                 </button>
               </Td>
-            </tr>
-          ))}
+              <Td align="center">
+                <button type="button" aria-expanded={rulesFor === v.id} onClick={() => setRulesFor(rulesFor === v.id ? null : v.id)} className={buttonClass('ghost', 'sm')}>
+                  {t.staff.rules}
+                </button>
+              </Td>
+            </tr>,
+            rulesFor === v.id ? (
+              <tr key={`${v.id}-rules`}>
+                <td colSpan={8} className="p-0">
+                  {/* Pinned to the left edge and to the screen width: the table scrolls sideways on a phone, the rules must not. */}
+                  <div className="sticky left-0 w-[calc(100vw-2rem)] max-w-3xl">
+                  <VillageRulesPanel lang={lang} villageId={v.id} rules={rulesOf(v)} onSaved={() => router.refresh()} />
+                  </div>
+                </td>
+              </tr>
+            ) : null,
+          ])}
         </tbody>
       </TableWrap>
     </div>

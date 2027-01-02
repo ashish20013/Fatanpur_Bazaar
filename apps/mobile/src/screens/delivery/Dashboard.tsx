@@ -1,12 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { WorkSwitch } from '../../components/WorkSwitch';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
+import type { AvailableOrder } from '@fb/shared-types';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { LocationTracker } from '../../services/location';
+import { RiderBeacon } from '../../components/RiderBeacon';
+import { RingSetupLink } from '../../components/RingSetup';
+import { RiderMedTrips } from '../../components/RiderMedTrips';
 import { onSocketEvent } from '../../services/socket';
 import { Money } from '../../components/Money';
 import { Skeleton } from '../../components/Skeleton';
@@ -15,7 +19,11 @@ import { useScrollBottomPad } from '../../navigation/useScrollPad';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { useAuth } from '../../store/auth';
 import { Icon } from '../../components/Icon';
-import { en } from '../../i18n/en';
+import { useLang, useRiderDict } from '../../store/lang';
+import { rideVehiclesDict } from '../../i18n/rideVehicles';
+import { LangToggle } from '../../components/LangToggle';
+import { Button } from '../../components/Button';
+import { useSettings } from '../../store/settings';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'Dashboard'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -25,6 +33,7 @@ interface Earnings {
   totalDeliveries: number;
   rating: string;
   onDuty: boolean;
+  rideOnly?: boolean;
   today: { deliveries: number; earning: string };
 }
 
@@ -35,6 +44,9 @@ interface Earnings {
  * even if the precise stop() call at the end of a delivery was ever missed.
  */
 export default function DeliveryDashboardScreen({ navigation }: Props): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const settings = useSettings();
+  const { staffLang } = useLang();
   const { user, logout } = useAuth();
   const { switchTo, canSwitch } = useAppMode();
   const bottomPad = useScrollBottomPad();
@@ -44,7 +56,6 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [toggling, setToggling] = useState(false);
-  const syncing = useRef(false);
 
   const loadPool = useCallback(async () => {
     try {
@@ -60,6 +71,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       setError(null);
       try {
         await api.post(`/delivery/claim/${orderNumber}`, {});
+        void LocationTracker.sync();
         await loadPool();
         navigation.navigate('Assigned');
       } catch (e) {
@@ -71,21 +83,6 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
     },
     [loadPool, navigation],
   );
-
-  const syncTracking = useCallback(async () => {
-    if (syncing.current) return;
-    syncing.current = true;
-    try {
-      const assignments = await api.get<AssignmentView[]>('/delivery/assignments');
-      const active = assignments.find((a) => a.status === 'ACCEPTED' || a.status === 'PICKED_UP');
-      if (active) await LocationTracker.start(active.id);
-      else await LocationTracker.stop();
-    } catch {
-      // best-effort resync — a failed poll just tries again next time
-    } finally {
-      syncing.current = false;
-    }
-  }, []);
 
   const load = useCallback(async () => {
     setError(null);
@@ -99,28 +96,28 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
   useEffect(() => {
     void load();
     void loadPool();
-    void syncTracking();
+    void LocationTracker.sync();
     const iv = setInterval(() => {
-      void syncTracking();
+      void LocationTracker.sync();
       void loadPool();
     }, 30_000);
     const unsub = navigation.addListener('focus', () => {
       void load();
       void loadPool();
-      void syncTracking();
+      void LocationTracker.sync();
     });
     return () => {
       clearInterval(iv);
       unsub();
     };
-  }, [navigation, load, loadPool, syncTracking]);
+  }, [navigation, load, loadPool]);
 
   useEffect(() => {
     const unsubs = [
-      onSocketEvent('delivery.assigned', () => void syncTracking()),
-      onSocketEvent('delivery.started', () => void syncTracking()),
-      onSocketEvent('delivery.completed', () => void syncTracking()),
-      onSocketEvent('order.cancelled', () => void syncTracking()),
+      onSocketEvent('delivery.assigned', () => void LocationTracker.sync()),
+      onSocketEvent('delivery.started', () => void LocationTracker.sync()),
+      onSocketEvent('delivery.completed', () => void LocationTracker.sync()),
+      onSocketEvent('order.cancelled', () => void LocationTracker.sync()),
       // Broadcast model: a new pool order buzzes the phone and refreshes the list the instant it lands.
       onSocketEvent('pool.order.new', () => {
         Vibration.vibrate([0, 300, 150, 300]);
@@ -129,7 +126,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       onSocketEvent('pool.order.gone', () => void loadPool()),
     ];
     return () => unsubs.forEach((u) => u());
-  }, [syncTracking, loadPool]);
+  }, [loadPool]);
 
   const toggleDuty = async (value: boolean): Promise<void> => {
     setToggling(true);
@@ -149,6 +146,11 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       contentContainerStyle={{ padding: space[4], paddingBottom: bottomPad }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} colors={[colors.g700]} />}
     >
+      <View style={styles.langRow}>
+        <LangToggle tone="light" scope="rider" />
+      </View>
+      <RiderBeacon lang={staffLang === 'en' ? 'en' : 'hi'} />
+      <RiderMedTrips lang={staffLang === 'en' ? 'en' : 'hi'} onChat={(id) => navigation.navigate('RiderChat', { id })} />
       <View style={styles.dutyCard}>
         <View style={{ flex: 1 }}>
           <Text style={styles.dutyTitle}>{earnings?.onDuty ? en.delivery.onDuty : en.delivery.offDuty}</Text>
@@ -157,10 +159,21 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
         <Switch value={Boolean(earnings?.onDuty)} onValueChange={(v) => void toggleDuty(v)} disabled={toggling || !earnings} trackColor={{ true: colors.g500, false: colors.line }} />
       </View>
 
+      {/* v2 P10a — ride vehicle + papers (flag `rides`) */}
+      {settings.ridesOn ? (
+        <View style={styles.rideRow}>
+          <Button label={staffLang === 'en' ? 'Rides' : 'सवारी'} variant="secondary" style={styles.half} onPress={() => navigation.navigate('Rides')} />
+          <Button label={rideVehiclesDict[staffLang === 'en' ? 'en' : 'hi'].title} variant="secondary" style={styles.half} onPress={() => navigation.navigate('RideVehicles')} />
+        </View>
+      ) : null}
+
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {/* The broadcast pool. Shown only while on duty; the first rider to claim it gets the job. */}
-      {earnings?.onDuty ? (
+      {earnings?.rideOnly && !pool.length ? (
+        // C191, C244 — his work is rides; a delivery comes to him only when none of ours took it
+        <Text style={styles.poolEmpty}>{staffLang === 'en' ? 'Your main work is rides. Goods our delivery riders do not pick up in time come here, and the phone rings.' : 'आपका मुख्य काम सवारी है। जो सामान हमारे डिलीवरी बॉय समय पर नहीं उठाते, वह यहाँ आएगा और फ़ोन बजेगा।'}</Text>
+      ) : earnings?.onDuty ? (
         <View style={styles.poolWrap}>
           <Text style={styles.sectionTitle}>
             {en.delivery.poolTitle}
@@ -200,7 +213,7 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
           <Kpi label={en.delivery.todayEarning} value={<Money value={earnings.today.earning} size={t.xl} />} />
           <Kpi label={en.delivery.todayDeliveries} value={<Text style={styles.kpiNum}>{earnings.today.deliveries}</Text>} />
           <Kpi label={en.delivery.codInHand} value={<Money value={earnings.codInHand} size={t.lg} color={colors.warn} />} />
-          <Kpi label={en.delivery.rating} value={<Text style={styles.kpiNum}>⭐ {earnings.rating}</Text>} />
+          <Kpi label={en.delivery.rating} value={<Text style={styles.kpiNum}>★ {earnings.rating}</Text>} />
         </View>
       )}
 
@@ -214,16 +227,17 @@ export default function DeliveryDashboardScreen({ navigation }: Props): React.JS
       */}
       <View style={styles.account}>
         <Text style={styles.who}>{user?.name || user?.phone}</Text>
-        <Text style={styles.whoRole}>{user?.role}</Text>
+        <Text style={styles.whoRole}>{user?.role === 'DELIVERY_BOY' ? en.delivery.roleRider : user?.role}</Text>
+        <RingSetupLink /><WorkSwitch />
         {canSwitch ? (
           <Pressable style={styles.accountBtn} onPress={() => switchTo('customer')}>
             <Icon name="building-store" size={16} color={colors.em700} />
-            <Text style={styles.accountBtnText}>Shop as a customer</Text>
+            <Text style={styles.accountBtnText}>{en.delivery.shopAsCustomer}</Text>
           </Pressable>
         ) : null}
-        <Pressable style={styles.accountBtn} onPress={() => void logout()}>
+        <Pressable style={styles.accountBtn} onPress={() => void LocationTracker.stop().then(logout)}>
           <Icon name="logout" size={16} color={colors.danger} />
-          <Text style={[styles.accountBtnText, { color: colors.danger }]}>Log out</Text>
+          <Text style={[styles.accountBtnText, { color: colors.danger }]}>{en.delivery.logout}</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -240,8 +254,11 @@ function Kpi({ label, value }: { label: string; value: React.ReactNode }): React
 }
 
 const styles = StyleSheet.create({
+  langRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: space[3] },
   screen: { flex: 1, backgroundColor: colors.surface },
   dutyCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: space[4], marginBottom: space[4] },
+  rideRow: { flexDirection: 'row', gap: space[2], marginBottom: space[4] },
+  half: { flex: 1, width: undefined },
   dutyTitle: { fontSize: t.lg, fontWeight: '700', color: colors.ink },
   dutyHelp: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
   errorText: { color: colors.danger, fontSize: t.sm, marginBottom: space[3] },
@@ -257,7 +274,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space[2],
-    height: 46,
+    minHeight: 46,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line2,

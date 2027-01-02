@@ -1,10 +1,11 @@
 import { io, type Socket } from 'socket.io-client';
-import type { ClientToServerEvents, LocationPing, ServerToClientEvents } from '@fb/shared-types';
+import type { ClientToServerEvents, ServerToClientEvents } from '@fb/shared-types';
 import { CONFIG } from '../config';
-import { accessTokenValue } from './api';
+import { actingRole, accessTokenValue, refreshOnce } from './api';
 
 type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 let socket: AppSocket | null = null;
+let retry: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * A20: the token is sent in the handshake `auth` payload (never the query string), as a
@@ -20,14 +21,40 @@ export function connectSocket(): AppSocket {
     reconnection: true,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 10000,
-    auth: (cb) => cb({ token: accessTokenValue() }),
+    auth: (cb) => cb({ token: accessTokenValue(), role: actingRole() ?? undefined }),
   });
-  return socket;
+  const s = socket;
+  // v2 P12b (C173) — refused by the server (a login token older than 15 min) or closed by it: the library stops for good in
+  // both cases, and from then on no ring, chat or order alert came until the app was opened again.
+  let wait = 1000;
+  s.on('connect', () => {
+    wait = 1000;
+  });
+  const again = (): void => {
+    if (s.active || retry) return;
+    retry = setTimeout(() => {
+      void refreshOnce().then(() => {
+        retry = null;
+        if (socket === s) s.connect();
+      });
+    }, wait);
+    wait = Math.min(wait * 2, 30_000);
+  };
+  s.on('connect_error', again);
+  s.on('disconnect', again);
+  return s;
 }
 
 export function disconnectSocket(): void {
+  if (retry) clearTimeout(retry);
+  retry = null;
   socket?.disconnect();
   socket = null;
+}
+
+/** Same socket, new handshake: he changed his kind of work and belongs in other rooms. Listeners stay. */
+export function rejoinSocket(): void {
+  socket?.disconnect().connect();
 }
 
 export function getSocket(): AppSocket | null {
@@ -35,10 +62,6 @@ export function getSocket(): AppSocket | null {
 }
 
 /** ⚠️ There is no client-side "join a room" call anywhere — the server assigns rooms (A20). */
-export function sendLocation(ping: LocationPing): void {
-  socket?.emit('delivery.location', ping);
-}
-
 export function onSocketEvent<K extends keyof ServerToClientEvents>(event: K, handler: ServerToClientEvents[K]): () => void {
   const s = connectSocket();
   s.on(event, handler as never);

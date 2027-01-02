@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { ROLE_DEFAULT_PERMISSIONS, type Permission, type Role, type UserStatus } from '@fb/shared-types';
+import { ROLE_DEFAULT_PERMISSIONS, sortRoles, type Permission, type Role, type UserStatus } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { resolvePermissions } from '../../domain/permissions';
@@ -15,6 +15,8 @@ interface UserRow {
   name: string | null;
   phone: string;
   is_global_admin: number;
+  /** C292 — the ones beside the main role */
+  extra: Role[];
 }
 
 /**
@@ -28,25 +30,36 @@ export class IdentityService {
     @Inject(CACHE) private readonly cache: ICacheProvider,
   ) {}
 
-  async loadAuthUser(id: number): Promise<AuthUser | null> {
-    const row = await this.cache.wrap<UserRow | null>(`auth:user:${id}`, TTL, async () => {
+  private row(id: number): Promise<UserRow | null> {
+    return this.cache.wrap<UserRow | null>(`auth:user:${id}`, TTL, async () => {
       const r = await this.db('users').select('id', 'role', 'status', 'name', 'phone', 'is_global_admin').where({ id }).first();
-      return (r as UserRow | undefined) ?? null;
+      return r ? { ...r, extra: await this.db('user_roles').where({ user_id: id }).pluck('role') } : null;
     });
-    if (!row) return null;
-    const global = row.role === 'ADMIN' && Number(row.is_global_admin) === 1;
-    const permissions = await this.permissionsFor(row.id, row.role, global);
-    return { id: row.id, role: row.role, status: row.status, name: row.name, phone: row.phone, permissions, isGlobalAdmin: global };
   }
 
-  async permissionsFor(userId: number, role: Role, isGlobalAdmin?: boolean): Promise<Set<Permission>> {
+  /**
+   * `want` = the role the caller's panel asks to work in. It comes from the client, so it only ever CHOOSES among the roles
+   * the database says he holds; anything else is ignored and he works in his main role.
+   */
+  async loadAuthUser(id: number, want?: unknown): Promise<AuthUser | null> {
+    const row = await this.row(id);
+    if (!row) return null;
+    const roles = sortRoles([row.role, ...row.extra]);
+    const role = roles.find((r) => r === want) ?? row.role;
+    const global = role === 'ADMIN' && Number(row.is_global_admin) === 1;
+    const permissions = await this.permissionsFor(row.id, role, global, role === row.role);
+    return { id: row.id, role, roles, status: row.status, name: row.name, phone: row.phone, permissions, isGlobalAdmin: global };
+  }
+
+  /** `main`: rights ticked for the person belong to his main role; in another role he has that role's own rights only. */
+  async permissionsFor(userId: number, role: Role, isGlobalAdmin?: boolean, main = true): Promise<Set<Permission>> {
     // Resolved once and cached under the flag too: the owner and a scoped admin share a role but
     // not a permission set, so one cache key for both would hand whichever arrived second the
     // other's access.
     const global = isGlobalAdmin ?? (role === 'ADMIN' && (await this.isGlobalAdminId(userId)));
-    const list = await this.cache.wrap<Permission[]>(`perms:${userId}:${role}:${global ? 'g' : 'x'}`, TTL, async () => {
+    const list = await this.cache.wrap<Permission[]>(`perms:${userId}:${role}:${global ? 'g' : 'x'}${main ? '' : ':extra'}`, TTL, async () => {
       if (role === 'CUSTOMER' || (role === 'ADMIN' && global)) return [...resolvePermissions(role, [], [], global)];
-      const overrides = (await this.db('user_permissions').where({ user_id: userId }).select('permission_code', 'granted')) as { permission_code: string; granted: number }[];
+      const overrides = !main ? [] : (await this.db('user_permissions').where({ user_id: userId }).select('permission_code', 'granted')) as { permission_code: string; granted: number }[];
       /*
        * A scoped admin gets NO base at all — see domain/permissions.ts. `role_permissions` holds
        * every code for ADMIN, so reading it here would give the shop's manager the owner's keys.
@@ -63,10 +76,7 @@ export class IdentityService {
 
   /** Is this user the owner? Cached with the user row, so it costs nothing on the hot path. */
   async isGlobalAdminId(userId: number): Promise<boolean> {
-    const r = (await this.cache.wrap<UserRow | null>(`auth:user:${userId}`, TTL, async () => {
-      const row = await this.db('users').select('id', 'role', 'status', 'name', 'phone', 'is_global_admin').where({ id: userId }).first();
-      return (row as UserRow | undefined) ?? null;
-    })) as UserRow | null;
+    const r = await this.row(userId);
     return !!r && r.role === 'ADMIN' && Number(r.is_global_admin) === 1;
   }
 

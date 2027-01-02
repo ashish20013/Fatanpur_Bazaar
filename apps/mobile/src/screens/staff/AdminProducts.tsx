@@ -1,25 +1,28 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, errText } from '../../services/api';
+import { Alert } from 'react-native';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 
 export interface AdminProductRow {
   id: number; name: string; nameHi: string | null; slug: string; sku: string | null;
-  itemType: 'PRODUCT' | 'SERVICE'; price: string; mrp: string; stockQty: number; lowStockAt: number;
+  itemType: 'PRODUCT' | 'SERVICE'; price: string; stockQty: number; lowStockAt: number;
   isAvailable: 0 | 1; isFeatured: 0 | 1; category: string | null; supplier: string | null; image: string | null;
+  /** C311 — the shop whose own item it is; its price and stock are that shop's */
+  shop?: string | null; shopStatus?: string | null;
 }
 
 /**
  * Products — the same two things the website's products table lets the shopkeeper do inline:
- * change a price and set the stock. (apps/web/src/components/admin/ProductsAdmin.tsx: "Rozana ka
- * kaam: daam aur stock badalna".) The full form, the photographs and deleting an item stay on
+ * change a price and set the stock; an item can also be deleted (C314). (apps/web/src/components/admin/ProductsAdmin.tsx: "Rozana ka
+ * kaam: daam aur stock badalna".) The full form, the photographs stay on
  * the website, where there is room to do them properly.
  *
  * ⚠️ Price and stock each have their own endpoint, and they are the only ones to use:
  *   PATCH /admin/products/:id/price  { price }
  *   PATCH /admin/products/:id/stock  { set, reason }
  * This screen first sent `PUT /admin/products/:id` with one field, which the server rejected
- * every time — that route validates a WHOLE product (category, unit, mrp, price…), so a partial
+ * every time — that route validates a WHOLE product (category, unit, price…), so a partial
  * body is a 422, and nothing could be saved from the phone at all. The dedicated endpoints also
  * write the audit and inventory_logs rows that a price or stock change is supposed to leave.
  * Taking an item off sale is a full-product edit, so it stays a badge here, as on the website.
@@ -58,10 +61,6 @@ export default function AdminProductsScreen(): React.JSX.Element {
       setErr('Enter a price greater than 0');
       return;
     }
-    if (Number(p.mrp) > 0 && n > Number(p.mrp)) {
-      setErr(`The price cannot be above the MRP of ₹${p.mrp}`);
-      return;
-    }
     void run(`price-${p.id}`, () => api.patch(`/admin/products/${p.id}/price`, { price: n.toFixed(2) }), 'Price updated', () => {
       setPrice((s) => ({ ...s, [p.id]: '' }));
       void load(q, page);
@@ -81,7 +80,7 @@ export default function AdminProductsScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Products" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Products" err={err} ok={ok} loading={rows === null} onRefresh={() => load(q, 1)}>
       <Field label="Search">
         <TextField value={q} onChangeText={setQ} placeholder="Name or SKU" />
       </Field>
@@ -91,8 +90,9 @@ export default function AdminProductsScreen(): React.JSX.Element {
         <Card key={p.id}>
           <Row label="Item" value={p.nameHi ?? p.name} strong />
           <Row label="Category" value={p.category ?? '—'} />
+          {p.shop ? <Row label="Shop" value={p.shopStatus === 'PENDING' ? <Pill text={`${p.shop} · waiting for approval`} tone="warn" /> : p.shop} strong /> : null}
           {p.supplier ? <Row label="Supplier" value={p.supplier} /> : null}
-          <Row label="Price" value={`₹${p.price}${p.mrp !== p.price ? `  (MRP ₹${p.mrp})` : ''}`} strong />
+          <Row label="Price" value={`₹${p.price}`} strong />
           <Row label="Type" value={p.itemType} />
           <Row
             label="On sale"
@@ -114,6 +114,17 @@ export default function AdminProductsScreen(): React.JSX.Element {
               <Btn label="Save stock" tone="secondary" onPress={() => saveStock(p)} busy={busy === `stock-${p.id}`} icon="box" />
             </>
           ) : null}
+          <Btn
+            label="Delete this item"
+            tone="danger"
+            busy={busy === `del-${p.id}`}
+            onPress={() =>
+              Alert.alert(`Delete ${p.name}?`, 'It leaves the shop for good. Past orders keep it.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete', style: 'destructive', onPress: () => void run(`del-${p.id}`, () => api.delete(`/admin/products/${p.id}`), 'Deleted', () => void load(q, page)) },
+              ])
+            }
+          />
         </Card>
       ))}
       {hasMore ? <Btn label="Load more" tone="secondary" icon="chevron-down" onPress={() => void load(q, page + 1)} /> : null}

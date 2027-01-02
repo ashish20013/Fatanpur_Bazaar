@@ -9,12 +9,27 @@ export interface PushMessage {
   body: string;
   linkUrl?: string | null;
   data?: Record<string, string>;
+  /** not worth delivering later than this */
+  ttlSec?: number;
 }
 export type PushOutcome = 'SENT' | 'INVALID_TOKEN' | 'RETRY';
 export interface INotificationProvider {
   readonly enabled: boolean;
   send(target: string, msg: PushMessage): Promise<PushOutcome>;
 }
+
+/**
+ * C165, C258 — kinds a person must HEAR with the app closed (he loses the work, or the call, otherwise).
+ *
+ * They go to a phone as DATA only. A message with a `notification` part is drawn by Android itself while the app is in the
+ * background: one short sound, no lock-screen page, and our own code (FbMessagingService.kt) is never asked. With data only,
+ * that code always runs and rings until he answers or the time is up.
+ */
+export const LOUD_KINDS: ReadonlySet<string> = new Set(['pool', 'incoming_order', 'seller_order', 'worker_offer', 'ride_offer', 'call']);
+/** The app's "ऑर्डर अपडेट" channel (MainApplication.kt): drops down over whatever is open; plain "orders" only lies in the list. */
+const UPDATES_CHANNEL = 'fatanpur_orders';
+/** for the phone's own code, never shown: the call is over, stop ringing */
+const SILENT_KINDS: ReadonlySet<string> = new Set(['call_end']);
 
 interface ServiceAccount {
   project_id: string;
@@ -31,10 +46,12 @@ export class FcmProvider implements INotificationProvider {
   private sa: ServiceAccount | null = null;
   private token: { value: string; exp: number } | null = null;
 
-  constructor(serviceAccountPath: string | undefined) {
-    if (serviceAccountPath) {
+  /** `source` = a path to the JSON file (.env) or the JSON itself (Global Admin panel, v2 P2.6). */
+  constructor(source: string | undefined) {
+    if (source) {
       try {
-        this.sa = JSON.parse(readFileSync(serviceAccountPath, 'utf8')) as ServiceAccount;
+        const text = source.trimStart().startsWith('{') ? source : readFileSync(source, 'utf8');
+        this.sa = JSON.parse(text) as ServiceAccount;
       } catch (e) {
         Log.error('fcm.service_account_unreadable', { err: String(e) });
       }
@@ -65,23 +82,24 @@ export class FcmProvider implements INotificationProvider {
     return j.access_token;
   }
 
-  async send(token: string, msg: PushMessage): Promise<PushOutcome> {
+  /** `dry` = Google only checks the key and the phone's address, nothing is delivered. */
+  async send(token: string, msg: PushMessage, dry = false): Promise<PushOutcome> {
     if (!this.sa) return 'RETRY';
-    // A pool/new-order alert rings on its own channel so the rider's phone wakes and sounds even on
-    // silent — an order he does not hear is an order he does not take. Other notifications keep the
-    // normal 'orders' channel. The channel id and sound ride along in the notification's data so the
-    // app (which must register the channel with the same id + sound) lights up the right one.
-    const channelId = msg.data?.channelId ?? 'orders';
-    const sound = msg.data?.sound;
+    const kind = msg.data?.kind ?? '';
+    const own = LOUD_KINDS.has(kind) || SILENT_KINDS.has(kind);
+    const data = { ...(msg.data ?? {}), ...(msg.linkUrl ? { link: msg.linkUrl } : {}), ...(own ? { title: msg.title, body: msg.body } : {}) };
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${this.sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await this.accessToken()}`, 'content-type': 'application/json' },
       body: JSON.stringify({
+        ...(dry ? { validate_only: true } : {}),
         message: {
           token,
-          notification: { title: msg.title, body: msg.body },
-          data: { ...(msg.data ?? {}), ...(msg.linkUrl ? { link: msg.linkUrl } : {}) },
-          android: { priority: 'HIGH', notification: { channel_id: channelId, ...(sound ? { sound, default_sound: false } : {}) } },
+          // Google accepts text values only
+          data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
+          ...(own ? {} : { notification: { title: msg.title, body: msg.body } }),
+          // a ring that arrives after the caller gave up helps nobody
+          android: { priority: 'HIGH', ...(msg.ttlSec ? { ttl: `${msg.ttlSec}s` } : {}), ...(own ? {} : { notification: { channel_id: msg.data?.channelId ?? UPDATES_CHANNEL } }) },
         },
       }),
       signal: AbortSignal.timeout(10_000),
@@ -102,7 +120,7 @@ export class WebPushProvider implements INotificationProvider {
   /** target = JSON {endpoint, keys:{p256dh, auth}} */
   async send(target: string, msg: PushMessage): Promise<PushOutcome> {
     try {
-      await webpush.sendNotification(JSON.parse(target) as webpush.PushSubscription, JSON.stringify({ title: msg.title, body: msg.body, url: msg.linkUrl ?? '/' }), { TTL: 3600, timeout: 10_000 });
+      await webpush.sendNotification(JSON.parse(target) as webpush.PushSubscription, JSON.stringify({ title: msg.title, body: msg.body, url: msg.linkUrl ?? '/', loud: LOUD_KINDS.has(msg.data?.kind ?? ''), tag: msg.data?.callId ?? msg.data?.orderNumber ?? null }), { TTL: msg.ttlSec ?? 3600, urgency: LOUD_KINDS.has(msg.data?.kind ?? '') ? 'high' : 'normal', timeout: 10_000 });
       return 'SENT';
     } catch (e) {
       const status = (e as { statusCode?: number }).statusCode;

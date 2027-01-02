@@ -70,8 +70,8 @@ function VillageScene(): ReactNode {
         <rect x="314" y="38" width="13" height="12" rx="1.8" fill="#d9b965" stroke="#a8843a" strokeWidth="0.9" />
         <path d="M317.5 38 v-1.8 h6 V38" stroke="#a8843a" strokeWidth="0.9" fill="none" />
         <circle cx="312" cy="32.5" r="3.7" fill="#3c2f26" />
-        <path d="M312 36.4 q4.4 1.1 6 6 l-6.6 1.1 q-2.7 -3.3 -3.3 -5.5 Z" fill="#143b25" />
-        <path d="M312 37 L307.5 42.5" stroke="#143b25" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M312 36.4 q4.4 1.1 6 6 l-6.6 1.1 q-2.7 -3.3 -3.3 -5.5 Z" fill="var(--em-900)" />
+        <path d="M312 37 L307.5 42.5" stroke="var(--em-900)" strokeWidth="2.2" strokeLinecap="round" />
       </g>
 
       {/* a woman waiting at her door — the person the whole thing is for */}

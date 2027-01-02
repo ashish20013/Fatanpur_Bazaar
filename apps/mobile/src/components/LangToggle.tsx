@@ -19,10 +19,14 @@ const OPTIONS: { lang: Lang; label: string }[] = [
  *
  * Why a pill with both labels showing, rather than a single "EN" button that toggles: a person
  * who cannot read the current language cannot read a button that says what it will switch TO.
- * Both scripts are on screen, so either reader can find their own.
+ * Both scripts are on screen, so either reader can find their own. `compact` (the one-line shop
+ * header, C223) shows only the other language, in its own script: its reader still finds it.
  */
-export function LangToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }): React.JSX.Element {
-  const { lang, setLang } = useLang();
+export function LangToggle({ tone = 'dark', scope = 'shop', compact = false }: { compact?: boolean; tone?: 'dark' | 'light'; scope?: 'shop' | 'rider' }): React.JSX.Element {
+  // scope 'rider' (C28): the rider panel's own language — Hindi by default, not shared with the shop.
+  const ctx = useLang();
+  const lang: Lang = scope === 'rider' ? (ctx.staffLang ?? 'hi') : ctx.lang;
+  const setLang = scope === 'rider' ? ctx.setStaffLang : ctx.setLang;
   const dark = tone === 'dark';
   return (
     <View
@@ -31,14 +35,14 @@ export function LangToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }): Reac
       // Named in both languages so the label itself is never the unreadable part.
       accessibilityLabel="भाषा / Language"
     >
-      {OPTIONS.map((o) => {
+      {OPTIONS.filter((o) => !compact || o.lang !== lang).map((o) => {
         const on = o.lang === lang;
         return (
           <Pressable
             key={o.lang}
             onPress={() => {
               setLang(o.lang);
-              syncLang(o.lang); // so the same choice is there on the website next time
+              if (scope === 'shop') syncLang(o.lang); // so the same choice is there on the website next time
             }}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
@@ -57,7 +61,7 @@ export function LangToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }): Reac
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', height: 44, padding: 3, borderRadius: radius.full, borderWidth: 1 },
+  wrap: { flexDirection: 'row', alignItems: 'center', height: 44, padding: 3, borderRadius: radius.md, borderWidth: 1 },
   wrapDark: { borderColor: 'rgba(226,197,120,0.5)', backgroundColor: 'rgba(18,48,34,0.45)' },
   wrapLight: { borderColor: colors.line2, backgroundColor: colors.card },
   // 38px of width keeps the two labels the same size whichever script is in them, so the pill

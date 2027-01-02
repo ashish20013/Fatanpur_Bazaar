@@ -56,9 +56,16 @@ const KEYS = {
   deviceId: 'fb.deviceId',
   village: 'fb.village', // last picked village (mirrors web's fb_village cookie)
   notifAskedAt: 'fb.notifAskedAt',
+  ringCheckAt: 'fb.ringCheckAt', // when the "this phone will not ring" page last opened by itself
   locationQueue: 'fb.locationQueue', // offline rider pings, capped at 20 (A19)
+  workRole: 'fb.workRole', // C292 — the one of his roles he last worked in
   staffMode: 'fb.staffMode', // 'customer' | 'staff' — which side a staff member last used
   lang: 'fb.lang', // 'hi' | 'en' — mirrors the website's fb_lang cookie
+  textOverrides: 'fb.textOverrides',
+  autoSay: 'fb.autoSay', // v2 P11c — '1' = speak on every screen by itself
+  careKey: 'fb.careKey', // the visitor's conversation with customer care (C232), until he signs in
+  staffLang: 'fb.staffLang', // rider panel language (C28) — separate from the shop's
+ // owner's text overrides (A32), last copy for offline starts
 } as const;
 
 function randomId(): string {
@@ -155,6 +162,13 @@ export async function setStaffMode(m: StaffMode | null): Promise<void> {
   }
 }
 
+export async function getWorkRole(): Promise<string | null> {
+  return withTimeout(AsyncStorage.getItem(KEYS.workRole), 1500).catch(() => null);
+}
+export async function setWorkRole(role: string | null): Promise<void> {
+  await (role ? AsyncStorage.setItem(KEYS.workRole, role) : AsyncStorage.removeItem(KEYS.workRole)).catch(() => undefined);
+}
+
 /** "Later" on the notification soft-ask silences it for 7 days (A25). */
 export async function shouldAskNotificationPermission(): Promise<boolean> {
   const raw = await AsyncStorage.getItem(KEYS.notifAskedAt);
@@ -162,12 +176,22 @@ export async function shouldAskNotificationPermission(): Promise<boolean> {
   const askedAt = Number(raw);
   return Number.isFinite(askedAt) ? Date.now() - askedAt > 7 * 86_400_000 : true;
 }
+export async function neverAskedForNotifications(): Promise<boolean> {
+  return !(await AsyncStorage.getItem(KEYS.notifAskedAt));
+}
 export async function markNotificationAsked(): Promise<void> {
   await AsyncStorage.setItem(KEYS.notifAskedAt, String(Date.now()));
 }
 
+/** At most once a day by itself: the fourth time in one morning he would only learn to close it. */
+export async function ringCheckDue(): Promise<boolean> {
+  const at = Number(await AsyncStorage.getItem(KEYS.ringCheckAt));
+  if (Date.now() - at < 86_400_000) return false;
+  await AsyncStorage.setItem(KEYS.ringCheckAt, String(Date.now()));
+  return true;
+}
+
 export interface QueuedPing {
-  assignmentId: number;
   lat: number;
   lng: number;
   accuracy?: number;
@@ -217,4 +241,61 @@ export async function setLangPref(lang: string): Promise<void> {
   } catch {
     // Remembering it for next launch is a bonus; the switch itself has already happened.
   }
+}
+
+/** A32 — the last text-override list from the API, so an offline start still shows the owner's words. */
+export async function getTextOverridesCache(): Promise<string | null> {
+  try {
+    return await withTimeout(AsyncStorage.getItem(KEYS.textOverrides), 1500);
+  } catch {
+    return null;
+  }
+}
+
+export async function setTextOverridesCache(json: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.textOverrides, json);
+  } catch {
+    // best effort
+  }
+}
+
+/** C28 — the rider panel's own language ('hi' | 'en'); null = not chosen (Hindi default for riders). */
+export async function getStaffLang(): Promise<string | null> {
+  try {
+    return await withTimeout(AsyncStorage.getItem(KEYS.staffLang), 1500);
+  } catch {
+    return null;
+  }
+}
+
+export async function setStaffLangPref(lang: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.staffLang, lang);
+  } catch {
+    // best effort
+  }
+}
+
+/** v2 P11c — "speak on every screen by itself"; on this phone only. */
+let autoSayCache: boolean | null = null;
+export async function getAutoSay(): Promise<boolean> {
+  if (autoSayCache !== null) return autoSayCache;
+  try {
+    return (autoSayCache = (await withTimeout(AsyncStorage.getItem(KEYS.autoSay), 1500)) === '1');
+  } catch {
+    return false;
+  }
+}
+export async function setAutoSay(on: boolean): Promise<void> {
+  autoSayCache = on;
+  await AsyncStorage.setItem(KEYS.autoSay, on ? '1' : '0').catch(() => undefined);
+}
+
+/** C232 — opens the conversation a signed-out visitor began with customer care; given up once it is in his account. */
+export async function getCareKey(): Promise<string | null> {
+  return AsyncStorage.getItem(KEYS.careKey).catch(() => null);
+}
+export async function setCareKey(key: string | null): Promise<void> {
+  await (key ? AsyncStorage.setItem(KEYS.careKey, key) : AsyncStorage.removeItem(KEYS.careKey)).catch(() => undefined);
 }

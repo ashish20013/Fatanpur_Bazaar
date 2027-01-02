@@ -4,7 +4,10 @@ import { edgeInfo } from './edge';
 
 export interface AuthUser {
   id: number;
+  /** The role this request works in: the open panel's, else his main one. */
   role: Role;
+  /** C292 — all roles he holds, highest first. */
+  roles: Role[];
   status: UserStatus;
   name: string | null;
   phone: string;

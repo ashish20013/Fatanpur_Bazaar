@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ORDER_TRANSITIONS, ORDER_STATUS_LABEL_EN, type OrderDetail, type OrderStatus, type OrderSummary } from '@fb/shared-types';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import { StatusBadge } from '../../components/StatusBadge';
 import { OrderTimeline } from '../../components/OrderTimeline';
@@ -13,6 +13,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
 import { en } from '../../i18n/en';
+import { usePull } from '../../hooks/usePull';
 
 type Filter = 'ALL' | 'ACTIVE' | 'DONE';
 const ACTIVE_STATUSES: OrderStatus[] = ['PENDING_PAYMENT', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'SCHEDULED', 'ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_PROGRESS'];
@@ -24,9 +25,9 @@ export default function StaffOrdersScreen(): React.JSX.Element {
   const bottomPad = useScrollBottomPad();
   const { user } = useAuth();
   const perms = new Set(user?.permissions ?? []);
-  const canChangeStatus = user?.role === 'ADMIN' || perms.has('orders.update_status');
-  const canCancel = user?.role === 'ADMIN' || perms.has('orders.cancel');
-  const canAdjust = user?.role === 'ADMIN' || perms.has('orders.adjust');
+  const canChangeStatus = user?.isGlobalAdmin === true || perms.has('orders.update_status');
+  const canCancel = user?.isGlobalAdmin === true || perms.has('orders.cancel');
+  const canAdjust = user?.isGlobalAdmin === true || perms.has('orders.adjust');
 
   const [filter, setFilter] = useState<Filter>('ACTIVE');
   const [q, setQ] = useState('');
@@ -49,6 +50,7 @@ export default function StaffOrdersScreen(): React.JSX.Element {
       setError(errText(e, true));
     }
   }, [filter, q]);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -254,10 +256,10 @@ export default function StaffOrdersScreen(): React.JSX.Element {
         <ErrorState message={error} onRetry={() => void load()} />
       ) : orders === null ? (
         <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
-      ) : orders.length === 0 ? (
-        <EmptyState icon="📦" title={en.orders.empty} />
       ) : (
         <FlatList
+          refreshControl={pull}
+          ListEmptyComponent={<EmptyState icon="package" title={en.orders.empty} />}
           data={orders}
           keyExtractor={(o) => o.orderNumber}
           contentContainerStyle={{ padding: space[4], gap: space[2], paddingBottom: bottomPad }}
@@ -282,7 +284,7 @@ export default function StaffOrdersScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   filterRow: { flexDirection: 'row', gap: space[2], padding: space[4], paddingBottom: space[2] },
-  chip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.full, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  chip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   chipActive: { backgroundColor: colors.g700, borderColor: colors.g700 },
   chipText: { fontSize: t.sm, color: colors.ink2, fontWeight: '600' },
   chipTextActive: { color: colors.white },
@@ -297,7 +299,7 @@ const styles = StyleSheet.create({
   link: { color: colors.em700, fontWeight: '600', fontSize: t.base },
   hint: { fontSize: t.sm, color: colors.ink3 },
   qtyInput: {
-    height: 44,
+    minHeight: 44,
     width: 76,
     borderWidth: 1,
     borderColor: colors.line2,

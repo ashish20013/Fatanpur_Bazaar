@@ -2,8 +2,10 @@
 <resources>
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/surface</item>
-        <item name="android:statusBarColor">@color/surface</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <!-- RN 0.88 dropped StatusBar backgroundColor (edge-to-edge); the band colour lives here now.
+             Android 15+ ignores it and draws edge-to-edge, which the header already allows for. -->
+        <item name="android:statusBarColor">@color/band</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@color/card</item>
     </style>
 

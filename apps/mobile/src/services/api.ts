@@ -1,4 +1,4 @@
-import { ERROR_CATALOG, formatMessage, type ErrorCode } from '@fb/shared-types';
+import { ROLE_HEADER, ERROR_CATALOG, formatMessage, type ErrorCode } from '@fb/shared-types';
 import { CONFIG } from '../config';
 import { hi } from '../i18n/hi';
 import { appEn } from '../i18n/appEn';
@@ -77,7 +77,7 @@ interface Envelope<T> {
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let refreshInFlight: Promise<boolean> | null = null;
-type Listener = () => void;
+type Listener = (why?: string) => void;
 const unauthorizedListeners = new Set<Listener>();
 
 /** Fired once when a refresh attempt fails outright — AuthContext logs the user out on this. */
@@ -106,6 +106,13 @@ export async function restoreTokens(): Promise<boolean> {
   refreshToken = t.refreshToken;
   return true;
 }
+
+/** C292 — the role he works in now. The server takes it only if he holds it. */
+let workRole: string | null = null;
+export function setActingRole(role: string | null): void {
+  workRole = role;
+}
+export const actingRole = (): string | null => workRole;
 
 export function hasSession(): boolean {
   return accessToken !== null;
@@ -137,6 +144,7 @@ async function rawFetch(path: string, opts: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
   if (!opts.form) headers['Content-Type'] = 'application/json';
   if (!opts.skipAuth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (workRole) headers[ROLE_HEADER] = workRole;
   headers['X-Platform'] = 'ANDROID';
   headers['X-Device-Id'] = await getOrCreateDeviceId();
   return fetch(`${CONFIG.apiUrl}${path}`, {
@@ -161,7 +169,7 @@ async function doRefresh(): Promise<boolean> {
 }
 
 /** Single-flight: concurrent 401s all await the SAME refresh call instead of racing it. */
-async function refreshOnce(): Promise<boolean> {
+export async function refreshOnce(): Promise<boolean> {
   if (!refreshInFlight) refreshInFlight = doRefresh().finally(() => (refreshInFlight = null));
   return refreshInFlight;
 }
@@ -177,6 +185,17 @@ function toApiError(status: number, json: Envelope<unknown> | null, retryAfterSe
     return new ApiError(json.error.code, status, messageHi, json.error.field, json.error.data, retryAfterSec, messageEn);
   }
   return new ApiError('UNKNOWN', status, somethingWrong(), undefined, undefined, retryAfterSec);
+}
+
+/** The shop has closed this account (C267): the phone forgets the login at once and says why, wherever he was. */
+async function refused(e: ApiError, opts: RequestOptions): Promise<ApiError> {
+  if (e.code === 'ACCOUNT_DISABLED' && accessToken && !opts.skipAuth) {
+    accessToken = null;
+    refreshToken = null;
+    await TokenStore.clear();
+    unauthorizedListeners.forEach((cb) => cb(errText(e)));
+  }
+  return e;
 }
 
 async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
@@ -203,7 +222,7 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   } catch {
     // no body (e.g. some 5xx from a proxy) — fall through to the generic error below
   }
-  if (!res.ok || !json?.ok) throw toApiError(res.status, json, retryAfterSec);
+  if (!res.ok || !json?.ok) throw await refused(toApiError(res.status, json, retryAfterSec), opts);
   return json.data as T;
 }
 
@@ -221,7 +240,7 @@ async function requestPaged<T>(path: string, opts: RequestOptions = {}): Promise
     throw new ApiError('UNAUTHENTICATED', 401, ERROR_CATALOG.UNAUTHENTICATED.hi);
   }
   const json = (await res.json().catch(() => null)) as Envelope<T[]> | null;
-  if (!res.ok || !json?.ok) throw toApiError(res.status, json);
+  if (!res.ok || !json?.ok) throw await refused(toApiError(res.status, json), opts);
   return { items: json.data ?? [], meta: json.meta ?? { page: 1, perPage: json.data?.length ?? 0, total: json.data?.length ?? 0, hasMore: false } };
 }
 

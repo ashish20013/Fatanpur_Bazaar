@@ -5,8 +5,7 @@ export type StaffRole = 'ADMIN' | 'SUPERVISOR' | 'DELIVERY_BOY';
 
 /**
  * Operator-only role change (server shell + SETUP_TOKEN — never reachable over HTTP).
- * Used once at launch to move the owner's numbers into place (8576891104 → ADMIN,
- * 9616038670 → SUPERVISOR). Creates the user if it does not exist, ensures wallet + staff profile,
+ * Used once at launch to move the owner's numbers into place. Creates the user if it does not exist, ensures wallet + staff profile,
  * revokes every session of that user (their old token carried the old role), and is audited.
  * ⚠️ Refuses to leave the system without an ACTIVE ADMIN (same rule as the panel, A7).
  * ⚠️ Shell-only on purpose: it can create an ADMIN without the allow_admin_creation switch,

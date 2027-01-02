@@ -4,13 +4,14 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, type Paged, errText } from '../../services/api';
+import { api, type Paged, errText } from '../../services/api';
 import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
-import { en } from '../../i18n/en';
+import { useRiderDict, useStamp } from '../../store/lang';
+import { usePull } from '../../hooks/usePull';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'History'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -27,6 +28,8 @@ interface HistoryRow {
 
 
 export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
+  const stamp = useStamp(true);
   const bottomPad = useScrollBottomPad();
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +48,7 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
       setError(errText(e, true));
     }
   }, []);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -66,13 +70,14 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
 
   if (error && rows === null) return <ErrorState message={error} onRetry={() => void load()} />;
   if (rows === null) return <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />;
-  if (rows.length === 0) return <EmptyState icon="🕒" title={en.delivery.historyEmpty} />;
 
   return (
     <FlatList
+      refreshControl={pull}
+      ListEmptyComponent={<EmptyState icon="history" title={en.delivery.historyEmpty} />}
       data={rows}
       keyExtractor={(r) => String(r.id)}
-      contentContainerStyle={{ padding: space[4], gap: space[2], paddingBottom: bottomPad }}
+      contentContainerStyle={{ paddingHorizontal: space[4], paddingVertical: space[2], paddingBottom: bottomPad }}
       onEndReachedThreshold={0.4}
       onEndReached={() => void loadMore()}
       renderItem={({ item }) => (
@@ -82,7 +87,7 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
             <Text style={styles.meta}>
               {en.assignment[item.status] ?? item.status} · {item.village ?? ''}
             </Text>
-            {item.deliveredAt ? <Text style={styles.date}>{new Date(item.deliveredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text> : null}
+            {item.deliveredAt ? <Text style={styles.date}>{stamp(item.deliveredAt)}</Text> : null}
           </View>
           {item.status === 'DELIVERED' ? <Money value={item.earning} size={t.md} color={colors.g700} /> : null}
         </View>
@@ -92,7 +97,7 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: space[3] },
   orderNo: { fontSize: t.base, fontWeight: '700', color: colors.ink },
   meta: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },
   date: { fontSize: t.xs, color: colors.ink3, marginTop: 2 },

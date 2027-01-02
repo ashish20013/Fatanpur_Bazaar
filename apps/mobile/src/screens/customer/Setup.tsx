@@ -7,6 +7,7 @@ import { useAuth } from '../../store/auth';
 import { AddressForm } from '../../components/AddressForm';
 import { colors, font, space, type as t } from '../../theme/tokens';
 import { useSite } from '../../store/lang';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface AddressRow {
   id: number;
@@ -27,12 +28,15 @@ interface AddressRow {
  */
 export default function SetupScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'Setup'>): React.JSX.Element {
   const site = useSite();
-  const { user, clearJustRegistered } = useAuth();
+  const { user, clearJustRegistered, refreshMe } = useAuth();
   const [checking, setChecking] = useState(true);
+
+  const { top } = useSafeAreaInsets();
 
   const done = (): void => {
     clearJustRegistered();
-    navigation.replace('Tabs');
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.replace('Tabs');
   };
 
   useEffect(() => {
@@ -65,7 +69,7 @@ export default function SetupScreen({ navigation }: NativeStackScreenProps<Custo
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: top }]}>
       <View style={styles.head}>
         <Text style={styles.title}>{site.auth.newUser}</Text>
         <Text style={styles.sub}>{user?.name ? site.auth.welcomeBack(user.name) : site.addr2.step2}</Text>
@@ -74,7 +78,10 @@ export default function SetupScreen({ navigation }: NativeStackScreenProps<Custo
           <Text style={styles.skipText}>{site.common.later}</Text>
         </Pressable>
       </View>
-      <AddressForm onSaved={done} onCancel={done} />
+      <AddressForm onSaved={() => {
+        void refreshMe(); // the server took his name from the address
+        done();
+      }} onCancel={done} />
     </View>
   );
 }

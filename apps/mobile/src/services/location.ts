@@ -1,9 +1,8 @@
+import { useSyncExternalStore } from 'react';
 import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
-import Geolocation, { type GeoPosition } from 'react-native-geolocation-service';
-import type { LocationPing } from '@fb/shared-types';
+import { clearWatch, watchPosition, type GeoPosition } from './geo';
 import { api } from './api';
-import { getSocket, sendLocation } from './socket';
-import { clearQueuedPings, getQueuedPings, queueLocationPing } from './storage';
+import { clearQueuedPings, getQueuedPings, queueLocationPing, type QueuedPing } from './storage';
 
 /**
  * Two small native modules the Android project must add — see android/README.md for the
@@ -38,86 +37,95 @@ const { FGLocationService, DeviceBattery } = NativeModules as {
 
 const NORMAL_INTERVAL_MS = 15_000;
 const LOW_BATTERY_INTERVAL_MS = 30_000;
-const LOW_BATTERY_THRESHOLD = 0.15;
+const LOW_BATTERY_PERCENT = 15; // the native module answers 0–100
 const BATTERY_CHECK_MS = 30_000;
 
-export async function requestLocationPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android') return false;
+export async function requestLocationPermission(why = 'ग्राहक को लाइव लोकेशन दिखाने के लिए यह ज़रूरी है'): Promise<boolean> {
+  // Android asks here (own Hindi text). Elsewhere (the browser harness; iOS later) the geolocation call itself
+  // asks/fails — and a failure is handled there (map by hand), so do not refuse up front.
+  if (Platform.OS !== 'android') return true;
   const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, {
     title: 'लोकेशन की अनुमति',
-    message: 'ग्राहक को लाइव लोकेशन दिखाने के लिए यह ज़रूरी है',
+    message: why,
     buttonPositive: 'ठीक है',
     buttonNegative: 'मना करें',
   });
   return result === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-type BatteryListener = (isLow: boolean) => void;
+type State = { on: boolean; blocked: boolean; lowBattery: boolean; here: { lat: number; lng: number } | null };
 
 /**
- * Rider-side half of A19. Owns exactly one active watch at a time (one active assignment
- * per rider in practice), and is the single place that decides interval/accuracy/queueing —
- * screens only call start()/stop() and read isActive()/isLowBattery().
+ * Rider-side half of A19, C246: one GPS watch, however many jobs are on (two orders in the bag, a ride, a medicine parcel).
+ * The server says how many jobs need him and who sees the point; the screens only call sync() when a job starts or ends.
+ * A foreground service keeps it going while he looks at his own maps app or the phone is in his pocket.
  */
 class LocationTrackerImpl {
   private watchId: number | null = null;
-  private assignmentId: number | null = null;
+  private wanted = false;
   private intervalMs = NORMAL_INTERVAL_MS;
   private highAccuracy = true;
-  private lowBattery = false;
   private batteryTimer: ReturnType<typeof setInterval> | null = null;
   private flushing = false;
-  private readonly listeners = new Set<BatteryListener>();
+  private syncing: Promise<void> | null = null;
+  private state: State = { on: false, blocked: false, lowBattery: false, here: null };
+  private readonly listeners = new Set<() => void>();
 
-  isActive(): boolean {
-    return this.watchId !== null;
-  }
-  isLowBattery(): boolean {
-    return this.lowBattery;
-  }
-  onBatteryStatus(cb: BatteryListener): () => void {
+  readonly snapshot = (): State => this.state;
+  readonly subscribe = (cb: () => void): (() => void) => {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
+  };
+  private set(x: Partial<State>): void {
+    this.state = { ...this.state, ...x };
+    this.listeners.forEach((cb) => cb());
   }
 
-  /** Called only while the assignment is ACCEPTED or PICKED_UP — the screen enforces that. */
-  async start(assignmentId: number): Promise<void> {
-    if (this.isActive() && this.assignmentId === assignmentId) return;
-    await this.stop();
-    const granted = await requestLocationPermission();
-    if (!granted) throw new Error('LOCATION_PERMISSION_DENIED');
-    this.assignmentId = assignmentId;
+  /** Asks the server whether any job of his is on, and starts or stops accordingly. Never throws: a job must not fail over a map. */
+  sync(): Promise<void> {
+    this.syncing ??= this.look().finally(() => {
+      this.syncing = null;
+    });
+    return this.syncing;
+  }
+  private async look(): Promise<void> {
+    const r = await api.get<{ active: number }>('/rider/position').catch(() => null);
+    if (!r) return; // no network: whatever runs, runs on
+    if (r.active > 0) await this.start();
+    else await this.stop();
+  }
+
+  private async start(): Promise<void> {
+    if (this.watchId !== null) return;
+    this.wanted = true;
+    if (!(await requestLocationPermission().catch(() => false))) return this.set({ blocked: true });
+    if (!this.wanted) return;
     // Native module missing in this build, or the service refused to start → location still
     // works, just without the persistent notification. Never let it take down the screen.
     await FGLocationService?.start().catch(() => undefined);
     await this.checkBattery();
     this.beginWatch();
+    this.set({ on: true, blocked: false });
     this.batteryTimer = setInterval(() => void this.checkBattery(), BATTERY_CHECK_MS);
     void this.flushQueue();
   }
 
-  /** ⚠️ MUST be called when a delivery finishes/fails/is cancelled — clears the watch AND the service. */
+  /** Clears the watch AND the service. Also called on logout. */
   async stop(): Promise<void> {
-    if (this.watchId !== null) Geolocation.clearWatch(this.watchId);
+    this.wanted = false;
+    if (this.watchId !== null) clearWatch(this.watchId);
     this.watchId = null;
-    this.assignmentId = null;
     if (this.batteryTimer) clearInterval(this.batteryTimer);
     this.batteryTimer = null;
+    if (this.state.on || this.state.blocked) this.set({ on: false, blocked: false, here: null });
     await FGLocationService?.stop().catch(() => undefined);
   }
 
   private beginWatch(): void {
-    this.watchId = Geolocation.watchPosition(
+    this.watchId = watchPosition(
       (pos) => void this.handlePosition(pos),
       () => undefined, // transient GPS errors are common in rural coverage — the next tick retries
-      {
-        enableHighAccuracy: this.highAccuracy,
-        distanceFilter: 0,
-        interval: this.intervalMs,
-        fastestInterval: this.intervalMs,
-        forceRequestLocation: true,
-        showLocationDialog: true,
-      },
+      { enableHighAccuracy: this.highAccuracy, distanceFilter: 0, interval: this.intervalMs, fastestInterval: this.intervalMs },
     );
   }
 
@@ -130,40 +138,27 @@ class LocationTrackerImpl {
     } catch {
       level = null; // module not linked — assume fine rather than needlessly degrading accuracy
     }
-    const nowLow = level !== null && level < LOW_BATTERY_THRESHOLD;
-    if (nowLow === this.lowBattery) return;
-    this.lowBattery = nowLow;
+    const nowLow = level !== null && level < LOW_BATTERY_PERCENT;
+    if (nowLow === this.state.lowBattery) return;
     this.intervalMs = nowLow ? LOW_BATTERY_INTERVAL_MS : NORMAL_INTERVAL_MS;
     this.highAccuracy = !nowLow;
-    this.listeners.forEach((cb) => cb(nowLow));
-    if (this.isActive()) {
-      Geolocation.clearWatch(this.watchId as number);
-      this.watchId = null;
+    this.set({ lowBattery: nowLow });
+    if (this.watchId !== null) {
+      clearWatch(this.watchId);
       this.beginWatch();
     }
   }
 
   private async handlePosition(pos: GeoPosition): Promise<void> {
-    if (this.assignmentId === null) return;
-    const ping: LocationPing = {
-      assignmentId: this.assignmentId,
-      lat: pos.coords.latitude,
-      lng: pos.coords.longitude,
-      accuracy: pos.coords.accuracy ?? undefined,
-      speed: pos.coords.speed ?? undefined,
-      ts: Date.now(),
-    };
-    const socket = getSocket();
-    if (socket?.connected) {
-      sendLocation(ping);
-      void this.flushQueue(); // a previously-queued point can now go out too
-      return;
-    }
-    // Socket down → REST fallback (LIVE_TRACKING §5); if that also fails, queue for later.
+    if (!this.wanted) return;
+    const p: QueuedPing = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy ?? undefined, speed: pos.coords.speed ?? undefined, ts: Date.now() };
+    this.set({ here: { lat: p.lat, lng: p.lng } });
     try {
-      await api.post('/delivery/ping', ping);
+      const r = await api.post<{ active: number }>('/rider/position', p);
+      if (r.active === 0) await this.stop(); // the last job ended on another screen, or was taken from him
+      else void this.flushQueue(); // a previously-queued point can now go out too
     } catch {
-      await queueLocationPing(ping);
+      await queueLocationPing(p); // for the record of the trip; an old point is never shown as live
     }
   }
 
@@ -173,15 +168,10 @@ class LocationTrackerImpl {
     try {
       const queued = await getQueuedPings();
       if (!queued.length) return;
-      for (const ping of queued) {
-        await api.post('/delivery/ping', ping).catch(() => {
-          throw new Error('still-offline'); // stop draining — keep the rest queued in order
-        });
-      }
+      for (const p of queued) await api.post('/rider/position', p);
       await clearQueuedPings();
     } catch {
-      // still offline — the remaining queue (capped at 20 by queueLocationPing) is retried
-      // on the next successful ping or reconnect.
+      // still offline — the remaining queue (capped at 20 by queueLocationPing) is retried with the next point
     } finally {
       this.flushing = false;
     }
@@ -189,3 +179,4 @@ class LocationTrackerImpl {
 }
 
 export const LocationTracker = new LocationTrackerImpl();
+export const useTracker = (): State => useSyncExternalStore(LocationTracker.subscribe, LocationTracker.snapshot);

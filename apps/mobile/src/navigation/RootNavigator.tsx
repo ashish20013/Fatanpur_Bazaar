@@ -1,17 +1,23 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './ref';
+import type { Then } from './afterLogin';
 import { linking } from './linking';
+import { flushLink, openLink } from './openLink';
+import { onPushOpened } from '../services/fcm';
 import { useAuth } from '../store/auth';
 import { RoleNavigator } from './RoleNavigator';
 import { colors, space, type as t } from '../theme/tokens';
 import { useT } from '../store/lang';
 
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.paper, primary: colors.em700 } };
 
 export type AuthStackParamList = {
-  Phone: undefined;
-  Otp: { phone: string; purpose: 'LOGIN' | 'STAFF_LOGIN'; expiresIn: number; resendAfter: number };
+  /** `then`: a screen no visitor can see asked for the login; it opens afterwards */
+  Phone: { then?: Then } | undefined;
+  /** `to` is the number, or the address when `mail` is set */
+  Otp: { to: string; mail: boolean; resendAfter: number };
 };
 
 function Splash(): React.JSX.Element {
@@ -37,8 +43,10 @@ function Splash(): React.JSX.Element {
  */
 export function RootNavigator(): React.JSX.Element {
   const { status } = useAuth();
+  // a tap on a push with the app closed or in the background opens what the push is about
+  useEffect(() => onPushOpened(openLink), []);
   return (
-    <NavigationContainer ref={navigationRef} linking={linking}>
+    <NavigationContainer theme={theme} ref={navigationRef} linking={linking} onReady={flushLink} onStateChange={() => void flushLink()}>
       {/*
         * ⚠️ ONE tree for guest and signed-in, deliberately.
         *
@@ -51,7 +59,7 @@ export function RootNavigator(): React.JSX.Element {
         * report, and no amount of care inside verifyOtp could fix it.
         *
         * RoleNavigator now covers the signed-out case too, so the customer stack stays mounted
-        * across login and the OTP screen can simply reset the stack to the shop.
+        * across login and the OTP screen only takes the login screens out of it (C316).
         */}
       {status === 'loading' ? <Splash /> : <RoleNavigator />}
     </NavigationContainer>

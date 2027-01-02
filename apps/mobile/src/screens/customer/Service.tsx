@@ -11,6 +11,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useName, useT } from '../../store/lang';
+import { usePull } from '../../hooks/usePull';
 
 interface Slot {
   start: string;
@@ -41,25 +42,36 @@ export default function ServiceScreen({ route, navigation }: NativeStackScreenPr
   const [booking, setBooking] = useState(false);
   const [booked, setBooked] = useState(false);
 
-  useEffect(() => {
+  const load = (): Promise<void> =>
     api
       .get<ProductDetail>(`/catalog/products/${slug}`)
       .then((p) => {
         setService(p);
         navigation.setOptions({ title: pick(p.name, p.nameHi) });
       })
-      .catch((e) => setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong));
+      .catch((e) => {
+        if (!service) setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
+      });
+  useEffect(() => {
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  useEffect(() => {
-    setSlots(null);
-    setSelectedSlot(null);
+  const loadSlots = (): Promise<void> =>
     api
       .get<Slot[]>(`/catalog/services/${slug}/slots?date=${date}`)
       .then(setSlots)
       .catch(() => setSlots([]));
+  useEffect(() => {
+    setSlots(null);
+    setSelectedSlot(null);
+    void loadSlots();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, date]);
+  const pull = usePull(() => {
+    setSelectedSlot(null); // the chosen time may be gone by now
+    return Promise.all([load(), loadSlots()]);
+  });
 
   const book = async (): Promise<void> => {
     if (!service || !selectedSlot) return;
@@ -84,7 +96,7 @@ export default function ServiceScreen({ route, navigation }: NativeStackScreenPr
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
       <Text style={styles.name}>{pick(service.name, service.nameHi)}</Text>
       {service.description || service.descriptionHi ? <Text style={styles.description}>{service.descriptionHi || service.description}</Text> : null}
 
@@ -127,7 +139,7 @@ export default function ServiceScreen({ route, navigation }: NativeStackScreenPr
 
       <View style={{ height: space[6] }} />
       {booked ? (
-        <Text style={styles.bookedText}>✅ कार्ट में जोड़ दिया गया — चेकआउट करें</Text>
+        <Text style={styles.bookedText}>कार्ट में जोड़ दिया गया — चेकआउट करें</Text>
       ) : (
         <Button label={hi.product.bookService} onPress={() => void book()} disabled={!selectedSlot} loading={booking} />
       )}
@@ -144,7 +156,7 @@ const styles = StyleSheet.create({
   visitingCharge: { fontSize: t.sm, color: colors.ink2 },
   sectionTitle: { fontSize: t.md, fontWeight: '700', color: colors.ink, marginTop: space[6], marginBottom: space[2] },
   dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  dateChip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.full, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+  dateChip: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   dateChipActive: { backgroundColor: colors.g700, borderColor: colors.g700 },
   dateChipText: { fontSize: t.sm, color: colors.ink2, fontWeight: '600' },
   dateChipTextActive: { color: colors.white },

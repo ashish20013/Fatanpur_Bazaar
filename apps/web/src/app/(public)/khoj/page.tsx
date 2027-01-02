@@ -64,7 +64,7 @@ export default async function SearchPage({ searchParams }: Params): Promise<Reac
   const requested = sp.requested;
   const [lang, result, cart] = await Promise.all([currentLang(), loadSearch(q), getCart()]);
   const t = dict(lang);
-  const cartMap = new Map((cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
+  const cartMap = new Map((cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
   const crumbs = [
     { name: t.nav.home, path: '/' },
     { name: t.search.title, path: '/khoj' },
@@ -87,7 +87,7 @@ export default async function SearchPage({ searchParams }: Params): Promise<Reac
           defaultValue={q}
           placeholder={t.search.placeholder}
           aria-label={t.search.title}
-          className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-body outline-none focus:border-g-600"
+          className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-body outline-none focus:border-g-600"
         />
         <button type="submit" className={`shrink-0 ${buttonClass('primary', 'md')}`}>
           {t.search.title}
@@ -133,7 +133,6 @@ export default async function SearchPage({ searchParams }: Params): Promise<Reac
                   required
                   inputMode="numeric"
                   maxLength={10}
-                  placeholder="9876543210"
                   aria-label={t.address.phone}
                   className="h-12 w-full rounded border border-line px-3 text-body outline-none focus:border-g-600"
                 />

@@ -38,7 +38,7 @@ export function unitLabel(unit: string, unitValue: number | string, lang: 'hi' |
   return `${n} ${label}`;
 }
 
-/** Hindi date: 12 सितंबर 2026 · 4:05 शाम (Asia/Kolkata) */
+/** Hindi date: 12 सितंबर 2026 · शाम 4:05 (Asia/Kolkata) */
 const HI_MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
 export function formatDate(iso: string | Date | null | undefined, lang: 'hi' | 'en' = 'hi'): string {
@@ -48,17 +48,20 @@ export function formatDate(iso: string | Date | null | undefined, lang: 'hi' | '
   const parts = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);
   const get = (t: string): string => parts.find((p) => p.type === t)?.value ?? '';
   const month = Number(get('month')) - 1;
-  const time = `${get('hour')}:${get('minute')} ${get('dayPeriod').toLowerCase() === 'am' ? (lang === 'hi' ? 'सुबह' : 'am') : lang === 'hi' ? 'शाम' : 'pm'}`;
+  const pm = /p/i.test(get('dayPeriod'));
+  const h = (Number(get('hour')) % 12) + (pm ? 12 : 0);
+  const clock = `${get('hour')}:${get('minute')}`;
+  const time = lang === 'en' ? `${clock} ${pm ? 'pm' : 'am'}` : `${h < 4 || h > 19 ? 'रात' : h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : 'शाम'} ${clock}`;
   const monthName = lang === 'hi' ? HI_MONTHS[month] : new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).format(d);
   return `${get('day')} ${monthName} ${get('year')} · ${time}`;
 }
 
 /** "2 मिनट पहले" — tracking ke stale label ke liye. */
-export function minutesAgo(iso: string | null | undefined): number | null {
+export function minutesAgo(iso: string | null | undefined, now: number = Date.now()): number | null {
   if (!iso) return null;
   const t = new Date(iso).getTime();
   if (Number.isNaN(t)) return null;
-  return Math.max(0, Math.round((Date.now() - t) / 60000));
+  return Math.max(0, Math.round((now - t) / 60000));
 }
 
 export function km(v: number | null | undefined): string {

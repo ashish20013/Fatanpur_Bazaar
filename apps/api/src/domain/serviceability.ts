@@ -1,3 +1,4 @@
+import { legacyPositive, resolveArea, type AreaLevel } from '@fb/shared-types';
 import { haversineKm, roundKm, zoneContains, type LatLng, type ZoneShape } from '../common/utils/geo';
 
 /**
@@ -20,6 +21,8 @@ export interface VillageForCheck {
   minOrder: number; // paise; 0 → fall through
   etaMinutes: number; // 0 → fall through
   zoneId: number | null;
+  /** A30 — explicit rule columns (rule_*; NULL = from the level above). Paise for money. */
+  rules?: AreaLevel;
 }
 export interface ZoneForCheck extends ZoneShape {
   id: number;
@@ -27,6 +30,8 @@ export interface ZoneForCheck extends ZoneShape {
   deliveryFee: number; // paise (schema: NOT NULL)
   minOrder: number; // paise
   etaMinutes: number;
+  /** A30 — explicit rule columns (rule_*). Paise for money. */
+  rules?: AreaLevel;
 }
 export interface ServiceSettings {
   gpsAccuracyThresholdM: number;
@@ -37,9 +42,13 @@ export interface ServiceSettings {
   minutesPerKm: number;
   etaBufferMinutes: number;
   store: LatLng;
+  /** A31 global COD switch (settings.cod_enabled) — the last level of the area COD rule. */
+  codEnabled?: boolean;
 }
 export interface CheckInput {
   villageId?: number | null;
+  /** A30 — ilaka inside the village (its rules win) */
+  localityId?: number | null;
   lat?: number | null;
   lng?: number | null;
   accuracyM?: number | null;
@@ -66,6 +75,8 @@ export interface CheckResult {
   etaMinutes: number;
   deliveryFee: number;
   minOrder: number;
+  /** A30 — COD allowed in this ilaka / gaon / zone (global switch and the rest are A31, in the quote). */
+  codEnabled: boolean;
   servedAreas: string[];
   nearestServedKm: number | null;
 }
@@ -84,13 +95,28 @@ export function computeEta(distanceKm: number | null, zone: ZoneForCheck | null,
 }
 
 /**
- * Precedence (see ASSUMPTIONS — A8.8 and A12 disagree): a village-specific non-zero override is
- * the most specific → then the matched zone → then global settings.
+ * A30 (v2 P2.5a) — ilaka → gaon → zone → settings, most specific first. Explicit `rule_*` columns use
+ * NULL = "from above" and 0 = "nothing" (free / no minimum). The old NOT NULL village columns still count
+ * when > 0 (0 there always meant "default"); the matched zone's old value is used as it is (as before).
  */
-export function feeAndMin(zone: ZoneForCheck | null, village: VillageForCheck | null, s: ServiceSettings): { deliveryFee: number; minOrder: number } {
-  const deliveryFee = village && village.deliveryFee > 0 ? village.deliveryFee : zone ? zone.deliveryFee : s.defaultDeliveryFee;
-  const minOrder = village && village.minOrder > 0 ? village.minOrder : zone ? zone.minOrder : s.defaultMinOrder;
-  return { deliveryFee, minOrder };
+export function feeAndMin(
+  zone: ZoneForCheck | null,
+  village: VillageForCheck | null,
+  s: ServiceSettings,
+  locality: AreaLevel = {},
+): { deliveryFee: number; minOrder: number; codEnabled: boolean; etaOverride: number | null } {
+  const v = village?.rules ?? {};
+  const z = zone?.rules ?? {};
+  const deliveryFee = Number(
+    resolveArea('deliveryFee', [locality, v, { deliveryFee: legacyPositive(village?.deliveryFee) }, z, zone ? { deliveryFee: zone.deliveryFee } : {}, { deliveryFee: s.defaultDeliveryFee }]),
+  );
+  const minOrder = Number(
+    resolveArea('minOrder', [locality, v, { minOrder: legacyPositive(village?.minOrder) }, z, zone ? { minOrder: zone.minOrder } : {}, { minOrder: s.defaultMinOrder }]),
+  );
+  const codEnabled = Boolean(resolveArea('codEnabled', [locality, v, z, { codEnabled: true }]));
+  // An ETA the admin set explicitly wins over the distance estimate ("admin ka hi chalega", A30).
+  const eta = resolveArea('etaMinutes', [locality, v, z]);
+  return { deliveryFee, minOrder, codEnabled, etaOverride: eta === null ? null : Math.min(1440, Math.max(1, Number(eta))) };
 }
 
 function servedSummary(villages: readonly VillageForCheck[], pt: LatLng | null): { servedAreas: string[]; nearestServedKm: number | null } {
@@ -112,6 +138,7 @@ export function checkServiceability(
   villages: readonly VillageForCheck[],
   zones: readonly ZoneForCheck[],
   s: ServiceSettings,
+  locality: AreaLevel = {},
 ): CheckResult {
   const hasGps = typeof input.lat === 'number' && typeof input.lng === 'number' && Number.isFinite(input.lat) && Number.isFinite(input.lng);
   const pt: LatLng | null = hasGps ? { lat: input.lat as number, lng: input.lng as number } : null;
@@ -129,7 +156,7 @@ export function checkServiceability(
           ? roundKm(haversineKm(s.store, pt))
           : village.distanceKm ?? (village.lat !== null && village.lng !== null ? roundKm(haversineKm(s.store, { lat: village.lat, lng: village.lng })) : null);
       const zone = (village.zoneId !== null ? zones.find((z) => z.id === village.zoneId) : undefined) ?? (village.lat !== null && village.lng !== null ? findZone(zones, { lat: village.lat, lng: village.lng }) : null);
-      const { deliveryFee, minOrder } = feeAndMin(zone ?? null, village, s);
+      const { deliveryFee, minOrder, codEnabled, etaOverride } = feeAndMin(zone ?? null, village, s, locality);
       return {
         ...base,
         serviceable: village.isActive,
@@ -138,9 +165,10 @@ export function checkServiceability(
         zone: zone ?? null,
         village,
         distanceKm,
-        etaMinutes: computeEta(village.isActive ? village.distanceKm ?? distanceKm : distanceKm, zone ?? null, village, s),
+        etaMinutes: etaOverride ?? computeEta(village.isActive ? village.distanceKm ?? distanceKm : distanceKm, zone ?? null, village, s),
         deliveryFee,
         minOrder,
+        codEnabled,
       };
     }
     // Unknown id falls through to GPS — same as "मेरा गाँव इसमें नहीं है".
@@ -148,7 +176,7 @@ export function checkServiceability(
 
   // ── 2. No village: GPS must be present AND accurate, otherwise ask for a village ──
   if (!pt || !gpsReliable) {
-    const { deliveryFee, minOrder } = feeAndMin(null, null, s);
+    const { deliveryFee, minOrder, codEnabled } = feeAndMin(null, null, s);
     return {
       ...base,
       serviceable: false,
@@ -161,13 +189,14 @@ export function checkServiceability(
       etaMinutes: computeEta(null, null, null, s),
       deliveryFee,
       minOrder,
+      codEnabled,
     };
   }
 
   // ── 3. Accurate GPS → zone test ──
   const zone = findZone(zones, pt);
   const distanceKm = roundKm(haversineKm(s.store, pt));
-  const { deliveryFee, minOrder } = feeAndMin(zone, null, s);
+  const { deliveryFee, minOrder, codEnabled, etaOverride } = feeAndMin(zone, null, s);
   const method: CheckMethod = zone ? zone.mode : zones.some((z) => z.mode === 'POLYGON') ? 'POLYGON' : 'RADIUS';
   return {
     ...base,
@@ -178,8 +207,9 @@ export function checkServiceability(
     village: null,
     flagNewArea: zone !== null, // served, but the village isn't on our list → admin review
     distanceKm,
-    etaMinutes: computeEta(distanceKm, zone, null, s),
+    etaMinutes: etaOverride ?? computeEta(distanceKm, zone, null, s),
     deliveryFee,
     minOrder,
+    codEnabled,
   };
 }

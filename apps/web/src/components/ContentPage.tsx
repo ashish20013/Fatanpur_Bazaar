@@ -1,8 +1,10 @@
+import { Trail } from '@/components/Trail';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { ApiError, publicApi } from '@/lib/api';
 import { buildMetadata } from '@/lib/seo';
+import { currentLang } from '@/lib/session';
 
 /**
  * §8 item 5 — about/privacy/terms/refund/shipping/contact sab isi se render hote hain.
@@ -34,10 +36,11 @@ export async function contentPageMetadata(slug: string): Promise<Metadata> {
 }
 
 export async function ContentPage({ slug, children }: { slug: string; children?: ReactNode }): Promise<ReactNode> {
-  const p = await loadPage(slug);
+  const [lang, p] = await Promise.all([currentLang(), loadPage(slug)]);
   if (!p) notFound();
   return (
     <article className="mx-auto max-w-2xl space-y-4">
+      <Trail lang={lang} at={[{ name: p.title, path: `/${p.slug}` }]} />
       <h1 className="fb-display text-3xl leading-tight">{p.title}</h1>
       {/* ⚠️ Admin HTML save ke waqt sanitise ho chuki hai (ContentService.savePage, allowlist) — isliye yahan surakshit hai */}
       <div className="fb-prose text-base text-ink-2" dangerouslySetInnerHTML={{ __html: p.bodyHtml }} />

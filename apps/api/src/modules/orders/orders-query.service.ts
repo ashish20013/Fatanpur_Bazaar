@@ -1,12 +1,16 @@
+import { dateOnly } from '../../common/utils/time';
+import { SettingsService } from '../settings/settings.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { CUSTOMER_CANCELLABLE, ORDER_STATUS_LABEL_HI, type OrderDetail, type OrderStatus, type OrderSummary } from '@fb/shared-types';
+import type { OrderReviewTarget } from '@fb/shared-types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { localPhone } from '../../common/utils/phone';
 import { mapsUrl } from '../../common/utils/geo';
 import { extrasView } from '../users/address-extras';
 import { PaymentRecordsService } from '../payments/payment-records.service';
+import { packUnit } from '../catalog/product-mapper';
 
 interface OrderListFilters {
   customerId?: number;
@@ -24,6 +28,7 @@ export class OrdersQueryService {
     @Inject(KNEX) private readonly db: Knex,
     @Inject(ENV) private readonly env: Env,
     private readonly payments: PaymentRecordsService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(f: OrderListFilters, page: number, perPage: number): Promise<{ items: OrderSummary[]; total: number }> {
@@ -67,20 +72,34 @@ export class OrdersQueryService {
     const [items, logs, assignment, booking, payment, reviewed, extras] = await Promise.all([
       this.db('order_items').where({ order_id: id }).orderBy('id'),
       this.db('order_status_logs').where({ order_id: id }).orderBy('id').select('to_status', 'created_at'),
-      this.db('delivery_assignments as da').join('users as u', 'u.id', 'da.rider_id').where('da.order_id', id).whereNotIn('da.status', ['REJECTED', 'CANCELLED']).orderBy('da.id', 'desc').first('da.id', 'da.status', 'da.delivery_otp', 'u.name', 'u.phone'),
+      this.db('delivery_assignments as da').join('users as u', 'u.id', 'da.rider_id').where('da.order_id', id).whereNotIn('da.status', ['REJECTED', 'CANCELLED']).orderBy('da.id', 'desc').first('da.id', 'da.status', 'da.delivery_otp', 'da.rider_id', 'u.name', 'u.phone'),
       this.db('service_bookings').where({ order_id: id }).first('scheduled_date', 'slot_start', 'slot_end', 'completion_otp', 'otp_verified_at'),
       this.db('payments').where({ order_id: id }).first('status', 'upi_utr'),
-      this.db('reviews').where({ order_id: id }).first('id'),
+      this.db('reviews').where({ order_id: id }).select('target_type', 'target_id', 'rating', 'comment', 'is_approved') as unknown as Promise<{ target_type: string; target_id: number; rating: number; comment: string | null; is_approved: number }[]>,
       this.db('order_ship_extras').where({ order_id: id }).first(),
     ]);
     const shipLat = order.ship_lat === null ? null : Number(order.ship_lat);
     const shipLng = order.ship_lng === null ? null : Number(order.ship_lng);
     const status = order.status as OrderStatus;
     const deliveredAt = order.delivered_at ?? order.completed_at;
-    const canReview = ['DELIVERED', 'COMPLETED'].includes(status) && !reviewed && !!deliveredAt && Date.now() - new Date(deliveredAt as string).getTime() < 30 * 86400_000;
+    const inTime = ['DELIVERED', 'COMPLETED'].includes(status) && !!deliveredAt && Date.now() - new Date(deliveredAt as string).getTime() < 30 * 86400_000;
+    // C239 — each item is rated by itself (it shows on the product), and the rider who brought it
+    const said = (type: string, target: number): OrderReviewTarget['mine'] => {
+      const x = reviewed.find((v) => v.target_type === type && Number(v.target_id) === target);
+      return x ? { rating: Number(x.rating), comment: x.comment, waiting: Number(x.is_approved) !== 1 } : null;
+    };
+    const targets: OrderReviewTarget[] = [];
+    for (const i of items as Record<string, unknown>[]) {
+      const pid = Number(i.product_id ?? 0);
+      if (pid && Number(i.is_removed) !== 1 && !targets.some((x) => x.id === pid)) targets.push({ type: 'PRODUCT', id: pid, name: String(i.product_name), nameHi: (i.product_name_hi as string | null) ?? null, mine: said('PRODUCT', pid) });
+    }
+    if (assignment?.status === 'DELIVERED' && order.order_type === 'DELIVERY') targets.push({ type: 'RIDER', id: Number(assignment.rider_id), name: assignment.name ?? '', nameHi: null, mine: said('RIDER', Number(assignment.rider_id)) });
+    const toReview = viewer === 'CUSTOMER' ? targets.filter((x) => inTime || x.mine) : [];
     const payable = String(order.final_grand_total ?? order.grand_total);
     const showOtp = viewer === 'CUSTOMER' && assignment && ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'].includes(status);
+    const shops = viewer === 'CUSTOMER' && order.order_type === 'DELIVERY' ? ((await this.db('order_items as i').join('sellers as s', 's.id', 'i.seller_id').where({ 'i.order_id': order.id as number, 'i.is_removed': 0, 's.is_default': 0, 's.status': 'ACTIVE' }).whereNotNull('s.user_id').distinct('s.id', 's.name')) as { id: number; name: string }[]) : [];
     return {
+      shops: shops.map((s) => ({ id: Number(s.id), name: s.name })),
       orderNumber: String(order.order_number),
       status,
       statusLabelHi: ORDER_STATUS_LABEL_HI[status],
@@ -94,7 +113,7 @@ export class OrdersQueryService {
       village: (order.ship_village as string | null) ?? null,
       items: (items as Record<string, unknown>[]).map((i) => ({
         id: Number(i.id), productId: i.product_id === null ? null : Number(i.product_id), name: String(i.product_name), nameHi: (i.product_name_hi as string) ?? null,
-        supplierName: (i.supplier_name as string) ?? null, image: (i.image_url as string) ?? null, unit: `${Number(i.unit_value)} ${i.unit}`, unitPrice: String(i.unit_price),
+        supplierName: (i.supplier_name as string) ?? null, sellerName: (i.seller_name as string) ?? null, variantLabel: (i.variant_label as string) ?? null, image: (i.image_url as string) ?? null, unit: packUnit({ unit: String(i.unit), unit_value: i.unit_value as string, label: i.variant_label as string | null }), unitPrice: String(i.unit_price),
         quantity: String(i.quantity), finalQuantity: i.final_quantity === null ? null : String(i.final_quantity), lineTotal: String(i.line_total),
         finalLineTotal: (i.final_line_total as string) ?? null, isRemoved: Number(i.is_removed) === 1, itemType: i.item_type as 'PRODUCT' | 'SERVICE',
       })),
@@ -108,21 +127,26 @@ export class OrdersQueryService {
       adjustmentNote: (order.adjustment_note as string) ?? null,
       prescriptionStatus: order.prescription_status as OrderDetail['prescriptionStatus'],
       etaMinutes: order.eta_minutes === null ? null : Number(order.eta_minutes),
+      slotLabel: (order.slot_label as string | null) ?? null,
+      promisedBy: order.promised_by ? istStamp(order.promised_by) : null,
       ship: {
         name: String(order.ship_name), phone: localPhone(String(order.ship_phone)), line1: String(order.ship_line1), landmark: (order.ship_landmark as string) ?? null,
         village: (order.ship_village as string) ?? null, lat: shipLat, lng: shipLng, mapsUrl: mapsUrl(shipLat, shipLng), ...extrasView((extras as Record<string, unknown>) ?? {}),
       },
       timeline: (logs as { to_status: OrderStatus; created_at: string }[]).map((l) => ({ status: l.to_status, labelHi: ORDER_STATUS_LABEL_HI[l.to_status] ?? l.to_status, at: new Date(l.created_at).toISOString() })),
-      rider: assignment ? { name: assignment.name, phone: localPhone(assignment.phone) } : null,
+      // C75 — the rider's number reaches the customer only while the owner allows it
+      rider: assignment ? { name: assignment.name, phone: (await this.settings.sharePhones()) ? localPhone(assignment.phone) : null } : null,
       // Deliberately plain & short-lived: shown to the customer only, never to ops rooms (A18).
       deliveryOtp: showOtp ? assignment.delivery_otp : null,
       canCancel: viewer === 'CUSTOMER' && (CUSTOMER_CANCELLABLE as readonly string[]).includes(status),
-      canReview: viewer === 'CUSTOMER' && canReview,
+      canReview: viewer === 'CUSTOMER' && inTime && !reviewed.length,
+      toReview,
       upi: order.payment_method === 'UPI' && payment?.status === 'PENDING' && !['CANCELLED', 'PAYMENT_FAILED'].includes(status) ? await this.payments.upiDetails(String(order.order_number), payable, this.env.API_URL) : null,
       service: booking
-        ? { date: String(booking.scheduled_date).slice(0, 10), slotStart: String(booking.slot_start).slice(0, 5), slotEnd: String(booking.slot_end).slice(0, 5), completionOtp: viewer === 'CUSTOMER' && !booking.otp_verified_at && ['ASSIGNED', 'IN_PROGRESS'].includes(status) ? booking.completion_otp : null }
+        ? { date: dateOnly(booking.scheduled_date), slotStart: String(booking.slot_start).slice(0, 5), slotEnd: String(booking.slot_end).slice(0, 5), completionOtp: viewer === 'CUSTOMER' && !booking.otp_verified_at && ['ASSIGNED', 'IN_PROGRESS'].includes(status) ? booking.completion_otp : null }
         : null,
-      clockStartAt: new Date((order.confirmed_at ?? order.placed_at) as string).toISOString(),
+      // C238 — taken while the shop was shut: the clock starts when it opens
+      clockStartAt: new Date(Math.max(new Date((order.confirmed_at ?? order.placed_at) as string).getTime(), order.starts_at ? new Date(order.starts_at as string).getTime() : 0)).toISOString(),
       deliveredAt: deliveredAt ? new Date(deliveredAt as string).toISOString() : null,
       serverNow: new Date().toISOString(),
     };
@@ -143,3 +167,13 @@ export class OrdersQueryService {
     return { ...d, deliveryOtp: null, service: d.service ? { ...d.service, completionOtp: null } : null };
   }
 }
+
+/** DATETIME from the DB (session timezone is +05:30) → "YYYY-MM-DD HH:mm". */
+function istStamp(v: unknown): string {
+  if (v instanceof Date) {
+    const d = new Date(v.getTime() + 5.5 * 3600_000);
+    return d.toISOString().slice(0, 16).replace('T', ' ');
+  }
+  return String(v).slice(0, 16);
+}
+

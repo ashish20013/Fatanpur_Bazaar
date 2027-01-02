@@ -1,5 +1,8 @@
+import { SettingsService } from '../settings/settings.service';
+import { EscalationsService } from '../escalations/escalations.service';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { Knex } from 'knex';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { Log } from '../../common/logger';
 import { conflict, notFound } from '../../common/errors';
@@ -44,6 +47,9 @@ export interface OrderSummary {
  * someone", are `audit_logs` rows. Both tables already exist, are already indexed on what is
  * queried here, and are already append-only.
  */
+/** Waiting starts at the last of: confirmed, packed by the shop, or the hour the shop opens (C238). */
+const WAITED_MIN = `TIMESTAMPDIFF(MINUTE, GREATEST(COALESCE(confirmed_at, placed_at), COALESCE(ready_at, placed_at), COALESCE(starts_at, placed_at)), NOW()) AS waited_min, TIMESTAMPDIFF(SECOND, GREATEST(COALESCE(pool_since, confirmed_at, placed_at), COALESCE(starts_at, pool_since, confirmed_at, placed_at)), NOW()) AS waited_sec`;
+
 @Injectable()
 export class AlertsService implements OnModuleDestroy {
   /**
@@ -63,6 +69,8 @@ export class AlertsService implements OnModuleDestroy {
     private readonly notify: NotificationService,
     private readonly audit: AuditService,
     private readonly gateway: TrackingGateway,
+    private readonly settings: SettingsService,
+    private readonly escalations: EscalationsService,
   ) {}
 
   onModuleDestroy(): void {
@@ -91,8 +99,11 @@ export class AlertsService implements OnModuleDestroy {
   }
 
   /** The loud one: a card that stays up until it is answered. */
-  private async ringRiders(o: OrderSummary, config: AlertConfig): Promise<void> {
-    const riders = await this.riderRecipients(config);
+  private async ringRiders(o: OrderSummary, config: AlertConfig, again?: { key: string; skip: Set<number> }): Promise<void> {
+    const riders = (await this.riderRecipients(config)).filter((id) => !again?.skip.has(id));
+    if (again && !riders.length) return;
+    // nobody of ours is on duty: the outside riders are rung at once (C244), the admin only when there are none either
+    if (riders.length === 0 && (await this.outsideRiders()).length) return;
     if (riders.length === 0) {
       // Nobody is on duty. That is itself an escalation — there is no point waiting two minutes
       // to discover it, and the owner would rather hear now while he can still call someone.
@@ -118,10 +129,30 @@ export class AlertsService implements OnModuleDestroy {
         linkUrl: '/delivery',
         channels: ['IN_APP', 'PUSH'],
         data,
-        dedupeKey: `alert:new:${o.orderNumber}:${userId}`,
+        dedupeKey: `alert:new:${o.orderNumber}:${userId}${again ? `:${again.key}` : ''}`,
       });
     }
     this.gateway.emitAlert('ops:pool', 'alert.incoming_order', { ...o, expiresAt, actions: ['ACCEPT', 'REJECT'], ringtone: config.ringtone, vibration: config.vibration });
+  }
+
+  /** Riders who only take rides, on duty, while the panel lets orders go to them at all. */
+  private async outsideRiders(): Promise<number[]> {
+    if ((await this.settings.int('pool_outside_minutes', 2)) <= 0) return [];
+    return ((await this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE', 's.is_available': 1, 's.ride_only': 1 }).where(holdsRole('u', 'DELIVERY_BOY')).pluck('u.id')) as number[]).map(Number);
+  }
+
+  /** How long an order may wait for a rider before the admin is asked; 0 = that clock is off. */
+  async waitSec(): Promise<number> {
+    const c = await this.cfg.read();
+    return c.enabled ? c.escalationSec : 0;
+  }
+
+  /** C299 — the second, third … ring for our own riders who have not said no. */
+  async ringAgain(orderNumber: string, key: string): Promise<void> {
+    const [config, order] = await Promise.all([this.cfg.read(), this.summary(orderNumber)]);
+    if (!config.enabled || !order) return;
+    const no = new Set(((await this.db('delivery_assignments as d').join('orders as o', 'o.id', 'd.order_id').where({ 'o.order_number': orderNumber, 'd.status': 'REJECTED' }).pluck('d.rider_id')) as number[]).map(Number));
+    await this.ringRiders(order, config, { key, skip: no });
   }
 
   /**
@@ -167,8 +198,8 @@ export class AlertsService implements OnModuleDestroy {
    * for it, and the shop's rejection history gains a row in the table that already holds the
    * admin-assigned rejections.
    */
-  async decline(orderNumber: string, rider: AuthUser, reason: string): Promise<{ declined: true; escalated: boolean }> {
-    const order = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status');
+  async decline(orderNumber: string, rider: AuthUser, reason: string, openOutside: () => Promise<boolean>): Promise<{ declined: true; escalated: boolean }> {
+    const order = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status', 'outside_at');
     if (!order) throw notFound();
     const taken = await this.db('delivery_assignments').where({ order_id: order.id }).whereIn('status', ACTIVE_ASSIGNMENT).first('id');
     if (taken) throw conflict('यह ऑर्डर किसी और ने ले लिया', undefined, 'Another delivery partner already took this order');
@@ -189,12 +220,14 @@ export class AlertsService implements OnModuleDestroy {
 
     // Everyone who could have taken it has now said no → do not make the shop wait out the timer.
     const config = await this.cfg.read();
-    const remaining = (await this.riderRecipients(config)).filter((id) => id !== rider.id);
+    const remaining = [...(await this.riderRecipients(config)), ...(order.outside_at ? await this.outsideRiders() : [])].filter((id) => id !== rider.id);
     const declinedIds = new Set(
       ((await this.db('delivery_assignments').where({ order_id: order.id, status: 'REJECTED' }).pluck('rider_id')) as number[]).map(Number),
     );
     const anyoneLeft = remaining.some((id) => !declinedIds.has(id));
     if (!anyoneLeft) {
+      // all of ours are busy: the outside riders' turn comes now, not after the minutes
+      if (!order.outside_at && (await this.outsideRiders()).length && (await openOutside())) return { declined: true, escalated: false };
       // Report what actually happened: `escalate` returns false when this order already has an
       // alert out in the current window, and telling the rider's app "escalated" when nothing
       // was sent would put a status on his screen that no admin ever saw.
@@ -227,6 +260,12 @@ export class AlertsService implements OnModuleDestroy {
     this.timers.delete(orderNumber);
     this.gateway.emitAlert('ops:orders', 'alert.escalation.resolved', { orderNumber, how });
     this.gateway.emitAlert('ops:delivery', 'alert.escalation.resolved', { orderNumber, how });
+    // v2 P9c (C155) — close the record; the sweep would anyway, this keeps the time exact
+    void this.db('orders')
+      .where({ order_number: orderNumber })
+      .first('id')
+      .then((o: { id: number } | undefined) => (o ? this.escalations.resolve('ORDER_RIDER', Number(o.id), how.startsWith('claimed') ? 'CLAIMED' : how.startsWith('assigned') ? 'ASSIGNED' : 'RESOLVED') : undefined))
+      .catch(() => undefined);
   }
 
   /**
@@ -251,11 +290,15 @@ export class AlertsService implements OnModuleDestroy {
     if (!order) return false;
 
     // Already taken, or no longer waiting for a rider → nothing to escalate.
-    const row = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status');
+    const row = await this.db('orders').where({ order_number: orderNumber }).first('id', 'status', this.db.raw(WAITED_MIN));
     if (!row) return false;
     const taken = await this.db('delivery_assignments').where({ order_id: row.id }).whereIn('status', ACTIVE_ASSIGNMENT).first('id');
     if (taken) return false;
     if (!['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'SCHEDULED'].includes(String(row.status))) return false;
+
+    // the shop opens later, or a rider gave it back a moment ago: its rings are not over yet
+    if (cause === 'TIMEOUT' && Number(row.waited_sec) < config.escalationSec - 2) return false;
+    if (cause === 'TIMEOUT' && (await this.repeatIsNoise(orderNumber, Number(row.waited_min), config))) return false;
 
     // One alert per order per repeat window. With repeats off, cycle is always 0 → exactly one.
     const window = config.escalationRepeatSec > 0 ? config.escalationRepeatSec * 1000 : Number.MAX_SAFE_INTEGER;
@@ -288,12 +331,26 @@ export class AlertsService implements OnModuleDestroy {
     if (sent === 0) return false; // every watcher already had this cycle's alert
 
     await this.audit.log({ actorId: null, actorRole: 'SYSTEM', action: 'alert.escalated', entityType: 'order', entityId: orderNumber, after: { cause, cycle, watchers: watchers.length } });
+    // v2 P9c (C155) — one record per wait (repeats of the same wait do not add rows)
+    const times = await this.db('orders').where({ id: row.id }).first('ready_at', 'confirmed_at', 'placed_at');
+    await this.escalations.open('ORDER_RIDER', { type: 'order', id: Number(row.id), label: orderNumber }, cause, times?.ready_at ?? times?.confirmed_at ?? times?.placed_at ?? null);
     const ack = await this.arrangingBy(orderNumber);
     this.gateway.emitAlert('ops:orders', 'alert.order_unassigned', { ...order, cause, actions: ['ASSIGN', 'ARRANGE'], arrangingBy: ack?.name ?? null, ringtone: config.ringtone, vibration: config.vibration });
     this.gateway.emitAlert('ops:delivery', 'alert.order_unassigned', { ...order, cause, arrangingBy: ack?.name ?? null });
 
     if (config.escalationRepeatSec > 0) this.armRepeat(orderNumber, config.escalationRepeatSec);
     return true;
+  }
+
+  /**
+   * A forgotten order once rang the owner every five minutes for weeks: 16,000 alerts nobody could
+   * act on. The order stays on the board either way; only the repeated ringing ends.
+   */
+  private async repeatIsNoise(orderNumber: string, waitedMin: number, config: AlertConfig): Promise<boolean> {
+    if (config.escalationStopHours > 0 && waitedMin >= config.escalationStopHours * 60) return true;
+    if (config.escalationAckQuietMin <= 0) return false;
+    const ack = await this.arrangingBy(orderNumber);
+    return ack !== null && Date.now() - new Date(ack.at).getTime() < config.escalationAckQuietMin * 60_000;
   }
 
   private armRepeat(orderNumber: string, sec: number): void {
@@ -396,7 +453,8 @@ export class AlertsService implements OnModuleDestroy {
     const rows = (await this.db('orders as o')
       .where('o.order_type', 'DELIVERY')
       .whereIn('o.status', ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP'])
-      .whereRaw('COALESCE(o.confirmed_at, o.placed_at) < NOW() - INTERVAL ? SECOND', [config.escalationSec])
+      .whereNotNull('o.pool_since') // a shop is still packing: nobody has been rung yet
+      .whereRaw('GREATEST(o.pool_since, COALESCE(o.starts_at, o.pool_since)) < NOW() - INTERVAL ? SECOND', [config.escalationSec])
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.order_id = o.id').whereIn('d.status', ACTIVE_ASSIGNMENT))
       .limit(50)
       .select('o.order_number')) as { order_number: string }[];
@@ -487,9 +545,9 @@ export class AlertsService implements OnModuleDestroy {
   private async riderRecipients(c: AlertConfig): Promise<number[]> {
     if (c.riderMode === 'SELECTED') {
       if (c.riderUserIds.length === 0) return [];
-      return (await this.db('users').whereIn('id', c.riderUserIds).where({ role: 'DELIVERY_BOY', status: 'ACTIVE' }).pluck('id')) as number[];
+      return (await this.db('users').whereIn('id', c.riderUserIds).where({ status: 'ACTIVE' }).where(holdsRole('users', 'DELIVERY_BOY')).pluck('id')) as number[];
     }
-    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where('u.role', 'DELIVERY_BOY').where('u.status', 'ACTIVE');
+    const q = this.db('users as u').join('staff_profiles as s', 's.user_id', 'u.id').where({ 'u.status': 'ACTIVE', 's.ride_only': 0 }).where(holdsRole('u', 'DELIVERY_BOY'));
     if (c.riderMode === 'ON_DUTY') q.where('s.is_available', 1);
     return (await q.pluck('u.id')) as number[];
   }
@@ -550,7 +608,8 @@ export class AlertsService implements OnModuleDestroy {
     return {
       orderNumber: o.order_number as string,
       customer: (o.ship_name as string | null) ?? (o.customer_name as string | null) ?? 'ग्राहक',
-      customerPhone: (o.ship_phone as string | null) ?? '',
+      // C75 — riders get rung with this; the customer's number only while the owner allows it
+      customerPhone: (await this.settings.sharePhones()) ? ((o.ship_phone as string | null) ?? '') : '',
       address: [o.ship_line1, o.ship_landmark, o.ship_village].filter(Boolean).join(', '),
       village: (o.ship_village as string | null) ?? null,
       amount: String(o.final_grand_total ?? o.grand_total ?? '0.00'),

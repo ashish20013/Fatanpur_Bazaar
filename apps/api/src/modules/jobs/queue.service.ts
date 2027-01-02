@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { KNEX } from '../../database/knex.provider';
 import { Log } from '../../common/logger';
 import { onJobFailure } from '../../domain/jobs-backoff';
+import { dbJson } from '../../common/utils/json';
 
 export type JobHandler = (payload: Record<string, unknown>) => Promise<void>;
 
@@ -30,7 +31,7 @@ export class QueueService {
     const conn = opts.trx ?? this.db;
     await conn('jobs').insert({
       type,
-      payload: JSON.stringify(payload),
+      payload: dbJson(payload),
       priority: opts.priority ?? 5,
       max_attempts: opts.maxAttempts ?? 5,
       run_after: conn.raw('DATE_ADD(NOW(), INTERVAL ? SECOND)', [opts.delaySec ?? 0]),

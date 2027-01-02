@@ -1,0 +1,21 @@
+# Docker build context — sirf source jaaye. Secrets, builds, APKs, mobile kabhi nahi.
+**/node_modules
+**/.next
+**/dist
+**/dist-spec
+release
+**/*.apk
+**/*.aab
+**/*.tgz
+**/*.zip
+**/*.log
+**/crash_log*.txt
+**/.env
+**/.env.*
+!**/.env.example
+**/firebase-service-account*.json
+apps/mobile
+apps/api/storage
+**/tsconfig.tsbuildinfo
+.git
+_purani-files-hata-sakte-hain

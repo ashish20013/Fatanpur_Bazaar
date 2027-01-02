@@ -1,13 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
-import { conflict, notFound } from '../../common/errors';
-import { localPhone, maskPhone } from '../../common/utils/phone';
+import { conflict } from '../../common/errors';
+import { localPhone } from '../../common/utils/phone';
 import type { SalesReport } from '@fb/shared-types';
-import type { AuthUser } from '../../common/types';
-import { AuditService } from '../audit/audit.service';
-import { IdentityService } from '../identity/identity.service';
-import { TokenService } from '../auth/token.service';
 import { ServiceAreaService } from '../service-area/service-area.service';
 
 /** Dashboards, reports, customers, audit viewer, analytics rollup. */
@@ -15,9 +11,6 @@ import { ServiceAreaService } from '../service-area/service-area.service';
 export class AdminService {
   constructor(
     @Inject(KNEX) private readonly db: Knex,
-    private readonly audit: AuditService,
-    private readonly identity: IdentityService,
-    private readonly tokens: TokenService,
     private readonly sa: ServiceAreaService,
   ) {}
 
@@ -150,53 +143,25 @@ export class AdminService {
     return { items: rows.map((r) => ({ ...r, phone: localPhone(r.phone) })), total: Number(total) };
   }
 
-  async setCustomerStatus(
-    id: number,
-    status: 'ACTIVE' | 'DISABLED',
-    reason: string | undefined,
-    actor: AuthUser,
-    ip: string,
-  ): Promise<void> {
-    const u = await this.db('users').where({ id }).first('role', 'status', 'phone');
-    if (!u || u.role !== 'CUSTOMER') throw notFound();
-    if (u.status === status) return;
-    await this.db.transaction(async (trx) => {
-      await trx('users')
-        .where({ id })
-        .update(
-          status === 'DISABLED'
-            ? { status, disabled_at: trx.fn.now(), disabled_by: actor.id, disable_reason: reason ?? null }
-            : { status, disabled_at: null, disabled_by: null, disable_reason: null },
-        );
-      if (status === 'DISABLED') await this.tokens.revokeAll(id, 'disabled', trx);
-      await this.audit.log(
-        {
-          actorId: actor.id,
-          actorRole: actor.role,
-          action: status === 'DISABLED' ? 'user.disable' : 'user.enable',
-          entityType: 'user',
-          entityId: id,
-          before: { status: u.status },
-          after: { status, phone: maskPhone(u.phone) },
-          reason: reason ?? null,
-          ip,
-        },
-        trx,
-      );
-    });
-    this.identity.invalidate(id);
-  }
-
   async auditLogs(
-    f: { action?: string; entity?: string; entityId?: string; actorId?: number },
+    f: { action?: string; entity?: string; entityId?: string; actorId?: number; from?: string; to?: string; phone?: string; role?: string },
     page: number,
     perPage: number,
   ): Promise<{ items: unknown[]; total: number }> {
     const base = this.db('audit_logs as a');
-    if (f.action) base.where('a.action', 'like', `${f.action}%`);
+    if (f.action) base.where('a.action', 'like', `${f.action.replace(/[%_\\]/g, '\\$&')}%`);
     if (f.entity) base.where('a.entity', f.entity);
     if (f.entityId) base.where('a.entity_id', f.entityId);
     if (f.actorId) base.where('a.actor_id', f.actorId);
+    // Dates are IST calendar days (the DB session runs at +05:30); `to` is inclusive.
+    if (f.from) base.where('a.created_at', '>=', `${f.from} 00:00:00`);
+    if (f.to) base.where('a.created_at', '<', this.db.raw('DATE_ADD(?, INTERVAL 1 DAY)', [f.to]));
+    if (f.role) base.where('a.actor_role', f.role);
+    if (f.phone) {
+      const digits = f.phone.replace(/\D/g, '').slice(-10);
+      if (digits.length < 4) return { items: [], total: 0 };
+      base.whereIn('a.actor_id', this.db('users').where('phone', 'like', `%${digits}`).select('id'));
+    }
     const [{ total }] = (await base.clone().count({ total: '*' })) as { total: number }[];
     const items = await base
       .clone()

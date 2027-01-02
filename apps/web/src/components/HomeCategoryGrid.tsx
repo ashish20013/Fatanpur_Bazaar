@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ProductCard } from '@fb/shared-types';
 import { call } from '@/lib/client';
-import { type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
 import { ProductGridHome, ProductGridSkeleton } from './product';
 
 /**

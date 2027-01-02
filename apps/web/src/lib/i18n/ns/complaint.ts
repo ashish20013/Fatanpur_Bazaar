@@ -1,0 +1,53 @@
+import type { Widen } from '../widen';
+
+// v2 P8a — returns at the door (rider) and a complaint after delivery (customer), A42.
+const hi = {
+  title: 'सामान में दिक्कत?',
+  open: (m: string) => `शिकायत करें — ${m} तक`,
+  closed: 'शिकायत का समय निकल गया — कस्टमर केयर से चैट करें',
+  which: 'कौन-सा सामान?',
+  qty: 'मात्रा',
+  reason: 'क्या दिक्कत है?',
+  reasons: { DAMAGED: 'टूटा / खराब', WRONG_ITEM: 'गलत सामान', MISSING: 'सामान नहीं मिला', QUALITY: 'क्वालिटी ठीक नहीं', OTHER: 'दूसरी बात' } as Record<string, string>,
+  note: 'थोड़ा लिखें (ज़रूरी नहीं)',
+  photo: 'फ़ोटो लें / चुनें *',
+  photoNeed: 'सामान की फ़ोटो ज़रूरी है',
+  pickItem: 'कम से कम एक सामान चुनें',
+  send: 'शिकायत भेजें',
+  sent: 'शिकायत दर्ज हो गई — कस्टमर केयर जल्दी देखेगा',
+  status: { OPEN: 'जाँच हो रही है', REFUNDED: 'पैसा वापस', REJECTED: 'शिकायत नहीं मानी' } as Record<string, string>,
+  refunded: (r: string) => `₹${r} आपके वॉलेट में वापस`,
+  yourComplaint: 'आपकी शिकायत',
+  viewPhoto: 'फ़ोटो',
+  // rider, at the door
+  doorTitle: 'ग्राहक ने कुछ सामान वापस किया?',
+  doorHelp: 'OTP से पहले — जो सामान ग्राहक नहीं ले रहा, यहाँ चुनें। बिल अपने-आप कम होगा।',
+  doorReasons: { DAMAGED: 'टूटा / खराब', WRONG_ITEM: 'गलत सामान', NOT_WANTED: 'ग्राहक ने नहीं लिया', QUALITY: 'क्वालिटी ठीक नहीं' } as Record<string, string>,
+  doorSend: 'वापस लें',
+  doorDone: (r: string) => `सामान वापस लिया — अब ₹${r} लेना है`,
+};
+const en: Widen<typeof hi> = {
+  title: 'Problem with the goods?',
+  open: (m) => `Complain — until ${m}`,
+  closed: 'The complaint window has closed — chat with customer care',
+  which: 'Which item?',
+  qty: 'Quantity',
+  reason: "What's wrong?",
+  reasons: { DAMAGED: 'Broken / spoiled', WRONG_ITEM: 'Wrong item', MISSING: 'Item missing', QUALITY: 'Poor quality', OTHER: 'Something else' },
+  note: 'Write a little (optional)',
+  photo: 'Take / choose a photo *',
+  photoNeed: 'A photo of the goods is required',
+  pickItem: 'Choose at least one item',
+  send: 'Send complaint',
+  sent: 'Complaint registered — customer care will look soon',
+  status: { OPEN: 'Being checked', REFUNDED: 'Money back', REJECTED: 'Not accepted' },
+  refunded: (r) => `₹${r} back in your wallet`,
+  yourComplaint: 'Your complaint',
+  viewPhoto: 'Photo',
+  doorTitle: 'Customer handed something back?',
+  doorHelp: 'Before the OTP — pick what the customer is not taking. The bill goes down by itself.',
+  doorReasons: { DAMAGED: 'Broken / spoiled', WRONG_ITEM: 'Wrong item', NOT_WANTED: 'Customer did not take it', QUALITY: 'Poor quality' },
+  doorSend: 'Take back',
+  doorDone: (r) => `Taken back — collect ₹${r} now`,
+};
+export const complaint = { hi, en };

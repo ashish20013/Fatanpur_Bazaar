@@ -2,20 +2,32 @@ import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/com
 import { Reflector } from '@nestjs/core';
 import type { Permission, Role } from '@fb/shared-types';
 import { ANY_PERMISSIONS, PERMISSIONS, ROLES } from '../decorators';
+import { IdentityService } from '../../modules/identity/identity.service';
 import { AppError } from '../errors';
 import { isGlobalAdmin, type AppRequest } from '../types';
 
-/** @Roles — user.role (from DB) must be listed. */
+/**
+ * @Roles — the role the request works in must be listed. C292: when it is not but he holds one that is (his phone rings
+ * for a delivery while the admin panel is open), the request works in that role, with that role's rights only.
+ */
 @Injectable()
 export class RolesGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
-  canActivate(ctx: ExecutionContext): boolean {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly identity: IdentityService,
+  ) {}
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
     if (ctx.getType() !== 'http') return true;
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, [ctx.getHandler(), ctx.getClass()]);
     if (!roles || roles.length === 0) return true;
-    const user = ctx.switchToHttp().getRequest<AppRequest>().user;
+    const req = ctx.switchToHttp().getRequest<AppRequest>();
+    const user = req.user;
     if (!user) throw new AppError('UNAUTHENTICATED');
-    if (!roles.includes(user.role)) throw new AppError('FORBIDDEN');
+    if (roles.includes(user.role)) return true;
+    const other = user.roles.find((r) => roles.includes(r));
+    if (!other) throw new AppError('FORBIDDEN');
+    req.user = (await this.identity.loadAuthUser(user.id, other)) ?? undefined;
+    if (req.user?.role !== other) throw new AppError('FORBIDDEN');
     return true;
   }
 }

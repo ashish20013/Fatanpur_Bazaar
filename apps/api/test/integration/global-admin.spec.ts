@@ -151,7 +151,7 @@ describe('global admin', () => {
     const owner = await createStaff(t.db, 'ADMIN');
     const tok = (await issueToken(t.app, owner)).accessToken;
 
-    const saved = await put(t, '/admin/settings', { body: { changes: { cashfree_secret_key: 'cfsk_live_do_not_leak' } }, token: tok });
+    const saved = await put(t, '/admin/settings', { body: { changes: { cashfree_secret_key: 'cfsk_live_do_not_leak' }, confirm: true }, token: tok });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
 
     // Stored encrypted — a database dump on its own is not enough to use it.
@@ -176,11 +176,11 @@ describe('global admin', () => {
   test('⚠️ saving the masked value back does not wipe the stored key', async () => {
     const owner = await createStaff(t.db, 'ADMIN');
     const tok = (await issueToken(t.app, owner)).accessToken;
-    await put(t, '/admin/settings', { body: { changes: { cashfree_secret_key: 'cfsk_real' } }, token: tok });
+    await put(t, '/admin/settings', { body: { changes: { cashfree_secret_key: 'cfsk_real' }, confirm: true }, token: tok });
     const before = (await t.db('settings').where({ key: 'cashfree_secret_key' }).first('value')).value;
 
     // Exactly what a browser sends when the owner edits an unrelated field on the same page.
-    await put(t, '/admin/settings', { body: { changes: { cashfree_secret_key: '••••••••', cashfree_mode: 'PROD' } }, token: tok });
+    await put(t, '/admin/settings', { body: { changes: { cashfree_secret_key: '••••••••', cashfree_mode: 'PROD' }, confirm: true }, token: tok });
     const after = (await t.db('settings').where({ key: 'cashfree_secret_key' }).first('value')).value;
     assert.equal(after, before, 'the gateway key was overwritten with the mask — payments would stop');
     assert.equal((await t.db('settings').where({ key: 'cashfree_mode' }).first('value')).value, 'PROD');

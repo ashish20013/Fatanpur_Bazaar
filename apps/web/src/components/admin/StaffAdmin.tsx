@@ -2,24 +2,31 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { lockWords, peopleWords } from '@fb/shared-types/dist/accounts';
 import { ALL_PERMISSIONS, PERMISSIONS, type Role } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
 import { formatDate, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { auth as nsAuth } from '@/lib/i18n/ns/auth';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, buttonClass } from '../ui';
-import { Icon } from '../icons';
-import { TableWrap, Td, Th } from './table';
 
 export interface StaffRow {
   id: number;
   name: string | null;
   phone: string;
+  /** main role; `roles` = everything he works as (C292) */
   role: Role;
+  roles: Role[];
   status: 'ACTIVE' | 'DISABLED' | 'DELETED';
   lastLoginAt: string | null;
   employeeCode: string | null;
   vehicleType: string | null;
   isAvailable: 0 | 1;
+  /** C191 — takes rides only, no deliveries */
+  rideOnly?: 0 | 1;
   codInHand: string;
   totalDeliveries: number;
   ratingAvg: string;
@@ -34,7 +41,7 @@ export interface StaffRow {
  * ⚠️ Aakhri ACTIVE ADMIN disable nahi hota — API 409 deti hai, message यहीं दिखता है.
  */
 export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { lang: Lang; rows: StaffRow[]; allowAdminCreation: boolean; viewerIsOwner: boolean }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -74,13 +81,13 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
           <input value={form.phone} inputMode="numeric" maxLength={10} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} placeholder={t.auth.phone} className={field} />
           <input value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value.toUpperCase() })} placeholder="EMP-201" className={field} />
           <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as typeof form.role })} aria-label={t.staff.role} className={field}>
-            <option value="DELIVERY_BOY">DELIVERY_BOY</option>
-            <option value="SUPERVISOR">SUPERVISOR</option>
+            <option value="DELIVERY_BOY">{peopleWords[lang].roles.DELIVERY_BOY}</option>
+            <option value="SUPERVISOR">{peopleWords[lang].roles.SUPERVISOR}</option>
             {/* Appointing an admin is the owner's alone, and even for him it needs the second
                 switch on. Offering it to anyone else would just be a button whose save is refused. */}
             {viewerIsOwner ? (
               <option value="ADMIN" disabled={!allowAdminCreation}>
-                ADMIN {allowAdminCreation ? '' : '(turn on allow_admin_creation in Settings)'}
+                {peopleWords[lang].roles.ADMIN} {allowAdminCreation ? '' : '(first turn on “allow admin creation” in Settings)'}
               </option>
             ) : null}
           </select>
@@ -107,50 +114,31 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
 
       {err ? <p className="text-base font-semibold text-danger">{err}</p> : null}
 
-      <TableWrap>
-        <thead>
-          <tr>
-            <Th>{t.auth.name}</Th>
-            <Th>{t.staff.role}</Th>
-            <Th>{t.staff.status}</Th>
-            <Th align="right">{t.staff.codInHand}</Th>
-            <Th>Last login</Th>
-            <Th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => {
-            const owner = Boolean(Number(s.isGlobalAdmin ?? 0));
-            // The owner's row is read-only for everyone, and an admin row is the owner's to touch.
-            const actionable = !owner && (s.role !== 'ADMIN' || viewerIsOwner);
-            return (
-            <tr key={s.id}>
-              <Td>
-                <span className="font-semibold">{s.name ?? '—'}</span>
-                <span className="block text-sm text-ink-3">
-                  {s.phone} {s.employeeCode ? `· ${s.employeeCode}` : ''}
-                </span>
-              </Td>
-              <Td>
-                {s.role}
-                {owner ? (
-                  <Badge tone="warn">
-                    <Icon name="crown" size={12} className="mr-1 inline" />
-                    {t.staff.mainAdmin}
-                  </Badge>
-                ) : null}
-              </Td>
-              <Td>
-                <Badge tone={s.status === 'ACTIVE' ? 'ok' : 'danger'}>{s.status}</Badge>
-              </Td>
-              <Td align="right">{s.role === 'DELIVERY_BOY' ? rupees(s.codInHand) : '—'}</Td>
-              <Td>{s.lastLoginAt ? formatDate(s.lastLoginAt, lang) : '—'}</Td>
-              <Td align="right">
-                {!actionable ? (
-                  <span className="text-sm text-ink-3">{owner ? t.staff.ownerRowNote : t.staff.ownerOnlyNote}</span>
-                ) : (
-                <div className="flex flex-wrap justify-end gap-1">
-                  <button type="button" onClick={() => setPermFor(permFor?.id === s.id ? null : s)} className={buttonClass('ghost', 'sm')}>
+      <ul className="fb-list">
+        {rows.map((s) => {
+          const owner = Boolean(Number(s.isGlobalAdmin ?? 0));
+          // The owner's row is read-only for everyone, and an admin row is the owner's to touch.
+          const actionable = !owner && (s.role !== 'ADMIN' || viewerIsOwner);
+          const post = (path: string, body: object = {}): (() => void) => () => void run(s.id, async () => call(path, { method: 'POST', body }));
+          return (
+            <li key={s.id} className="space-y-2 px-3 py-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {s.name ?? '—'} <span className="font-normal tabular-nums text-ink-2">{s.phone}</span>
+                  </p>
+                  <p className="text-sm text-ink-3">
+                    {[...s.roles.map((r) => peopleWords[lang].roles[r]), s.employeeCode, s.roles.includes('DELIVERY_BOY') ? `${t.staff.codInHand} ${rupees(s.codInHand)}` : null, `${peopleWords[lang].lastLogin} ${s.lastLoginAt ? formatDate(s.lastLoginAt, lang) : peopleWords[lang].never}`].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  {owner ? <Badge tone="warn">{t.staff.mainAdmin}</Badge> : null}
+                  <Badge tone={s.status === 'ACTIVE' ? 'ok' : 'danger'}>{peopleWords[lang].status[s.status]}</Badge>
+                </div>
+              </div>
+              {actionable ? (
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => setPermFor(permFor?.id === s.id ? null : s)} className={buttonClass('secondary', 'sm')}>
                     {t.staff.permissions}
                   </button>
                   {s.status === 'ACTIVE' ? (
@@ -170,17 +158,27 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
                       {t.staff.enable}
                     </button>
                   )}
-                  <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={() => void run(s.id, async () => call(`/admin/staff/${s.id}/revoke-sessions`, { method: 'POST', body: {} }))}>
+                  <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={post(`/admin/staff/${s.id}/revoke-sessions`)}>
                     {t.staff.revokeSessions}
                   </button>
+                  {s.roles.includes('DELIVERY_BOY') ? (
+                    <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={post(`/admin/ride-vehicles/riders/${s.id}/work`, { rideOnly: !s.rideOnly })}>
+                      {s.rideOnly ? 'Rider (part time) → make delivery boy + rider' : 'Delivery boy + rider (full time) → make part-time rider'}
+                    </button>
+                  ) : null}
+                  {s.role !== 'DELIVERY_BOY' ? (
+                    <button type="button" disabled={busy === s.id} className={buttonClass('ghost', 'sm')} onClick={post(`/admin/staff/${s.id}/mfa-reset`)}>
+                      {lockWords[lang].reset}
+                    </button>
+                  ) : null}
                 </div>
-                )}
-              </Td>
-            </tr>
-            );
-          })}
-        </tbody>
-      </TableWrap>
+              ) : (
+                <p className="text-sm text-ink-3">{owner ? t.staff.ownerRowNote : t.staff.ownerOnlyNote}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
 
       {permFor ? <PermissionEditor lang={lang} staff={permFor} canEdit={permFor.role !== 'ADMIN' || viewerIsOwner} onDone={() => setPermFor(null)} /> : null}
     </div>
@@ -200,7 +198,7 @@ export function StaffAdmin({ lang, rows, allowAdminCreation, viewerIsOwner }: { 
  * save is what he will have.
  */
 function PermissionEditor({ lang, staff, canEdit, onDone }: { lang: Lang; staff: StaffRow; canEdit: boolean; onDone: () => void }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { auth: nsAuth, common: nsCommon, staff: nsStaff });
   const router = useRouter();
   const [grants, setGrants] = useState<Record<string, boolean> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -247,7 +245,7 @@ function PermissionEditor({ lang, staff, canEdit, onDone }: { lang: Lang; staff:
                     <span className="block leading-tight">{lang === 'hi' ? p.labelHi : p.labelEn}</span>
                     <span className="block font-mono text-xs text-ink-3">
                       {p.code}
-                      {p.dangerous ? ' ⚠' : ''}
+                      {p.dangerous ? ' · careful' : ''}
                     </span>
                   </span>
                 </label>

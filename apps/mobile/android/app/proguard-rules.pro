@@ -1,5 +1,5 @@
 # ============================================================
-# Fatanpur Bazaar — React Native 0.76.5 ProGuard/R8 Rules
+# Fatanpur Bazaar — R8 rules for the release build
 # ============================================================
 
 # --- React Native core ---
@@ -96,11 +96,16 @@
 # ⚠️ react-native-config does not reference these fields from Java — it looks them up on
 # BuildConfig at runtime. R8 sees no reference, so it deleted the whole class from the release
 # APK (confirmed in mapping/release/usage.txt), and every Config.* value came back empty. The
-# app then fell back to its hardcoded constants, which made API_BASE_URL, SUPPORT_PHONE and
+# app then fell back to its hardcoded constants, which made API_BASE_URL and
 # SOCKET_PATH in .env quietly useless in exactly the build that ships. Debug builds were fine,
 # which is why it went unnoticed.
 -keep class com.fatanpurbazaar.app.BuildConfig { *; }
 -keep class com.lugg.RNCConfig.** { *; }
+
+# --- WorkManager's database (Room 2.5) ---
+# Room makes `WorkDatabase_Impl` by reflection. Its own rule keeps the class but not the constructor, and R8 now drops a
+# constructor nobody calls: the release app then stopped at every start, before the first screen.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
 
 # --- OkHttp / Okio ---
 -dontwarn okhttp3.**

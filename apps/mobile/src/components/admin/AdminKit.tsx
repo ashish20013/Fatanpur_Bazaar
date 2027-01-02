@@ -1,7 +1,9 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { plainCode } from '@fb/shared-types';
 import { colors, font, radius, shadow1, space, type as t } from '../../theme/tokens';
 import { Icon } from '../Icon';
+import { usePull } from '../../hooks/usePull';
 
 /**
  * The staff panel's building blocks — the app half of apps/web/src/components/admin/
@@ -83,6 +85,7 @@ export function TextField({
   keyboardType,
   multiline,
   editable = true,
+  label,
 }: {
   value: string;
   onChangeText: (v: string) => void;
@@ -90,14 +93,18 @@ export function TextField({
   keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'email-address';
   multiline?: boolean;
   editable?: boolean;
+  /** Read out by screen readers (and lets tests find the box by name). */
+  label?: string;
 }): React.JSX.Element {
   return (
     <TextInput
+      accessibilityLabel={label}
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
       placeholderTextColor={colors.ink3}
       keyboardType={keyboardType}
+      autoCapitalize={keyboardType === 'email-address' ? 'none' : undefined}
       multiline={multiline}
       editable={editable}
       style={[styles.input, multiline && styles.inputMulti, !editable && styles.inputOff]}
@@ -158,7 +165,37 @@ export function Pill({ text, tone = 'muted' }: { text: string; tone?: 'muted' | 
   }[tone];
   return (
     <View style={[styles.pill, { backgroundColor: map.bg }]}>
-      <Text style={[styles.pillText, { color: map.fg }]}>{text}</Text>
+      <Text style={[styles.pillText, { color: map.fg }]}>{plainCode(text)}</Text>
+    </View>
+  );
+}
+
+/** Single-choice chips (filters, tabs). Wraps on narrow screens; 40px tall tap targets. */
+export function Chips<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+}): React.JSX.Element {
+  return (
+    <View style={styles.chips} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => onChange(o.key)}
+            style={[styles.chip, on && styles.chipOn]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+          >
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -170,6 +207,7 @@ export function AdminScreen({
   ok,
   loading,
   action,
+  onRefresh,
   children,
 }: {
   title: string;
@@ -177,11 +215,14 @@ export function AdminScreen({
   ok?: string | null;
   loading?: boolean;
   action?: React.ReactNode;
+  /** what pulling the page down reads again; null while that would wipe unsaved typing */
+  onRefresh?: (() => unknown) | null;
   children: React.ReactNode;
 }): React.JSX.Element {
+  const pull = usePull(onRefresh ?? null);
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.screenPad} keyboardShouldPersistTaps="handled">
-      <PanelTitle action={action}>{title}</PanelTitle>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.screenPad} keyboardShouldPersistTaps="handled" refreshControl={pull}>
+      {action ? <View style={styles.titleRow}>{action}</View> : null}
       <Notice err={err} ok={ok} />
       {loading ? <ActivityIndicator color={colors.em700} style={{ marginTop: space[6] }} /> : children}
     </ScrollView>
@@ -193,6 +234,19 @@ export function Empty({ text }: { text: string }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: space[3],
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line2,
+    backgroundColor: colors.card,
+  },
+  chipOn: { backgroundColor: colors.em700, borderColor: colors.em700 },
+  chipText: { fontSize: t.sm, fontFamily: font.bodySemi, color: colors.ink2 },
+  chipTextOn: { color: colors.white },
   screen: { flex: 1, backgroundColor: colors.paper },
   screenPad: { padding: space[4], paddingBottom: space[10], gap: space[3] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
@@ -258,7 +312,7 @@ const styles = StyleSheet.create({
   btnOff: { opacity: 0.55 },
   btnText: { color: colors.white, fontFamily: font.bodySemi, fontSize: t.base },
   btnTextSecondary: { color: colors.em800 },
-  pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.full, alignSelf: 'flex-start' },
+  pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.sm, alignSelf: 'flex-start' },
   pillText: { fontSize: t.xs, fontFamily: font.bodySemi },
   empty: { fontSize: t.base, color: colors.ink3, textAlign: 'center', paddingVertical: space[6] },
 });

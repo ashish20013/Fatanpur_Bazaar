@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { CurrentUser, Public, RateLimit, RequirePermission, Roles } from '../../common/decorators';
 import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/types';
 import { PaymentsService } from './payments.service';
+import { PaymentMethodsService } from './payment-methods.service';
 
 const NO = /^FB-\d{8}-\d{4,6}$/;
 /**
@@ -27,7 +28,17 @@ const ClaimSchema = z.object({
 
 @Controller('payments')
 export class PaymentsController {
-  constructor(private readonly payments: PaymentsService) {}
+  constructor(
+    private readonly payments: PaymentsService,
+    private readonly methods: PaymentMethodsService,
+  ) {}
+
+  /** P4 — which online ways to pay are open right now (checkout draws its buttons from this). */
+  @Get('methods')
+  @Public()
+  onlineMethods(): Promise<unknown> {
+    return this.methods.online();
+  }
 
   @Get('upi-details/:orderNumber')
   details(@Param('orderNumber') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
@@ -60,8 +71,16 @@ export class PaymentsController {
   @Post('gateway/session/:orderNumber')
   @HttpCode(200)
   @RateLimit({ bucket: 'gateway_session', by: 'user', limit: 20, windowSec: 3600 })
-  gatewaySession(@Param('orderNumber') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
-    return this.payments.gatewaySession(no, u.id);
+  gatewaySession(@Param('orderNumber') no: string, @CurrentUser() u: AuthUser, @Query('client') client?: string): Promise<unknown> {
+    return this.payments.gatewaySession(no, u.id, client === 'app' ? 'app' : 'web');
+  }
+
+  /** P4 — "did my online payment go through?" asks Cashfree, never trusts the client. */
+  @Post('gateway/check/:orderNumber')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'gateway_check', by: 'user', limit: 30, windowSec: 3600 })
+  gatewayCheck(@Param('orderNumber') no: string, @CurrentUser() u: AuthUser): Promise<unknown> {
+    return this.payments.reconcile(no.slice(0, 40), u.id);
   }
 
   @Post('upi/claim')
@@ -91,7 +110,7 @@ export class PaymentsController {
   @HttpCode(200)
   @Roles('ADMIN', 'SUPERVISOR')
   @RequirePermission('payments.refund')
-  refund(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ method: z.enum(['WALLET', 'UPI_MANUAL']), reference: z.string().max(80).optional(), amount: z.string().regex(/^\d{1,7}(\.\d{1,2})?$/).optional() }))) b: { method: 'WALLET' | 'UPI_MANUAL'; reference?: string; amount?: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+  refund(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(z.object({ method: z.enum(['WALLET', 'UPI_MANUAL', 'GATEWAY']), reference: z.string().max(80).optional(), amount: z.string().regex(/^\d{1,7}(\.\d{1,2})?$/).optional() }))) b: { method: 'WALLET' | 'UPI_MANUAL' | 'GATEWAY'; reference?: string; amount?: string }, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
     return this.payments.refund(id, b, u, clientIp(req));
   }
 }
@@ -105,6 +124,22 @@ export class AdminPaymentsController {
   @RequirePermission('payments.view')
   pending(): Promise<unknown> {
     return this.payments.pending();
+  }
+
+  /** P4 — admin "Cashfree se poochho" for one order. */
+  @Post('payments/gateway-check/:orderNumber')
+  @HttpCode(200)
+  @RequirePermission('payments.verify')
+  gatewayCheck(@Param('orderNumber') no: string): Promise<unknown> {
+    return this.payments.reconcile(no.slice(0, 40), null);
+  }
+
+  @Post('payments/gateway-test')
+  @HttpCode(200)
+  @RequirePermission('settings.manage')
+  @RateLimit({ bucket: 'gateway_test', by: 'user', limit: 20, windowSec: 600 })
+  gatewayTest(): Promise<unknown> {
+    return this.payments.gatewayTest();
   }
 
   @Post('orders/:orderNumber/convert-cod')

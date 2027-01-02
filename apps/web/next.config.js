@@ -7,10 +7,9 @@ const isProd = process.env.NODE_ENV === 'production';
 
 /**
  * Security headers (SECURITY_AUDIT §5) on every response.
- * CSP: scripts only from our own origin — Next's App Router needs inline bootstrap scripts, so
- * 'unsafe-inline' stays for script-src (a nonce would force every page dynamic and kill ISR);
- * the real XSS defence is server-side sanitising of all stored HTML. Everything else is locked:
- * no plugins, no framing, no foreign forms, images/tiles/API only from known origins.
+ * CSP: every page is rendered per request (the header shows the visitor's bag), so each one gets its own nonce:
+ * src/proxy.ts puts it in the place of `__NONCE__`, and an inline script without it does not run (C266).
+ * Everything else is locked: no plugins, no framing, no foreign forms, images/tiles/API only from known origins.
  */
 function origin(u) {
   try {
@@ -23,33 +22,39 @@ const apiOrigin = origin(process.env.NEXT_PUBLIC_API_URL || '');
 const wsOrigin = apiOrigin.replace(/^http/, 'ws');
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://tile.openstreetmap.org ${apiOrigin}`.trim(),
-  "font-src 'self'",
-  `connect-src 'self' ${apiOrigin} ${wsOrigin}${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
+  // P4 — Cashfree's checkout script (loaded only on /pay/s); C253 — Google's map, loaded only where a map is on the page
+  `script-src 'self' 'nonce-__NONCE__' https://sdk.cashfree.com https://maps.googleapis.com${isProd ? '' : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  `img-src 'self' data: blob: ${process.env.MAP_TILE_ORIGIN ?? 'https://tile.openstreetmap.org'} https://*.googleapis.com https://*.gstatic.com ${apiOrigin}`.trim(),
+  "font-src 'self' https://fonts.gstatic.com",
+  `connect-src 'self' ${apiOrigin} ${wsOrigin} https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://maps.googleapis.com${isProd ? '' : ' ws://localhost:* http://localhost:*'}`.trim(),
   "media-src 'self'",
+  // P3c — a shop's video, loaded only when the customer taps it
+  // C294 — customer care's box is a page of our own in a frame (/chat-box, the only one that may be framed)
+  "frame-src 'self' https://www.youtube-nocookie.com https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://api.cashfree.com https://sandbox.cashfree.com",
   "frame-ancestors 'none'",
   "manifest-src 'self'",
   "worker-src 'self' blob:",
   ...(isProd ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 const securityHeaders = [
-  { key: 'Content-Security-Policy', value: csp },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  // Location for the address form, microphone for voice search — our own pages only.
-  { key: 'Permissions-Policy', value: 'geolocation=(self), microphone=(self), camera=(), payment=(), usb=()' },
+  // Location for the address form, microphone for voice search and calls, camera for the doctor's video
+  // consultation (v2 P9d-3) — our own pages only, never an embedded frame.
+  { key: 'Permissions-Policy', value: 'geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()' },
   ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
 ];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Fixed at build time, like the headers below, and filled in per request by src/proxy.ts.
+  env: { FB_CSP: csp },
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
@@ -57,7 +62,6 @@ const nextConfig = {
   // counts (HOSTING_CAPACITY — 4 Node apps in 3 GB). Disk reads of a few KB are cheap.
   cacheMaxMemorySize: 0,
   productionBrowserSourceMaps: false,
-  eslint: { ignoreDuringBuilds: true },
   images: {
     // Sab images upload pe hi resize ho chuki hain (A27) — request-time resize kabhi nahi.
     unoptimized: true,
@@ -80,6 +84,7 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      { source: '/chat-box', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
       // The sprite URL carries a content hash (?v=…), so browsers may keep it for a year.
       { source: '/icons/sprite.svg', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       // Fonts kabhi change nahi hote — repeat visitors ke liye 350 KB download bachao.
@@ -103,6 +108,8 @@ const nextConfig = {
     const api = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3000';
     return [
       { source: '/socket/:path*', destination: `${api}/socket/:path*` },
+      // v2 P8c — Android App Links: fatanpurbazaar.com/r/CODE opens the app when it is installed
+      { source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' },
     ];
   },
 };

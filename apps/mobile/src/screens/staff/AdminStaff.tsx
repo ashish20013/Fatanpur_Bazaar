@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import type { Role } from '@fb/shared-types';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 
 export interface StaffRow {
-  id: number; name: string | null; phone: string; role: Role;
+  id: number; name: string | null; phone: string; role: Role; roles?: Role[];
   status: 'ACTIVE' | 'DISABLED' | 'DELETED'; lastLoginAt: string | null;
   employeeCode: string | null; vehicleType: string | null; isAvailable: 0 | 1;
+  /** C191 — takes rides only, no deliveries */
+  rideOnly?: 0 | 1;
   codInHand: string; totalDeliveries: number; ratingAvg: string;
   /** The owner. Exactly one row carries this, and it is the one row nobody may act on. */
   isGlobalAdmin?: 0 | 1 | boolean;
@@ -80,7 +82,7 @@ export default function AdminStaffScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Staff & access" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Staff & access" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Card>
         <Row label="Add staff" value="Supervisor or delivery partner" strong />
         <Field label="Name"><TextField value={name} onChangeText={setName} placeholder="Full name" /></Field>
@@ -101,13 +103,15 @@ export default function AdminStaffScreen(): React.JSX.Element {
           <Card key={s.id}>
             <Row label="Name" value={s.name ?? '—'} strong />
             <Row label="Mobile" value={s.phone} />
-            <Row label="Role" value={<Pill text={s.role} tone={s.role === 'ADMIN' ? 'info' : 'muted'} />} />
+            <Row label="Role" value={<Pill text={(s.roles ?? [s.role]).join(' + ')} tone={s.role === 'ADMIN' ? 'info' : 'muted'} />} />
             <Row label="Status" value={<Pill text={s.status} tone={s.status === 'ACTIVE' ? 'ok' : 'danger'} />} />
             {s.employeeCode ? <Row label="Code" value={s.employeeCode} /> : null}
-            {s.role === 'DELIVERY_BOY' ? (
+            {(s.roles ?? [s.role]).includes('DELIVERY_BOY') ? (
               <>
                 <Row label="Deliveries" value={s.totalDeliveries} />
                 <Row label="Cash in hand" value={`₹${s.codInHand}`} strong />
+                <Row label="Work" value={s.rideOnly ? 'Rider (part time)' : 'Delivery boy + rider (full time)'} />
+                <Btn label={s.rideOnly ? 'Make delivery boy + rider' : 'Make part-time rider'} tone="secondary" busy={busy === `w${s.id}`} onPress={() => void run(`w${s.id}`, () => api.post(`/admin/ride-vehicles/riders/${s.id}/work`, { rideOnly: !s.rideOnly }), 'Saved', () => void load())} />
               </>
             ) : null}
             <Row label="Last login" value={s.lastLoginAt ? new Date(s.lastLoginAt).toLocaleString('en-IN') : 'never'} />

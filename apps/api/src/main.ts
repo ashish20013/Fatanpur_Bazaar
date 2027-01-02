@@ -15,42 +15,21 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { LRUCache } from 'lru-cache';
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import type { Knex } from 'knex';
 import { AppModule } from './app.module';
+import { CronService } from './modules/jobs/cron.service';
 import { KNEX } from './database/knex.provider';
 import { pendingMigrations, runMigrations } from './database/migrate';
 import { Log } from './common/logger';
-import { edgeInfo, edgeMiddleware } from './common/edge';
-import { clientIp } from './common/types';
+import { putShippedArt } from './common/utils/shipped-art';
+import { clientScope } from './common/client';
+import { edgeMiddleware } from './common/edge';
+import { JSON_BODY } from './common/utils/json';
+import { globalThrottle } from './common/throttle';
 
 Log.level = env.LOG_LEVEL;
-
-/** api:{ip} 300 / 5 min — in-memory (single API process); security buckets are DB-backed. */
-function globalRateLimit(): (req: Request, res: Response, next: NextFunction) => void {
-  const hits = new LRUCache<string, { n: number; reset: number }>({ max: 20000 });
-  return (req, res, next) => {
-    // The website rebuilding its own page cache is the shop's server, not a shopper: it is not
-    // counted here. A shopper's request through the website is counted under the shopper's own
-    // address. See common/edge.ts.
-    const edge = edgeInfo(req);
-    if (edge.trusted && !edge.clientIp) return next();
-    const ip = clientIp(req);
-    const now = Date.now();
-    const cur = hits.get(ip);
-    const e = !cur || cur.reset < now ? { n: 0, reset: now + 300_000 } : cur;
-    e.n++;
-    hits.set(ip, e);
-    if (e.n > 300) {
-      res.setHeader('Retry-After', String(Math.ceil((e.reset - now) / 1000)));
-      res.status(429).json({ ok: false, error: { code: 'RATE_LIMITED', message: 'बहुत ज़्यादा कोशिश — थोड़ी देर बाद' } });
-      return;
-    }
-    next();
-  };
-}
 
 /** Public catalog reads are CDN/browser cacheable; everything else is private. */
 function cacheHeaders(req: Request, res: Response, next: NextFunction): void {
@@ -114,6 +93,7 @@ async function bootstrap(): Promise<void> {
   app.disable('x-powered-by');
   // First, before anything that keys on an address (the throttle below, the security buckets).
   app.use(edgeMiddleware(env.EDGE_SECRET));
+  app.use(clientScope);
   app.use(
     helmet({
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], imgSrc: ["'self'", 'data:'] } },
@@ -132,6 +112,7 @@ async function bootstrap(): Promise<void> {
   // yahan explicitly set karna zaroori hai — warna browser cross-origin image block kar dega.
   const uploads = join(env.STORAGE_PATH, 'uploads');
   mkdirSync(uploads, { recursive: true });
+  putShippedArt(uploads);
   app.use('/uploads', express.static(uploads, {
     index: false,
     dotfiles: 'deny',
@@ -147,17 +128,17 @@ async function bootstrap(): Promise<void> {
       res.setHeader('Vary', 'Accept-Encoding');
     },
   }));
-  app.use(globalRateLimit());
+  app.use(globalThrottle(env.JWT_SECRET));
   app.use(cookieParser());
   // Body limits: 1 MB JSON; multipart routes set their own (8 MB images / 5 MB prescriptions).
-  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('json', JSON_BODY);
   app.useBodyParser('urlencoded', { limit: '1mb', extended: false });
   app.use(cacheHeaders);
   app.enableCors({
     origin: (origin, cb) => cb(null, !origin || env.ALLOWED_ORIGINS.includes(origin)), // ⚠️ allowlist only, never '*'
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'X-Guest-Key', 'X-Idempotency-Key', 'X-Device-Id', 'X-Platform'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Guest-Key', 'X-Idempotency-Key', 'X-Device-Id', 'X-Platform', 'X-FB-Role'],
     maxAge: 600,
   });
   app.setGlobalPrefix('v1');
@@ -174,6 +155,7 @@ async function bootstrap(): Promise<void> {
    * Hostinger's proxy actually dial. HOST can override it for an unusual setup.
    */
   await app.listen(env.PORT, env.HOST);
+  app.get(CronService).startFast();
   Log.info('api.started', { host: env.HOST, port: env.PORT, node: process.version, rssMb: Math.round(process.memoryUsage().rss / 1048576), problemLog });
 }
 

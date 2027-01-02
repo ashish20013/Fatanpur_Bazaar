@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import type { NotifyChoice } from '@fb/shared-types';
+import { NotifyChoices } from '@/components/NotifyChoices';
+import { PushCard } from '@/components/PushCard';
 import { EmptyState } from '@/components/ui';
-import { apiPaged } from '@/lib/api';
+import { api, apiPaged } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { dict } from '@/lib/i18n';
 import { accessToken, currentLang } from '@/lib/session';
@@ -20,12 +23,14 @@ interface Note {
 export default async function NotificationsPage(): Promise<ReactNode> {
   const [lang, token] = await Promise.all([currentLang(), accessToken()]);
   const t = dict(lang);
-  const { items } = await apiPaged<Note>('/users/me/notifications', { token });
-  if (!items.length) return <EmptyState icon="bell" title={t.account.notifications} />;
+  const [{ items }, choices] = await Promise.all([apiPaged<Note>('/users/me/notifications', { token }), api<NotifyChoice[]>('/users/me/notification-choices', { token })]);
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.account.notifications}</h1>
-      <ul className="divide-y divide-line rounded border border-line bg-card">
+      <PushCard lang={lang} />
+      <NotifyChoices lang={lang} start={choices} />
+      {items.length ? null : <EmptyState icon="bell" title={t.account.noNotifications} />}
+      <ul className="fb-list">
         {items.map((n) => (
           <li key={n.id} className={n.isRead ? 'p-3' : 'bg-g-50 p-3'}>
             {n.linkUrl ? (

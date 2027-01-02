@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image } from 'react-native';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { assetUrl } from '../../config';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Row } from '../../components/admin/AdminKit';
@@ -28,7 +28,7 @@ export default function AdminBannersScreen(): React.JSX.Element {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <AdminScreen title="Banners" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Banners" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No banners." /> : null}
       {rows?.map((b) => (
         <Card key={b.id}>

@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HomeBanner } from '@fb/shared-types';
 import { imageUrl } from '@/lib/format';
 import { PUBLIC_API_URL } from '@/lib/env';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { home as nsHome } from '@/lib/i18n/ns/home';
 import { SafeImg } from './SafeImg';
 
 /**
@@ -39,7 +41,7 @@ const MIN_S = 2;
 const MAX_S = 30;
 
 export function BannerStrip({ lang, banners, seconds }: { lang: Lang; banners: HomeBanner[]; seconds: number }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { home: nsHome });
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   // Read inside the timer so pausing does not tear the interval down and start it over, which
@@ -104,7 +106,7 @@ export function BannerStrip({ lang, banners, seconds }: { lang: Lang; banners: H
       <section
         aria-label={t.home.offersStrip}
         aria-roledescription="carousel"
-        className="relative mx-auto w-full max-w-[640px] overflow-hidden rounded-[10px] bg-paper-2 shadow-1 lg:max-w-[400px]"
+        className="relative mx-auto w-full max-w-[640px] overflow-hidden rounded-lg bg-paper-2 shadow-1 lg:max-w-[400px]"
         style={{ aspectRatio: `${RATIO}` }}
         onPointerDown={() => setPaused(true)}
         onPointerUp={() => setPaused(false)}

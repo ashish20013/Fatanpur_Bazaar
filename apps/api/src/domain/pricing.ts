@@ -27,8 +27,9 @@ export interface QuoteProduct {
   vertical_enabled: boolean;
 }
 export interface QuoteInput {
-  lines: { productId: number; quantity: number }[];
-  products: Map<number, QuoteProduct>;
+  /** `key` (P3b): product + pack (`lineKey`); absent = the product id, exactly as before. */
+  lines: { productId: number; quantity: number; key?: string }[];
+  products: Map<number | string, QuoteProduct>;
   orderType: 'DELIVERY' | 'SERVICE';
   minOrder: Paise;
   deliveryFee: Paise;
@@ -47,7 +48,7 @@ export interface QuoteOutput {
   walletUsed: Paise;
   grandTotal: Paise;
   needsPrescription: boolean;
-  lines: { productId: number; quantity: number; unitPrice: Paise; lineTotal: Paise }[];
+  lines: { productId: number; key?: string; quantity: number; unitPrice: Paise; lineTotal: Paise }[];
 }
 
 export function itemLabel(p: Pick<QuoteProduct, 'name' | 'name_hi'>): string {
@@ -60,7 +61,7 @@ export function computeQuote(q: QuoteInput): QuoteOutput {
   let needsPrescription = false;
   const lines: QuoteOutput['lines'] = [];
   for (const line of q.lines) {
-    const p = q.products.get(line.productId);
+    const p = q.products.get(line.key ?? line.productId);
     if (!p || !Number(p.is_available) || !p.vertical_enabled) {
       throw new QuoteError('PRODUCT_UNAVAILABLE', { item: p ? itemLabel(p) : `#${line.productId}` });
     }
@@ -73,7 +74,7 @@ export function computeQuote(q: QuoteInput): QuoteOutput {
     itemsTotal += lineTotal;
     if (Number(p.prescription_required)) needsPrescription = true;
     if (p.item_type === 'SERVICE') visitingCharge = max(visitingCharge, toPaise(p.visiting_charge));
-    lines.push({ productId: p.id, quantity: line.quantity, unitPrice, lineTotal });
+    lines.push({ productId: p.id, key: line.key, quantity: line.quantity, unitPrice, lineTotal });
   }
   if (itemsTotal < q.minOrder && q.orderType === 'DELIVERY') {
     throw new QuoteError('MIN_ORDER_NOT_MET', { n: Math.round(q.minOrder / 100) });

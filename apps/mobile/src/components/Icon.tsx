@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Path, type NumberProp } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect, type NumberProp } from 'react-native-svg';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { ICONS, type IconNode } from '../icons/icon-data';
 import { PRODUCE_ICONS } from '../icons/icon-data-produce';
@@ -18,18 +18,27 @@ import { colors } from '../theme/tokens';
 
 const LINE: Record<string, IconNode> = { ...ICONS, ...PRODUCE_ICONS };
 
+/** Every shape the drawings use. Only `path` was drawn here once, so a bottle lost its body and a clock its face. */
+const SHAPES: Record<string, React.ElementType> = { path: Path, rect: Rect, circle: Circle, ellipse: Ellipse, line: Line, polygon: Polygon, polyline: Polyline };
+
+/** The drawings are written the way SVG spells it (stroke-width); React Native only knows strokeWidth. */
+const rnAttrs = (a: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(a).map(([k, v]) => [k.replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase()), v]));
+
 function renderNodes(nodes: IconNode, inheritColour: boolean, colour: string): React.JSX.Element[] {
-  return nodes.map(([, attrs], i) => (
-    <Path
-      key={i}
-      d={attrs.d}
-      // Colour art carries its own fills; line icons inherit the current colour as a stroke.
-      fill={attrs.fill === 'currentColor' ? colour : (attrs.fill ?? (inheritColour ? 'none' : undefined))}
-      stroke={attrs.stroke === 'none' ? undefined : inheritColour ? colour : attrs.stroke}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  ));
+  return nodes.map(([tag, attrs], i) => {
+    const Shape = SHAPES[tag] ?? Path;
+    return (
+      <Shape
+        key={i}
+        {...rnAttrs(attrs)}
+        // Colour art carries its own fills; line icons inherit the current colour as a stroke.
+        fill={attrs.fill === 'currentColor' ? colour : (attrs.fill ?? (inheritColour ? 'none' : undefined))}
+        stroke={attrs.stroke === 'none' ? undefined : inheritColour ? colour : attrs.stroke}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    );
+  });
 }
 
 /** Line icon (Tabler, MIT). Unknown names fall back to a neutral basket, exactly like the site. */
@@ -74,7 +83,7 @@ export function ColourArt({
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const art = CATEGORY_ART[name] ?? PRODUCT_ART[name];
-  if (!art) return <Icon name={fallback} size={size} color={color} style={style} />;
+  if (!art) return <Icon name={PRODUCE_ICONS[name] ? name : fallback} size={size} color={color} style={style} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64" style={style}>
       {renderNodes(art, false, color)}

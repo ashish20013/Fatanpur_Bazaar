@@ -5,6 +5,7 @@ import { ZodPipe } from '../../common/pipes/zod.pipe';
 import { PagedResult } from '../../common/interceptors/transform.interceptor';
 import { clientIp, pageArgs, type AppRequest, type AuthUser } from '../../common/types';
 import { ServiceAreaService } from './service-area.service';
+import type { ZoneDraft } from '../../domain/zone-validate';
 
 const lat = z.coerce.number().min(-90).max(90);
 const lng = z.coerce.number().min(-180).max(180);
@@ -18,13 +19,29 @@ const RequestSchema = z.object({
   lng: lng.optional(),
   source: z.enum(['CHECKOUT', 'ADDRESS', 'HOMEPAGE', 'APP']).default('HOMEPAGE'),
 });
+function countPositions(v: unknown): number {
+  if (!Array.isArray(v)) return 0;
+  if (v.length > 0 && typeof v[0] === 'number') return 1;
+  let n = 0;
+  for (const x of v) {
+    n += countPositions(x);
+    if (n > 3000) return n;
+  }
+  return n;
+}
 const ZoneSchema = z.object({
   name: z.string().trim().max(120).optional(),
   mode: z.enum(['RADIUS', 'POLYGON']),
   centerLat: lat,
   centerLng: lng,
   radiusKm: z.number().min(1).max(15).nullable().optional(),
-  polygon: z.object({ type: z.literal('Polygon'), coordinates: z.array(z.array(z.array(z.number()).min(2).max(3)).min(4).max(500)).min(1).max(1) }).nullable().optional(),
+  // Shape is checked loosely here; the exact rules (closed ring, [lng,lat], holes, India…) and the message that
+  // says WHICH point is wrong come from validateZone (§11.11, C71). Size capped: self-intersection is O(n²).
+  polygon: z
+    .object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()).min(1).max(50) })
+    .refine((g) => countPositions(g.coordinates) <= 3000, { message: 'Boundary has too many points (max 3000)' })
+    .nullable()
+    .optional(),
   deliveryFee: money,
   minOrder: money,
   etaMinutes: z.number().int().min(5).max(600),
@@ -32,7 +49,15 @@ const ZoneSchema = z.object({
   confirm: z.boolean().optional(),
 });
 const VillageCreate = z.object({ name: z.string().trim().min(2).max(120), nameHi: z.string().trim().max(120).optional(), lat, lng, deliveryFee: money.optional(), minOrder: money.optional(), etaMinutes: z.number().int().min(0).max(600).optional(), isActive: z.boolean().optional(), introHtml: z.string().max(20000).optional() });
-const VillagePatch = VillageCreate.partial().extend({ distanceKm: z.number().min(0).max(100).optional(), isPopular: z.boolean().optional(), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), confirm: z.boolean().optional() });
+// A30 rule fields: null = "take from above" (zone / settings); 0 = "nothing" (free, no minimum).
+const RuleFields = {
+  ruleEtaMinutes: z.number().int().min(1).max(1440).nullable().optional(),
+  ruleMinOrder: money.nullable().optional(),
+  ruleDeliveryFee: money.nullable().optional(),
+  ruleCodEnabled: z.boolean().nullable().optional(),
+};
+const VillagePatch = VillageCreate.partial().extend({ distanceKm: z.number().min(0).max(100).optional(), isPopular: z.boolean().optional(), seoTitle: z.string().max(180).optional(), seoDescription: z.string().max(320).optional(), confirm: z.boolean().optional(), ...RuleFields });
+const LocalityBody = z.object({ name: z.string().trim().min(2).max(120), nameHi: z.string().trim().max(120).nullable().optional(), isActive: z.boolean().optional(), sort: z.number().int().min(0).max(999).optional(), ...RuleFields });
 const AliasSchema = z.object({ alias: z.string().trim().min(2).max(140), type: z.enum(['SPELLING', 'HAMLET', 'LANDMARK', 'OLD_NAME']).default('SPELLING') });
 const ActivateSchema = z.object({ villageGuess: z.string().trim().min(2).max(120), nameHi: z.string().trim().max(120).optional(), lat: lat.optional(), lng: lng.optional() });
 
@@ -88,14 +113,13 @@ export class AdminServiceAreaController {
   @HttpCode(200)
   @RequirePermission('service_area.manage')
   async preview(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ZoneSchema)) b: z.infer<typeof ZoneSchema>): Promise<unknown> {
-    const ring = b.mode === 'POLYGON' && b.polygon ? (b.polygon.coordinates[0].map((p) => [p[0], p[1]]) as [number, number][]) : null;
-    return this.sa.impact(id, { ...b, ring });
+    return this.sa.previewZone(id, b as unknown as ZoneDraft);
   }
 
   @Put('zones/:id')
   @RequirePermission('service_area.manage')
   save(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ZoneSchema)) b: z.infer<typeof ZoneSchema>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
-    return this.sa.saveZone(id, b, u, clientIp(req));
+    return this.sa.saveZone(id, b as typeof b & ZoneDraft, u, clientIp(req)); // geometry checked strictly inside (validateZone)
   }
 
   @Get('requests')
@@ -153,5 +177,62 @@ export class AdminVillagesController {
   async removeAlias(@Param('aliasId', ParseIntPipe) aliasId: number): Promise<{ ok: true }> {
     await this.sa.removeAlias(aliasId);
     return { ok: true };
+  }
+
+  // ── A30 ilake (tola / mohalla) inside a village ──
+  @Get(':id/localities')
+  localities(@Param('id', ParseIntPipe) id: number): Promise<unknown> {
+    return this.sa.localities(id);
+  }
+  @Post(':id/localities')
+  addLocality(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(LocalityBody)) b: z.infer<typeof LocalityBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.saveLocality(id, null, b, u, clientIp(req));
+  }
+  @Patch(':id/localities/:lid')
+  editLocality(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('lid', ParseIntPipe) lid: number,
+    @Body(new ZodPipe(LocalityBody.partial())) b: Partial<z.infer<typeof LocalityBody>>,
+    @CurrentUser() u: AuthUser,
+    @Req() req: AppRequest,
+  ): Promise<unknown> {
+    return this.sa.saveLocality(id, lid, b, u, clientIp(req));
+  }
+}
+
+// ── A31 COD-off windows (IST). Admin with settings.manage (owner always). ──
+const Hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const CodWindowBody = z
+  .object({
+    start: Hhmm,
+    end: Hhmm,
+    daysMask: z.number().int().min(1).max(127).optional(),
+    isActive: z.boolean().optional(),
+    labelHi: z.string().trim().max(120).nullable().optional(),
+    labelEn: z.string().trim().max(120).nullable().optional(),
+  })
+  .refine((v) => v.start !== v.end, { message: 'start and end must differ' });
+
+@Controller('admin/cod-windows')
+@Roles('ADMIN')
+@RequirePermission('settings.manage')
+export class AdminCodWindowsController {
+  constructor(private readonly sa: ServiceAreaService) {}
+
+  @Get()
+  list(): Promise<unknown> {
+    return this.sa.codWindows();
+  }
+  @Post()
+  add(@Body(new ZodPipe(CodWindowBody)) b: z.infer<typeof CodWindowBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.saveCodWindow(null, b, u, clientIp(req));
+  }
+  @Patch(':id')
+  edit(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(CodWindowBody)) b: z.infer<typeof CodWindowBody>, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.saveCodWindow(id, b, u, clientIp(req));
+  }
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser, @Req() req: AppRequest): Promise<unknown> {
+    return this.sa.removeCodWindow(id, u, clientIp(req));
   }
 }

@@ -60,7 +60,7 @@ export function buildMetadata(i: SeoInput): Metadata {
 
 type Json = Record<string, unknown>;
 
-export function organizationLd(supportPhone: string): Json {
+export function organizationLd(supportPhone: string, email = ''): Json {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -69,7 +69,8 @@ export function organizationLd(supportPhone: string): Json {
     url: SITE_URL,
     logo: `${SITE_URL}/icons/icon-512.webp`,
     image: `${SITE_URL}/og.jpg`,
-    contactPoint: [{ '@type': 'ContactPoint', telephone: `+91${supportPhone}`, contactType: 'customer service', areaServed: 'IN', availableLanguage: ['hi', 'en'] }],
+    // C75 — a number only while the owner shows it; otherwise the support email (MASTER §2/§13)
+    contactPoint: [{ '@type': 'ContactPoint', ...(supportPhone ? { telephone: `+91${supportPhone}` } : {}), ...(email ? { email } : {}), contactType: 'customer service', areaServed: 'IN', availableLanguage: ['hi', 'en'] }],
   };
 }
 

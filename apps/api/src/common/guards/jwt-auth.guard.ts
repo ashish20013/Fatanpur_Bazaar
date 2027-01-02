@@ -1,5 +1,6 @@
 import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ROLE_HEADER } from '@fb/shared-types';
 import { JwtService } from '@nestjs/jwt';
 import { IdentityService } from '../../modules/identity/identity.service';
 import { IS_PUBLIC, OPTIONAL_AUTH } from '../decorators';
@@ -44,7 +45,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new AppError('UNAUTHENTICATED');
     }
     if (payload.typ && payload.typ !== 'access') throw new AppError('UNAUTHENTICATED');
-    const user = await this.identity.loadAuthUser(Number(payload.sub));
+    const user = await this.identity.loadAuthUser(Number(payload.sub), req.headers[ROLE_HEADER]);
     if (!user) throw new AppError('UNAUTHENTICATED');
     // Status first: disabling someone also revokes his sessions, and "your account is closed"
     // (403) is a more useful answer than "log in again" (401) — matrix §0 asks for 403 here.

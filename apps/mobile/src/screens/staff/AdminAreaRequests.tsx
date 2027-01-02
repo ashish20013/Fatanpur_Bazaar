@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Row } from '../../components/admin/AdminKit';
 
@@ -40,7 +40,7 @@ export default function AdminAreaRequestsScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Area requests" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Area requests" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No one has asked for a new area yet." /> : null}
       {rows?.map((g, i) => (
         <Card key={`${g.villageGuess ?? 'unknown'}-${i}`}>

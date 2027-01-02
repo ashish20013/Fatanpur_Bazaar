@@ -77,3 +77,59 @@ test('images declare width and height (CLS budget)', async ({ page }) => {
   );
   expect(missing, `images without width/height: ${missing.join(', ')}`).toHaveLength(0);
 });
+
+test('phone header is one line and the search opens over it (C223)', async ({ page }) => {
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/');
+    const header = page.locator('header').first();
+    const box = header.getByRole('searchbox');
+    const small = (await box.boundingBox())!.width;
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(57);
+    await expect(header.getByText('खोजें', { exact: true })).toBeVisible();
+    await box.click();
+    await expect.poll(async () => (await box.boundingBox())!.width).toBeGreaterThan(small * 2);
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(57);
+    await header.getByRole('button', { name: 'खोज बंद करें' }).click();
+    await expect.poll(async () => (await box.boundingBox())!.width).toBeLessThan(small + 2);
+    await box.fill('आलू');
+    await box.press('Enter');
+    await page.waitForURL(/khoj\?q=/);
+  }
+});
+
+test('the keyboard does not close the customer care box, on short phones too', async ({ page }) => {
+  // the page gets shorter when the keyboard opens (viewport: interactiveWidget), so a shorter window stands for it
+  for (const [width, height, keyboard] of [[320, 568, 260], [360, 640, 300], [393, 851, 310]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.locator('.fb-care > summary').click();
+    const box = page.locator('.fb-care > iframe');
+    const field = box.contentFrame().locator('textarea');
+    await field.click();
+    await page.setViewportSize({ width, height: height - keyboard });
+    await expect(box).toBeVisible();
+    await page.keyboard.type('namaste');
+    await expect(field).toHaveValue('namaste');
+    await expect(box.contentFrame().locator('button[type=submit]')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('"buy" opens over the whole screen, from a card far down too (C317)', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.querySelectorAll('.fb-defer, .fb-later').forEach((e) => e.scrollIntoView()));
+  await page.waitForTimeout(800);
+  const buy = await page.evaluateHandle(() => [...document.querySelectorAll<HTMLElement>('.fb-defer button, .fb-later button, main button')].filter((b) => b.offsetWidth && /खरीदें/.test(b.innerText)).pop() ?? null);
+  await buy.asElement()!.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await buy.asElement()!.click();
+  const box = await page.locator('[role=dialog]').last().boundingBox();
+  const size = page.viewportSize()!;
+  expect(box!.width).toBeGreaterThanOrEqual(size.width - 20);
+  expect(box!.height).toBeGreaterThanOrEqual(size.height - 2);
+});
+
+test('the login link of the menu brings him back to the page he was on (C316)', async ({ page }) => {
+  await page.goto('/dukan?x=1');
+  await page.locator('header button[aria-haspopup], header button[aria-label]').last().click();
+  await expect(page.locator('[role=dialog] a[href^="/login"]')).toHaveAttribute('href', '/login?next=%2Fdukan%3Fx%3D1');
+});

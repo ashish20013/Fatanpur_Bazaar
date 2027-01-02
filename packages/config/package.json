@@ -1,8 +1,13 @@
 {
   "name": "@fb/config",
   "version": "1.0.0",
+  "license": "UNLICENSED",
+  "author": "Ashish Yadav",
   "private": true,
-  "files": ["tsconfig.base.json", "eslint.base.mjs"],
+  "files": [
+    "tsconfig.base.json",
+    "eslint.base.mjs"
+  ],
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./eslint": "./eslint.base.mjs"

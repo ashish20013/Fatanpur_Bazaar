@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import { Money } from '../../components/Money';
 import { Skeleton } from '../../components/Skeleton';
@@ -45,7 +45,7 @@ interface Board {
 export default function DeliveryBoardScreen(): React.JSX.Element {
   const bottomPad = useScrollBottomPad();
   const { user } = useAuth();
-  const canAssign = user?.role === 'ADMIN' || (user?.permissions ?? []).includes('delivery.assign');
+  const canAssign = user?.isGlobalAdmin === true || (user?.permissions ?? []).includes('delivery.assign');
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -139,7 +139,7 @@ export default function DeliveryBoardScreen(): React.JSX.Element {
               <View style={{ flex: 1 }}>
                 <Text style={styles.riderName}>{r.name}</Text>
                 <Text style={styles.riderMeta}>
-                  {Number(r.onDuty) === 1 ? `🟢 ${en.staff.onDutyLabel}` : `⚪ ${en.delivery.offDuty}`} · {en.staff.activeN(r.activeJobs)}
+                  {Number(r.onDuty) === 1 ? en.staff.onDutyLabel : en.delivery.offDuty} · {en.staff.activeN(r.activeJobs)}
                 </Text>
               </View>
               {/* Over ₹3,000 in a rider's pocket is the alert the owner wants to see (A17). */}

@@ -4,15 +4,22 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AddressView, ServiceabilityResult } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { account as nsAccount } from '@/lib/i18n/ns/account';
+import { addr2 as nsAddr2 } from '@/lib/i18n/ns/addr2';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
+import { loc as nsLoc } from '@/lib/i18n/ns/loc';
 import { AddressForm, type AddressDefaults } from './AddressForm';
 import { SorryScreen } from './area';
 import { Icon } from './icons';
 import { Badge, EmptyState, buttonClass } from './ui';
+import { PlaceLink } from './map/PlaceLink';
 
 /** Address book. A8.4 §2 — out-of-area addresses stay saved, only marked (never re-type a form). */
 export function AddressManager({ lang, initial, supportPhone, defaults, startAdding = false }: { lang: Lang; initial: AddressView[]; supportPhone: string; defaults: AddressDefaults; startAdding?: boolean }): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { account: nsAccount, addr2: nsAddr2, address: nsAddress, checkout: nsCheckout, loc: nsLoc });
   const router = useRouter();
   const [list, setList] = useState(initial);
   const [editing, setEditing] = useState<AddressView | null>(null);
@@ -83,11 +90,9 @@ export function AddressManager({ lang, initial, supportPhone, defaults, startAdd
                 {a.directions ? <p className="text-sm text-ink-3">{a.directions}</p> : null}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {!a.isServiceable ? <Badge tone="danger">{t.address.outOfArea}</Badge> : null}
-                  {a.mapsUrl ? (
-                    <a href={a.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-em-700">
+                  <PlaceLink to={a} className="inline-flex items-center gap-1 text-sm font-semibold text-em-700">
                       <Icon name="map-pin" size={14} /> {t.loc.openMaps}
-                    </a>
-                  ) : null}
+                    </PlaceLink>
                 </div>
               </div>
             </div>

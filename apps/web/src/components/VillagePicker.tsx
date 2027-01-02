@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ServiceabilityResult, VillageOption } from '@fb/shared-types';
 import { call, getPosition, savePrefs } from '@/lib/client';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { area as nsArea } from '@/lib/i18n/ns/area';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
 import { Icon } from './icons';
 import { Sheet } from './Sheet';
 import { Skeleton } from './ui';
@@ -54,7 +57,7 @@ function matches(v: VillageOption, q: string): boolean {
 let cache: VillageOption[] | null = null;
 
 export function VillageList({ lang, active, onPicked, remember = true, selectedId = null, allowNotListed = true }: ListProps): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { area: nsArea, common: nsCommon });
   const [villages, setVillages] = useState<VillageOption[] | null>(cache);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -125,7 +128,7 @@ export function VillageList({ lang, active, onPicked, remember = true, selectedI
     <>
       <div className="space-y-2 px-4 pb-2 pt-3">
         {(villages?.length ?? 0) >= 8 ? (
-          <label className="flex h-12 items-center gap-2 rounded-full border border-line-2 bg-paper px-4 focus-within:border-au-500">
+          <label className="flex h-12 items-center gap-2 rounded border border-line-2 bg-paper px-4 focus-within:border-au-500">
             <Icon name="search" size={18} className="text-ink-3" />
             <input
               type="search"
@@ -140,7 +143,7 @@ export function VillageList({ lang, active, onPicked, remember = true, selectedI
         <button type="button" onClick={() => void findByGps()} disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-em-300 bg-em-50 text-base font-semibold text-em-800">
           <Icon name="current-location" size={18} /> {t.area.useGps}
         </button>
-        {gpsNote ? <p className="text-center text-base text-ink-2">{gpsNote}</p> : null}
+        {gpsNote ? <p className="text-base text-ink-2">{gpsNote}</p> : null}
       </div>
 
       <ul className="border-t border-line">
@@ -168,7 +171,11 @@ export function VillageList({ lang, active, onPicked, remember = true, selectedI
                     <span className="block text-body font-semibold text-ink">{name(v)}</span>
                     <span className="block text-sm text-ink-3">{lang === 'hi' ? v.name : (v.nameHi ?? '')}</span>
                   </span>
-                  <span className="shrink-0 text-sm tabular-nums text-ink-3">{v.distanceKm !== null ? t.area.distanceKm(v.distanceKm) : ''}</span>
+                  {/* A30 — time (and minimum, if any) next to every village. Never km to the customer (MASTER §7). */}
+                  <span className="shrink-0 text-right text-sm tabular-nums text-ink-3">
+                    <span className="block">{t.area.atLeast(v.etaMinutes)}</span>
+                    {v.minOrder && Number(v.minOrder) > 0 ? <span className="block">{t.area.aboveRs(String(Number(v.minOrder)))}</span> : null}
+                  </span>
                 </button>
               </li>
             );
@@ -203,7 +210,7 @@ interface Props extends Omit<ListProps, 'active'> {
 
 /** The standalone sheet — used by the address form, where the list is the whole screen. */
 export function VillagePicker({ lang, open, onClose, onPicked, title, remember = true, selectedId = null, allowNotListed = true }: Props): React.ReactNode {
-  const t = dict(lang);
+  const t = pickNs(lang, { area: nsArea, common: nsCommon });
   return (
     <Sheet open={open} onClose={onClose} title={title ?? t.area.picker} closeLabel={t.common.close}>
       <VillageList lang={lang} active={open} onPicked={onPicked} remember={remember} selectedId={selectedId} allowNotListed={allowNotListed} />

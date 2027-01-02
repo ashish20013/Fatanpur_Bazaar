@@ -683,3 +683,255 @@ images / 169 KB on phone.
 ⚠️ One harness assertion was out of date, not the code: `features.mjs` still expected an immediate
 refresh-token replay to be 401. Since the parallel-tab fix it is 409 inside the 20 s window (no
 tokens handed out) and 401 + full revocation after it — the harness now checks both.
+
+## 14. P2.0 Platform upgrade — 10 Dec 2026 (Node 26 · Next 16 · RN 0.88 · Socket.IO 4.8.4)
+
+Environment: sandbox, MariaDB 10.11.14, Node 26.15.0, Chromium (Playwright 1.65), Android SDK 37 / NDK 27.1. Local API + local
+website (standalone build) on test data (`seed --demo`), staging-style test logins. **Staging aur asli phone/emulator par abhi nahi chala.**
+
+| Jaanch | Pehle (baseline, purane versions) | Baad (P2.0) |
+|---|---|---|
+| shared-types build + test | 26/26 | 26/26 |
+| `check:no-spread` | OK | OK |
+| API lint | 0 error (6 warning) | 0 error (6 warning) |
+| API unit | 155/155 | 155/155 |
+| API integration (real MariaDB) | 118/118 | 118/118 |
+| Web tsc + eslint + `next build` | ✅ | ✅ (Turbopack) |
+| Web E2E Playwright, mobile + desktop | spec purana tha (selectors) — Next 15 par bhi fail | 24/24 (selectors theek kiye; wahi spec Next 15 par bhi 12/12 mobile) |
+| Home 360 / 1280: h-scroll · console error | 0 · 0 | 0 · 0 |
+| Home HTML gzip | 26.2 KB | 26.0 KB |
+| Home JS gzip (`measure-home.cjs`) | 146.4 KB | **175.1 KB** (framework badha — C66) |
+| Home CSS gzip | 11.5 KB | 11.4 KB |
+| Mobile tsc | ✅ | ✅ |
+| Mobile lint | ❌ config nahi | 0 error (40 warning) |
+| Mobile `npm ci` | ❌ lockfile mel nahi | ✅ |
+| App harness: smoke · partner apply · records | ✅ · ✅ · 10/10 | ✅ · ✅ · 10/10 |
+| Release APK (arm64 + armv7) | — | ✅ 35.2 MB, targetSdk 36, compileSdk 37 |
+| 16 KB pages: `zipalign -c -P 16` · arm64 `.so` LOAD align 2**14 | — | ✅ · 15/15 |
+| Docker images (Node 26) build + boot | — | API ✅ (migrate 21/21 + /v1/health up) · web ✅ (200) |
+| `npm audit` root (website + API) | 5 critical, 16 high | **0** |
+| `npm audit` app | — | 0 high/critical (8 moderate, sab Firebase JS SDK ke andar — Android par istemaal nahi) |
+
+**Baaki (sandbox me mumkin nahi):** emulator/asli phone par app chalana (sandbox me KVM nahi) — ring alert, FCM push,
+rider foreground GPS, purane APK ke upar install karke login bana rehna; staging par har role ka flow.
+
+## P12a — security jaanch, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| Bina login har band route par dastak | sab 401 |
+| Galat role / bina permission (7 role, 2 round, 3000+ dastak) | sab 403 |
+| Dusre grahak ka asli order / bill / tracking / pata / booking / shikayat / UPI number haath me | sab 404 ya 403, kuch leak nahi, kuch badla nahi |
+| Server ki library (`npm audit`) | mysql2 3.24.4 high → 3.27.0; ab 0 |
+| App ki library | 4 (react-native-svg ke andar css-select / domutils). App sirf apne icon padhti hai, bahar ka SVG nahi — asar nahi; nayi react-native-svg aane par badlenge |
+Is hisse me NAHI: injection / upload fuzz, socket, load test, asli server (staging/live) — P12b.
+
+## P12b — call, paisa wapas, hamle, load, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared-types | 82/82 (call engine 8 naye) |
+| API unit / integration | 223/223 · 288/288 (CALL-04, BULK-12, BULK-13, CF-04b, ATK-01…04 naye) |
+| Website E2E / home JS | 12/12 · 159.8 KB (seema 160) |
+| Asli WebRTC, do browser | seedha 169–261 ms me juda, 0 packet gaya · ghadi 10 min galat · do admin tab · page badla · 4 s network gaya · bina mic · 9 s awaaz ka raasta band → khud juda · sirf relay se — sab pass |
+| App ↔ website (harness) | call 13/13 · doctor video 7/7 · support 9/9 · bulk 25/25 · help 9/9 · photo 16/16 · seller 14/14 · notify 5/5 · ride-rider 11/11 |
+| Kotlin | compile pass (phone par nahi chala) |
+| Hamla: har route par zehreela input | 3500+ koshish, 0 crash, andar ki baat 0 |
+
+Load (2 CPU, load banane wala bhi usi machine par; p95 ms):
+| | 10 saath | 50 saath |
+|---|---|---|
+| home API | 14 | 48–66 |
+| products API | 56 | 203–221 (lakshya 150 — **pura nahi**) |
+| ek product API | 41 | 175–224 (lakshya 150 — **pura nahi**) |
+| gaon list | 8 | 17–25 |
+| website home page | — | 1800–1970 (29–37 page/second) |
+
+Memory: website bina seema 750–1360 MB → seema ke saath 230–440 MB, load ke baad ~200–230 (lakshya 150 — **pura nahi**). API 187–242 MB.
+**Nahi jaancha:** asli phone, mobile network, staging ka relay, asli Cashfree refund.
+
+## P12c — sevaayein bhi category, 2026-12-24 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared-types | 86/86 (4 naye) |
+| API unit / integration | 223/223 · 292/292 (FCAT-01…04 naye) |
+| Website E2E / home JS / home HTML | 12/12 · 159.9 KB (seema 160) · 30.9 KB |
+| Website 13 page × 320/360/1280 × hi/en | 200, sideways scroll 0 · photo sab khuli (360/1280 hi) |
+| Website menu + registration (browser) | 16/16 — visitor → login → usi category ka form → DB → admin ki list |
+| App (harness) | join 18 · categories-admin 3 · bulk 25 · list 15 · photo 16 · voice 22 · plans 10 · worker 11 · doctor 10 · seller-apply 8 · seller 14 · ride-book 15 · ride-rider 11 · schools 6 · rates 6 · shops 8 · help 9 · consult 7 · amount 5 · shelf 5 · other-bazaar 4 — sab pass; partner flow aakhir tak, error 0 |
+
+Pakda: nayi photo server ke storage me nahi pahunchti (404 aati) → API khud rakhti hai. E2E ka bag wala test daud me tha (address turant badalta tha) → test ab jawab ka intezaar karta hai.
+**Nahi jaancha:** asli phone / APK, staging.
+
+## P12d — Play Store, 2026-12-25 (sandbox)
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 86/86 (P12c) · 223/223 · 297/297 (DEL-01…04, MRP-01 naye) |
+| Website E2E / home JS / HTML | 12/12 · 159.9 KB · 30.1 KB |
+| Admin: naya saaman bina MRP | bana, `mrp` = daam |
+| App harness | join 18 · bulk 25 · rates 6 · ride-rider 11 pass; partner flow bina error |
+| Release bundle (arm64, test chaabi) | bana, 26.3 MB · target 36 · 16/16 library 16 KB · photo/background-location permission nahi |
+
+**Nahi jaancha:** asli phone, owner ki chaabi se signed bundle, Play Console ke form ke asli shabd, link ka seedha khulna (SHA-256 chahiye).
+
+## P13 — plan badalna, wallet → bank, Cashfree jaanch, 2026-12-25 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 86/86 · 223/223 · 307/307 (PLAN-05…09, WD-01…04, CF-01 naye) |
+| E2E website | 24/24 (mobile + desktop) |
+| Website poora flow | home/patti/menu/footer 320, 360, 1280 · `/judein` paanchon kaam · apni list se plan → signed Cashfree sandesh se chalu → ghataya → online badhaya → kam delivery → band → wallet → bank request → admin ne bheja. Ek baaki: `/sawari` 404, kyunki sandbox me auto ka ₹/km 0 hai (sahi bartav) |
+| App (harness) | plan-change 12, withdrawals 7, join 18, call 13 aur 18 purane customer/admin flow |
+| Nakli webhook | galat signature 400, sahi 200, wahi payment dobara = ek hi baar |
+
+**Mili kamzori, theek:** do tap par deadlock · app ka thaila bar button dhakta tha · Cashfree band hone par 500.
+**Nahi jaancha:** asli Cashfree, staging, asli phone.
+
+## Tukda 4 — har role ka poora rasta + 360 degree audit, 2026-12-28 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 95/95 · 224/224 · 363/363 (naye: rider kaagaz, band dukaan, item review, supplier ka naam) |
+| Website E2E | 26/26 · home JS 159.9 KB (seema 160) · HTML 28.8 KB |
+| Bilkul naye log, website ke form se | dukaan + rider: register → kaagaz → manzoori → login → saman → order → pack → pickup → galat code ruka → sahi code → paisa (₹280 me ₹252 dukaan, ₹20 rider) → review. Rider ki auto: 6 kaagaz → sawari ke liye taiyaar |
+| Poori kahaniyan dobara | hospital 38 · kendra 43 · medical 42 · doctor 24 · mistri 34 · sawari ka daam 19 · bada order 52 · payout 12 · wapsi 9 · refer 10 |
+| App (harness) | join 18 · header 14 · seller 14 · seller-items 9 · seller-apply 9 · worker 11 · rider-lang 6 · rider-maps 7 · returns 6 · reviews 6 · help 15 · admin-support 9 · sellers 8 · payouts 7 · settings 7 · doctor 12 · shops 8 · med 31 · care 32 · hospital 33 · admin kaagaz 4 |
+| Har panna, 320 px | 155 panne: sideways scroll 0 · bina alt photo 0 · bina naam khaana 0 · public panne par phone number 0 |
+| Menu ke link | 7 role, 168 link, band 0 |
+| Hamla (script) | doosre ka order/photo/kaagaz 404/403 · 3 role × 6 admin raaste 403 · role badalna, apna daam, minus ginti, SQL, script, nakli photo, 2 MB, OTP andaza: sab ruke · visitor chat 30 ke baad ruki · script wala sandesh care panel me sirf akshar |
+| `npm audit` | 0 kamzori |
+
+**Mili kamzori, theek:** DEV_LOG ki entry me.
+**Nahi jaancha:** asli Cashfree, staging, asli phone (app me private kaagaz ki photo aur UPI QR bhi wahin dekhna hai), TURN asli mobile network par. Load test ek hi machine se tha, isliye uske number live ka andaza nahi.
+
+## Owner ki 29 Dec wali list, tukda 2 aur 3 — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 100/100 · 224/224 · 368/368, phir location 12/12 |
+| Website E2E | 26/26 · home JS 159.9 KB · HTML 28.8 KB |
+| Naksha, website (chalta GPS) | pata bina click, checkout, order, sawari: 26 jaanch pass; saved aur rider ka pin aakhri ank tak ek |
+| Dawai, website (4 log) | dukaan → rider → grahak → wapsi → koi rider nahi → dukaan khud: pass |
+| App (harness) | live 27 · location · ride-book 15 · ride-rider 11 · med 31 · deal 17 · voice 20 · call 12 · amount 5 · escalations 5 · rider-lang 6 |
+
+**Nahi jaancha:** asli phone, sadak par chal kar, staging. Naksha ki aakhri jaanch gaon me honi chahiye.
+
+## Owner ki 29 Dec wali list, tukda 4 — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 101/101 · 224/224 · 370/370 |
+| Website E2E | 26/26 · home JS 159.9 KB |
+| Website, har role ka panel (14 login, 360 px) | har link khola: 0 galat. Pehle manager ke 40 me se 35 panne galat the, ab 0 |
+| App, har role (harness) | 13 login pass · maalik 47, manager 26 menu panne |
+| Google naksha (harness ka nakli Google) | 11/11: bina chhue, khiskaya, do tap, meri jagah, + button; saved = beech ka bindu 7 ank tak; Google chup ho to apna naksha |
+| Release APK | bana, arm64 39 MB, targetSdk 36, 16 KB theek |
+
+**Nahi jaancha:** Google ka asli naksha phone par. Harness sirf ye jaanchta hai ki app kya bhejta aur leta hai.
+
+## Product card 30% chhota — 2026-12-29 (sandbox)
+
+| Kahan | Pehle | Ab |
+|---|---|---|
+| Website, phone 360 px | 200 | 139 |
+| Website, computer 1280 px (home / category) | 283 / 324 | 193 / 217 |
+| App, 320 px (home / category) | 204 / 250 | 145 / 176 |
+
+E2E 26/26 · app shops, shelf, header pass. **Nahi jaancha:** asli phone.
+
+## Google pehla naksha, apna doosra — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| ginti seva (`switch.test.mjs`) | 12/12: 90%, din ki seema, mahina badalna, ghadi peeche, do project, galat sawaal |
+| shared / unit / integration | 105/105 · 224/224 · 379/379 (naye: GM-01…08, MAP-04) |
+| Website E2E | 26/26 · home JS 159.9 KB (badha nahi) |
+| Website, Google ki **asli library** (bina key, development mode) | chhota → bada → pin wala naksha: 4 dikhe, 1 gina · pin Google ke apne hisaab se 0.00 px door (poore zoom par) · satellite · asli "Google" naam aur shartein dikhti hain |
+| Website, poori kahani | sawari Google ke raste se: "लगभग 2 मिनट · 0.9 km बाकी" dono ko; rider chala → "0.4 km" bina naye sawaal; ginti 63,000 → dono khule panne 9 s me OSM par (45 s tak lag sakta hai); uske baad Google ko 0 request; kiraya wahi |
+| Website, OSM par | pata, checkout, order, sawari, dawai: pass |
+| Website, har role (14 login) | har panna khula, 0 galat |
+| App (harness, nakli Google naksha) | Google 17/17 (khule nakshe ka badalna aur lautna bhi) · do phone wali kahani Google aur OSM dono par pass |
+| Release APK | bana, 39 MB; Android key panel se khud aayi, manifest me hai |
+
+**Nahi jaancha:** asli Google key aur asli Google rasta (nakli server se jaancha), asli phone par Google naksha, gaon ki sadak par, staging, server par `mapswitch`.
+
+## Ghanti: lock screen, band app, call — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 105/105 · 224/224 · 380/380 (naya: CALL-20; push-loud dobara likha) |
+| Website E2E · home JS | 26/26 · 159.9 KB (badha nahi) |
+| Website ki soochna, asli browser me worker ko asli push event | 8/8: chalu karna, ek order ki ek entry, bahar ka pata nahi khulta, logout par band. Google ka jawab nakli |
+| App `flow-ring` (phone ka native hissa nakli) | 22/22: kami khud batana, sahi setting kholna, khuli/peeche app me order, lock screen se lena, der ho gayi, sawari card, call uthana aur kaatna |
+| App purani kahaniyan | call 12, live 25, notify 5, seller 14, worker 11, video doctor 7, admin/manager menu: pass |
+| Release APK (Kotlin sach me compile) | bana; ek hi messaging service |
+
+**Nahi jaancha:** asli phone par awaaz, lock screen aur Xiaomi/Vivo ki rok; asli Firebase; staging. Iske liye guides/09 ka hissa ङ aur च.
+
+## Suraksha, dikhawat, soochna ki pasand — 2026-12-29 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 108/108 · 232/232 · 396/396 (naye: people 7, mfa 5, notify-choices 2, permission-switches 1, CF-20, cache 3) |
+| 45 ijaazat, har ek | band → 403, chalu → khula, phir band → 403; doosra darwaza nahi khulta |
+| Website E2E · home | 26/26 · HTML 28.3 KB, JS 159.9 KB (seema 160) |
+| Website ki 54 tasveer (mehmaan, grahak, admin, rider; 360 aur 1280) | kuch bahar nahi nikla |
+| `site-check` · secret · licence | kuch nahi mila · saaf · theek |
+| Asli Android 13 emulator (GitHub, commit 5f0155c) | sab pass: khulna, login, asli GPS se pata, rider panel, 0 crash |
+| GitHub suraksha jaanch (42f4d0f) | pass. OWASP ZAP: 0 FAIL; WARN sirf soochna (style `unsafe-inline`, redirect) |
+| App ki 64 kahaniyan (harness, 360 px; Google wali nakli Google ke saath) | pass, `care` ka ek kadam chhodkar: sandbox me bachi doosri lab par charge save hua, hamari par nahi. `partner` sirf panne kholta hai, kuch jaanchta nahi |
+
+**Nikla aur theek hua:** 24 Dec ke baad ki har release APK khulte hi band ho jaati thi (R8 ne WorkManager ka hissa hata diya tha); ijaazat 40 se zyada ho to save nahi hoti thi.
+**Nahi jaancha:** asli phone, staging.
+
+## Desktop card aur notice board (paanch category) — 2026-12-30 (sandbox)
+
+| Kya | Nateeja |
+|---|---|
+| shared / unit / integration | 116/116 · 232/232 · 407/407 (naya: board 11) |
+| Desktop card, 1280 aur 1600 px | 193 → 134 px (31% kam), kuch kata nahi. Phone aur tablet jaise the |
+| Website E2E · home | 26/26 · HTML 29.1 KB, JS 159.9 KB (seema 160) |
+| Website par paancho category, asli browser: mehmaan, do grahak, admin (320, 360, 1280 px) | sab pass: post, vote, galat hai, door ki location par rok, chat, CSC, vakil, naukri ka parinam, bik gayi |
+| App `flow-board` | grahak 15/15 · admin 4/4 |
+| App ki 37 purani kahaniyan | pass, `care` ka wahi ek purana kadam chhodkar (sandbox ki bachi lab). `partner` sirf panna kholta hai |
+| Photo: har pixel par dana wali 1400×900 | 600×600, 20 KB ke andar; lagne ka samay 3.0 s → 0.7 s |
+| `site-check` · secret · API path 1080 | kuch nahi mila · saaf · 0 galat |
+
+**Jaanch me nikla aur theek hua:** likhne wala apni ruki hui post nahi khol pata tha (route par login padha hi nahi jaata tha); rider vakil ka card nahi bhej pata tha; notice board ki ijaazat se dukandar ke bank ke kaagaz bhi khul jaate the, ab sirf CSC, Bar Council aur Aadhaar.
+**Nahi jaancha:** asli khet me asli phone ki location, staging.
+
+## 2026-12-30 — Server script aur upgrade rehearsal
+
+| Kya | Kahan | Nateeja |
+|---|---|---|
+| API unit / integration | sandbox, MariaDB | 232/232 · 408/408 |
+| Website E2E | ModSecurity ke peeche | 26/26, galat pakad 0 |
+| App ki kahaniyan | ModSecurity ke peeche | 19/19 chali, galat pakad 0 |
+| ModSecurity | Ubuntu 26.04, Nginx 1.28.3, CRS 3.3.8 | nishaan wali request 403; mamooli request, Hindi, photo upload 200; site-wise rokna/chhodna theek |
+| ModSecurity ki RAM | teeno Nginx process | 19 → 125 MB, paanch reload ke baad bhi wahi |
+| vps-ram apply / undo | Docker | website aur API 200; website se internet band, API se khula; undo ke baad purani haalat |
+| vps-ssh | OpenSSH 10.2 | bina PC ki chaabi ke mana karta hai; band, pakka, kholo theek. Khud wapas hone wali ghadi asli systemd par nahi jaanchi |
+| 018 → 088 upgrade | `vps-deploy`, Docker | 19 second; user 10, product 345, stock 11546, order total 1315.00: pehle aur baad me barabar |
+| Wapas purane version par | `vps-rollback` | website 200, order lage aur deliver hue |
+
+## 2026-12-30 — Video aur desktop card
+
+| Kya | Nateeja |
+|---|---|
+| YouTube link ke saare roop; channel, playlist, doosri site, code | pehle chalte hain, baaki mana |
+| Link → home: kram, ek hi video do baar nahi, switch band | theek |
+| Tasveer | ek baar laati hai, 480×270 WebP, 20 KB tak; YouTube band ho to bhi home khulta hai |
+| Website 360 aur 1366 px | dabane se pehle YouTube ko 0 call, dabane par player usi jagah, console error 0, h-scroll nahi |
+| App 360 px (harness) | 6/6: player usi screen par, ek waqt me ek video |
+
+## 2026-12-31 — Ghanti, aage ki sawari, kaun kisse baat kare, poori jaanch
+
+| Kya | Kahan | Nateeja |
+|---|---|---|
+| shared / API unit | sandbox | 128/128 · 232/232 |
+| API integration | MariaDB | 435 me 434; bacha 1 purani ginti (3 ghanti) ka test tha, badal kar pass. Uske baad jode test wali suite: seller 6, pool 11, medical 10, rides 22 pass |
+| Website E2E / role jaanch | Playwright 360 aur desktop | 26/26 · PASS |
+| Naya flow: kal ki sawari, vyast, panel se band, mistri card, website | app + website | 22/22 |
+| App ke baaki flow | harness 360 px | ring 24, ride-rider 11, ride-book, work, call, help, header, notify, join, seller-apply, people, settings, med 31, care 32, hospital 33, consult, deal 17, location 8 pass |
+| Home JS | website | 159.9 KB (had 160) |
+
+Jaanch me nikla aur theek hua: pate ki galti button se door likhi aati thi (app) · kiraya ka button bina wajah band dikhta tha (dono) · C303.
+Nahi chala: consult-video (teesra test number chahiye), roles flow (sandbox me doctor ka switch band tha; website par wahi jaanch pass). Asli phone nahi.

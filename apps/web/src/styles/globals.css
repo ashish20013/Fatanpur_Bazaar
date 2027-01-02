@@ -1,91 +1,17 @@
+@import './tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
- * Fatanpur Bazaar design tokens.
- * Emerald + champagne gold come straight from the logo; the page is a warm ivory (not pure white —
- * less glare on cheap screens in sunlight, easier on the eyes). One radius family, one shadow
- * family, 4px spacing rhythm, motion ≤150 ms.
+ * Fatanpur Bazaar styles. Token VALUES live in packages/shared-types/src/design-tokens.ts (one source with
+ * the app) and arrive here as CSS variables via tokens.css. Classic and clean: page + cards pure white (owner, 11 Dec), cards set apart by line + shadow,
+ * charcoal text, muted green, primary #166B3C. One radius family, one shadow family, 4px rhythm, motion ≤150 ms.
  */
 :root {
-  /*
-   * The green ramp, lifted.
-   *
-   * The old band (#143b25) was so close to black that the header read as a heavy slab rather than
-   * a colour, and everything under it looked like it was sitting in shade. These are a step
-   * lighter and a touch less saturated — saturation is what makes a green look cheap, and depth
-   * is what makes it look expensive, so the depth stays and the shout goes. White type still
-   * clears AA on the band and on the primary button; that is checked, not assumed.
-   */
-  --em-950: #0d2419;
-  --em-900: #123022;
-  --em-800: #1a4330; /* logo dark */
-  --band: #1d4c35; /* header / hero — a colour now, not a shadow */
-  --em-700: #215e3d; /* PRIMARY */
-  --em-600: #29714a; /* hover */
-  --em-500: #37885b;
-  --em-300: #a2c8b2;
-  --em-200: #cee3d6;
-  --em-100: #e8f2ea;
-  --em-50: #f4f9f5;
-
-  --au-800: #6b5117; /* gold text on ivory (AA) */
-  --au-700: #86661f;
-  --au-600: #a8843a;
-  --au-500: #cba954; /* logo */
-  --au-400: #e2c578;
-  --au-300: #ecd598;
-  --au-200: #f2dfac; /* logo light */
-  --au-100: #f8eed2;
-  --au-50: #fcf7e8;
-
-  /*
-   * The whites.
-   *
-   * A card that is pure #fff on a warm ivory page looks like a hole punched in it. Warming the
-   * card by a whisper puts the two on the same light, which is most of what reads as "designed"
-   * — and the page itself is cleaned up a shade so the ivory looks chosen rather than dingy.
-   * Lines go finer and cooler: on a card, a heavy border is the loudest thing on the screen.
-   */
-  --paper: #f8f6f2; /* page — soft ivory, a shade off white */
-  --paper-2: #f0ede6; /* quiet bands and skeletons */
-  --card: #fffefc;
-  --line: #eae6de;
-  --line-2: #dbd5c9;
-  --ink: #16261c;
-  --ink-2: #435248;
-  --ink-3: #5f6b62; /* ≥ 4.5:1 on --paper */
-  --night: #0e1512; /* footer */
-
-  --danger: #b3261e;
-  --warn: #9a6405;
-  --ok: #1e7a45;
-  --info: #1d6386;
-
-  /*
-   * Corners and edges.
-   *
-   * One radius family, each step a little rounder than before: at 12 px a card corner reads as
-   * "a box with the corners taken off", at 14 it reads as a shape someone chose. The shadows are
-   * the other half — two layers, a hairline contact shadow that anchors the card to the page and
-   * a wide soft one that lifts it, instead of a single grey blur that makes everything look like
-   * it is floating in fog.
-   */
-  --r-sm: 10px;
-  --r: 14px;
-  --r-lg: 18px;
-  --r-xl: 24px;
-  --r-full: 999px;
-  --sh-1: 0 1px 1px rgba(20, 35, 26, 0.04), 0 2px 6px -3px rgba(20, 35, 26, 0.08);
-  --sh-2: 0 1px 2px rgba(20, 35, 26, 0.05), 0 10px 28px -16px rgba(20, 35, 26, 0.24);
-  --sh-3: 0 -10px 36px -10px rgba(13, 36, 25, 0.26);
-  --sh-gold: 0 0 0 1px rgba(203, 169, 84, 0.35), 0 8px 24px -12px rgba(107, 81, 23, 0.35);
-
-  --header-h: 60px;
+  /* Colours, radius, shadow, layout: tokens.css (generated from packages/shared-types — one source with the app). */
   --bottomnav-h: 0px;
-  --bagbar-h: 72px;
-  --maxw: 1280px;
   color-scheme: light;
 }
 
@@ -93,6 +19,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    accent-color: var(--em-700);
   }
   body {
     background: var(--paper);
@@ -122,9 +49,13 @@
     color: var(--em-700);
   }
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--g-600);
+    outline: 2px solid var(--em-600);
     outline-offset: 2px;
     border-radius: var(--r-sm);
+  }
+  /* fields draw their own border, so the keyboard user gets the ring around it */
+  :is(input, select, textarea):not(.bg-transparent, [type='checkbox'], [type='radio'], [type='range']):focus-visible {
+    box-shadow: 0 0 0 2px var(--em-200);
   }
   img {
     max-width: 100%;
@@ -168,6 +99,52 @@
 }
 
 @layer components {
+  /* Line icons (icons.tsx). */
+  .fb-i {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Buttons (ui.tsx buttonClass). One family: radius, weight, 150 ms, press scale, disabled state. */
+  .fb-btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded font-semibold no-underline transition duration-150 active:scale-[0.985];
+    @apply disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+  .fb-btn-primary {
+    @apply bg-em-700 text-white shadow-1 hover:bg-em-600 active:bg-em-800 disabled:bg-em-200 disabled:text-ink-3 disabled:shadow-none;
+  }
+  .fb-btn-gold {
+    @apply bg-au-300 text-em-900 hover:bg-au-200 active:bg-au-400 disabled:opacity-60;
+  }
+  .fb-btn-secondary {
+    @apply border border-line-2 bg-card text-em-800 hover:border-em-300 hover:bg-em-50 active:bg-em-100 disabled:text-ink-3;
+  }
+  .fb-btn-ghost {
+    @apply bg-transparent text-ink-2 hover:bg-paper-2 active:bg-line;
+  }
+  .fb-btn-danger {
+    @apply bg-danger text-white hover:opacity-90 active:opacity-100 disabled:opacity-50;
+  }
+  .fb-btn-sm {
+    @apply h-10 px-3.5 text-base;
+  }
+  .fb-btn-md {
+    @apply h-12 px-5 text-body;
+  }
+  /* Product-card "खरीदें": 30 px tall and a point smaller on a phone so two full rows fit on 390 × 844. */
+  .fb-btn-tight {
+    @apply !h-[30px] !gap-1 !text-[12px] sm:!h-9 sm:!gap-1.5 sm:!text-body lg:!h-[28px] lg:!text-[12px];
+  }
+  .fb-btn-tight > .fb-i {
+    @apply h-[15px] w-[15px] sm:h-[18px] sm:w-[18px];
+  }
+  .fb-btn-lg {
+    @apply h-14 px-6 text-lg;
+  }
+
   .fb-container {
     width: 100%;
     max-width: var(--maxw);
@@ -185,6 +162,32 @@
     border-radius: var(--r-lg);
     box-shadow: var(--sh-1);
   }
+  /* Rows that belong together: one box, lines between them (C270). For things that stand on their own there is .fb-card. */
+  .fb-list {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--card);
+    overflow: hidden;
+  }
+  .fb-list:empty {
+    display: none;
+  }
+  .fb-list > * + * {
+    border-top: 1px solid var(--line);
+  }
+  .fb-row {
+    @apply flex min-h-14 items-center gap-3 px-3 py-2.5 no-underline transition-colors duration-150 hover:bg-em-50 active:bg-em-100;
+  }
+  /* "Nothing here" in the panels is a line in the page, not a picture in the middle of the screen. */
+  [data-staff] .fb-empty {
+    @apply flex-col items-start justify-start gap-1 px-0 py-2 text-left;
+  }
+  [data-staff] .fb-empty-pic {
+    display: none;
+  }
+  [data-staff] .fb-empty-title {
+    @apply font-sans text-base text-ink-2;
+  }
   .fb-display {
     font-family: 'FB Display', 'Mukta', Georgia, serif;
     font-weight: 400;
@@ -199,9 +202,8 @@
     min-width: 48px;
   }
   .fb-skeleton {
-    background: linear-gradient(90deg, var(--paper-2) 25%, #f4efe2 37%, var(--paper-2) 63%);
-    background-size: 400% 100%;
-    animation: fb-shimmer 1.2s ease-in-out infinite;
+    background: var(--paper-2);
+    animation: fb-wait 1.2s ease-in-out infinite alternate;
     border-radius: var(--r-sm);
   }
   .fb-scroll-x {
@@ -214,12 +216,129 @@
   .fb-scroll-x::-webkit-scrollbar {
     display: none;
   }
+  /* C264 — the shops' line is the lowest thing on the screen until the footer arrives; the bag bar stands on it.
+     Warm white and slightly see-through, with dark names: goods passing underneath must not make them hard to read. */
+  body:has(.fb-shops) { --fb-shops-h: 26px; }
+  body:has([data-bottom-bar]) { --fb-shops-h: 0px; }
+  .fb-shops {
+    position: sticky;
+    bottom: calc(env(safe-area-inset-bottom) + var(--fb-strip-h, 0px));
+    z-index: 30;
+    border-block: 1px solid var(--line);
+    background: rgb(251 248 241 / 0.94);
+  }
+  body:has([data-bottom-bar]) .fb-shops { position: static; }
+
+  /* C232 — the customer care button: above the bag bar, the shops' line and a page's own pay bar; not on a chat screen */
+  .fb-care > summary {
+    list-style: none;
+    cursor: pointer;
+    position: fixed;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + var(--fb-strip-h, 0px) + var(--fb-bag-h, 0px) + 40px);
+    z-index: 34;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--em-700);
+    color: #fff;
+    box-shadow: 0 0 0 2px #fff, 0 3px 10px rgb(0 0 0 / 0.25);
+  }
+  .fb-care > summary::-webkit-details-marker { display: none; }
+  .fb-care:not([open]) .fb-care-close, .fb-care[open] .fb-care-open { display: none; }
+  /* the box: right, half way up; its × is the button itself, moved to the corner */
+  .fb-care {
+    --care-w: min(340px, 100vw - 44px);
+    --care-h: min(460px, 100dvh - 24px);
+  }
+  .fb-care > iframe {
+    position: fixed;
+    right: 10px;
+    top: calc(50dvh - var(--care-h) / 2);
+    z-index: 60;
+    width: var(--care-w);
+    height: var(--care-h);
+    border: 1px solid var(--em-700);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 30px rgb(0 0 0 / 0.28);
+  }
+  .fb-care[open] > summary, body:has([data-bottom-bar]) .fb-care[open] > summary {
+    top: calc(50dvh - var(--care-h) / 2 + 2px);
+    bottom: auto;
+    right: 12px;
+    z-index: 61;
+    width: 44px;
+    height: 44px;
+    background: none;
+    box-shadow: none;
+    color: var(--em-800);
+  }
+  body:has([data-bottom-bar]) .fb-care > summary { bottom: calc(env(safe-area-inset-bottom) + 92px); }
+  body:has([data-chat]) .fb-care { display: none; }
+  .fb-care-in { display: flex; flex-direction: column; gap: 8px; height: 100dvh; padding: 10px; background: #fff; }
+  .fb-care-in > header { padding-right: 44px; }
+  .fb-care-in h1 { font-size: 18px; }
+
+  /* v2 P3d — dukan patti: CSS-only right→left loop (the list is rendered twice), stops under a
+     finger, mouse or keyboard focus; stands still and scrolls in its own box for reduced motion. */
+  .fb-patti {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  }
+  /* C227 — cards further down a long list are drawn only when they come near the screen */
+  .fb-later { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+  .fb-patti-track {
+    display: flex;
+    width: max-content;
+    animation: fb-patti 30s linear infinite;
+  }
+  .fb-patti:hover .fb-patti-track,
+  .fb-patti:focus-within .fb-patti-track,
+  .fb-patti:active .fb-patti-track {
+    animation-play-state: paused;
+  }
+  /* the names fit on a wide screen: they stand still there */
+  @media (min-width: 1024px) {
+    .fb-patti-fits { mask-image: none; }
+    .fb-patti-fits .fb-patti-track { animation: none; }
+    .fb-patti-fits .fb-patti-track > [aria-hidden='true'] { display: none; }
+  }
+  @keyframes fb-patti {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fb-patti { overflow-x: auto; mask-image: none; }
+    .fb-patti-track { animation: none; }
+    .fb-patti-track > [aria-hidden='true'] { display: none; }
+  }
 
   /* Header / hero band: one solid deep green, a single gold hairline under it. No pattern, no
      gradient — on a cheap phone screen a flat colour stays clean where a texture turns to mush. */
   .fb-band {
     background: var(--band);
     box-shadow: inset 0 -1px 0 rgba(226, 197, 120, 0.38);
+  }
+
+  /* C223 — phone header: the search box, once touched, takes the whole line */
+  @media (max-width: 1023px) {
+    .fb-wide {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      padding-inline: 10px 2px;
+      background: var(--band);
+    }
+  }
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    .fb-wide { animation: fb-wide 0.15s ease-out; }
+  }
+  @keyframes fb-wide {
+    from { clip-path: inset(0 25% 0 33%); }
+    to { clip-path: inset(0); }
   }
 
   /* ── Village strip ───────────────────────────────────────────────────────────
@@ -322,7 +441,7 @@
     content: '';
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent);
+    background: var(--line);
   }
 
   /* Designed label tile shown when a product has no real photo yet. */
@@ -352,7 +471,7 @@
    * lines go to zero because at this width the lines are already close enough to read as a block.
    */
   .fb-pcard {
-    @apply flex h-full flex-col overflow-hidden rounded-[14px] border border-line bg-card shadow-1 transition-shadow duration-150 hover:shadow-2;
+    @apply flex h-full flex-col overflow-hidden rounded-lg border border-line bg-card shadow-1 transition-shadow duration-150 hover:shadow-2;
     /*
      * The half-pixel of depth that separates "a box" from "an object".
      *
@@ -361,10 +480,10 @@
      * box-shadow rather than a border, so it costs no layout and never shifts anything — which is
      * the only kind of 3D worth having on a ₹6,000 Android phone.
      */
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sh-1);
+    box-shadow: var(--sh-1);
   }
   .fb-pcard:hover {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sh-2);
+    box-shadow: var(--sh-2);
   }
   /*
    * Rows the customer has not scrolled to yet are skipped entirely until they come near the
@@ -374,12 +493,12 @@
    */
   .fb-defer {
     content-visibility: auto;
-    contain-intrinsic-size: auto 240px;
+    contain-intrinsic-size: auto 205px;
   }
   /* The staff "panel or shop?" cards, and anything else offering one big choice. */
   .fb-choice {
-    @apply flex w-full items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3.5 text-left transition-shadow duration-150 hover:shadow-2;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sh-1);
+    @apply flex w-full items-center gap-3 rounded-lg border border-line bg-card px-4 py-3.5 text-left transition-shadow duration-150 hover:shadow-2;
+    box-shadow: var(--sh-1);
   }
   .fb-choice-ico {
     @apply grid h-11 w-11 shrink-0 place-items-center rounded-full bg-au-50 text-em-700 ring-1 ring-au-200;
@@ -394,12 +513,71 @@
     /* The name column must be allowed to shrink so the price beside it is never pushed off the
        card — without this the flex item refuses to go below its longest word. */
     overflow-wrap: anywhere;
+    @apply min-w-0 flex-1;
+  }
+  /* The rest of the tile as short classes: these strings were printed once per product, twice (HTML + page data). */
+  /* SafeImg: box, loading shimmer, fade-in (were inline utilities + a style attribute on every image). */
+  .fb-img-box {
+    @apply relative inline-flex h-full w-full;
+  }
+  .fb-img-wait {
+    @apply absolute inset-0 animate-pulse rounded bg-paper-2;
+  }
+  .fb-img {
+    transition: opacity 150ms ease-out;
+  }
+  .fb-pcard-pic {
+    @apply relative block overflow-hidden;
+  }
+  /* C252 (owner 29 Dec): cards 30 % shorter. The photo stays whole, in the middle of a flatter box. */
+  .fb-pcard-pic > div,
+  .fb-pcard-box {
+    @apply aspect-[5/3] w-full sm:aspect-[15/8] lg:aspect-[7/4];
+  }
+  /* an inline box leaves a line of empty space under the photo */
+  .fb-pcard-pic .fb-img-box {
+    @apply flex;
+  }
+  /* phone: name / unit + price. The two rows below give up their boxes and share this grid. */
+  .fb-pcard-info {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-1 sm:block;
+  }
+  .fb-pcard-info .fb-pcard-name {
+    @apply col-span-2 sm:col-span-1;
+  }
+  .fb-pcard-row {
+    @apply contents items-baseline gap-1.5 sm:flex;
+  }
+  .fb-pcard-price {
+    @apply col-start-2 row-start-2 shrink-0 text-[14px] leading-tight text-ink sm:text-[15px] lg:text-[14px];
+  }
+  .fb-pcard-quote {
+    @apply col-start-2 row-start-2 shrink-0 text-[12px] font-semibold leading-tight text-au-800 lg:text-[11px];
+  }
+  /* A53 — shop shut right now */
+  .fb-pcard-closed {
+    @apply mt-1 text-xs font-semibold leading-snug text-danger;
+  }
+  .fb-pcard-meta {
+    @apply contents items-baseline gap-1 text-[11px] text-ink-3 sm:flex sm:text-[13px] lg:text-[11px];
+  }
+  .fb-pcard-meta > span:first-child {
+    @apply col-start-1 row-start-2 truncate sm:shrink-0;
+  }
+  .fb-pcard-shop {
+    @apply hidden min-w-0 flex-1 truncate text-right text-xs sm:block;
+  }
+  .fb-pcard-more {
+    @apply hidden min-w-0 flex-1 truncate text-right font-semibold text-em-700 no-underline sm:block; /* on a phone the price already says 25+ */
+  }
+  .fb-pcard-cta {
+    @apply mt-auto pt-0.5 sm:pt-1 lg:pt-0.5;
   }
   .fb-off {
-    @apply absolute left-2 top-2 rounded-full bg-[linear-gradient(180deg,#efdba2,#cba954)] px-2 py-0.5 text-[11px] font-bold text-em-900 shadow-1;
+    @apply absolute left-2 top-2 rounded-sm bg-au-300 px-2 py-0.5 text-[11px] font-bold text-em-900 shadow-1;
   }
   .fb-rx {
-    @apply inline-flex items-center rounded-full bg-[#fdecea] px-2 py-0.5 text-[11px] font-semibold text-danger;
+    @apply inline-flex items-center rounded-sm bg-[#fdecea] px-2 py-0.5 text-[11px] font-semibold text-danger;
   }
   .fb-row-item {
     @apply w-full shrink-0 md:w-auto;
@@ -408,7 +586,7 @@
   /* The drawing on a grid tile, grown with the tile. A class rather than four utilities repeated
      inline, because this string was being printed once per product on a page of a hundred. */
   .fb-art-md {
-    @apply sm:h-[84px] sm:w-[84px] lg:h-[112px] lg:w-[112px];
+    @apply h-[50px] w-[50px] sm:h-[68px] sm:w-[68px] lg:h-[84px] lg:w-[84px];
   }
   .fb-tile-in {
     @apply flex w-full flex-col items-center gap-0.5 px-1.5 text-center sm:gap-1 sm:px-4;
@@ -483,12 +661,9 @@
   }
 }
 
-@keyframes fb-shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0 50%;
+@keyframes fb-wait {
+  to {
+    opacity: 0.55;
   }
 }
 @keyframes fb-rise {
@@ -604,5 +779,22 @@
   }
   .fb-noprint {
     display: none !important;
+  }
+}
+
+/* Phone keyboard open: what is left of the screen belongs to the field, not to the bars. */
+@media (max-width: 640px) and (max-height: 430px) {
+  .fb-shops,
+  .fb-care:not([open]),
+  .fb-floating {
+    display: none;
+  }
+}
+/* An open care box stays: it holds the field. Hiding it took the focus away, and the keyboard closed as soon as it came.
+   With little height left, the room goes to the talk and the field (this is the height of the box's own frame). */
+@media (max-height: 360px) {
+  .fb-care-in > header p,
+  .fb-care-in > p:not([role='alert']) {
+    display: none;
   }
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import type { StaffRow } from './AdminStaff';
@@ -20,7 +20,7 @@ export default function AdminRidersScreen(): React.JSX.Element {
   const load = useCallback(async () => {
     try {
       const all = await api.get<StaffRow[]>('/admin/staff');
-      setRows(all.filter((s) => s.role === 'DELIVERY_BOY'));
+      setRows(all.filter((s) => (s.roles ?? [s.role]).includes('DELIVERY_BOY')));
     } catch (e) { setErr(errText(e, true)); }
   }, [setErr]);
 
@@ -36,7 +36,7 @@ export default function AdminRidersScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Delivery partners" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Delivery partners" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No delivery partners yet." /> : null}
       {rows?.map((r) => (
         <Card key={r.id}>

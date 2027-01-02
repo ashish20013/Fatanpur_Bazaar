@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ORDER_STATUS_LABEL_EN, ORDER_STATUS_LABEL_HI, TIMELINE, type OrderStatus, type OrderType } from '@fb/shared-types';
-import { colors, space, type as t } from '../theme/tokens';
+import { ORDER_STATUS_LABEL_EN, ORDER_STATUS_LABEL_HI, TIMELINE, sayStamp, type OrderStatus, type OrderType } from '@fb/shared-types';
+import { type as t, colors, radius, space } from '../theme/tokens';
 
 interface Step {
   status: OrderStatus;
@@ -39,7 +39,7 @@ export function OrderTimeline({
           </View>
           <View style={styles.textCol}>
             <Text style={[styles.label, step.done && styles.labelDone]}>{LABEL[step.status]}</Text>
-            {step.at ? <Text style={styles.time}>{new Date(step.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text> : null}
+            {step.at ? <Text style={styles.time}>{sayStamp(step.at, english ? 'en' : 'hi')}</Text> : null}
           </View>
         </View>
       ))}
@@ -60,7 +60,7 @@ export function OrderTimeline({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   railCol: { width: 24, alignItems: 'center' },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.line, marginTop: 4 },
+  dot: { width: 12, height: 12, borderRadius: radius.sm, backgroundColor: colors.line, marginTop: 4 },
   dotDone: { backgroundColor: colors.g600 },
   dotDanger: { backgroundColor: colors.danger },
   line: { width: 2, flex: 1, backgroundColor: colors.line, marginVertical: 2, minHeight: 20 },

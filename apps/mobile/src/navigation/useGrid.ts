@@ -6,6 +6,12 @@ const MIN_CARD = 150;
 /** The website's breakpoints: 2 up to 768, 3 to 1023, 4 beyond (apps/web §9). */
 const MAX_COLUMNS = 4;
 
+/** Width of one card in such a grid, so that a last card standing alone is not blown up to the whole row. */
+export function useCellWidth(cols: number): number {
+  const { width } = useWindowDimensions();
+  return Math.floor((width - space[4] * 2 - space[3] * (cols - 1)) / cols);
+}
+
 /**
  * How many product cards fit across, measured rather than assumed.
  *

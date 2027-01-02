@@ -1,3 +1,4 @@
+import { pointInGeometry, type AreaGeometry } from '@fb/shared-types';
 /**
  * Geo primitives for the 6 km service boundary (BUILD_PROMPT A8.2).
  * haversine / pointInPolygon / circleToPolygon are the exact algorithms verified in
@@ -79,6 +80,8 @@ export interface ZoneShape {
   radiusKm: number | null;
   ring: Ring | null;
   bbox: BBox | null;
+  /** v2 P2.5b — full Polygon/MultiPolygon with holes; when present it decides (ring = first outer ring only). */
+  geometry?: AreaGeometry | null;
 }
 
 export function zoneContains(zone: ZoneShape, pt: LatLng): boolean {
@@ -86,10 +89,10 @@ export function zoneContains(zone: ZoneShape, pt: LatLng): boolean {
     if (zone.radiusKm === null) return false;
     return haversineKm({ lat: zone.centerLat, lng: zone.centerLng }, pt) <= zone.radiusKm;
   }
-  if (!zone.ring) return false;
-  const box = zone.bbox ?? bboxOf(zone.ring);
+  if (!zone.ring && !zone.geometry) return false;
+  const box = zone.bbox ?? bboxOf(zone.ring as Ring);
   if (!inBBox(pt, box)) return false; // cheap pre-filter
-  return pointInPolygon(pt, zone.ring);
+  return zone.geometry ? pointInGeometry(pt, zone.geometry) : pointInPolygon(pt, zone.ring as Ring);
 }
 
 /** Shoelace area on an equirectangular projection around the ring's mean latitude, km². */
@@ -139,15 +142,18 @@ export function roundKm(km: number): number {
 }
 
 /**
- * Google Maps link for a saved pin — the rider taps it and navigation opens. Coordinates are
- * rounded to 6 dp (~0.1 m) so the URL never carries float noise. Null when there is no pin.
+ * Google Maps link for a saved pin — the rider taps it and navigation opens. The coordinate goes in exactly
+ * as the DB holds it (DECIMAL(10,7) comes back as a string) — never rounded (§11.7, C74). Null when there is no pin.
  */
+/** A coordinate as text, unchanged: the DB string as-is, a JS number by its shortest exact form. */
+function coordText(v: number | string): string {
+  return typeof v === 'string' ? v.trim() : String(v);
+}
+
 export function mapsUrl(lat: number | string | null | undefined, lng: number | string | null | undefined): string | null {
   if (lat === null || lat === undefined || lng === null || lng === undefined || lat === '' || lng === '') return null;
-  const a = Number(lat);
-  const b = Number(lng);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-  return `https://www.google.com/maps/search/?api=1&query=${a.toFixed(6)},${b.toFixed(6)}`;
+  if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${coordText(lat)},${coordText(lng)}`;
 }
 
 /**
@@ -157,5 +163,5 @@ export function mapsUrl(lat: number | string | null | undefined, lng: number | s
 export function navUrl(lat: number | string | null | undefined, lng: number | string | null | undefined): string | null {
   const pin = mapsUrl(lat, lng);
   if (!pin) return null;
-  return `https://www.google.com/maps/dir/?api=1&destination=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}&travelmode=driving`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${coordText(lat as number | string)},${coordText(lng as number | string)}&travelmode=driving`;
 }

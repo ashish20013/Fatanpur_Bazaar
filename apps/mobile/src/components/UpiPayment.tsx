@@ -55,7 +55,7 @@ export function UpiPayment({ orderNumber, upi, onClaimed }: { orderNumber: strin
 
       {claimed ? (
         <View style={styles.claimedBox}>
-          <Text style={styles.claimedText}>✅ {hi.checkout.utrClaimed}</Text>
+          <Text style={styles.claimedText}>{hi.checkout.utrClaimed}</Text>
           <View style={{ height: space[3] }} />
           <Button label={hi.orders.track} onPress={onClaimed} />
         </View>

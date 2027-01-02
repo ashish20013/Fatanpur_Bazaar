@@ -1,0 +1,68 @@
+-- v2 P10b (C161, C163) — bike / auto / taxi rides, part 2: the booking itself. Fare fixed at booking from the
+-- distance (road when the routing service answers, else straight line × detour factor), paid in full first,
+-- offered to on-duty riders whose vehicle of that kind is ready; the first to take it wins. Additive only.
+CREATE TABLE IF NOT EXISTS rides (
+  id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ride_number       VARCHAR(20)     NOT NULL,
+  customer_id       BIGINT UNSIGNED NOT NULL,
+  vehicle_kind      ENUM('BIKE','AUTO','TAXI') NOT NULL,
+  pickup_lat        DECIMAL(10,7)   NOT NULL,
+  pickup_lng        DECIMAL(10,7)   NOT NULL,
+  pickup_source     ENUM('GPS_CONFIRMED','MAP_PIN') NOT NULL DEFAULT 'MAP_PIN',
+  pickup_fix_id     BIGINT UNSIGNED NULL,
+  pickup_label      VARCHAR(200)    NOT NULL,
+  pickup_village_id BIGINT UNSIGNED NULL,
+  drop_lat          DECIMAL(10,7)   NOT NULL,
+  drop_lng          DECIMAL(10,7)   NOT NULL,
+  drop_label        VARCHAR(200)    NOT NULL,
+  distance_m        INT UNSIGNED    NOT NULL,
+  straight_m        INT UNSIGNED    NOT NULL,
+  distance_kind     ENUM('ROAD','STRAIGHT') NOT NULL,
+  rate_per_km       DECIMAL(8,2)    NOT NULL,
+  min_fare          DECIMAL(8,2)    NOT NULL,
+  fare              DECIMAL(10,2)   NOT NULL,
+  commission_pct    DECIMAL(5,2)    NOT NULL DEFAULT 0.00,
+  rider_share       DECIMAL(10,2)   NOT NULL,
+  pay_method        ENUM('WALLET','ONLINE') NOT NULL,
+  amount_paid       DECIMAL(10,2)   NOT NULL DEFAULT 0.00,
+  refunded_amount   DECIMAL(10,2)   NOT NULL DEFAULT 0.00,
+  cancel_fee        DECIMAL(10,2)   NOT NULL DEFAULT 0.00,
+  gateway_payment_id VARCHAR(64)    NULL,
+  status            ENUM('PENDING_PAYMENT','SEARCHING','ACCEPTED','ARRIVED','STARTED','COMPLETED','CANCELLED','EXPIRED') NOT NULL,
+  ride_otp          CHAR(4)         NOT NULL,
+  passenger_note    VARCHAR(200)    NULL,
+  rider_id          BIGINT UNSIGNED NULL,
+  vehicle_id        BIGINT UNSIGNED NULL,
+  paid_at           DATETIME        NULL,
+  searching_since   DATETIME        NULL,
+  escalated_at      DATETIME        NULL,
+  accepted_at       DATETIME        NULL,
+  arrived_at        DATETIME        NULL,
+  started_at        DATETIME        NULL,
+  completed_at      DATETIME        NULL,
+  cancelled_at      DATETIME        NULL,
+  cancelled_by_role VARCHAR(20)     NULL,
+  cancel_reason     VARCHAR(255)    NULL,
+  created_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_ride_number (ride_number),
+  KEY idx_ride_customer (customer_id, id),
+  KEY idx_ride_rider (rider_id, status),
+  KEY idx_ride_status (status, searching_since)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ride_number_seq (
+  day DATE NOT NULL,
+  n   INT UNSIGNED NOT NULL,
+  PRIMARY KEY (day)
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO settings (`key`, value, type, group_name, label, is_public) VALUES
+  ('ride_min_fare', '20.00', 'decimal', 'rides', 'Lowest fare for any ride', 1),
+  ('ride_detour_factor', '1.30', 'decimal', 'rides', 'Straight line × this when no road route', 0),
+  ('ride_max_km', '40', 'int', 'rides', 'Longest ride (km)', 1),
+  ('ride_accept_minutes', '5', 'int', 'rides', 'Escalate to admin if no rider takes it in (minutes)', 0),
+  ('ride_cancel_fee', '0.00', 'decimal', 'rides', 'Fee when the customer cancels after a rider took it', 1),
+  ('ride_commission_pct', '0', 'decimal', 'rides', 'Commission on rides (%)', 0),
+  ('ride_pay_minutes', '15', 'int', 'rides', 'Unpaid online booking expires after (minutes)', 0);

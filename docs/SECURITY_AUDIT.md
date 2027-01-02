@@ -233,7 +233,7 @@ system.bootstrap (pehla admin)
 | `FIREBASE_SERVICE_ACCOUNT` (JSON path) | server file, chmod 600 | ❌ |
 | FCM **client** config (apiKey, projectId) | mobile app bundle | ✅ ye public hai, theek hai |
 | `UPI_VPA` | DB settings | ✅ customer ko dikhana hi hai |
-| Map API key (agar Google) | server env; client ke liye **restricted** key (domain/package restriction) | ⚠️ restricted ho tabhi |
+| Map API key (Google, C253) | panel: server key encrypted, wapas nahi dikhti; website aur Android key **restricted** (domain / package + SHA-1) | website aur Android key haan, sirf restricted; server key kabhi nahi |
 
 **Boot pe env validation** — koi secret missing ya default value ho to app **start hi na ho**
 (chup-chaap default se chalne se accha hai saaf fail hona).
@@ -289,3 +289,73 @@ Abhi ye **design audit** hai. Code aane ke baad ye check hone hain:
 - Ek round manual pentest: role escalation, IDOR, socket room jump, upload bypass
 - Secrets ke liye `git log -p | grep -iE "secret|password|key"` scan
 - Production build me source maps public na hon
+
+## 14. 29 Dec 2026 — owner ki 13 suraksha line ke baad kya hai
+
+| Kya | Haal |
+|---|---|
+| Admin/staff ka doosra taala (TOTP, kaagaz wale code) | bana, C268; chalu owner karega |
+| Script injection | naam me tag server par mana (C265); CSP nonce, `unsafe-inline` script me nahi (C266) |
+| Packages | api, web, app: `npm audit` 0. Har hafte GitHub par dobara |
+| Log | phone, token, key likhne se pehle kaate jaate hain (`scrubText`) |
+| Ijaazat ke 45 switch | har ek panel ki asli request se band/khula jaancha: `permission-switches.spec.ts` |
+| Band kiya aadmi | agli request par hi bahar; OTP se wapas nahi (`people.spec.ts`) |
+| Chalti site par jaanch | `tools/site-check.mjs`: kuch nahi mila (sandbox). OWASP ZAP GitHub par |
+
+**Nahi hua:** WAF aur HTTP/3 (server ka kaam, alag plan aur approval) · server ke khule port aur database ki pahunch dekhna (read-only command owner chalayega) · bahar ke kisi visheshagya ka pentest. Style me `unsafe-inline` baaki hai.
+
+## 15. 31 Dec 2026 — app Play par jaane se pehle poori jaanch
+
+| Kya | Nateeja |
+|---|---|
+| Har raasta (route) bina login, galat role se, bina ijaazat (`security-sweep.spec.ts`) | bina login 401, galat role 403; khule raaston ki list wahi jo tay hai |
+| Ajnabi ki jaanch (`apps/api/test/tools/strangers.ts`): naya customer, rider, seller, worker, doctor; doosron ke asli order, sawari, dawa, parcha, kaagaz, chat ke number | 162 raaste, 54,336 sawaal, server galti 0. Kisi aur ki koi jaankari nahi khuli |
+| Usme mila | rider kisi bhi order par "mana" likh sakta tha: band (C303) |
+| Naye raaste (C299–C301) | niyam sirf Global Admin, ek vyakti ka `partners.review`; button server ke har message aur call par dobara jaanche jaate hain |
+| Login | OTP 3 galat ke baad band, number aur IP par had, staff ka doosra taala, purana session dobara chale to poori kadi band: `auth`, `mfa`, `rbac`, `roles` |
+| Code me khoj | jodi hui SQL sirf tay shabdon se · HTML server par saaf hoti hai · bahar ki call tay pate par hi · login ke baad ka link sirf apni site ka |
+| Packages | `ws` ki 2 kamzori (server aur app) band; `npm audit` 0 |
+
+**Nahi hua:** bahar ke visheshagya ka pentest, live server par hamla-jaanch (live par koi likhne wali jaanch nahi ki), asli phone.
+
+## 16. 31 Dec 2026 — email se login (C305)
+
+| Hamla | Bachaav, aur kahan jaancha (`mail-login.spec.ts`) |
+|---|---|
+| Code ka andaaza | 5 koshish, compare se pehle gini jaati hai (ek saath 7 bheji: sab band), 10 min, ek baar (ML-03) |
+| Kaun grahak hai, yeh poochna | bhejne ka jawab hamesha ek jaisa (ML-03) |
+| Doosre ka email ya number apne khaate me | usi par aaya code zaroori, code usi user aur usi kaam ka; profile form se login wali email nahi badalti (ML-03, ML-06) |
+| Hamara `contact@` mailbox padh kar panel me ghusna | staff ko doosra taala zaroori; taala abhi laga na ho to bhi mana, warna padhne wala khud laga leta (ML-07) |
+| Admin kisi bade khaate me apni email jode | ijaazat ka tick, staff ke khaate sirf malik, audit aur us aadmi ko soochna (ML-08) |
+| Hataya hua aadmi doosre darwaze se | number aur email dono band; naye email khaate me wahi number pate par ho to order nahi (ML-09) |
+| Mail server badal kar code apne paas mangana | `smtp_*` sirf malik (ML-01) |
+| Mailbox ki had khatam karna | din ki had, IP ki had, malik ko ek khabar (ML-10) |
+| Email me header ghusana | pata sakht niyam se, `\r\n` mana (ML-03) |
+
+**Dhyan:** Zoho ke mailbox par do-charan wala login aur mazboot password zaroori hai; wahan "Sent" me code dikhte hain.
+
+## 17. 1 Jan 2027 — final jaanch: suraksha, login (authentication), ijaazat (authorization)
+
+31 Dec subah 4 baje ke baad ka saara badlaav dobara padha gaya, phir poori jaanch chali.
+
+**Jo mila aur theek hua**
+
+| Kitna gambhir | Kya | Ab |
+|---|---|---|
+| Madhyam | Email hatane ya badalne ke baad bhi us email se khula login chalta rehta | purane login turant band; khud badalne wale ka apna login bana rehta hai (ML-02, ML-08) |
+| Madhyam | Request me aadha emoji ho to activity record likha hi nahi jaata: hamla karne wala nishaan chhupa sakta tha. Lambe sandesh me emoji kat jaane par notification bhi chhoot sakta tha | darwaze par saaf, aur record/notification/queue likhte samay bhi (`common/utils/json.ts`, ACT-09, `json.spec.ts`) |
+| Kam | Ek mailbox par din bhar code bhejte rehna, ya ek jagah se poori dukaan ki din ki had khatam karna | ek pate par din me 12, ek IP se din me 100 (ML-12) |
+| Kam | Admin jab kisi ki email jodta, activity record me poori email rehti | `r***@…` jaisi dhaki hui (ML-12) |
+| Kam | "Email jaanch" button atak sakta tha jab mail server jawab na de | 6 se 9 second me saaf wajah |
+
+**Jo chala**
+
+| Kya | Nateeja |
+|---|---|
+| Har raasta bina login, galat role, bina ijaazat (`security-sweep`) | sab band; khule raaston ki list wahi jo tay hai |
+| Ajnabi (`strangers.ts`): 5 tarah ke naye log, doosron ke asli number | 162 raaste, 52,072 sawaal, server galti 0, kisi ki jaankari nahi khuli |
+| `rbac`, `roles`, `permission-switches`, `mfa`, `auth`, `mail-login`, `attack` | sab pass |
+| Chalti site par `site-check.mjs` | kuch nahi mila |
+| `npm audit` (server, website, app) | 0 |
+
+**Nahi hua:** bahar ke visheshagya ka pentest · live server par hamla-jaanch · asli phone. "100% surakshit" koi nahi keh sakta.

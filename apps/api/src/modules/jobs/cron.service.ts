@@ -8,8 +8,8 @@ import { Log } from '../../common/logger';
 
 export interface CronTask {
   name: string;
-  /** 'every' = each 5-min tick; minutes = interval; daily = IST "HH:MM"; weekly = Monday "HH:MM". */
-  schedule: { every: true } | { everyMinutes: number } | { dailyAt: string } | { weeklyMondayAt: string };
+  /** 'fast' = alarms people wait for: the running API does them twice a minute (C221), the tick only if it has not. 'every' = each 5-min tick; minutes = interval; daily = IST "HH:MM"; weekly = Monday "HH:MM". */
+  schedule: { fast: true } | { every: true } | { everyMinutes: number } | { dailyAt: string } | { weeklyMondayAt: string };
   run: () => Promise<string | void>;
 }
 
@@ -21,6 +21,7 @@ export interface CronTask {
 @Injectable()
 export class CronService {
   private readonly tasks: CronTask[] = [];
+  private busy = false;
   constructor(
     @Inject(KNEX) private readonly db: Knex,
     @Inject(ENV) private readonly env: Env,
@@ -31,6 +32,22 @@ export class CronService {
   }
   list(): string[] {
     return this.tasks.map((t) => t.name);
+  }
+
+  /** C221 — a ride rings again after 1–2 minutes and an ambulance goes to the admin after 5: a 5-minute tick is too slow for that. */
+  startFast(): void {
+    setInterval(() => void this.fast(), 30_000).unref();
+  }
+  async fast(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      for (const t of this.tasks) if ('fast' in t.schedule) await this.runTask(t);
+    } catch (e) {
+      Log.error('cron.fast_failed', { err: String(e) });
+    } finally {
+      this.busy = false;
+    }
   }
 
   async tick(now = new Date()): Promise<Record<string, string>> {
@@ -60,7 +77,7 @@ export class CronService {
     try {
       const note = (await t.run()) ?? 'ok';
       await this.db('cron_state').where({ task: t.name }).update({ last_run_at: this.db.fn.now(), last_ok_at: this.db.fn.now(), last_error: null, run_count: this.db.raw('run_count + 1') });
-      Log.info('cron.task_ok', { task: t.name, ms: Date.now() - t0, note });
+      if (!('fast' in t.schedule) || !/\b0\b/.test(note)) Log.info('cron.task_ok', { task: t.name, ms: Date.now() - t0, note });
       return note;
     } catch (e) {
       Log.error('cron.task_failed', { task: t.name, err: String(e) });
@@ -95,6 +112,7 @@ const IST = 330 * 60_000;
 /** Pure due-check (exported for tests). */
 export function isDue(t: CronTask, last: Date | null, now: Date): boolean {
   const s = t.schedule;
+  if ('fast' in s) return !last || now.getTime() - last.getTime() >= 120_000;
   if ('every' in s) return true;
   if ('everyMinutes' in s) return !last || now.getTime() - last.getTime() >= s.everyMinutes * 60_000 - 30_000;
   const [hh, mm] = ('dailyAt' in s ? s.dailyAt : s.weeklyMondayAt).split(':').map(Number);

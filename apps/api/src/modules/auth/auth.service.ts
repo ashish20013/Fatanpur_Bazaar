@@ -2,22 +2,27 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
-import { ROLE_HOME, type MeResponse, type Role } from '@fb/shared-types';
+import { ROLE_HOME, type MeResponse, type MfaChallenge, type Role } from '@fb/shared-types';
+import { heldRoles } from '../../common/held-role';
+import type { AuthUser } from '../../common/types';
 import { KNEX } from '../../database/knex.provider';
 import { ENV, type Env } from '../../config/config.module';
 import { AppError, isDuplicateKey } from '../../common/errors';
 import { Log } from '../../common/logger';
-import { localPhone, maskPhone } from '../../common/utils/phone';
+import { localPhone, maskPhone, noPhoneMark } from '../../common/utils/phone';
 import { loginOtp, referralCode as newReferralCode } from '../../common/utils/ids';
+import { hmacSha256 } from '../../common/utils/hash';
 import { SettingsService } from '../settings/settings.service';
 import { AuditService } from '../audit/audit.service';
 import { RateLimitService } from '../identity/rate-limit.service';
 import { IdentityService } from '../identity/identity.service';
 import { NotificationService } from '../notifications/notification.service';
 import { Fast2SmsProvider, Msg91Provider, NullSmsProvider, type ISmsProvider } from './sms.provider';
+import { isNumberBlocked } from '../people/blocked-number';
+import { MfaService } from './mfa.service';
 import { MiniMothProvider } from './minimoth.provider';
 import { REFRESH_RACE_GRACE_SEC, TokenService, type DeviceInfo } from './token.service';
-import type { OtpSendDto, OtpVerifyDto } from './auth.schemas';
+import type { MailVerifyDto, OtpSendDto, OtpVerifyDto } from './auth.schemas';
 
 const BCRYPT_COST = 8; // ~15 ms on a shared core; OTPs are short-lived and attempt-limited
 /** Pre-computed hash so "no OTP row" costs the same time as a real compare (enumeration). */
@@ -42,13 +47,25 @@ interface UserRow {
   referral_code: string | null;
 }
 
+type SessionUser = Pick<UserRow, 'id' | 'name' | 'phone' | 'role'>;
+
 export interface VerifyResult {
-  user: { id: number; name: string | null; phone: string; role: Role };
+  user: { id: number; name: string | null; phone: string; role: Role; roles: Role[] };
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
   redirect: string;
   isNewUser: boolean;
+}
+/** What a new customer proved to get in: a number, or an email address and no number. */
+interface NewCustomer {
+  phone: string;
+  phoneProved: boolean;
+  mail: { key: string; shown: string } | null;
+  name?: string;
+  referral?: string;
+  referralSource?: 'LINK' | 'CODE' | 'INSTALL';
+  ip: string | null;
 }
 
 @Injectable()
@@ -60,6 +77,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly limiter: RateLimitService,
+    private readonly mfa: MfaService,
     private readonly identity: IdentityService,
     private readonly notify: NotificationService,
   ) {}
@@ -68,7 +86,8 @@ export class AuthService {
   async sendOtp(dto: OtpSendDto, ip: string): Promise<{ sent: true; expiresIn: number; resendAfter: number }> {
     const phone = `91${dto.phone}`;
     await this.limiter.hit(`otp:send:${phone}`, 3, 900);
-    await this.limiter.hit(`otp:send:ip:${ip}`, 10, 900);
+    // C175 (owner 24 Dec): 10 → 30. A whole village on one mobile tower shares one address; one number still gets only 3.
+    await this.limiter.hit(`otp:send:ip:${ip}`, 30, 900);
 
     const resendSec = await this.settings.int('otp_resend_cooldown_sec', 60);
     const ttlSec = await this.settings.int('otp_ttl_seconds', 300);
@@ -115,7 +134,8 @@ export class AuthService {
      * It also forces the courier path (`minimoth = null`), because MiniMoth owns its own codes: on
      * that driver our fixed code would be checked against MiniMoth's, which has never heard of it.
      */
-    const reviewCode = this.playReviewCode(phone, dto.purpose);
+    const fixed = this.fixedCode(phone, dto.purpose);
+    const reviewCode = fixed?.code ?? null;
     const driverName = this.env.SMS_DRIVER;
     const minimoth = reviewCode ? null : driverName === 'minimoth' ? this.minimothProvider() : null;
 
@@ -151,7 +171,7 @@ export class AuthService {
          * that may well belong to a stranger — texting them our login code (and paying the
          * courier for it) would be both a leak and a bill.
          */
-        await this.audit.log({ actorId: null, action: 'login.play_review_otp', entityType: 'phone', entityId: maskPhone(phone), ip });
+        await this.audit.log({ actorId: null, action: fixed?.kind === 'test' ? 'login.staging_test_otp' : 'login.play_review_otp', entityType: 'phone', entityId: maskPhone(phone), ip });
       } else if (minimoth) {
         const challenge = await minimoth.send(localPhone(phone));
         await this.db('otp_requests').where({ id: otpId }).update({ provider_ref: challenge.ref });
@@ -212,6 +232,29 @@ export class AuthService {
     return code;
   }
 
+  /**
+   * The fixed code for this number, or null (= the ordinary random code). Play review first; then
+   * the staging test numbers. Env validation already guarantees the test list can only exist on a
+   * staging/local deployment, so this does not re-check the host.
+   *
+   * Unlike Play review, a staging test number may use STAFF_LOGIN: the point is to test the admin,
+   * rider and seller panels. The account still has to exist with that role — a fixed code never
+   * creates staff (the STAFF_LOGIN gate above runs before this, unchanged).
+   */
+  private fixedCode(phone: string, purpose: string): { code: string; kind: 'review' | 'test' } | null {
+    const review = this.playReviewCode(phone, purpose);
+    if (review) return { code: review, kind: 'review' };
+    const code = this.env.TEST_LOGIN_OTP;
+    const until = this.env.TEST_LOGIN_UNTIL;
+    if (!code || !until || (purpose !== 'LOGIN' && purpose !== 'STAFF_LOGIN')) return null;
+    if (!this.env.TEST_LOGIN_PHONES.includes(localPhone(phone))) return null;
+    if (Date.now() > new Date(`${until}T23:59:59+05:30`).getTime()) {
+      Log.warn('auth.test_login_expired', { until });
+      return null;
+    }
+    return { code, kind: 'test' };
+  }
+
   /** Null when no key is configured — the caller then falls back to the courier path. */
   private minimothProvider(): MiniMothProvider | null {
     if (!this.env.MINIMOTH_API_KEY) {
@@ -234,8 +277,8 @@ export class AuthService {
     return new NullSmsProvider(this.env.STORAGE_PATH, this.env.NODE_ENV === 'production');
   }
 
-  // ───────────────────────── A3: verify + register ─────────────────────────
-  async verifyOtp(dto: OtpVerifyDto, device: DeviceInfo): Promise<VerifyResult> {
+  /** Is this the code we sent to this number? Throws when not; a right code is used up here. */
+  async proveNumber(dto: { phone: string; otp: string }): Promise<{ phone: string; purpose: OtpRow['purpose'] }> {
     const phone = `91${dto.phone}`;
     await this.limiter.hit(`otp:verify:${phone}`, 5, 900);
     const maxAttempts = await this.settings.int('otp_max_attempts', 3);
@@ -267,22 +310,89 @@ export class AuthService {
     // Replay protection: consume BEFORE creating the session.
     const consumed = await this.db('otp_requests').where({ id: row.id }).whereNull('consumed_at').update({ consumed_at: this.db.fn.now() });
     if (!consumed) throw new AppError('OTP_INVALID', { n: 0 });
+    return { phone, purpose: row.purpose };
+  }
 
+  // ───────────────────────── A3: verify + register ─────────────────────────
+  async verifyOtp(dto: OtpVerifyDto, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
+    const { phone, purpose } = await this.proveNumber(dto);
     const { user, isNewUser } = await this.db.transaction(async (trx) => {
       const existing = (await trx('users').where({ phone }).forUpdate().first('id', 'phone', 'name', 'role', 'status', 'phone_verified', 'referral_code')) as UserRow | undefined;
-      if (!existing) return { user: await this.createCustomer(trx, phone, dto.name, dto.referralCode, device.ip ?? null), isNewUser: true };
+      if (!existing && (await isNumberBlocked(trx, phone, this.env))) throw new AppError('ACCOUNT_DISABLED');
+      if (!existing) {
+        return { user: await this.createCustomer(trx, { phone, phoneProved: true, mail: null, name: dto.name, referral: dto.referralCode, referralSource: dto.referralSource, ip: device.ip ?? null }), isNewUser: true };
+      }
       if (existing.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
-      if (row.purpose === 'STAFF_LOGIN' && existing.role === 'CUSTOMER') throw new AppError('STAFF_NOT_FOUND');
+      if (purpose === 'STAFF_LOGIN' && existing.role === 'CUSTOMER') throw new AppError('STAFF_NOT_FOUND');
       await trx('users')
         .where({ id: existing.id })
         .update({ last_login_at: trx.fn.now(), phone_verified: 1, ...(dto.name && !existing.name ? { name: dto.name } : {}) });
       return { user: { ...existing, name: existing.name ?? dto.name ?? null }, isNewUser: false };
     });
 
+    const mfa = await this.mfa.owed(user);
+    if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
+    return this.openSession(user, device, isNewUser);
+  }
+
+  /** C305 — the same door with an email address that has just been proved (ContactService). An address nobody has opens a customer account without a number. */
+  async openMail(key: string, dto: Pick<MailVerifyDto, 'email' | 'name' | 'referralCode' | 'referralSource'>, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
+    const { user, isNewUser } = await this.db.transaction(async (trx) => {
+      const existing = (await trx('users').where({ login_email: key }).forUpdate().first('id', 'phone', 'name', 'role', 'status', 'phone_verified', 'referral_code', 'login_email_at')) as (UserRow & { login_email_at: string | null }) | undefined;
+      if (!existing) {
+        if (await isNumberBlocked(trx, key, this.env)) throw new AppError('ACCOUNT_DISABLED');
+        return { user: await this.createCustomer(trx, { phone: noPhoneMark(), phoneProved: false, mail: { key, shown: dto.email }, name: dto.name, referral: dto.referralCode, referralSource: dto.referralSource, ip: device.ip ?? null }), isNewUser: true };
+      }
+      if (existing.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
+      await trx('users')
+        .where({ id: existing.id })
+        .update({ last_login_at: trx.fn.now(), email: dto.email, login_email_at: existing.login_email_at ?? trx.fn.now() });
+      return { user: existing, isNewUser: false };
+    });
+    // Whoever can read our own "Sent" folder can read these codes, so for the panel a letter alone is never enough.
+    const mfa = await this.mfa.owed(user);
+    if (mfa !== 'CODE' && (await heldRoles(this.db, user.id)).some((r) => r === 'ADMIN' || r === 'SUPERVISOR')) {
+      await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'login.mail_no_lock', entityType: 'user', entityId: user.id, ip: device.ip });
+      throw new AppError('MAIL_STAFF_LOCK');
+    }
+    if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
+    return this.openSession(user, device, isNewUser);
+  }
+
+  /** Both the mailbox and the number were proved: in, by the same rules as a login with the number. */
+  async openProved(userId: number, device: DeviceInfo): Promise<VerifyResult | MfaChallenge> {
+    const user = (await this.db('users').where({ id: userId }).first('id', 'name', 'phone', 'role', 'status')) as (SessionUser & { status: string }) | undefined;
+    if (!user || user.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
+    const mfa = await this.mfa.owed(user as UserRow);
+    if (mfa) return { mfa, ...this.mfa.ticket(user.id) };
+    return this.openSession(user, device, false);
+  }
+
+  /** Second step for staff with the lock on: the ticket from the OTP step and the authenticator's code. */
+  async verifyMfa(ticket: string, code: string, device: DeviceInfo): Promise<VerifyResult> {
+    const user = await this.ticketUser(ticket);
+    await this.mfa.check(user.id, code, device.ip ?? '');
+    return this.openSession(user, device, false);
+  }
+
+  /** The lock is compulsory and not set up yet: the first code both turns it on and logs him in. */
+  async enableMfa(ticket: string, code: string, device: DeviceInfo): Promise<VerifyResult & { backupCodes: string[] }> {
+    const user = await this.ticketUser(ticket);
+    const backupCodes = await this.mfa.enable(user.id, code, device.ip ?? '');
+    return { ...(await this.openSession(user, device, false)), backupCodes };
+  }
+
+  private async ticketUser(ticket: string): Promise<SessionUser> {
+    const user = (await this.db('users').where({ id: this.mfa.readTicket(ticket) }).first('id', 'name', 'phone', 'role', 'status')) as (SessionUser & { status: string }) | undefined;
+    if (!user || user.status !== 'ACTIVE') throw new AppError('ACCOUNT_DISABLED');
+    return user;
+  }
+
+  async openSession(user: SessionUser, device: DeviceInfo, isNewUser: boolean): Promise<VerifyResult> {
     const issued = await this.tokens.issue({ id: user.id, role: user.role }, device);
     if (user.role !== 'CUSTOMER') await this.audit.log({ actorId: user.id, actorRole: user.role, action: 'login.staff', entityType: 'user', entityId: user.id, ip: device.ip });
     return {
-      user: { id: user.id, name: user.name, phone: localPhone(user.phone), role: user.role },
+      user: { id: user.id, name: user.name, phone: localPhone(user.phone), role: user.role, roles: await heldRoles(this.db, user.id) },
       accessToken: issued.accessToken,
       refreshToken: issued.refreshToken,
       expiresIn: issued.expiresIn,
@@ -299,7 +409,8 @@ export class AuthService {
    * kar deta hai — isliye yahan us pattern ko comment me likhna bhi mana hai, warna check
    * apne hi comment par atak jaata hai.
    */
-  private async createCustomer(trx: Knex.Transaction, phone: string, name: string | undefined, referral: string | undefined, ip: string | null): Promise<UserRow> {
+  private async createCustomer(trx: Knex.Transaction, c: NewCustomer): Promise<UserRow> {
+    const { phone, name, referral, referralSource, ip } = c;
     let userId = 0;
     let code = '';
     for (let attempt = 0; attempt < 5 && !userId; attempt++) {
@@ -310,22 +421,30 @@ export class AuthService {
           name: name ?? null,
           role: 'CUSTOMER',
           status: 'ACTIVE',
-          phone_verified: 1,
+          phone_verified: c.phoneProved ? 1 : 0,
+          email: c.mail?.shown ?? null,
+          login_email: c.mail?.key ?? null,
+          login_email_at: c.mail ? trx.fn.now() : null,
           referral_code: code,
           last_login_at: trx.fn.now(),
         });
       } catch (e) {
-        if (!isDuplicateKey(e) || String(e).includes('uq_users_phone')) throw e;
+        if (!isDuplicateKey(e) || /uq_users_(phone|login_email)/.test(String(e))) throw e;
       }
     }
     if (!userId) throw new Error('Could not allocate a unique referral code');
     await trx('wallets').insert({ user_id: userId, balance: 0 });
-    if (referral) {
+    // v2 P2.2 — with Refer & earn switched off, a code in the signup link is simply not recorded.
+    if (referral && (await this.settings.feature('referral'))) {
       const referrer = await trx('users').where({ referral_code: referral, status: 'ACTIVE' }).first('id');
       // Reward is NOT paid here — only after the first genuine delivered order (A22).
-      if (referrer && referrer.id !== userId) await trx('referrals').insert({ referrer_id: referrer.id, referred_id: userId, signup_ip: ip });
+      if (referrer && referrer.id !== userId) {
+        await trx('referrals').insert({ referrer_id: referrer.id, referred_id: userId, signup_ip: ip, source: referralSource ?? 'CODE' });
+        // v2 P8b (A43) — the funnel's SIGNUP step; the address only as a keyed hash
+        await trx('referral_events').insert({ code: referral, referrer_id: referrer.id, referred_id: userId, event: 'SIGNUP', source: referralSource ?? 'CODE', ip_hash: ip ? hmacSha256(ip, this.env.APP_SECRET) : null });
+      }
     }
-    return { id: userId, phone, name: name ?? null, role: 'CUSTOMER', status: 'ACTIVE', phone_verified: 1, referral_code: code };
+    return { id: userId, phone, name: name ?? null, role: 'CUSTOMER', status: 'ACTIVE', phone_verified: c.phoneProved ? 1 : 0, referral_code: code };
   }
 
   // ───────────────────────── A4: refresh rotation ─────────────────────────
@@ -366,18 +485,19 @@ export class AuthService {
     return this.tokens.revokeAll(userId, 'logout_all');
   }
 
-  async me(userId: number): Promise<MeResponse> {
-    const u = await this.db('users').where({ id: userId }).first('id', 'name', 'phone', 'role', 'referral_code', 'phone_verified');
-    const auth = await this.identity.loadAuthUser(userId);
+  async me(auth: AuthUser): Promise<MeResponse> {
+    const u = await this.db('users').where({ id: auth.id }).first('id', 'name', 'phone', 'referral_code', 'phone_verified', 'email', 'login_email');
     return {
       id: u.id,
       name: u.name,
       phone: localPhone(u.phone),
-      role: u.role,
-      permissions: auth ? [...auth.permissions] : [],
+      role: auth.role,
+      roles: auth.roles,
+      permissions: [...auth.permissions],
       referralCode: u.referral_code,
       phoneVerified: Boolean(u.phone_verified),
-      isGlobalAdmin: auth?.isGlobalAdmin ?? false,
+      email: u.login_email ? (u.email ?? u.login_email) : null,
+      isGlobalAdmin: auth.isGlobalAdmin,
     };
   }
 

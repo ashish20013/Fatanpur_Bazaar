@@ -46,7 +46,7 @@ export function Skeleton({ width = '100%', height = 16, radius: r = radius.sm, s
 export function ProductCardSkeleton(): React.JSX.Element {
   return (
     <View style={styles.card}>
-      <Skeleton width="100%" height={120} radius={radius.md} />
+      <Skeleton width="100%" height={70} radius={radius.md} />
       <View style={{ marginTop: 8, gap: 6 }}>
         <Skeleton width="80%" height={14} />
         <Skeleton width="50%" height={12} />

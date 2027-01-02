@@ -1,7 +1,15 @@
+import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
+import { ROLE_HEADER } from '@fb/shared-types';
 import { API_INTERNAL_URL } from '@/lib/env';
 import { clientIpFrom, edgeHeaders } from '@/lib/edge';
+import { CATALOG_TAG } from '@/lib/api';
+import { SETTINGS_TAG } from '@/lib/data';
+import { roleOfPath } from '@/lib/panels';
 import { AT_COOKIE, GUEST_COOKIE } from '@/lib/session';
+
+/** Staff changed something the shop's pages show. */
+const CATALOG_WRITE = /^\/v1\/(admin\/(products|product-images|variants|offers|sellers|categories|suppliers|banners|partners|listed|feedback|med|care|work)|seller\/(offers|items))(\/|$)/;
 
 /**
  * BFF proxy: browser → yahan → API. Access token httpOnly cookie se lagta hai, isliye
@@ -13,7 +21,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Kuch raaste sirf apne dedicated handler se jaayein (cookie set karte hain). */
-const BLOCKED = [/^\/v1\/auth\/(otp|refresh|logout)/i, /^\/v1\/webhooks\//i];
+const BLOCKED = [/^\/v1\/auth\/(otp|refresh|logout|mail|link\/phone\/verify)/i, /^\/v1\/webhooks\//i];
 
 /*
  * Body caps. The API enforces its own (1 MB JSON, 8 MB uploads), but by then this server has
@@ -94,8 +102,12 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
   const guest = req.cookies.get(GUEST_COOKIE)?.value;
   if (token) headers.authorization = `Bearer ${token}`;
   if (guest) headers['x-guest-key'] = guest;
+  // C292 — he works in the role of the page that asks; the API takes it only if he holds it
+  const role = roleOfPath(URL.parse(req.headers.get('referer') ?? '')?.pathname ?? '');
+  if (role) headers[ROLE_HEADER] = role;
   const idem = req.headers.get('x-idempotency-key');
   if (idem) headers['x-idempotency-key'] = idem;
+  if (req.headers.get('x-map') === 'google') headers['x-map'] = 'google'; // C253
 
   // Multipart (prescription/product image upload) ko byte-for-byte aage bhejna hai;
   // JSON ke liye text hi kaafi hai.
@@ -125,11 +137,26 @@ async function proxy(req: NextRequest, path: string[]): Promise<NextResponse> {
    * broken-image icon: the PNG was mangled in transit, not missing. Only text is read as text.
    */
   if (!/^(application\/json|text\/|application\/xml)/i.test(type)) {
+    // P7c-2 — a private file (KYC paper, prescription) keeps the API's "download, never render" headers
+    const dispo = res.headers.get('content-disposition');
     return new NextResponse(await res.arrayBuffer(), {
       status: res.status,
-      headers: { 'content-type': type, 'cache-control': 'private, no-store' },
+      headers: { 'content-type': type, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...(dispo && /^attachment;/.test(dispo) ? { 'content-disposition': dispo.slice(0, 200) } : {}) },
     });
   }
+  // P4b — a CSV export keeps its "download as fatanpur-….csv" header (and its BOM: bytes, not text)
+  const disposition = res.headers.get('content-disposition');
+  if (disposition && /^attachment;/.test(disposition)) {
+    return new NextResponse(await res.arrayBuffer(), {
+      status: res.status,
+      headers: { 'content-type': type, 'content-disposition': disposition.slice(0, 200), 'cache-control': 'private, no-store' },
+    });
+  }
+  // a body-less reply (204/205/304) cannot carry a body — Response() throws if it does
+  if (res.status === 204 || res.status === 205 || res.status === 304) return new NextResponse(null, { status: res.status, headers: { 'cache-control': 'no-store' } });
+  // the owner flipped a switch: the next page anybody opens already knows it
+  if (res.ok && method === 'PUT' && url.pathname === '/v1/admin/settings') revalidateTag(SETTINGS_TAG, { expire: 0 });
+  if (res.ok && method !== 'GET' && CATALOG_WRITE.test(url.pathname)) revalidateTag(CATALOG_TAG, { expire: 0 });
   const text = await res.text();
   return new NextResponse(text, {
     status: res.status,

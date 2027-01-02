@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { errText } from '../services/api';
 import { Icon } from './Icon';
-import { colors, font, radius, space, type as t } from '../theme/tokens';
+import { colors, font, radius, type as t } from '../theme/tokens';
 
 /**
  * The quantity stepper — the website's (apps/web/src/components/cart-buttons.tsx `QtyStepper`),

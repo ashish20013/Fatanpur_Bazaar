@@ -1,7 +1,9 @@
+import { CareFab } from '@/components/CareFab';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { isFeatureOn, mailButton, ROLE_HOME } from '@fb/shared-types';
 import { Icon } from '@/components/icons';
 import { LoginForm } from '@/components/LoginForm';
 import { SafeImg } from '@/components/SafeImg';
@@ -15,17 +17,10 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildMetadata({
   title: 'लॉगिन',
-  description: 'फ़ोन नंबर और OTP से लॉगिन करें',
+  description: 'मोबाइल नंबर या ईमेल पर आए कोड से लॉगिन करें',
   path: '/login',
   noindex: true,
 });
-
-const HOME: Record<string, string> = {
-  CUSTOMER: '/mera',
-  ADMIN: '/admin',
-  SUPERVISOR: '/supervisor',
-  DELIVERY_BOY: '/delivery',
-};
 
 export default async function LoginPage({
   searchParams,
@@ -35,8 +30,8 @@ export default async function LoginPage({
   const [lang, me, settings, sp] = await Promise.all([currentLang(), getMe(), getSettings(), searchParams]);
   const t = dict(lang);
   const next = safeNext(sp.next);
-  // Already logged in → straight to their own home (role comes from the backend).
-  if (me) redirect(me.role === 'CUSTOMER' ? (next ?? '/mera') : (HOME[me.role] ?? '/'));
+  // Already logged in → back to where he came from, else to his own home (role comes from the backend).
+  if (me) redirect(next ?? (me.role === 'CUSTOMER' ? '/mera' : ROLE_HOME[me.role]));
 
   return (
     <main
@@ -78,23 +73,23 @@ export default async function LoginPage({
       <section className="flex items-start justify-center px-4 py-8 sm:items-center">
         <div className="w-full max-w-[420px] space-y-5">
           <div className="fb-card p-5 shadow-2 sm:p-7">
-            <LoginForm lang={lang} next={next ?? undefined} />
+            <LoginForm lang={lang} next={next ?? undefined} guideOn={isFeatureOn(settings.raw, 'voice_guide')} mailButton={mailButton(settings.raw)} />
           </div>
-          <p className="text-center text-sm text-ink-3">{t.auth.staffNote}</p>
           {settings.supportPhone ? (
-            <p className="text-center text-base text-ink-2">
+            <p className="text-base text-ink-2">
               {/* <a href={`tel:+91${settings.supportPhone}`} className="inline-flex items-center gap-1.5 font-semibold text-em-700 no-underline">
                 <Icon name="phone" size={16} /> +91 {settings.supportPhone}
               </a> */}
             </p>
           ) : null}
-          <p className="text-center">
+          <p>
             <Link href="/" className="inline-flex items-center gap-1 text-base text-ink-2">
               <Icon name="arrow-left" size={16} /> {t.nav.home}
             </Link>
           </p>
         </div>
       </section>
+      {isFeatureOn(settings.raw, 'support_chat') ? <CareFab lang={lang} /> : null}
     </main>
   );
 }

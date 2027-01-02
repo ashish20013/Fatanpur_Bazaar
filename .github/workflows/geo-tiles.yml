@@ -1,0 +1,44 @@
+# Road routing tiles for the shared geo service (C143) — built here, never on the VPS (building needs ~10 GB RAM,
+# serving needs ~0.3 GB). Runs when tools/geo/REGIONS changes on v2-p2, or by hand. Publishes a GitHub release
+# "geo-<date>" with the tile archive in parts (< 2 GB each) + SHA256SUMS; the VPS pulls it with georoute.sh install.
+name: geo-tiles
+on:
+  workflow_dispatch:
+  push:
+    branches: [v2-p2]
+    paths: ['tools/geo/REGIONS', 'tools/geo/build-tiles.sh', '.github/workflows/geo-tiles.yml']
+permissions:
+  contents: write
+concurrency: { group: geo-tiles, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk (the runner image carries ~25 GB of toolchains we do not need)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h / | tail -1; free -g | head -2; nproc
+      - name: Build tiles
+        run: |
+          REGIONS=$(tr -s ' \n' ' ' < tools/geo/REGIONS)
+          GEO_OUT=$RUNNER_TEMP/geo bash tools/geo/build-tiles.sh $REGIONS
+          VER=$(cat $RUNNER_TEMP/geo/LAST_VERSION)
+          echo "VER=$VER" >> $GITHUB_ENV
+          ls -la $RUNNER_TEMP/geo
+      - name: Split + checksums
+        run: |
+          cd $RUNNER_TEMP/geo
+          split -b 1900m -d -a 2 "geo-$VER.tar.gz" "geo-$VER.tar.gz.part"
+          sha256sum geo-$VER.tar.gz geo-$VER.tar.gz.part* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd $RUNNER_TEMP/geo
+          TAG="geo-$VER"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Road routing tiles $VER" \
+            --notes "Valhalla tiles for: $(cat $GITHUB_WORKSPACE/tools/geo/REGIONS). Data © OpenStreetMap contributors (ODbL). Install on the VPS: georoute.sh install $TAG" \
+            SHA256SUMS geo-$VER.tar.gz.part*

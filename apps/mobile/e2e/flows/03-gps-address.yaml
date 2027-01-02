@@ -1,0 +1,38 @@
+# Logged-in customer (flow 02 ke baad, state rakhte hue) → naya pata → "मेरी लोकेशन" → GPS fix → map (A52):
+# phone ki jagah apne-aap lagti hai; customer map kholkar badal sakta hai, "यही सही जगह है" se pakka karta hai.
+# Emulator ki location workflow `adb emu geo fix` se Fatanpur par set karta hai. Permission dialog "Allow" se.
+appId: com.fatanpurbazaar.app
+name: 03 gps on address form
+---
+- launchApp:
+    clearState: false
+    permissions:
+      location: allow
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- tapOn: "प्रोफ़ाइल"
+- scrollUntilVisible:
+    element: ".*नया पता.*"
+    direction: DOWN
+- tapOn: ".*नया पता.*"
+- runFlow:
+    when:
+      visible: "(?i)(while using the app|only this time|allow)"
+    commands:
+      - tapOn: "(?i)(while using the app|only this time|allow)"
+# Form khulte hi app khud location leta hai. Ye line tabhi aati hai jab asli fix (Fused provider) mila ho.
+- scrollUntilVisible:
+    element: "आपके फ़ोन की लोकेशन से जगह अपने-आप ली गई है.*"
+    direction: DOWN
+    timeout: 45000
+- takeScreenshot: 03-gps-map
+- tapOn: "जगह बदलें / नक्शे पर देखें"
+- extendedWaitUntil:
+    visible: "यही सही जगह है"
+    timeout: 20000
+- tapOn: "यही सही जगह है"
+- extendedWaitUntil:
+    visible: "(जगह पक्की हो गई|आपके फ़ोन की लोकेशन).*"
+    timeout: 10000
+- takeScreenshot: 03-gps

@@ -1,14 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { AssignmentView, AvailableOrder } from '@fb/shared-types';
 import { call, errText } from '@/lib/client';
-import { PUBLIC_API_URL, SOCKET_PATH } from '@/lib/env';
 import { rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import { jobChanged } from '@/lib/my-place';
+import { useLive } from '@/lib/use-live';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { Icon } from '../icons';
+import { DoorReturn } from './DoorReturn';
+import { RiderMaps } from './RiderMaps';
+import { TalkButtons } from '../chat/TalkButtons';
+import { PlaceLink } from '../map/PlaceLink';
 
 /**
  * Rider ka poora kaam ek screen me — broadcast model (Option A).
@@ -22,10 +30,18 @@ import { Icon } from '../icons';
  *    (फ़ोन के पहले touch के बाद — browser की autoplay नीति)। Socket न चले तो हर 20s पे खुद refresh।
  *  • हर फ़ैसला API पे होता है (A15 GATE-OTP/GATE-PAY-PICKUP) — UI सिर्फ़ button दिखाता है।
  */
-const ASSIGNMENT_LABEL: Record<string, string> = { OFFERED: 'New — accept?', ACCEPTED: 'Accepted', PICKED_UP: 'On the way', DELIVERED: 'Delivered', REJECTED: 'Rejected', CANCELLED: 'Cancelled', FAILED: 'Failed' };
 
-export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = true }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; showPool?: boolean }): React.ReactNode {
-  const t = dict(lang);
+export function RiderPanel({ lang, assignments, pool = [], onDuty, rideOnly = false, showPool = true, map, chatOn = false }: { lang: Lang; assignments: AssignmentView[]; pool?: AvailableOrder[]; onDuty: boolean; rideOnly?: boolean; showPool?: boolean; map?: { tileUrl: string; attribution: string }; chatOn?: boolean }): React.ReactNode {
+  const t = pickNs(lang, { staff: nsStaff });
+  const ASSIGNMENT_LABEL: Record<string, string> = {
+    OFFERED: t.staff.asgOffered,
+    ACCEPTED: t.staff.asgAccepted,
+    PICKED_UP: t.staff.asgPickedUp,
+    DELIVERED: t.staff.asgDelivered,
+    REJECTED: t.staff.asgRejected,
+    CANCELLED: t.staff.asgCancelled,
+    FAILED: t.staff.asgFailed,
+  };
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -79,47 +95,21 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
     }
   }, []);
 
-  // Live pool: refresh on any pool/order event; ring on a NEW pool order. Falls back to 20 s polling.
-  useEffect(() => {
-    let stopped = false;
-    let poll: ReturnType<typeof setInterval> | null = null;
-    let socket: { disconnect: () => void } | null = null;
-
-    const refresh = (): void => router.refresh();
-
-    async function connect(): Promise<void> {
-      try {
-        const { token } = await fetch('/api/socket-token', { credentials: 'same-origin' })
-          .then((r) => r.json())
-          .then((j: { data?: { token: string } }) => j.data ?? { token: '' });
-        if (!token || stopped) return startPolling();
-        const { io } = await import('socket.io-client');
-        if (stopped) return;
-        const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], auth: { token }, reconnectionAttempts: 5 });
-        socket = s;
-        s.on('pool.order.new', () => {
-          ring();
-          refresh();
-        });
-        s.on('pool.order.gone', refresh);
-        s.on('order.status.updated', refresh);
-        s.on('delivery.assigned', refresh);
-        s.on('connect_error', () => startPolling());
-      } catch {
-        startPolling();
-      }
-    }
-    function startPolling(): void {
-      if (poll || stopped) return;
-      poll = setInterval(refresh, 20_000);
-    }
-    void connect();
-    return () => {
-      stopped = true;
-      if (poll) clearInterval(poll);
-      socket?.disconnect();
-    };
-  }, [router, ring]);
+  // Live pool: refresh on any pool/order event; ring on a NEW pool order. While not connected it asks every 20 s.
+  const refresh = (): void => router.refresh();
+  useLive(
+    {
+      'pool.order.new': () => {
+        ring();
+        refresh();
+      },
+      'pool.order.gone': refresh,
+      'order.status.updated': refresh,
+      'delivery.assigned': refresh,
+    },
+    refresh,
+    20_000,
+  );
 
   async function claim(orderNumber: string): Promise<void> {
     unlockSound();
@@ -127,6 +117,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
     setErr(null);
     try {
       await call(`/delivery/claim/${orderNumber}`, { method: 'POST' });
+      jobChanged();
       router.refresh();
     } catch (e) {
       setErr(errText(e, lang));
@@ -141,6 +132,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
     setErr(null);
     try {
       await call(`/delivery/assignments/${id}/${path}`, { method: 'POST', body });
+      jobChanged();
       router.refresh();
     } catch (e) {
       setErr(errText(e, lang));
@@ -164,7 +156,8 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
   }
 
   return (
-    <div className="space-y-4">
+    // a job he has already taken stands above the ones still waiting
+    <div className="flex flex-col gap-4">
       <div className="fb-card flex items-center justify-between p-3">
         <span className="flex items-center gap-2 text-body font-semibold">
           <span className={`h-2.5 w-2.5 rounded-full ${duty ? 'bg-ok' : 'bg-ink-3'}`} />
@@ -179,14 +172,20 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
 
       {/* ───────── उपलब्ध ऑर्डर (pool) ───────── */}
       {showPool ? (
-      <section className="space-y-2">
+      <section className={`space-y-2 ${assignments.length ? 'order-last' : ''}`}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">
-            {t.staff.pool} {pool.length ? <span className="ml-1 rounded-full bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
+            {t.staff.pool} {pool.length ? <span className="ml-1 rounded bg-em-700 px-2 text-sm font-bold text-white">{pool.length}</span> : null}
           </h2>
         </div>
 
-        {!duty ? (
+        {rideOnly && !pool.length ? (
+          // C191, C244 — his work is rides; a delivery comes to him only when none of ours took it
+          <div className="fb-card space-y-3 p-4 text-base">
+            <p>{t.staff.rideOnlyNote}</p>
+            <Link href="/delivery/rides" prefetch={false} className={buttonClass('primary', 'md')}>{t.staff.rideOnlyGo}</Link>
+          </div>
+        ) : !duty ? (
           <div className="fb-card p-4 text-base text-ink-2">{t.staff.dutyOffPoolHint}</div>
         ) : pool.length === 0 ? (
           <EmptyState icon="scooter" title={t.staff.poolEmpty} />
@@ -234,7 +233,6 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
         {assignments.length === 0 ? <EmptyState icon="scooter" title={t.staff.noRows} /> : null}
 
         {assignments.map((a) => {
-          const maps = a.customer.mapsUrl ?? (a.customer.lat && a.customer.lng ? `https://www.google.com/maps/dir/?api=1&destination=${a.customer.lat},${a.customer.lng}` : null);
           const c = a.customer;
           const isDelivery = a.jobType !== 'SERVICE_VISIT';
           return (
@@ -245,20 +243,29 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
               </div>
 
               <p className="text-base">
-                {a.customer.name} ·{' '}
-                <a href={`tel:+91${a.customer.phone}`} className="font-semibold text-em-700">
-                  <Icon name="phone" size={16} className="mr-1 inline" /> {a.customer.phone}
-                </a>
+                {a.customer.name}
+                {/* C75 — the API sends the customer's number only while the owner allows it */}
+                {a.customer.phone ? (
+                  <>
+                    {' · '}
+                    <a href={`tel:+91${a.customer.phone}`} className="font-semibold text-em-700">
+                      <Icon name="phone" size={16} className="mr-1 inline" /> {a.customer.phone}
+                    </a>
+                  </>
+                ) : null}
               </p>
               <p className="text-base text-ink-2">{[c.line1, c.landmark, c.village, c.district, c.pincode].filter(Boolean).join(', ')}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-base">
-                {c.guardianName ? (<><dt className="text-ink-3">Father / guardian</dt><dd>{c.guardianName}</dd></>) : null}
-                {c.directions ? (<><dt className="text-ink-3">Route</dt><dd>{c.directions}</dd></>) : null}
-                {c.deliveryNote ? (<><dt className="text-ink-3">Note</dt><dd className="font-semibold text-au-800">{c.deliveryNote}</dd></>) : null}
-                {c.orderedFromHere === false ? (<><dt className="text-ink-3">Ordered from</dt><dd className="font-semibold text-au-800">Elsewhere — go by the address, not the phone pin</dd></>) : null}
-                {c.altPhone ? (<><dt className="text-ink-3">Other phone</dt><dd><a href={`tel:+91${c.altPhone}`} className="font-semibold text-em-700">{c.altPhone}</a></dd></>) : null}
+                {c.guardianName ? (<><dt className="text-ink-3">{t.staff.asgGuardian}</dt><dd>{c.guardianName}</dd></>) : null}
+                {c.directions ? (<><dt className="text-ink-3">{t.staff.asgRoute}</dt><dd>{c.directions}</dd></>) : null}
+                {c.deliveryNote ? (<><dt className="text-ink-3">{t.staff.asgNote}</dt><dd className="font-semibold text-au-800">{c.deliveryNote}</dd></>) : null}
+                {c.orderedFromHere === false ? (<><dt className="text-ink-3">{t.staff.asgOrderedFrom}</dt><dd className="font-semibold text-au-800">{t.staff.asgElsewhere}</dd></>) : null}
+                {c.altPhone ? (<><dt className="text-ink-3">{t.staff.asgOtherPhone}</dt><dd><a href={`tel:+91${c.altPhone}`} className="font-semibold text-em-700">{c.altPhone}</a></dd></>) : null}
               </dl>
 
+              {a.pickups?.length && a.status !== 'PICKED_UP' ? (
+                <p className="text-base"><span className="text-ink-3">{t.staff.asgPickup}: </span><b>{a.pickups.map((s) => [s.name, s.address].filter(Boolean).join(', ')).join(' + ')}</b></p>
+              ) : null}
               <ul className="text-base text-ink-2">
                 {a.items.map((i, idx) => (
                   <li key={`${a.id}-${idx}`}>
@@ -274,12 +281,14 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
               )}
               <p className="text-sm text-ink-3">{t.staff.earningLabel}: {rupees(a.earning)}</p>
 
+              {isDelivery && ['OFFERED', 'ACCEPTED', 'PICKED_UP'].includes(a.status) ? <RiderMaps lang={lang} assignmentId={a.id} status={a.status} map={map} /> : null}
+              {/* v2 P6a-2 — rider ↔ customer only while this delivery is on; no phone numbers */}
+              {chatOn && ['ACCEPTED', 'PICKED_UP'].includes(a.status) ? <TalkButtons lang={lang} what="order" refNo={a.orderNumber} base="/delivery/chat" label={lang === 'en' ? 'Talk to the customer' : 'ग्राहक से बात करें'} /> : null}
+
               <div className="flex flex-wrap gap-2">
-                {maps ? (
-                  <a href={maps} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'sm')}>
-                    <Icon name="navigation" size={16} className="mr-1 inline" /> {t.staff.navigate}
-                  </a>
-                ) : null}
+                <PlaceLink way to={c} className={buttonClass('secondary', 'sm')}>
+                  <Icon name="navigation" size={16} className="mr-1 inline" /> {t.staff.navigate}
+                </PlaceLink>
 
                 {a.status === 'OFFERED' ? (
                   <>
@@ -306,6 +315,7 @@ export function RiderPanel({ lang, assignments, pool = [], onDuty, showPool = tr
                   </button>
                 ) : null}
 
+                {a.status === 'PICKED_UP' && isDelivery ? <DoorReturn lang={lang} assignmentId={a.id} items={a.items} /> : null}
                 {a.status === 'PICKED_UP' ? (
                   <>
                     {/* "रास्ते में निकला" — optional, customer ko dikhane ke liye; abhi PICKED_UP par hi hota hai */}

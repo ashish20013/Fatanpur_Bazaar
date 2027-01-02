@@ -18,7 +18,7 @@ https://api.fatanpurbazaar.com/v1/khata-band  → 404   (naya code nahi hai)
 
 `/khata-band` sirf naye build me hai. Matlab review login ka code server tak pahuncha hi nahi.
 To jab reviewer ka number OTP maangta hai, server ek **random OTP** banata hai aur SMS bhej
-deta hai — aur `722134` daalne par "OTP galat hai" aata hai.
+deta hai — aur `<6-random-ank, sirf server ki .env me>` daalne par "OTP galat hai" aata hai.
 
 **Ye app ki ya code ki galti nahi hai. Bas deploy baaki hai.**
 
@@ -49,8 +49,8 @@ File ke **sabse neeche** ye daal dein:
 
 ```
 # Google Play review login — sirf is EK number par fixed code chalta hai
-PLAY_REVIEW_PHONE=9000000099
-PLAY_REVIEW_OTP=722134
+PLAY_REVIEW_PHONE=<review-number>
+PLAY_REVIEW_OTP=<6-random-ank, sirf server ki .env me>
 PLAY_REVIEW_UNTIL=
 PLAY_REVIEW_ORDER_TTL_MIN=10
 ```
@@ -116,7 +116,7 @@ node dist/cli.js play-review
 
 Ye command khud hi:
 
-- `9000000099` wala CUSTOMER khata banayegi, naam **"Google Play Review (TEST — saman na bhejein)"**
+- `<review-number>` wala CUSTOMER khata banayegi, naam **"Google Play Review (TEST — saman na bhejein)"**
 - ek pata save karegi (taki reviewer checkout tak pahunch sake)
 - Play Console me daalne wala text print karegi
 
@@ -135,9 +135,9 @@ touch ~/domains/api.fatanpurbazaar.com/hbuilds/current/nodejs/tmp/restart.txt
 
 App kholein (ya kisi bhi phone se):
 
-1. Login screen → number **9000000099**
+1. Login screen → number **<review-number>**
 2. "OTP भेजें" dabayein
-3. Code **722134** daalein
+3. Code **<6-random-ank, sirf server ki .env me>** daalein
 4. Login ho jana chahiye, aur "मेरा खाता" me naam dikhega:
    **Google Play Review (TEST — saman na bhejein)**
 
@@ -146,14 +146,14 @@ Command line se bhi check kar sakte hain:
 ```powershell
 curl.exe -s -X POST https://api.fatanpurbazaar.com/v1/auth/otp/send `
   -H "Content-Type: application/json" `
-  -d "{\"phone\":\"9000000099\",\"purpose\":\"LOGIN\"}"
+  -d "{\"phone\":\"<review-number>\",\"purpose\":\"LOGIN\"}"
 ```
 → `{"ok":true,"data":{"sent":true,...}}`
 
 ```powershell
 curl.exe -s -X POST https://api.fatanpurbazaar.com/v1/auth/otp/verify `
   -H "Content-Type: application/json" `
-  -d "{\"phone\":\"9000000099\",\"otp\":\"722134\"}"
+  -d "{\"phone\":\"<review-number>\",\"otp\":\"<6-random-ank, sirf server ki .env me>\"}"
 ```
 → `accessToken` aur user ka naam aana chahiye.
 
@@ -170,8 +170,8 @@ Ek-ek karke check karein:
 | Naya code live hai? | `curl .../v1/khata-band` | **200** (404 = deploy nahi hua) |
 | `.env` me line hain? | `grep PLAY_REVIEW ~/domains/api.fatanpurbazaar.com/hbuilds/config/.env` | 4 line |
 | App ne naya `.env` padha? | `touch .../current/nodejs/tmp/restart.txt` phir dobara try | — |
-| Number bilkul sahi? | — | `9000000099`, bina `+91`, bina space |
-| Code bilkul sahi? | — | `722134` — 6 digit |
+| Number bilkul sahi? | — | `<review-number>`, bina `+91`, bina space |
+| Code bilkul sahi? | — | `<6-random-ank, sirf server ki .env me>` — 6 digit |
 
 **Sabse aam galti:** `.env` me line daal di par restart nahi kiya. Node app `.env` sirf boot
 par padhta hai.
@@ -181,8 +181,8 @@ par padhta hai.
 ## Yaad rakhne layak do baatein
 
 1. **Normal customer par koi asar nahi.** Server me check hai: code sirf tab badalta hai jab
-   number **bilkul** `9000000099` ho aur purpose `LOGIN` ho. Baaki har number ka OTP waise hi
-   random rehta hai. Ye sandbox me 24 test se verify hua hai — dusre number par `722134`
+   number **bilkul** `<review-number>` ho aur purpose `LOGIN` ho. Baaki har number ka OTP waise hi
+   random rehta hai. Ye sandbox me 24 test se verify hua hai — dusre number par `<6-random-ank, sirf server ki .env me>`
    daalne par login nahi hota.
 
 2. **Review khatam hone ke baad band kar dein.** `.env` me:

@@ -3,4 +3,4 @@
  * and sent as X-App-Version header. Keep it in sync with android/app/build.gradle
  * versionName when cutting a release.
  */
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '2.0';

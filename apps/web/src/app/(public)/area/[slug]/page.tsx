@@ -79,7 +79,7 @@ export default async function AreaPage({ params }: Params): Promise<ReactNode> {
   ]);
   const t = dict(lang);
   const nameHi = v.nameHi ?? v.name;
-  const cartMap = new Map((cart?.items ?? []).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
+  const cartMap = new Map((cart?.items ?? []).filter((i) => !i.variantId).map((i) => [i.productId, { itemId: i.id, quantity: i.quantity }]));
   const crumbs = [
     { name: t.nav.home, path: '/' },
     { name: nameHi, path: `/area/${v.slug}` },
@@ -98,12 +98,7 @@ export default async function AreaPage({ params }: Params): Promise<ReactNode> {
       <h1 className="fb-display text-3xl leading-tight">{t.villagePage.title(nameHi)}</h1>
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {v.distanceKm !== null ? (
-          <li className="fb-card px-3 py-2">
-            <p className="text-sm text-ink-3">{t.villagePage.distanceLabel}</p>
-            <p className="text-body font-semibold">{t.area.distanceKm(v.distanceKm)}</p>
-          </li>
-        ) : null}
+        {/* No km to the customer (MASTER §7) — time and minimum order only. */}
         <li className="fb-card px-3 py-2">
           <p className="text-sm text-ink-3">{t.villagePage.etaLabel}</p>
           <p className="text-body font-semibold">{t.checkout.eta(v.etaMinutes)}</p>

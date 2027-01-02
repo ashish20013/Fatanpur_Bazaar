@@ -60,10 +60,21 @@ const UNIT_EN: Record<string, string> = {
 };
 
 export function unitInEnglish(label: string): string {
+  // "बड़ा पैकेट · 1 पैकेट" (C307): a pack's own name stays, its size is translated
+  const at = label.lastIndexOf(' · ');
+  if (at > 0) return `${label.slice(0, at)} · ${unitInEnglish(label.slice(at + 3))}`;
   // The label is "<number> <word>" or just "<word>"; only the word is translated.
   const m = /^([\d.,]*\s*)(.+)$/.exec(label.trim());
   if (!m) return label;
   const word = m[2].trim();
   const en = UNIT_EN[word];
   return en ? `${m[1].trim()} ${en}`.trim() : label;
+}
+
+/** Date + time in India time, whatever the phone's own clock zone is set to. */
+export function istDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
 }

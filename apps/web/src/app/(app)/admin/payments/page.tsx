@@ -11,7 +11,7 @@ export default async function Page(): Promise<ReactNode> {
   const [lang, me, data] = await Promise.all([staffLang(), getMe(), authed<PendingPayments>('/admin/payments/pending')]);
   const t = dict(lang);
   // ⚠️ verify सिर्फ़ payments.verify वाले को दिखे (पैसा प्लेटफ़ॉर्म के HDFC में आता है).
-  const canVerify = me?.role === 'ADMIN' || (me?.permissions ?? []).includes('payments.verify');
+  const canVerify = me?.isGlobalAdmin === true || (me?.permissions ?? []).includes('payments.verify');
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.staff.payments}</h1>

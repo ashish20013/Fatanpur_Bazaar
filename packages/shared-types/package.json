@@ -1,11 +1,15 @@
 {
   "name": "@fb/shared-types",
   "version": "1.0.0",
+  "license": "UNLICENSED",
+  "author": "Ashish Yadav",
   "private": true,
   "description": "Enums, permission catalogue, order state machine and API contracts shared by api/web/mobile",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

@@ -5,6 +5,7 @@ import { resetDb } from '../helpers/db';
 import { createCustomer, createStaff, grantPermission, issueToken, uniquePhone } from '../helpers/fixtures';
 import { IdentityService } from '../../src/modules/identity/identity.service';
 import { StaffService } from '../../src/modules/staff/staff.service';
+import { PeopleService } from '../../src/modules/people/people.service';
 import type { AuthUser } from '../../src/common/types';
 import type { AppError } from '../../src/common/errors';
 
@@ -271,10 +272,10 @@ describe('rbac', () => {
   test('RBAC: the last ACTIVE admin cannot be disabled — the row-count rule, on a scoped admin', async () => {
     // Only one ADMIN row in the database, and it is not the owner's, so the count is what refuses.
     const onlyAdmin = await createStaff(t.db, 'ADMIN', { globalAdmin: false });
-    const staffService = t.app.get(StaffService);
-    const actor: AuthUser = { id: onlyAdmin.id + 999_000, role: 'ADMIN', status: 'ACTIVE', name: 'Owner elsewhere', phone: '910000000001', permissions: new Set(), isGlobalAdmin: true };
+    const people = t.app.get(PeopleService);
+    const actor: AuthUser = { id: onlyAdmin.id + 999_000, role: 'ADMIN', roles: ['ADMIN'], status: 'ACTIVE', name: 'Owner elsewhere', phone: '910000000001', permissions: new Set(), isGlobalAdmin: true };
     await assert.rejects(
-      () => staffService.disable(onlyAdmin.id, 'last one out', actor, '127.0.0.1'),
+      () => people.block(onlyAdmin.id, 'last one out', actor, '127.0.0.1'),
       (e: AppError) => e.code === 'CONFLICT',
     );
     assert.equal((await t.db('users').where({ id: onlyAdmin.id }).first('status')).status, 'ACTIVE');
@@ -290,7 +291,7 @@ describe('rbac', () => {
     // Not the owner: his account is refused outright (FORBIDDEN) and would never reach the count.
     const admin = await createStaff(t.db, 'ADMIN', { globalAdmin: false });
     const staffService = t.app.get(StaffService);
-    const actor: AuthUser = { id: admin.id + 999_000, role: 'ADMIN', status: 'ACTIVE', name: 'Other Admin', phone: '910000000000', permissions: new Set(), isGlobalAdmin: true };
+    const actor: AuthUser = { id: admin.id + 999_000, role: 'ADMIN', roles: ['ADMIN'], status: 'ACTIVE', name: 'Other Admin', phone: '910000000000', permissions: new Set(), isGlobalAdmin: true };
     await assert.rejects(
       () => staffService.changeRole(admin.id, 'SUPERVISOR', 'demote the only admin', actor, '127.0.0.1'),
       (e: AppError) => e.code === 'CONFLICT',

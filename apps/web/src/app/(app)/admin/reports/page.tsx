@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { ReportsScreen } from '@/components/admin/screens';
+import { ReportsV2 } from '@/components/admin/ReportsV2';
 import { staffLang } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Page(): Promise<ReactNode> {
-  const lang = await staffLang();
-  return <ReportsScreen lang={lang} />;
+/** v2 P4b — sales analytics + finance (permission-gated by the API). */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }): Promise<ReactNode> {
+  const [lang, sp] = await Promise.all([staffLang(), searchParams]);
+  return <ReportsV2 lang={lang} base="/admin" sp={sp} />;
 }

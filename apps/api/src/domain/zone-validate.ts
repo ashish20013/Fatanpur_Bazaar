@@ -1,18 +1,42 @@
-import { bboxOf, circleToPolygon, haversineKm, inIndia, isSelfIntersecting, pointInPolygon, polygonAreaKm2, type BBox, type LatLng, type Ring } from '../common/utils/geo';
+import { pointInGeometry, validateGeometry, type AreaGeometry } from '@fb/shared-types';
+import { bboxOf, circleToPolygon, haversineKm, polygonAreaKm2, type BBox, type LatLng, type Ring } from '../common/utils/geo';
+import { inIndia } from '../common/utils/india';
 
-/** A8.6 save-time validation — a bad boundary can switch the business off, so be strict. */
+/**
+ * A8.6 save-time validation — a bad boundary can switch the business off, so be strict.
+ * v2 P2.5b (§11.5/11.11, C71): Polygon AND MultiPolygon with holes; the geometry is checked by the shared
+ * `validateGeometry` against the real India outline; an open ring is REJECTED (never silently closed);
+ * the error says which part/ring/point is wrong. A8.6 rules (store inside, 0.5–500 km², radius 1–15) unchanged.
+ */
 export interface ZoneDraft {
   mode: 'RADIUS' | 'POLYGON';
   centerLat: number;
   centerLng: number;
   radiusKm?: number | null;
-  polygon?: { type: 'Polygon'; coordinates: number[][][] } | null;
+  polygon?: AreaGeometry | null;
 }
 export type ZoneValidation =
-  | { ok: true; ring: Ring | null; bbox: BBox; areaKm2: number }
-  | { ok: false; code: 'FEW_POINTS' | 'SWAPPED' | 'SELF_INTERSECT' | 'STORE_OUTSIDE' | 'AREA' | 'RADIUS' | 'BAD_GEOJSON'; messageHi: string };
+  | { ok: true; ring: Ring | null; geometry: AreaGeometry | null; bbox: BBox; areaKm2: number }
+  | {
+      ok: false;
+      code: 'FEW_POINTS' | 'SWAPPED' | 'SELF_INTERSECT' | 'STORE_OUTSIDE' | 'AREA' | 'RADIUS' | 'BAD_GEOJSON' | 'OPEN_RING' | 'OUTSIDE_INDIA' | 'HOLE_OUTSIDE';
+      messageHi: string;
+      messageEn?: string;
+      where?: { polygon?: number; ring?: number; position?: number };
+    };
 
 const fail = (code: Exclude<ZoneValidation, { ok: true }>['code'], messageHi: string): ZoneValidation => ({ ok: false, code, messageHi });
+
+const CODE_MAP = {
+  BAD_TYPE: 'BAD_GEOJSON',
+  BAD_POSITION: 'BAD_GEOJSON',
+  SWAPPED: 'SWAPPED',
+  OUTSIDE_INDIA: 'OUTSIDE_INDIA',
+  FEW_POSITIONS: 'FEW_POINTS',
+  OPEN_RING: 'OPEN_RING',
+  SELF_INTERSECT: 'SELF_INTERSECT',
+  HOLE_OUTSIDE: 'HOLE_OUTSIDE',
+} as const;
 
 export function validateZone(d: ZoneDraft, store: LatLng): ZoneValidation {
   if (d.mode === 'RADIUS') {
@@ -22,26 +46,18 @@ export function validateZone(d: ZoneDraft, store: LatLng): ZoneValidation {
     if (!inIndia(center)) return fail('SWAPPED', 'केंद्र का अक्षांश/देशांतर गलत है');
     if (haversineKm(center, store) > r) return fail('STORE_OUTSIDE', 'दुकान ही दायरे से बाहर है');
     const ring = circleToPolygon(center, r, 64);
-    return { ok: true, ring: null, bbox: bboxOf(ring), areaKm2: Math.PI * r * r };
+    return { ok: true, ring: null, geometry: null, bbox: bboxOf(ring), areaKm2: Math.PI * r * r };
   }
-  const coords = d.polygon?.type === 'Polygon' ? d.polygon.coordinates?.[0] : undefined;
-  if (!Array.isArray(coords) || !coords.every((p) => Array.isArray(p) && p.length >= 2 && p.every((n) => typeof n === 'number' && Number.isFinite(n)))) {
-    return fail('BAD_GEOJSON', 'GeoJSON Polygon सही नहीं है');
+  const problem = validateGeometry(d.polygon, inIndia);
+  if (problem) {
+    return { ok: false, code: CODE_MAP[problem.code], messageHi: problem.messageHi, messageEn: problem.messageEn, where: { polygon: problem.polygon, ring: problem.ring, position: problem.position } };
   }
-  const ring: Ring = coords.map((p) => [p[0], p[1]]);
-  // [lat, lng] swapped is the #1 GeoJSON mistake: Indian lat (6–38) sits where lng (68–98) should.
-  if (ring.some(([lng, lat]) => !inIndia({ lat, lng }))) {
-    const swapped = ring.every(([a, b]) => inIndia({ lat: a, lng: b }));
-    return fail('SWAPPED', swapped ? 'GeoJSON में [देशांतर, अक्षांश] यानी [lng, lat] होना चाहिए — आपने उल्टा डाला है' : 'कुछ बिंदु भारत के बाहर हैं');
-  }
-  const first = ring[0];
-  const last = ring[ring.length - 1];
-  if (first[0] !== last[0] || first[1] !== last[1]) ring.push([first[0], first[1]]); // close the ring
-  const distinct = new Set(ring.slice(0, -1).map((p) => p.join(','))).size;
-  if (distinct < 3) return fail('FEW_POINTS', 'कम से कम 3 बिंदु चाहिए');
-  if (isSelfIntersecting(ring)) return fail('SELF_INTERSECT', 'रेखाएं आपस में कट रही हैं');
-  if (!pointInPolygon(store, ring)) return fail('STORE_OUTSIDE', 'दुकान ही दायरे से बाहर है');
-  const areaKm2 = polygonAreaKm2(ring);
+  const geometry = d.polygon as AreaGeometry;
+  const polys = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  const toRing = (r: number[][]): Ring => r.map((p) => [p[0], p[1]]);
+  if (!pointInGeometry(store, geometry)) return fail('STORE_OUTSIDE', 'दुकान ही दायरे से बाहर है');
+  const areaKm2 = polys.reduce((sum, rings) => sum + polygonAreaKm2(toRing(rings[0])) - rings.slice(1).reduce((h, r) => h + polygonAreaKm2(toRing(r)), 0), 0);
   if (areaKm2 < 0.5 || areaKm2 > 500) return fail('AREA', `क्षेत्रफल ${areaKm2.toFixed(1)} वर्ग किमी — 0.5 से 500 के बीच होना चाहिए`);
-  return { ok: true, ring, bbox: bboxOf(ring), areaKm2 };
+  const all: Ring = polys.flatMap((rings) => toRing(rings[0]));
+  return { ok: true, ring: toRing(polys[0][0]), geometry, bbox: bboxOf(all), areaKm2 };
 }

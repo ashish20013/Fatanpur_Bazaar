@@ -1,6 +1,8 @@
+import { inIndia } from '../../common/utils/india';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { ORDER_STATUS_LABEL_HI, type OrderStatus, type TrackingSnapshot } from '@fb/shared-types';
+import { holdsRole } from '../../common/held-role';
 import { KNEX } from '../../database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../common/cache/cache.provider';
 import { localPhone } from '../../common/utils/phone';
@@ -92,6 +94,9 @@ export class TrackingService {
       this.states.set(a.id, st);
     }
     const now = Date.now();
+    // A52 / §11.5 — a position outside India is not a position (mock location, swapped pair, garbage): never shown, never stored.
+    // Outside the service ZONE is fine (riders use other roads) — that is only ever a flag, never a reject.
+    if (!inIndia({ lat: p.lat, lng: p.lng })) return { broadcast: false, weak: false, reason: 'OUTSIDE_INDIA' };
     const v = evaluatePing(st, p, now, cfg);
     const c = this.counters.get(a.id) ?? { pings: 0, persisted: 0 };
     if (!v.accept) {
@@ -160,7 +165,7 @@ export class TrackingService {
       lat: mem?.lat ?? (a && a.last_lat !== null && a.last_lat !== undefined ? Number(a.last_lat) : null),
       lng: mem?.lng ?? (a && a.last_lng !== null && a.last_lng !== undefined ? Number(a.last_lng) : null),
       lastPingAt: lastAt ? lastAt.toISOString() : null,
-      rider: a ? { name: a.name, phone: localPhone(a.phone) } : null,
+      rider: a ? { name: a.name, phone: (await this.settings.sharePhones()) ? localPhone(a.phone) : null } : null, // C75
       etaMinutes: o.eta_minutes === null ? null : Number(o.eta_minutes),
       destination: { lat: o.ship_lat !== null ? Number(o.ship_lat) : null, lng: o.ship_lng !== null ? Number(o.ship_lng) : null },
     };
@@ -178,7 +183,7 @@ export class TrackingService {
   async ridersOfflineStale(): Promise<number> {
     return this.db('staff_profiles as s')
       .join('users as u', 'u.id', 's.user_id')
-      .where('u.role', 'DELIVERY_BOY')
+      .where(holdsRole('u', 'DELIVERY_BOY'))
       .where('s.is_available', 1)
       .whereNotExists(this.db('tracking_sessions as t').whereRaw('t.rider_id = s.user_id').where('t.last_ping_at', '>', this.db.raw('NOW() - INTERVAL 30 MINUTE')))
       .whereNotExists(this.db('delivery_assignments as d').whereRaw('d.rider_id = s.user_id').whereIn('d.status', ['OFFERED', 'ACCEPTED', 'PICKED_UP']))

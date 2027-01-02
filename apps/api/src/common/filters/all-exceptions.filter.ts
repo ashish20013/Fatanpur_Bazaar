@@ -41,6 +41,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       code = mapHttp(status);
       message = ERROR_CATALOG[code].hi;
       messageEn = ERROR_CATALOG[code].en;
+    } else if ((ex as { status?: unknown } | null)?.status === 404) {
+      // the static photo folder: a picture that is not there is "not found", not a fault of the server
+      status = 404;
+      code = 'NOT_FOUND';
+      message = ERROR_CATALOG.NOT_FOUND.hi;
+      messageEn = ERROR_CATALOG.NOT_FOUND.en;
     } else if (isBodyTooLarge(ex)) {
       status = 413;
       code = 'PAYLOAD_TOO_LARGE';

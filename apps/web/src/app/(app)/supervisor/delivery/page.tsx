@@ -7,5 +7,6 @@ export const dynamic = 'force-dynamic';
 
 export default async function Page(): Promise<ReactNode> {
   const [lang, board] = await Promise.all([staffLang(), authed<BoardData>('/admin/delivery/board')]);
-  return <DeliveryBoard lang={lang} board={board} />;
+  const now = Date.now();
+  return <DeliveryBoard lang={lang} board={board} now={now} />;
 }

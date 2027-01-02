@@ -1,14 +1,21 @@
 'use client';
 
+import { plainCode } from '@fb/shared-types/dist/plain-code';
 import { useEffect, useState } from 'react';
 import { useAreaBase } from './area-base';
 import { useRouter } from 'next/navigation';
 import { call, errText } from '@/lib/client';
 import { PUBLIC_API_URL, SOCKET_PATH } from '@/lib/env';
 import { minutesAgo, rupees } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { address as nsAddress } from '@/lib/i18n/ns/address';
+import { cart as nsCart } from '@/lib/i18n/ns/cart';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
+import { staff as nsStaff } from '@/lib/i18n/ns/staff';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { TableWrap, Td, Th } from './table';
+import { PlaceLink } from '../map/PlaceLink';
 
 export interface BoardData {
   riders: { id: number; name: string | null; phone: string; onDuty: 0 | 1; codInHand: string; deliveries: number; activeJobs: number }[];
@@ -17,9 +24,9 @@ export interface BoardData {
 }
 
 /** A18 — assignment MANUAL hai (2 rider pe auto-algorithm waste hai). Ek order pe ek hi active assignment. */
-export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData }): React.ReactNode {
+export function DeliveryBoard({ lang, board, now }: { lang: Lang; board: BoardData; /** the server's clock for this render — two clocks made React throw the page away (#418) */ now: number }): React.ReactNode {
   const base = useAreaBase();
-  const t = dict(lang);
+  const t = pickNs(lang, { address: nsAddress, cart: nsCart, order: nsOrder, staff: nsStaff });
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -35,13 +42,13 @@ export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData })
     const refresh = (): void => router.refresh();
     async function connect(): Promise<void> {
       try {
-        const { token } = await fetch('/api/socket-token', { credentials: 'same-origin' })
+        const auth = await fetch('/api/socket-token', { credentials: 'same-origin' })
           .then((r) => r.json())
           .then((j: { data?: { token: string } }) => j.data ?? { token: '' });
-        if (!token || stopped) return startPolling();
+        if (!auth.token || stopped) return startPolling();
         const { io } = await import('socket.io-client');
         if (stopped) return;
-        const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], auth: { token }, reconnectionAttempts: 5 });
+        const s = io(PUBLIC_API_URL, { path: SOCKET_PATH, transports: ['websocket', 'polling'], auth, reconnectionAttempts: 5 });
         socket = s;
         s.on('pool.order.new', refresh);
         s.on('pool.order.gone', refresh);
@@ -156,7 +163,7 @@ export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData })
             </thead>
             <tbody>
               {board.ready.map((o) => {
-                const wait = minutesAgo(o.placedAt);
+                const wait = minutesAgo(o.placedAt, now);
                 const stuck = wait !== null && wait >= 5;
                 return (
                 <tr key={o.orderNumber} className={stuck ? 'bg-danger/5' : undefined}>
@@ -165,7 +172,7 @@ export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData })
                       {o.orderNumber}
                     </a>
                   </Td>
-                  <Td>{o.status}</Td>
+                  <Td>{plainCode(o.status)}</Td>
                   <Td>{o.village ?? '—'}</Td>
                   <Td>{wait !== null ? <Badge tone={stuck ? 'danger' : 'muted'}>{wait}m</Badge> : '—'}</Td>
                   <Td align="right">{rupees(o.total)}</Td>
@@ -213,7 +220,7 @@ export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData })
             </thead>
             <tbody>
               {board.active.map((a) => {
-                const mins = minutesAgo(a.lastPingAt);
+                const mins = minutesAgo(a.lastPingAt, now);
                 // ⚠️ 90 s se purani location kabhi "live" nahi (A19)
                 const stale = mins === null || mins >= 2;
                 return (
@@ -228,11 +235,7 @@ export function DeliveryBoard({ lang, board }: { lang: Lang; board: BoardData })
                     <Td>{a.orderStatus}</Td>
                     <Td>
                       {stale ? <Badge tone="muted">{mins !== null ? t.order.stale(mins) : '—'}</Badge> : <Badge tone="ok">● {t.order.live}</Badge>}
-                      {a.lat && a.lng ? (
-                        <a className="ml-2 text-sm text-g-700 underline" href={`https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lng}`} target="_blank" rel="noopener noreferrer">
-                          {t.staff.navigate}
-                        </a>
-                      ) : null}
+                      <PlaceLink to={a} className="ml-2 text-sm text-g-700 underline">{t.staff.navigate}</PlaceLink>
                     </Td>
                   </tr>
                 );

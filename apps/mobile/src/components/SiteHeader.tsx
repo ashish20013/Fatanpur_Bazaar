@@ -1,136 +1,123 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, radius, space, type as t } from '../theme/tokens';
-import { useSite } from '../store/lang';
+import { useLang, useSite } from '../store/lang';
+import { cancelListening, listen } from '../services/speech';
 import { Icon } from './Icon';
 import { LangToggle } from './LangToggle';
 
 /**
  * The site's header, as it is on a phone (apps/web/src/components/Header.tsx):
  *
- *   [ wordmark ]   [ 🛵 … में डिलीवरी / 📍 अपना पता चुनें ▾ ]   [ 🛍 n ] [ 👤 ]
- *   [ 🔍 जो सामान खरीदना है, यहाँ खोजें                                  ]
+ *   [ wordmark / 📍 अपना पता चुनें ▾ ]   [ 🔍 खोजें ]   [ EN ]
  *
- * The emerald band and the gold wordmark are the logo's own colours. The band is the first
- * thing a customer sees, so it says the two things that decide whether they can order at all:
- * where we are delivering, and how long it takes.
+ * One line (owner 27 Dec, C223): every row here is a row of goods that does not fit on the first
+ * screen. The bag and the account are not repeated: they are always in the tab bar below. The
+ * delivery time is said in the village list. Touching the search opens it over the whole line, right here.
  */
 export function SiteHeader({
   addressLabel,
-  deliveryWindow,
-  cartCount,
   onPressAddress,
-  onPressSearch,
-  onPressBag,
-  onPressProfile,
+  search,
 }: {
   addressLabel: string | null;
-  deliveryWindow: string;
-  cartCount: number;
   onPressAddress: () => void;
-  onPressSearch: () => void;
-  onPressBag: () => void;
-  onPressProfile: () => void;
+  search: { q: string; setQ: (q: string) => void; open: boolean; setOpen: (on: boolean) => void; go: (q: string) => void };
 }): React.JSX.Element {
   const site = useSite();
   const insets = useSafeAreaInsets();
+  const lang = useLang().lang === 'en' ? 'en' : 'hi';
+  const box = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [hearing, setHearing] = useState(false);
+  const { q, setQ, open, setOpen, go } = search;
+  const shut = (): void => {
+    if (hearing) cancelListening();
+    box.current?.blur();
+    setQ('');
+    setOpen(false);
+  };
+  const speak = async (): Promise<void> => {
+    if (hearing) return cancelListening();
+    setOpen(true);
+    setHearing(true);
+    try {
+      const said = (await listen(lang, setQ)).trim();
+      setQ(said);
+      if (said.length >= 2) go(said);
+    } catch {
+      box.current?.focus(); // no speech on this phone, or nothing heard: he can type
+    } finally {
+      setHearing(false);
+    }
+  };
   return (
-    <View style={[styles.band, { paddingTop: insets.top + space[1] }]}>
-      <View style={styles.row}>
-        <Text style={styles.wordmark} numberOfLines={1}>
-          {site.brand.name}
-        </Text>
-
-        <Pressable style={styles.address} onPress={onPressAddress} accessibilityRole="button">
-          <View style={styles.addressTop}>
-            <Icon name="scooter" size={14} color={colors.au300} />
-            <Text style={styles.addressWindow} numberOfLines={1}>
-              {site.header.deliveryIn(deliveryWindow)}
-            </Text>
-          </View>
-          <View style={styles.addressBottom}>
-            <Icon name="map-pin" size={16} color={colors.au300} />
+    <View style={[styles.band, { paddingTop: insets.top, minHeight: 56 + insets.top }]}>
+      {open ? null : (
+        <View style={styles.left}>
+          <Text style={styles.wordmark} numberOfLines={1} adjustsFontSizeToFit>
+            {site.brand.name}
+          </Text>
+          <Pressable style={styles.address} onPress={onPressAddress} accessibilityRole="button" hitSlop={{ bottom: 8, left: 8 }}>
+            <Icon name="map-pin" size={14} color={colors.au300} />
             <Text style={styles.addressLabel} numberOfLines={1}>
               {addressLabel ?? site.header.chooseAddress}
             </Text>
-            <Icon name="chevron-down" size={16} color={colors.au300} />
-          </View>
-        </Pressable>
-
-        <Pressable style={styles.circle} onPress={onPressBag} accessibilityLabel={site.header.bag} accessibilityRole="button">
-          <Icon name="shopping-bag" size={20} color={colors.au200} />
-          {cartCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{cartCount > 99 ? '99+' : cartCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-
-        <Pressable style={styles.circle} onPress={onPressProfile} accessibilityLabel={site.nav.myAccount} accessibilityRole="button">
-          <Icon name="user-circle" size={20} color={colors.au200} />
-        </Pressable>
+            <Icon name="chevron-down" size={14} color={colors.au300} />
+          </Pressable>
+        </View>
+      )}
+      <View style={styles.search} accessibilityRole="search">
+        <Icon name="search" size={18} color={colors.em700} />
+        <TextInput
+          ref={box}
+          testID="header-search"
+          value={q}
+          onChangeText={(x) => setQ(x.slice(0, 60))}
+          onFocus={() => setOpen(true)}
+          onSubmitEditing={() => q.trim().length >= 2 && go(q.trim())}
+          placeholder={hearing ? site.header.listening : open ? site.header.searchPlaceholder : site.header.find}
+          placeholderTextColor={colors.ink3}
+          accessibilityLabel={site.header.searchPlaceholder}
+          returnKeyType="search"
+          style={styles.searchText}
+        />
+        {open ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={site.header.voice} onPress={() => void speak()} style={[styles.mic, hearing && { backgroundColor: colors.danger }]}>
+            <Icon name="microphone" size={18} color={colors.au200} />
+          </Pressable>
+        ) : null}
       </View>
-
-      {/* Search and the language pill share a row, exactly as on the site's header: a shopper
-          who opened the app in the wrong language finds the switch where they are already
-          looking, instead of hunting through the account tab for it. */}
-      <View style={styles.searchRow}>
-        <Pressable style={styles.search} onPress={onPressSearch} accessibilityRole="search">
-          <Icon name="search" size={18} color={colors.ink3} />
-          <Text style={styles.searchText} numberOfLines={1}>
-            {site.header.searchPlaceholder}
-          </Text>
+      {open ? (
+        <Pressable testID="search-shut" accessibilityRole="button" accessibilityLabel={site.common.close} onPress={shut} style={styles.shut}>
+          <Icon name="x" size={20} color={colors.white} />
         </Pressable>
-        <LangToggle />
-      </View>
+      ) : (
+        <LangToggle compact />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.band, paddingHorizontal: space[3], paddingBottom: space[2] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  wordmark: { fontFamily: font.display, fontSize: 20, color: colors.au200, letterSpacing: 0.2 },
-  address: { flex: 1, minWidth: 0, paddingHorizontal: space[1], paddingVertical: 2 },
-  addressTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  addressWindow: { fontFamily: font.bodySemi, fontSize: t.xs, color: colors.au300 },
-  addressBottom: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  addressLabel: { flex: 1, fontFamily: font.bodySemi, fontSize: 15, color: '#fffaf0' },
-  circle: {
-    height: 40,
-    width: 40,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(226,197,120,0.6)',
-    backgroundColor: 'rgba(18,48,34,0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.au400,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { fontFamily: font.bodySemi, fontSize: 11, color: colors.em900, lineHeight: 13 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] },
+  band: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.band, paddingHorizontal: 10 },
+  left: { width: 122, height: 56, justifyContent: 'center' },
+  wordmark: { fontFamily: font.display, fontSize: 16, lineHeight: 22, color: colors.au200 },
+  address: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 26 },
+  addressLabel: { flexShrink: 1, fontFamily: font.bodySemi, fontSize: 13, color: '#fffaf0' },
   search: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
-    paddingHorizontal: space[3],
+    paddingLeft: space[3],
+    paddingRight: 4,
     height: 44,
     borderRadius: radius.full,
     backgroundColor: colors.card,
   },
-  searchText: { flex: 1, fontSize: t.body, color: colors.ink3 },
+  searchText: { flex: 1, minWidth: 0, height: 44, padding: 0, fontSize: t.body, color: colors.ink },
+  mic: { width: 36, height: 36, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.em700 },
+  shut: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

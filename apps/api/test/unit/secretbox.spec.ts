@@ -46,19 +46,25 @@ describe('secretbox — the gateway keys the shopkeeper types in', () => {
 
 /**
  * Their signature is the one detail that decides whether a stranger can post "this order is paid"
- * to the shop and have goods sent out for free. It is Base64(HMAC-SHA256("<ts>.<raw body>")), over
- * the RAW bytes, with a timestamp header — three things to get wrong, all of them silent.
+ * to the shop and have goods sent out for free. It is Base64(HMAC-SHA256(ts + raw body)) — NO
+ * separator (Cashfree docs, Dec 2026) — over the RAW bytes, with a millisecond timestamp header.
  */
 function sign(ts: string, body: string, secret: string): string {
-  return createHmac('sha256', secret).update(`${ts}.${body}`).digest('base64');
+  return createHmac('sha256', secret).update(`${ts}${body}`).digest('base64');
 }
 
 describe('Cashfree webhook signature', () => {
   const secret = 'whsec_test';
   const body = JSON.stringify({ type: 'PAYMENT_SUCCESS_WEBHOOK', data: { order: { order_id: 'FB-20260926-0001', order_amount: 245.5 }, payment: { cf_payment_id: 991, payment_status: 'SUCCESS', payment_amount: 245.5 } } });
   const raw = Buffer.from(body, 'utf8');
-  const now = (): string => String(Math.floor(Date.now() / 1000));
+  const now = (): string => String(Date.now()); // milliseconds, as Cashfree sends it
   const p = new CashfreeProvider(secret, 'app', 'key', 'TEST');
+
+  it('⚠️ rejects the "<ts>.<body>" form — the dot is not part of what Cashfree signs', () => {
+    const ts = now();
+    const dotted = createHmac('sha256', secret).update(`${ts}.${body}`).digest('base64');
+    assert.equal(p.verifyWebhook(raw, { 'x-webhook-signature': dotted, 'x-webhook-timestamp': ts }), false);
+  });
 
   it('accepts a correctly signed, fresh webhook', () => {
     const ts = now();
@@ -86,7 +92,7 @@ describe('Cashfree webhook signature', () => {
   });
 
   it('⚠️ rejects a replay — a valid signature from an hour ago must not re-confirm a refunded order', () => {
-    const old = String(Math.floor(Date.now() / 1000) - 3600);
+    const old = String(Date.now() - 3600_000);
     assert.equal(p.verifyWebhook(raw, { 'x-webhook-signature': sign(old, body, secret), 'x-webhook-timestamp': old }), false);
   });
 

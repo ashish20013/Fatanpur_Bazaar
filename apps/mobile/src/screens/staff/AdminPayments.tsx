@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { AdminScreen, Btn, Card, Empty, Field, Pill, Row, TextField } from '../../components/admin/AdminKit';
 import { font, space, type as t } from '../../theme/tokens';
@@ -119,13 +119,20 @@ export default function AdminPaymentsScreen(): React.JSX.Element {
           {kind === 'refunds' ? (
             <Btn label="Refund to wallet" onPress={() => refund(p)} busy={busy === `refund-${p.id}`} icon="wallet" />
           ) : null}
+          {kind === 'refunds' && p.method === 'GATEWAY' ? (
+            // P4 — the full held amount back to the customer's card / UPI / bank through Cashfree
+            <Btn label="Back via Cashfree" tone="secondary" onPress={() => void run(`refund-${p.id}`, () => api.post(`/payments/${p.id}/refund`, { method: 'GATEWAY' }), 'Sent back via Cashfree', () => void load())} busy={busy === `refund-${p.id}`} icon="credit-card" />
+          ) : null}
+          {kind === 'stuck' && p.method === 'GATEWAY' ? (
+            <Btn label="Ask Cashfree" tone="secondary" onPress={() => void run(`chk-${p.id}`, () => api.post(`/admin/payments/gateway-check/${p.orderNumber}`, {}), 'Checked with Cashfree', () => void load())} busy={busy === `chk-${p.id}`} icon="refresh" />
+          ) : null}
         </Card>
       ))}
     </View>
   );
 
   return (
-    <AdminScreen title="Payments & finance" err={err} ok={ok} loading={data === null}>
+    <AdminScreen title="Payments & finance" err={err} ok={ok} loading={data === null} onRefresh={load}>
       {data ? (
         <View style={{ gap: space[5] }}>
           {section('Waiting to be checked', data.awaiting, 'awaiting')}

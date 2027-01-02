@@ -20,9 +20,20 @@ export default async function ContactPage(): Promise<ReactNode> {
         <address className="not-italic text-base text-ink-2">
           {BRAND.addressHi}
           <br />
-          <a href={`tel:+91${settings.supportPhone}`} className="font-semibold text-g-700">
-            <Icon name="phone" size={18} /> +91 {settings.supportPhone}
-          </a>
+          {/* C75 — number only while the owner shows it */}
+          {settings.supportPhone ? (
+            <a href={`tel:+91${settings.supportPhone}`} className="font-semibold text-g-700">
+              <Icon name="phone" size={18} /> +91 {settings.supportPhone}
+            </a>
+          ) : null}
+          {settings.email ? (
+            <>
+              {settings.supportPhone ? ' · ' : ''}
+              <a href={`mailto:${settings.email}`} className="font-semibold text-g-700">
+                {settings.email}
+              </a>
+            </>
+          ) : null}
           {settings.whatsapp ? (
             <>
               {' · '}

@@ -11,6 +11,8 @@ import { runMigrations } from './database/migrate';
  *   node dist/cli.js seed-admin --phone=9XXXXXXXXX --name="Ashish"   FIRST admin only (needs SETUP_TOKEN)
  *   node dist/cli.js set-role --phone=9XXXXXXXXX --role=ADMIN|SUPERVISOR|DELIVERY_BOY [--name="…"]   (needs SETUP_TOKEN)
  *   node dist/cli.js play-review             prepare the Google Play review account + print the Console text
+ *   node dist/cli.js test-accounts           staging only: one ready login for every role (TEST_LOGIN_* in .env)
+ *   node dist/cli.js tighten-photos [--apply|--undo]   cut the white border from old products' card photos (counts only without --apply)
  *   node dist/cli.js cron                    the ONE hPanel cron entry (every 5 min)
  *   node dist/cli.js queue                   drain the job queue once
  *   node dist/cli.js vapid                   print a new Web Push VAPID key pair
@@ -34,6 +36,19 @@ async function main(): Promise<void> {
     try {
       const applied = await runMigrations(db, join(__dirname, 'database', 'migrations'), (m) => console.log(m));
       console.log(applied.length ? `✅ applied: ${applied.join(', ')}` : '✅ database already up to date');
+    } finally {
+      await db.destroy();
+    }
+    return;
+  }
+  if (cmd === 'tighten-photos') {
+    const db = createKnex(env);
+    try {
+      const { tightenPhotos } = await import('./database/tighten-photos.js');
+      const apply = process.argv.includes('--apply');
+      const undo = process.argv.includes('--undo');
+      const r = await tightenPhotos(db, { storage: env.STORAGE_PATH, base: env.PUBLIC_UPLOAD_URL, apply, undo });
+      console.log(`${undo ? 'undone' : apply ? 'changed' : 'would change'}: ${r.done} of ${r.total} · left as they are: ${r.skipped} · file missing: ${r.missing}`);
     } finally {
       await db.destroy();
     }
@@ -82,6 +97,22 @@ async function main(): Promise<void> {
     }
     return;
   }
+  if (cmd === 'mfa-reset') {
+    // The owner lost his phone and his paper codes: only somebody with a shell on the server can open the door again.
+    const phone = (arg('phone') ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    const db = createKnex(env);
+    try {
+      const user = (await db('users').where({ phone: `91${phone}` }).whereNot({ role: 'CUSTOMER' }).first('id')) as { id: number } | undefined;
+      if (!user) throw new Error('No staff account with this --phone');
+      await db('staff_mfa_backup_codes').where({ user_id: user.id }).delete();
+      const n = await db('staff_mfa').where({ user_id: user.id }).delete();
+      await db('audit_logs').insert({ actor_id: null, action: 'mfa.reset_from_server', entity: 'user', entity_id: String(user.id) });
+      console.log(n ? '✅ second lock removed — log in with the OTP and set it up again' : 'This account had no second lock');
+    } finally {
+      await db.destroy();
+    }
+    return;
+  }
   if (cmd === 'play-review') {
     /*
      * Prepares the account Google Play's reviewers log in as, and prints the text to paste into
@@ -109,6 +140,18 @@ async function main(): Promise<void> {
       console.log('  this account and its test orders cancel themselves automatically.');
       if (env.PLAY_REVIEW_UNTIL) console.log(`Access valid until: ${env.PLAY_REVIEW_UNTIL}`);
       console.log('\n──────────────────────────────────────────────────────────────────────\n');
+    } finally {
+      await db.destroy();
+    }
+    return;
+  }
+  if (cmd === 'test-accounts') {
+    // loadEnv has already refused these lines anywhere but on a staging or local host.
+    if (!env.TEST_LOGIN_OTP || !env.TEST_LOGIN_PHONES.length) throw new Error('Staging only: TEST_LOGIN_PHONES, TEST_LOGIN_OTP and TEST_LOGIN_UNTIL must be in .env first');
+    const db = createKnex(env);
+    try {
+      const { setupTestAccounts } = await import('./database/seeds/test-accounts.js');
+      for (const a of await setupTestAccounts(db, env.TEST_LOGIN_PHONES, env.STORAGE_PATH)) console.log(`${a.phone}  ${a.what}`);
     } finally {
       await db.destroy();
     }

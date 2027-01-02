@@ -5,19 +5,20 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { AssignmentView } from '@fb/shared-types';
 import type { DeliveryStackParamList, DeliveryTabParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { onSocketEvent } from '../../services/socket';
 import { Money } from '../../components/Money';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'Assigned'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
 
 export default function AssignedOrdersScreen({ navigation }: Props): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const bottomPad = useScrollBottomPad();
   const [rows, setRows] = useState<AssignmentView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export default function AssignedOrdersScreen({ navigation }: Props): React.JSX.E
 
   if (error && rows === null) return <ErrorState message={error} onRetry={() => void load()} />;
   if (rows === null) return <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />;
-  if (rows.length === 0) return <EmptyState icon="📦" title={en.delivery.noAssignments} />;
+  if (rows.length === 0) return <EmptyState icon="package" title={en.delivery.noAssignments} />;
 
   return (
     <FlatList
@@ -58,6 +59,7 @@ export default function AssignedOrdersScreen({ navigation }: Props): React.JSX.E
             <Text style={styles.orderNo}>{en.orders.orderNo(item.orderNumber)}</Text>
             <Text style={[styles.statusTag, item.status === 'OFFERED' && styles.statusNew]}>{en.assignment[item.status] ?? item.status}</Text>
           </View>
+          {item.pickups?.length && item.status !== 'PICKED_UP' ? <Text style={styles.itemsCount}>{en.delivery.collectFrom}: {item.pickups.map((s) => [s.name, s.address].filter(Boolean).join(', ')).join(' + ')}</Text> : null}
           <Text style={styles.village}>{item.customer.village || item.customer.line1}</Text>
           <View style={styles.row}>
             <Text style={styles.itemsCount}>{en.delivery.itemsCount(item.items.length)}</Text>
@@ -70,7 +72,7 @@ export default function AssignedOrdersScreen({ navigation }: Props): React.JSX.E
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: radius.md, padding: space[3], gap: space[1] },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space[3], gap: space[1] },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   orderNo: { fontSize: t.base, fontWeight: '700', color: colors.ink },
   statusTag: { fontSize: t.xs, fontWeight: '600', color: colors.ink2 },

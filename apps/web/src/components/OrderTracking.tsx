@@ -1,13 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { OrderStatus, TrackingSnapshot } from '@fb/shared-types';
 import { call } from '@/lib/client';
-import { PUBLIC_API_URL, SOCKET_PATH } from '@/lib/env';
 import { minutesAgo } from '@/lib/format';
-import { dict, type Lang } from '@/lib/i18n';
+import { useLive } from '@/lib/use-live';
+import type { Lang } from '@/lib/i18n';
+import { pickNs } from '@/lib/i18n/pick';
+import { checkout as nsCheckout } from '@/lib/i18n/ns/checkout';
+import { common as nsCommon } from '@/lib/i18n/ns/common';
+import { order as nsOrder } from '@/lib/i18n/ns/order';
 import { Icon } from './icons';
+import { LiveMap, type Tiles } from './map/LiveMap';
 import { Badge } from './ui';
 
 /**
@@ -24,18 +29,18 @@ interface Live {
   at: string | null;
   status: OrderStatus;
   labelHi: string;
-  rider: { name: string | null; phone: string } | null;
+  rider: { name: string | null; phone: string | null } | null;
   etaMinutes: number | null;
+  to: TrackingSnapshot['destination'];
 }
 
-export function OrderTracking({ lang, orderNumber, initial }: { lang: Lang; orderNumber: string; initial: TrackingSnapshot | null }): React.ReactNode {
-  const t = dict(lang);
+export function OrderTracking({ lang, orderNumber, initial, map }: { lang: Lang; orderNumber: string; initial: TrackingSnapshot | null; map?: Tiles }): React.ReactNode {
+  const t = pickNs(lang, { checkout: nsCheckout, common: nsCommon, order: nsOrder });
   const router = useRouter();
   const [live, setLive] = useState<Live | null>(
-    initial ? { lat: initial.lat, lng: initial.lng, at: initial.lastPingAt, status: initial.status, labelHi: initial.labelHi, rider: initial.rider, etaMinutes: initial.etaMinutes } : null,
+    initial ? { lat: initial.lat, lng: initial.lng, at: initial.lastPingAt, status: initial.status, labelHi: initial.labelHi, rider: initial.rider, etaMinutes: initial.etaMinutes, to: initial.destination } : null,
   );
   const [now, setNow] = useState(() => Date.now());
-  const socketRef = useRef<{ disconnect: () => void } | null>(null);
 
   // Har 15 s pe sirf "kitna purana" dobara ginte hain (koi network call nahi).
   useEffect(() => {
@@ -43,66 +48,32 @@ export function OrderTracking({ lang, orderNumber, initial }: { lang: Lang; orde
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    let stopped = false;
-    let poll: ReturnType<typeof setInterval> | null = null;
-
-    async function connect(): Promise<void> {
-      try {
-        const { token } = await (await fetch('/api/socket-token', { credentials: 'same-origin' })).json().then((j: { data?: { token: string } }) => j.data ?? { token: '' });
-        if (!token || stopped) return startPolling();
-        const { io } = await import('socket.io-client');
-        // The page may have been left while the library was loading — the cleanup has already
-        // run, so a socket opened now would live on and keep refreshing a page nobody is on.
-        if (stopped) return;
-        const socket = io(PUBLIC_API_URL, {
-          path: SOCKET_PATH,
-          transports: ['websocket', 'polling'],
-          auth: { token },
-          reconnectionAttempts: 5,
-        });
-        socketRef.current = socket;
-        socket.on('tracking.snapshot', (s: TrackingSnapshot) => {
-          if (s.orderNumber !== orderNumber) return;
-          setLive({ lat: s.lat, lng: s.lng, at: s.lastPingAt, status: s.status, labelHi: s.labelHi, rider: s.rider, etaMinutes: s.etaMinutes });
-          setNow(Date.now());
-        });
-        socket.on('delivery.location.updated', (e: { orderNumber: string; lat: number; lng: number; at: string }) => {
-          if (e.orderNumber !== orderNumber) return;
-          setLive((p) => (p ? { ...p, lat: e.lat, lng: e.lng, at: e.at } : p));
-          setNow(Date.now());
-        });
-        socket.on('order.status.updated', (e: { orderNumber: string; status: OrderStatus; labelHi: string }) => {
-          if (e.orderNumber !== orderNumber) return;
-          setLive((p) => (p ? { ...p, status: e.status, labelHi: e.labelHi } : p));
-          router.refresh();
-        });
-        socket.on('connect_error', () => startPolling());
-      } catch {
-        startPolling();
-      }
-    }
-
-    function startPolling(): void {
-      if (poll || stopped) return;
-      poll = setInterval(async () => {
-        try {
-          const s = await call<TrackingSnapshot>(`/orders/${orderNumber}/track`);
-          setLive({ lat: s.lat, lng: s.lng, at: s.lastPingAt, status: s.status, labelHi: s.labelHi, rider: s.rider, etaMinutes: s.etaMinutes });
-          setNow(Date.now());
-        } catch {
-          /* network hiccup — agli baar phir koshish */
-        }
-      }, 20_000);
-    }
-
-    void connect();
-    return () => {
-      stopped = true;
-      if (poll) clearInterval(poll);
-      socketRef.current?.disconnect();
-    };
-  }, [orderNumber, router]);
+  const show = (s: TrackingSnapshot): void => {
+    if (s.orderNumber !== orderNumber) return;
+    setLive({ lat: s.lat, lng: s.lng, at: s.lastPingAt, status: s.status, labelHi: s.labelHi, rider: s.rider, etaMinutes: s.etaMinutes, to: s.destination });
+    setNow(Date.now());
+  };
+  const ask = (): void => void call<TrackingSnapshot>(`/orders/${orderNumber}/track`).then(show, () => undefined);
+  useLive(
+    {
+      'tracking.snapshot': (p) => show(p as TrackingSnapshot),
+      'delivery.location.updated': (p) => {
+        const e = p as { orderNumber: string; lat: number; lng: number; at: string };
+        if (e.orderNumber !== orderNumber) return;
+        setLive((o) => (o ? { ...o, lat: e.lat, lng: e.lng, at: e.at } : o));
+        setNow(Date.now());
+      },
+      'order.status.updated': (p) => {
+        const e = p as { orderNumber: string; status: OrderStatus; labelHi: string };
+        if (e.orderNumber !== orderNumber) return;
+        setLive((o) => (o ? { ...o, status: e.status, labelHi: e.labelHi } : o));
+        ask(); // a rider who has just taken it
+        router.refresh();
+      },
+    },
+    ask,
+    20_000,
+  );
 
   if (!live) return null;
   const ageMs = live.at ? now - new Date(live.at).getTime() : Number.POSITIVE_INFINITY;
@@ -117,28 +88,29 @@ export function OrderTracking({ lang, orderNumber, initial }: { lang: Lang; orde
         {stale ? <Badge tone="muted">{mins !== null ? t.order.stale(mins) : t.common.loading}</Badge> : <Badge tone="ok">● {t.order.live}</Badge>}
       </div>
 
-      {live.lat !== null && live.lng !== null ? (
-        <div className={`rounded border border-line p-3 ${stale ? 'bg-paper-2 text-ink-2' : ''}`}>
-          <p className="text-base text-ink-2">
-            <Icon name="scooter" size={16} className="mr-1 inline text-em-700" />{live.lat.toFixed(4)}, {live.lng.toFixed(4)}
-          </p>
-          <a
-            className="text-base font-semibold text-em-700 underline"
-            href={`https://www.google.com/maps/search/?api=1&query=${live.lat},${live.lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t.order.track}
-          </a>
-        </div>
+      {live.rider && live.lat !== null && live.lng !== null ? (
+        <LiveMap
+          lang={lang}
+          map={map}
+          label={t.order.track}
+          height={260}
+          trip={{ kind: 'ORDER', no: orderNumber, leg: live.status }}
+          markers={[
+            ...(live.to.lat !== null && live.to.lng !== null ? [{ lat: live.to.lat, lng: live.to.lng, kind: 'pin' as const, label: t.order.yourPlace }] : []),
+            { lat: live.lat, lng: live.lng, kind: 'rider', label: live.rider.name ?? t.order.rider, stale },
+          ]}
+        />
       ) : null}
 
       {live.rider ? (
         <p className="text-base">
           {t.order.rider}: <span className="font-semibold">{live.rider.name ?? '—'}</span>{' '}
-          <a className="font-semibold text-em-700" href={`tel:+91${live.rider.phone}`}>
-            <Icon name="phone" size={15} className="inline" /> {t.order.callRider}
-          </a>
+          {/* C75 — the API sends the rider's number only while the owner allows it */}
+          {live.rider.phone ? (
+            <a className="font-semibold text-em-700" href={`tel:+91${live.rider.phone}`}>
+              <Icon name="phone" size={15} className="inline" /> {t.order.callRider}
+            </a>
+          ) : null}
         </p>
       ) : null}
       {live.etaMinutes !== null ? <p className="text-base text-ink-2">{t.checkout.eta(live.etaMinutes)}</p> : null}

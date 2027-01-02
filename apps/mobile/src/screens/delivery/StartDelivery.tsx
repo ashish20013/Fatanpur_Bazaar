@@ -3,14 +3,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AssignmentView } from '@fb/shared-types';
 import type { DeliveryStackParamList } from '../../navigation/DeliveryStack';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { LocationTracker } from '../../services/location';
 import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
 import { colors, space, type as t } from '../../theme/tokens';
-import { en } from '../../i18n/en';
+import { useRiderDict } from '../../store/lang';
 
 /** OUT_FOR_DELIVERY transition (A18) — the location watch is already running since ACCEPTED. */
 export default function StartDeliveryScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'StartDelivery'>): React.JSX.Element {
+  const en = useRiderDict(); // C28 — Hindi by default, rider's own switch
   const { assignmentId } = route.params;
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export default function StartDeliveryScreen({ route, navigation }: NativeStackSc
       const all = await api.get<AssignmentView[]>('/delivery/assignments');
       const a = all.find((x) => x.id === assignmentId);
       await api.post(`/delivery/assignments/${assignmentId}/start`, {});
-      await LocationTracker.start(assignmentId);
+      await LocationTracker.sync();
       navigation.replace('LiveLocation', { assignmentId, orderNumber: a?.orderNumber ?? '' });
     } catch (e) {
       setError(errText(e, true));
@@ -33,7 +35,7 @@ export default function StartDeliveryScreen({ route, navigation }: NativeStackSc
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.icon}>🏍️</Text>
+      <Icon name="motorbike" size={48} color={colors.ink3} />
       <Text style={styles.help}>{en.delivery.pickedUpHelp}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={{ height: space[6] }} />

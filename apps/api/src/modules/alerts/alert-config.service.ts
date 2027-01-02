@@ -36,7 +36,7 @@ interface Def {
  * The defaults the task set out, in one place:
  *   rider incoming-order alert — persistent until an action or expiry
  *   admin / supervisor info alert — 10 seconds
- *   unassigned escalation — 2 minutes
+ *   unassigned escalation — 4 minutes (four rings a minute apart, C299)
  * all of them changeable from the panel.
  */
 const DEFS: Def[] = [
@@ -52,8 +52,10 @@ const DEFS: Def[] = [
   // ── timing (seconds) ──
   { key: 'alert_offer_expiry_sec', type: 'int', value: '120', label: 'Incoming order alert expires after (s, 0 = never)' },
   { key: 'alert_info_dismiss_sec', type: 'int', value: '10', label: 'Admin / supervisor alert auto-dismiss (s)' },
-  { key: 'alert_escalation_sec', type: 'int', value: '120', label: 'Escalate an unassigned order after (s)' },
+  { key: 'alert_escalation_sec', type: 'int', value: '240', label: 'Escalate an unassigned order after (s)' },
   { key: 'alert_escalation_repeat_sec', type: 'int', value: '300', label: 'Repeat the escalation every (s, 0 = once)' },
+  { key: 'alert_escalation_stop_hours', type: 'int', value: '6', label: 'Stop repeating after an order has waited (hours, 0 = never stop)' },
+  { key: 'alert_escalation_ack_quiet_min', type: 'int', value: '30', label: 'Stay quiet after someone says they are arranging it (minutes)' },
   { key: 'alert_retry_sec', type: 'int', value: '60', label: 'Retry a failed notification after (s)' },
 
   // ── behaviour ──
@@ -92,6 +94,8 @@ export interface AlertConfig {
   infoDismissSec: number;
   escalationSec: number;
   escalationRepeatSec: number;
+  escalationStopHours: number;
+  escalationAckQuietMin: number;
   retrySec: number;
   ringtone: boolean;
   vibration: boolean;
@@ -154,6 +158,8 @@ export class AlertConfigService {
       infoDismissSec: Math.max(0, await int('alert_info_dismiss_sec')),
       escalationSec: Math.max(0, await int('alert_escalation_sec')),
       escalationRepeatSec: Math.max(0, await int('alert_escalation_repeat_sec')),
+      escalationStopHours: Math.max(0, await int('alert_escalation_stop_hours')),
+      escalationAckQuietMin: Math.max(0, await int('alert_escalation_ack_quiet_min')),
       retrySec: Math.max(0, await int('alert_retry_sec')),
       ringtone: await bool('alert_ringtone'),
       vibration: await bool('alert_vibration'),

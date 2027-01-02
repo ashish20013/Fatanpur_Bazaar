@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import { KNEX } from '../../database/knex.provider';
 import { AppError, CommitThenThrow, conflict, notFound } from '../../common/errors';
 import { fromPaise, toPaise } from '../../common/utils/money';
-import { hhmmToMinutes, istDate, istMinutes, minutesToHhmm } from '../../common/utils/time';
+import { hhmmToMinutes, istDate, istMinutes, minutesToHhmm, dateOnly } from '../../common/utils/time';
 import type { AuthUser } from '../../common/types';
 import { buildSlots } from '../../domain/slots';
 import { SettingsService } from '../settings/settings.service';
@@ -53,22 +53,20 @@ export class ServicesService implements OnModuleInit {
     if (to === 'IN_PROGRESS') await trx('service_bookings').where({ order_id: order.id }).update({ started_at: trx.fn.now() });
     if (to === 'SCHEDULED') {
       const b = await trx('service_bookings').where({ order_id: order.id }).first('scheduled_date', 'slot_start');
-      if (b) await this.notify.send({ userId: order.customer_id, type: 'service.scheduled', title: 'सेवा का समय तय', body: `${String(b.scheduled_date).slice(0, 10)} को ${String(b.slot_start).slice(0, 5)} बजे।`, linkUrl: `/mera/order/${order.order_number}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `sched:${order.order_number}:${b.scheduled_date}:${b.slot_start}` }, trx);
+      if (b) await this.notify.send({ userId: order.customer_id, type: 'service.scheduled', title: 'सेवा का समय तय', body: `${dateOnly(b.scheduled_date)} को ${String(b.slot_start).slice(0, 5)} बजे।`, linkUrl: `/mera/order/${order.order_number}`, channels: ['IN_APP', 'PUSH'], dedupeKey: `sched:${order.order_number}:${b.scheduled_date}:${b.slot_start}` }, trx);
     }
   }
 
   async slots(slug: string, date: string): Promise<unknown> {
     const p = await this.db('products').where({ slug, item_type: 'SERVICE', is_available: 1 }).first('id');
     if (!p) throw notFound();
-    const booked = (await this.db('service_bookings as b').join('orders as o', 'o.id', 'b.order_id').where('b.scheduled_date', date).whereNotIn('o.status', ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED']).groupBy('b.slot_start').select('b.slot_start').count({ n: '*' })) as { slot_start: string; n: number }[];
-    const bookedByStart: Record<string, number> = {};
-    for (const r of booked) bookedByStart[String(r.slot_start).slice(0, 5)] = Number(r.n);
+    const load = await this.records.dayLoad(Number(p.id), date);
     return buildSlots({
       open: await this.settings.str('service_open_time', '08:00'),
       close: await this.settings.str('service_close_time', '19:00'),
       slotMinutes: await this.settings.int('service_slot_minutes', 120),
-      technicians: await this.records.technicianCount(),
-      bookedByStart,
+      technicians: load.size,
+      bookedByStart: load.bookedByStart,
       isToday: date === istDate(),
       nowMinutes: istMinutes(),
     });
@@ -130,12 +128,11 @@ export class ServicesService implements OnModuleInit {
     const max = await this.settings.int('max_reschedules', 2);
     if (booking.reschedule_count >= max) throw new AppError('BUSINESS_RULE', { reason: `समय ${max} बार से ज़्यादा नहीं बदल सकते` });
     const cutoffH = await this.settings.int('reschedule_cutoff_hours', 2);
-    const slotAt = new Date(`${String(booking.scheduled_date).slice(0, 10)}T${String(booking.slot_start).slice(0, 5)}:00+05:30`).getTime();
+    const slotAt = new Date(`${dateOnly(booking.scheduled_date)}T${String(booking.slot_start).slice(0, 5)}:00+05:30`).getTime();
     if (isOwner && slotAt - Date.now() < cutoffH * 3600_000) throw new AppError('BUSINESS_RULE', { reason: `स्लॉट से ${cutoffH} घंटे पहले तक ही समय बदल सकते हैं` });
     const slotMin = await this.settings.int('service_slot_minutes', 120);
     await this.db.transaction(async (trx) => {
-      const [{ n }] = (await trx('service_bookings').where({ scheduled_date: date, slot_start: `${start}:00` }).whereNot({ id: booking.id }).forUpdate().count({ n: '*' })) as { n: number }[];
-      if (Number(n) >= (await this.records.technicianCount(trx))) throw new AppError('SLOT_UNAVAILABLE');
+      await this.records.assertRoom(trx, booking.order_id, date, start, booking.id);
       await trx('service_bookings').where({ id: booking.id }).update({ scheduled_date: date, slot_start: `${start}:00`, slot_end: `${minutesToHhmm(hhmmToMinutes(start) + slotMin)}:00`, reschedule_count: booking.reschedule_count + 1 });
     });
     if (booking.technician_id) await this.notify.send({ userId: booking.technician_id, type: 'service.rescheduled', title: 'सेवा का समय बदला', body: `${booking.order_number}: ${date} ${start}`, channels: ['IN_APP', 'PUSH'] });

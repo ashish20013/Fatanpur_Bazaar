@@ -1,11 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
-import type { MeResponse } from '@fb/shared-types';
-import { setStaffMode } from '../services/storage';
+import { Alert, AppState, type AppStateStatus } from 'react-native';
+import type { AuthResponse, MailConfirm, MeResponse, MfaChallenge, Role } from '@fb/shared-types';
+import { getWorkRole, setStaffMode, setWorkRole } from '../services/storage';
+import { expectOtp } from '../services/otpFill';
 import { AuthApi } from '../services/auth';
-import { onUnauthorized, restoreTokens } from '../services/api';
-import { connectSocket, disconnectSocket } from '../services/socket';
-import { registerDeviceToken } from '../services/fcm';
+import { actingRole, api, onUnauthorized, restoreTokens, setActingRole } from '../services/api';
+import { connectSocket, disconnectSocket, rejoinSocket } from '../services/socket';
+import { deactivateDeviceToken, registerDeviceToken } from '../services/fcm';
 
 type Status = 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -31,8 +32,18 @@ interface AuthContextValue {
   clearJustRegistered: () => void;
   /** A2 send OTP. Throws ApiError on failure — the screen shows `messageHi` directly. */
   sendOtp: (phone: string, purpose?: 'LOGIN' | 'STAFF_LOGIN') => Promise<{ expiresIn: number; resendAfter: number }>;
-  verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string) => Promise<VerifyResult>;
+  verifyOtp: (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge>;
+  sendMail: (email: string) => Promise<{ expiresIn: number; resendAfter: number }>;
+  verifyMail: (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL') => Promise<VerifyResult | MfaChallenge | MailConfirm>;
+  /** C315 — the answer to MailConfirm */
+  confirmMail: (ticket: string, answer: { otp: string } | { fresh: true }) => Promise<VerifyResult | MfaChallenge>;
+  /** Adds a proved number. True when that number already had an account and he is in it now. */
+  linkPhone: (phone: string, otp: string) => Promise<boolean>;
+  /** C268 — staff with the second lock: the code from the authenticator app. Not logged in until `enter` is called. */
+  passLock: (challenge: MfaChallenge, code: string) => Promise<{ backupCodes?: string[]; enter: () => Promise<VerifyResult> }>;
   logout: () => Promise<void>;
+  /** C292 — open another of his kinds of work. Throws when the server does not answer or he no longer holds it. */
+  workAs: (role: Role) => Promise<void>;
   /** Re-pulls /auth/me — used on resume and after anything that could change role/permissions. */
   refreshMe: () => Promise<void>;
 }
@@ -66,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     bootstrapped.current = true;
     void (async () => {
       const hadTokens = await restoreTokens();
+      setActingRole(await getWorkRole());
       // A5 non-negotiable: role is ALWAYS re-verified against the server on cold start —
       // never trusted from anything cached locally.
       if (hadTokens) await loadMe();
@@ -75,12 +87,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
 
   useEffect(() => {
     // A refresh-token reuse/expiry anywhere in the app funnels through this listener.
-    return onUnauthorized(() => {
+    return onUnauthorized((why) => {
+      if (why) Alert.alert(why);
       setUser(null);
       setStatus('unauthenticated');
       disconnectSocket();
     });
   }, []);
+
+  // v2 P6a-2 — "online" while the app is open: the socket says so, and a small ping every 45 s covers the
+  // moments the socket cannot connect (weak network). Stops in the background and when logged out.
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    const ping = (): void => {
+      if (AppState.currentState === 'active') void api.post('/presence/ping', {}).catch(() => undefined);
+    };
+    ping();
+    const timer = setInterval(ping, 45_000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') ping();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [status]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
@@ -89,7 +120,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     return () => sub.remove();
   }, [status, loadMe]);
 
-  const sendOtp = useCallback((phone: string, purpose: 'LOGIN' | 'STAFF_LOGIN' = 'LOGIN') => AuthApi.sendOtp(phone, purpose), []);
+  const sendOtp = useCallback(async (phone: string, purpose: 'LOGIN' | 'STAFF_LOGIN' = 'LOGIN') => {
+    await expectOtp();
+    return AuthApi.sendOtp(phone, purpose);
+  }, []);
+
+  const enter = useCallback(async (res: AuthResponse): Promise<VerifyResult> => {
+    // Provisional: everything /auth/me adds is either cosmetic (referral code) or permission
+    // data that only staff screens read, and those re-read it on mount.
+    const provisional: MeResponse = {
+      ...res.user,
+      permissions: [],
+      referralCode: null,
+      phoneVerified: Boolean(res.user.phone),
+      email: null,
+      isGlobalAdmin: false,
+    };
+    setUser(provisional);
+    setStatus('authenticated');
+    connectSocket();
+    void registerDeviceToken();
+
+    // Best-effort, in this order: the real profile, then the guest cart merge. Neither may throw.
+    setJustRegistered(res.isNewUser);
+    const me = await AuthApi.me().catch(() => null);
+    if (me) setUser(me);
+    return { user: me ?? provisional, isNewUser: res.isNewUser };
+  }, []);
 
   /**
    * OTP → session. Returns the signed-in user, and `isNewUser` so the screen can send a
@@ -109,31 +166,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
    * afterwards, best-effort. If that fetch fails the person is in the shop with a provisional
    * profile and the next resume refreshes it.
    */
-  const verifyOtp = useCallback(async (phone: string, otp: string, name?: string, referralCode?: string): Promise<VerifyResult> => {
-    const res = await AuthApi.verifyOtp(phone, otp, name, referralCode);
+  const verifyOtp = useCallback(async (phone: string, otp: string, name?: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult | MfaChallenge> => {
+    const res = await AuthApi.verifyOtp(phone, otp, name, referralCode, referralSource);
+    return 'mfa' in res ? res : enter(res);
+  }, [enter]);
 
-    // Provisional: everything /auth/me adds is either cosmetic (referral code) or permission
-    // data that only staff screens read, and those re-read it on mount.
-    const provisional: MeResponse = {
-      ...res.user,
-      permissions: [],
-      referralCode: null,
-      phoneVerified: true,
-      isGlobalAdmin: false,
-    };
-    setUser(provisional);
-    setStatus('authenticated');
-    connectSocket();
-    void registerDeviceToken();
+  const sendMail = useCallback(async (email: string) => {
+    await expectOtp(); // for the code copied in the mail app
+    return AuthApi.sendMail(email);
+  }, []);
+  const verifyMail = useCallback(async (email: string, otp: string, referralCode?: string, referralSource?: 'LINK' | 'CODE' | 'INSTALL'): Promise<VerifyResult | MfaChallenge | MailConfirm> => {
+    const res = await AuthApi.verifyMail(email, otp, referralCode, referralSource);
+    return 'mfa' in res || 'confirm' in res ? res : enter(res);
+  }, [enter]);
+  const confirmMail = useCallback(async (ticket: string, answer: { otp: string } | { fresh: true }): Promise<VerifyResult | MfaChallenge> => {
+    const res = await AuthApi.confirmMail(ticket, answer);
+    return 'mfa' in res ? res : enter(res);
+  }, [enter]);
+  const linkPhone = useCallback(async (phone: string, otp: string): Promise<boolean> => {
+    const res = await AuthApi.linkPhone(phone, otp);
+    if (res.switched) {
+      disconnectSocket();
+      await enter({ ...res, isNewUser: false });
+    } else await loadMe();
+    return res.switched;
+  }, [enter, loadMe]);
 
-    // Best-effort, in this order: the real profile, then the guest cart merge. Neither may throw.
-    setJustRegistered(res.isNewUser);
-    const me = await AuthApi.me().catch(() => null);
-    if (me) setUser(me);
-    return { user: me ?? provisional, isNewUser: res.isNewUser };
+  const passLock = useCallback(async (challenge: MfaChallenge, code: string) => {
+    const res = await AuthApi.passLock(challenge.ticket, code, challenge.mfa === 'SETUP');
+    return { backupCodes: res.backupCodes, enter: () => enter(res) };
+  }, [enter]);
+  const workAs = useCallback(async (role: Role) => {
+    const before = actingRole();
+    setActingRole(role);
+    let me: MeResponse;
+    try {
+      me = await AuthApi.me();
+    } catch (e) {
+      setActingRole(before);
+      throw e;
+    }
+    // taken from him meanwhile: the server answers with his main role, and that is where he goes
+    await setWorkRole(me.role);
+    await setStaffMode('staff');
+    setActingRole(me.role);
+    setUser(me);
+    rejoinSocket();
   }, []);
 
   const logout = useCallback(async () => {
+    // first, while the session still counts: this phone must not ring for him any more
+    await deactivateDeviceToken().catch(() => undefined);
     await AuthApi.logout();
     setUser(null);
     setStatus('unauthenticated');
@@ -142,6 +225,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     // ⚠️ Forget which side of the app was in use. The shop's phone is shared — a rider logging
     // in after the owner must not be dropped into whatever the owner last had open.
     await setStaffMode(null);
+    await setWorkRole(null);
+    setActingRole(null);
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -152,10 +237,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       clearJustRegistered: () => setJustRegistered(false),
       sendOtp,
       verifyOtp,
+      sendMail,
+      verifyMail,
+      confirmMail,
+      linkPhone,
+      passLock,
       logout,
+      workAs,
       refreshMe: () => loadMe().then(() => undefined),
     }),
-    [status, user, justRegistered, sendOtp, verifyOtp, logout, loadMe],
+    [status, user, justRegistered, sendOtp, verifyOtp, sendMail, verifyMail, confirmMail, linkPhone, passLock, logout, workAs, loadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

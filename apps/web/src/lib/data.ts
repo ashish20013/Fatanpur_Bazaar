@@ -1,5 +1,7 @@
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import type { CartView, HomeResponse, MeResponse, VillageOption } from '@fb/shared-types';
-import { api, safeApi } from './api';
+import { api, ApiError, apiPaged, safeApi, type Paged } from './api';
 import { accessToken, guestKey } from './session';
 
 /**
@@ -9,6 +11,8 @@ import { accessToken, guestKey } from './session';
 export interface PublicSettings {
   supportPhone: string;
   whatsapp: string;
+  /** support email (C75 — the contact when the shop number is hidden) */
+  email: string;
   deliveryFee: string;
   minOrder: string;
   freeDeliveryAbove: string;
@@ -23,6 +27,8 @@ export interface PublicSettings {
   defaultDistrict: string;
   defaultPincode: string;
   requireLocation: boolean;
+  /** A52 — map tiles (C73) and the GPS rules for a delivery pin (§11.2/11.4). */
+  map: { tileUrl: string; attribution: string; gpsReadings: number; gpsMaxAgeSec: number; gpsThresholdM: number };
   /** The thin strip under the header. The shopkeeper owns all of it from Settings. */
   strip: { enabled: boolean; imageUrl: string | null; title: string | null; subtitle: string | null };
   /** Footer credit line — name, e-mail and optional site, all editable from the admin panel. */
@@ -34,14 +40,18 @@ export interface PublicSettings {
   raw: Record<string, string | null>;
 }
 
+/** Dropped by the BFF when the panel saves settings, so a switch shows at once. */
+export const SETTINGS_TAG = 'settings';
 const FALLBACK: Record<string, string | null> = {};
 
 export async function getSettings(): Promise<PublicSettings> {
-  const raw = await safeApi<Record<string, string | null>>('/content/settings', FALLBACK, 300);
+  const raw = await safeApi<Record<string, string | null>>('/content/settings', FALLBACK, 300, [SETTINGS_TAG]);
   const s = (k: string, d = ''): string => raw[k] ?? d;
   return {
     supportPhone: s('support_phone'),
+    // C75 — the API sends support_phone only while the owner shows it; WhatsApp + email are the contact otherwise
     whatsapp: s('whatsapp_number', s('support_phone')),
+    email: s('email'),
     deliveryFee: s('delivery_fee', '20.00'),
     minOrder: s('min_order', '99.00'),
     freeDeliveryAbove: s('free_delivery_above', '299.00'),
@@ -54,6 +64,13 @@ export async function getSettings(): Promise<PublicSettings> {
     defaultDistrict: s('default_district', 'प्रतापगढ़') || 'प्रतापगढ़',
     defaultPincode: s('default_pincode', ''),
     requireLocation: s('require_location', '1') === '1',
+    map: {
+      tileUrl: /^https:\/\/[^\s"'<>]+\{z\}[^\s"'<>]*\{x\}[^\s"'<>]*\{y\}/.test(s('map_tile_url')) ? s('map_tile_url') : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: s('map_tile_attribution', '© OpenStreetMap contributors') || '© OpenStreetMap contributors',
+      gpsReadings: Math.min(10, Math.max(1, Number(s('gps_readings', '3')) || 3)),
+      gpsMaxAgeSec: Math.min(600, Math.max(10, Number(s('gps_max_age_sec', '120')) || 120)),
+      gpsThresholdM: Math.min(5000, Math.max(20, Number(s('gps_accuracy_threshold_m', '500')) || 500)),
+    },
     strip: {
       enabled: s('strip_enabled', '1') === '1',
       imageUrl: s('strip_image_url') || null,
@@ -87,6 +104,8 @@ export async function getHome(lang: 'hi' | 'en' = 'hi'): Promise<HomeResponse> {
     popular: h.popular ?? [],
     categories: h.categories ?? [],
     roots: h.roots ?? [],
+    howVideos: h.howVideos ?? [],
+    rail: h.rail ?? h.roots ?? [],
     sections: h.sections ?? [],
   };
 }
@@ -107,18 +126,65 @@ export async function getCart(): Promise<CartView | null> {
   }
 }
 
-export async function getMe(): Promise<MeResponse | null> {
+/** The signed-in user. Request-scoped `cache`: layout, page and staffLang() share one API call. */
+const loadMe = cache(async (): Promise<{ me: MeResponse | null; down: unknown }> => {
   const token = await accessToken();
-  if (!token) return null;
+  if (!token) return { me: null, down: null };
   try {
-    return await api<MeResponse>('/auth/me', { token });
-  } catch {
-    return null;
+    return { me: await api<MeResponse>('/auth/me', { token }), down: null };
+  } catch (e) {
+    // say why in the server log (never the token)
+    console.warn('getMe failed:', e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : String(e).slice(0, 200));
+    return { me: null, down: e instanceof ApiError && (e.status === 401 || e.status === 403) ? null : e };
   }
+});
+/** Who is looking, for a page that also works for a guest. */
+export async function getMe(): Promise<MeResponse | null> {
+  return (await loadMe()).me;
+}
+/**
+ * v2 P12a — the same for a page that needs a login: null means "log in". When the server is only busy or restarting he IS
+ * signed in; that is an error page with "try again", not the login page and another OTP.
+ */
+export async function getMeOrFail(): Promise<MeResponse | null> {
+  const { me, down } = await loadMe();
+  if (down) throw down;
+  return me;
 }
 
 /** Authed GET — dashboard pages isi se data lete hain. */
 export async function authed<T>(path: string): Promise<T> {
-  const token = await accessToken();
-  return api<T>(path, { token });
+  try {
+    return await authedRaw<T>(path);
+  } catch (e) {
+    // Signed in but not allowed here (a supervisor opening a page he was not given): "not found", not a crash page.
+    if (e instanceof ApiError && e.status === 403) notFound();
+    throw e;
+  }
 }
+/** The same for a list with pages. */
+export async function authedPaged<T>(path: string): Promise<Paged<T>> {
+  try {
+    return await apiPaged<T>(path, { token: await accessToken() });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 403) notFound();
+    throw e;
+  }
+}
+/** The same, for a page that explains a 403 itself. */
+export async function authedRaw<T>(path: string): Promise<T> {
+  return api<T>(path, { token: await accessToken() });
+}
+
+/** v2 P3d — shops for the dukan patti and testimonials for the band above the footer (5 min). */
+export function getShops(): Promise<import('@fb/shared-types').ShopCard[]> {
+  return safeApi('/catalog/shops', [], 300);
+}
+/** C313 — everybody accepted who sells or works here, for the "our shops" line. */
+export function getPartners(): Promise<import('@fb/shared-types').PartnerCard[]> {
+  return safeApi('/catalog/partners', [], 300);
+}
+export function getTestimonials(): Promise<import('@fb/shared-types').Testimonial[]> {
+  return safeApi('/content/testimonials', [], 300);
+}
+

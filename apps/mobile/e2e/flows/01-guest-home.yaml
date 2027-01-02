@@ -1,0 +1,16 @@
+# Bina login: app khule, home ke category blocks dikhen, "खरीदें" login par le jaaye (app me cart login ke baad).
+appId: com.fatanpurbazaar.app
+name: 01 guest home
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "किराना"
+    timeout: 90000
+- assertVisible: "होम"
+- takeScreenshot: 01-home
+- tapOn: "खरीदें"
+- extendedWaitUntil:
+    visible: "OTP भेजें"
+    timeout: 20000
+- takeScreenshot: 01-buy-needs-login

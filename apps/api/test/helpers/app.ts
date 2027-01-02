@@ -9,6 +9,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import type { Knex } from 'knex';
 import type { AddressInfo } from 'node:net';
+import { clientScope } from '../../src/common/client';
+import { JSON_BODY } from '../../src/common/utils/json';
 import { AppModule } from '../../src/app.module';
 import { KNEX } from '../../src/database/knex.provider';
 import { CACHE, type ICacheProvider } from '../../src/common/cache/cache.provider';
@@ -35,8 +37,9 @@ export async function createTestApp(): Promise<TestApp> {
     bodyParser: false,
     logger: false,
   });
+  app.use(clientScope);
   app.use(cookieParser());
-  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('json', JSON_BODY);
   app.useBodyParser('urlencoded', { limit: '1mb', extended: false });
   app.enableCors({ origin: true, credentials: true });
   app.setGlobalPrefix('v1');
@@ -80,6 +83,8 @@ export interface RequestOpts {
   body?: unknown;
   headers?: Record<string, string>;
   idempotencyKey?: string;
+  /** Exact bytes to send (signed webhooks) — wins over `body`. */
+  raw?: string;
 }
 
 /** Every route lives under /v1 (main.ts setGlobalPrefix). */
@@ -90,7 +95,7 @@ export async function apiRequest<T = unknown>(baseUrl: string, method: string, p
   const res = await fetch(`${baseUrl}/v1${path}`, {
     method,
     headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body: opts.raw !== undefined ? opts.raw : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
   const text = await res.text();
   let body: ApiEnvelope<T>;

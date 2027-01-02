@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ORDER_STATUS_LABEL_EN, type OrderStatus } from '@fb/shared-types';
-import { api, ApiError, errText } from '../../services/api';
+import { api, errText } from '../../services/api';
 import { Money } from '../../components/Money';
 import { Skeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
@@ -92,9 +92,11 @@ export default function StaffDashboardScreen(): React.JSX.Element {
       <View style={styles.card}>
         {data.last7Days.map((d) => (
           <View key={d.date} style={styles.rowBetween}>
-            <Text style={styles.rowLabel}>{d.date}</Text>
-            <Text style={styles.rowLabel}>{en.staff.ordersN(d.orders)}</Text>
-            <Money value={d.gmv} size={t.sm} />
+            <Text style={[styles.rowLabel, styles.col]}>{d.date}</Text>
+            <Text style={[styles.rowLabel, styles.col]}>{en.staff.ordersN(d.orders)}</Text>
+            <View style={styles.money}>
+              <Money value={d.gmv} size={t.sm} />
+            </View>
           </View>
         ))}
       </View>
@@ -149,4 +151,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius.md, padding: space[3], gap: space[2] },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2] },
   rowLabel: { fontSize: t.sm, color: colors.ink2 },
+  col: { flex: 1 },
+  money: { width: 80, alignItems: 'flex-end' },
 });

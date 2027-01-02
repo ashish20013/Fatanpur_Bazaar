@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ORDER_STATUS_LABEL_EN, type OrderStatus, type OrderSummary, type SalesReport } from '@fb/shared-types';
-import { apiPaged } from '@/lib/api';
-import { authed } from '@/lib/data';
+import { ORDER_STATUS_LABEL_EN, type OrderStatus, type OrderSummary } from '@fb/shared-types';
+import { ApiError } from '@/lib/api';
+import { authed, authedPaged, authedRaw } from '@/lib/data';
 import { formatDate, rupees } from '@/lib/format';
 import { dict, type Lang } from '@/lib/i18n';
-import { accessToken } from '@/lib/session';
 import { Badge, EmptyState, buttonClass } from '../ui';
 import { Pagination } from '../list';
 import { StatCard, TableWrap, Td, Th } from './table';
@@ -30,7 +29,12 @@ interface DashboardData {
 
 export async function DashboardScreen({ lang, base }: { lang: Lang; base: string }): Promise<ReactNode> {
   const t = dict(lang);
-  const d = await authed<DashboardData>('/admin/dashboard');
+  // the first page after login: someone the owner has not given the figures to still lands on his menu
+  const d = await authedRaw<DashboardData>('/admin/dashboard').catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 403) return null;
+    throw e;
+  });
+  if (!d) return <EmptyState icon="layout-dashboard" title={t.staff.dashboard} body={t.staff.noFigures} />;
   const open = Object.entries(d.openOrders).reduce((a, [, n]) => a + n, 0);
   return (
     <div className="space-y-4">
@@ -48,12 +52,12 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
         />
         <StatCard label={t.account.prescriptions} value={d.prescriptionsPending} />
         <StatCard label={t.staff.areaRequests} value={d.villages.mostRequestedInactive.length} href="/admin/area-requests" />
-        <StatCard label={t.staff.villages} value={d.villages.top.length} href={`${base}/villages`} />
+        <StatCard label={t.staff.villagesWithOrders} value={d.villages.top.length} href={`${base}/villages`} />
       </div>
 
       <section>
         <h2 className="mb-2 text-lg">{t.staff.reports}</h2>
-        <TableWrap>
+        <TableWrap compact>
           <thead>
             <tr>
               <Th>{t.order.placedAt}</Th>
@@ -76,8 +80,9 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
       {/* A8.11 — teen list jo admin ko har hafte dekhni hain */}
       <section className="grid gap-3 md:grid-cols-3">
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Villages with the most orders</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.topVillages}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.top.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.top.map((v) => (
               <li key={v.name}>
                 {v.name} · <span className="tabular-nums">{v.orderCount}</span>
@@ -86,16 +91,18 @@ export async function DashboardScreen({ lang, base }: { lang: Lang; base: string
           </ul>
         </div>
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Active villages with 0 orders</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.zeroVillages}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.zeroActive.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.zeroActive.map((v) => (
               <li key={v.name}>{v.name}</li>
             ))}
           </ul>
         </div>
         <div className="fb-card p-3">
-          <h3 className="mb-1 text-body font-bold">Most-requested closed villages</h3>
+          <h3 className="mb-1 text-body font-bold">{t.staff.topRequests}</h3>
           <ul className="text-base text-ink-2">
+            {d.villages.mostRequestedInactive.length ? null : <li className="text-ink-3">{t.staff.noneYet}</li>}
             {d.villages.mostRequestedInactive.map((v) => (
               <li key={v.villageGuess}>
                 {v.villageGuess} · <span className="tabular-nums">{v.requests}</span>
@@ -115,19 +122,18 @@ const STATUS_FILTERS = ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'ASSIGNED'
 
 export async function OrdersScreen({ lang, base, sp }: { lang: Lang; base: string; sp: Record<string, string | undefined> }): Promise<ReactNode> {
   const t = dict(lang);
-  const token = await accessToken();
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
   const qs = new URLSearchParams({ page: String(page) });
   if (sp.status) qs.set('status', sp.status);
   if (sp.q) qs.set('q', sp.q);
-  const { items, meta } = await apiPaged<OrderSummary>(`/admin/orders?${qs.toString()}`, { token });
+  const { items, meta } = await authedPaged<OrderSummary>(`/admin/orders?${qs.toString()}`);
 
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.staff.orders}</h1>
       <ul className="fb-scroll-x flex gap-2">
         <li className="shrink-0">
-          <Link href={`${base}/orders`} className={`inline-flex h-9 items-center rounded-full border px-3 text-base no-underline ${!sp.status ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}>
+          <Link href={`${base}/orders`} className={`inline-flex h-9 items-center rounded border px-3 text-base no-underline ${!sp.status ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}>
             {t.common.all}
           </Link>
         </li>
@@ -135,7 +141,7 @@ export async function OrdersScreen({ lang, base, sp }: { lang: Lang; base: strin
           <li key={s} className="shrink-0">
             <Link
               href={`${base}/orders?status=${s}`}
-              className={`inline-flex h-9 items-center rounded-full border px-3 text-base no-underline ${sp.status === s ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}
+              className={`inline-flex h-9 items-center rounded border px-3 text-base no-underline ${sp.status === s ? 'border-g-700 bg-g-700 text-white' : 'border-line bg-white text-ink-2'}`}
             >
               {s}
             </Link>
@@ -198,7 +204,13 @@ interface LowStockRow {
 export async function InventoryScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
   const t = dict(lang);
   const rows = await authed<LowStockRow[]>('/admin/inventory/low-stock').catch(() => [] as LowStockRow[]);
-  if (!rows.length) return <EmptyState icon="package" title={t.staff.lowStock} body={t.staff.noRows} />;
+  if (!rows.length)
+    return (
+      <>
+        <h1 className="sr-only">{t.staff.lowStock}</h1>
+        <EmptyState icon="package" title={t.staff.lowStock} body={t.staff.noRows} />
+      </>
+    );
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">{t.staff.lowStock}</h1>
@@ -222,119 +234,6 @@ export async function InventoryScreen({ lang }: { lang: Lang }): Promise<ReactNo
           ))}
         </tbody>
       </TableWrap>
-    </div>
-  );
-}
-
-interface CustomerRow {
-  id: number;
-  name: string | null;
-  phone: string;
-  status: string;
-  orders: number;
-  lastOrderAt: string | null;
-}
-
-export async function CustomersScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
-  const t = dict(lang);
-  const token = await accessToken();
-  const { items } = await apiPaged<CustomerRow>('/admin/customers', { token });
-  return (
-    <div className="space-y-3">
-      <h1 className="text-xl font-bold">{t.staff.customers}</h1>
-      <TableWrap>
-        <thead>
-          <tr>
-            <Th>{t.auth.name}</Th>
-            <Th>{t.auth.phone}</Th>
-            <Th align="right">{t.staff.orders}</Th>
-            <Th>{t.staff.status}</Th>
-            <Th>{t.order.placedAt}</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((c) => (
-            <tr key={c.id}>
-              <Td>{c.name ?? '—'}</Td>
-              <Td>{c.phone}</Td>
-              <Td align="right">{c.orders}</Td>
-              <Td>
-                <Badge tone={c.status === 'ACTIVE' ? 'ok' : 'danger'}>{c.status}</Badge>
-              </Td>
-              <Td>{c.lastOrderAt ? formatDate(c.lastOrderAt, lang) : '—'}</Td>
-            </tr>
-          ))}
-        </tbody>
-      </TableWrap>
-    </div>
-  );
-}
-
-export async function ReportsScreen({ lang }: { lang: Lang }): Promise<ReactNode> {
-  const t = dict(lang);
-  const r = await authed<SalesReport>('/admin/reports/sales').catch(() => null);
-  if (!r) return <EmptyState icon="chart-bar" title={t.staff.reports} body={t.staff.noRows} />;
-  return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">{t.staff.reports}</h1>
-
-      <section>
-        <h2 className="mb-1 text-lg">{t.home.popular}</h2>
-        <TableWrap>
-          <thead>
-            <tr>
-              <Th>{t.staff.products}</Th>
-              <Th align="right">Qty</Th>
-              <Th align="right">{t.staff.todaySales}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.topProducts.map((p) => (
-              <tr key={p.productId}>
-                <Td>{p.nameHi ?? p.name}</Td>
-                <Td align="right">{p.qty}</Td>
-                <Td align="right">{rupees(p.revenue)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </section>
-
-      <section>
-        <h2 className="mb-1 text-lg">{t.checkout.payment}</h2>
-        <TableWrap>
-          <thead>
-            <tr>
-              <Th>{t.checkout.payment}</Th>
-              <Th align="right">{t.staff.orders}</Th>
-              <Th align="right">{t.cart.grandTotal}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.byPayment.map((p) => (
-              <tr key={p.method}>
-                <Td>{p.method}</Td>
-                <Td align="right">{p.orders}</Td>
-                <Td align="right">{rupees(p.amount)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </section>
-
-      {/* A10 — zero-result searches = agla stock list */}
-      <section>
-        <h2 className="mb-1 text-lg">{t.search.zero}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {r.zeroSearch.map((s) => (
-            <li key={s.query}>
-              <Badge tone="warn">
-                {s.query} · {s.times}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

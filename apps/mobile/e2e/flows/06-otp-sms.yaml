@@ -1,0 +1,13 @@
+# Play services ka sawaal "Allow ... to read this message", haan → code bhara hua.
+appId: com.fatanpurbazaar.app
+name: 06 otp sms
+---
+- extendedWaitUntil:
+    visible: "(?i)allow"
+    timeout: 30000
+- takeScreenshot: 06-otp-asks
+- tapOn: "(?i)allow"
+- extendedWaitUntil:
+    visible: "246810"
+    timeout: 15000
+- takeScreenshot: 06-otp-filled

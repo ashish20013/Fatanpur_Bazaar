@@ -17,6 +17,12 @@ interface Rx {
 }
 
 const TONE: Record<Rx['status'], 'ok' | 'warn' | 'danger' | 'muted'> = { APPROVED: 'ok', PENDING_REVIEW: 'warn', REJECTED: 'danger', EXPIRED: 'muted' };
+const SAY: Record<Rx['status'], { hi: string; en: string }> = {
+  APPROVED: { hi: 'सही पाया गया', en: 'Approved' },
+  PENDING_REVIEW: { hi: 'जाँच बाकी', en: 'Being checked' },
+  REJECTED: { hi: 'नहीं चलेगा', en: 'Not accepted' },
+  EXPIRED: { hi: 'तारीख़ निकल गई', en: 'Expired' },
+};
 
 export default async function PrescriptionsPage(): Promise<ReactNode> {
   const [lang, list] = await Promise.all([currentLang(), authed<Rx[]>('/prescriptions').catch(() => [] as Rx[])]);
@@ -34,7 +40,7 @@ export default async function PrescriptionsPage(): Promise<ReactNode> {
                 <span className="block text-sm text-ink-3">{formatDate(r.createdAt, lang)}</span>
                 {r.note ? <span className="block text-sm text-ink-2">{r.note}</span> : null}
               </span>
-              <Badge tone={TONE[r.status]}>{r.status}</Badge>
+              <Badge tone={TONE[r.status]}>{SAY[r.status][lang]}</Badge>
             </li>
           ))}
         </ul>
