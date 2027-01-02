@@ -69,7 +69,7 @@ export default function AdminPeopleScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title={w.title} err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title={w.title} err={err} ok={ok} loading={rows === null} onRefresh={() => Promise.all([load(1, { q, role, status }), loadNumbers()])}>
       <Field label={w.search}>
         <TextField label={w.search} value={q} onChangeText={setQ} />
       </Field>

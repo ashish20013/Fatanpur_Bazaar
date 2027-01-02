@@ -36,7 +36,7 @@ export default function AdminRatesScreen(): React.JSX.Element {
   const bad = active.some((i) => (draft[i.id] ?? '').trim() !== '' && !RATE.test((draft[i.id] ?? '').trim()));
 
   return (
-    <AdminScreen title="Today's rates" err={err} ok={ok} loading={boards === null}>
+    <AdminScreen title="Today's rates" err={err} ok={ok} loading={boards === null} onRefresh={load}>
       <View style={styles.tabs}>
         {(boards ?? []).map((x) => (
           <Pressable key={x.slug} accessibilityRole="tab" accessibilityState={{ selected: x.slug === b?.slug }} onPress={() => { setSlug(x.slug); setDraft({}); }} style={[styles.tab, x.slug === b?.slug && styles.tabOn]}>

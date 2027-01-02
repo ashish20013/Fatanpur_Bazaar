@@ -15,6 +15,7 @@ import { DayPicker, istDay, longDay } from './DayPicker';
 import { MapPin } from './MapPin';
 import { TalkButtons } from './TalkButtons';
 import { startCall } from '../services/callBus';
+import { onPull, usePull } from '../hooks/usePull';
 
 type L = 'hi' | 'en';
 type Pt = { lat: number; lng: number };
@@ -105,9 +106,11 @@ export function DealList({ lang, side, kind = 'RIDE', title, empty, done, onOpen
     const load = (): void => void api.get<DealListItem[]>('/deals/mine').then((x) => setItems(x.filter((v) => v.side === side && (kind === 'WORK') === (v.work !== null) && (side === 'CUSTOMER' || v.status !== 'CANCELLED') && (done === undefined || done === (v.status === 'DONE')))), () => undefined);
     load();
     const off = onSocketEvent('deal.update', load);
+    const offPull = onPull(load);
     const i = setInterval(() => AppState.currentState === 'active' && load(), 20_000);
     return () => {
       off();
+      offPull();
       clearInterval(i);
     };
   }, [side, kind, done]);
@@ -157,6 +160,7 @@ export function DealRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
       setErr(errText(e));
     }
   }, [path]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
     const off = onSocketEvent('deal.update', () => void load());
@@ -200,7 +204,7 @@ export function DealRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
     </Pressable>
   );
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: layout.bagBarH + space[8], gap: space[3] }} keyboardShouldPersistTaps="handled">
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: layout.bagBarH + space[8], gap: space[3] }} keyboardShouldPersistTaps="handled">
       <Text style={styles.help}>{v.dealNumber}</Text>
       <Text style={styles.h1}>{v.work && v.status === 'STARTED' ? d.workStarted : d.status[v.status]}</Text>
       {v.side === 'CUSTOMER' && v.status === 'DONE' ? <RateService lang={lang} refNo={v.dealNumber} /> : null}

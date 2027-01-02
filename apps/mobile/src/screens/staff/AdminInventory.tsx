@@ -46,7 +46,7 @@ export default function AdminInventoryScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Inventory / stock" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Inventory / stock" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="Nothing is low on stock." /> : null}
       {rows?.map((r) => (
         <Card key={r.id}>

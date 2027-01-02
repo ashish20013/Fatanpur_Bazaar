@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
+import { onPull } from '../hooks/usePull';
 import { api } from '../services/api';
 import { quietHours, type QuietHours, DOORS, doorOpen, isFeatureOn, JOIN_ROLES, joinOpen, mailButton, type MailButton, otherBazaarLink, rideKindsOn, type DoorKey, type JoinRole, type RideVehicleKind } from '@fb/shared-types';
 
@@ -282,8 +283,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }): R
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
       if (next === 'active') void start(2000);
     });
+    const offPull = onPull(() => void load());
     return () => {
       clearTimeout(timer);
+      offPull();
       sub.remove();
     };
   }, [load]);

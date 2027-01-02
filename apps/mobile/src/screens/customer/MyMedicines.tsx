@@ -11,6 +11,7 @@ import { styles } from '../../components/medical/bits';
 import { MedOrderRows } from '../../components/medical/MedRoom';
 import { medDict } from '../../i18n/medical';
 import { useLang } from '../../store/lang';
+import { usePull } from '../../hooks/usePull';
 
 /** v2 P14g — my medicine orders (same as the website /mera/dawa). */
 export default function MyMedicinesScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'MyMedicines'>): React.JSX.Element {
@@ -27,10 +28,11 @@ export default function MyMedicinesScreen({ navigation }: NativeStackScreenProps
       (e) => setErr(errText(e, lang === 'en')),
     );
   }, [lang]);
+  const pull = usePull(load);
   useFocusEffect(load);
   if (err && !items) return <ErrorState message={err} onRetry={load} />;
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad}>
       <Text style={styles.h1}>{m.mine}</Text>
       {items && !items.length ? <Text style={[styles.card, styles.text]}>{m.noneMine}</Text> : null}
       <MedOrderRows lang={lang} items={items ?? []} onOpen={(number) => navigation.navigate('MedOrder', { number })} />

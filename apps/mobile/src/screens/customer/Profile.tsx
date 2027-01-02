@@ -33,6 +33,7 @@ import { medDict } from '../../i18n/medical';
 import { careDict } from '../../i18n/care';
 import { ridesDict } from '../../i18n/rides';
 import { APP_VERSION } from '../../constants';
+import { usePull } from '../../hooks/usePull';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<CustomerTabParamList, 'Profile'>,
@@ -139,6 +140,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
       .catch(() => setBalance('0.00'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -419,7 +421,7 @@ export default function ProfileScreen({ navigation }: Props): React.JSX.Element 
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad}>
       <Text style={styles.h1}>{site.account.title}</Text>
 
       {/* The website's two cards, in the website's order: balance then referral code. */}

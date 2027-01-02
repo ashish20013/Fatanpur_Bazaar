@@ -36,7 +36,7 @@ export default function AdminRidersScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Delivery partners" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Delivery partners" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No delivery partners yet." /> : null}
       {rows?.map((r) => (
         <Card key={r.id}>

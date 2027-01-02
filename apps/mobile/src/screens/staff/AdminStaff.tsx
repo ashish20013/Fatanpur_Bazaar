@@ -82,7 +82,7 @@ export default function AdminStaffScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Staff & access" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Staff & access" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Card>
         <Row label="Add staff" value="Supervisor or delivery partner" strong />
         <Field label="Name"><TextField value={name} onChangeText={setName} placeholder="Full name" /></Field>

@@ -9,6 +9,7 @@ import { site, type SiteDict } from '../i18n/site';
 import { siteEn } from '../i18n/siteEn';
 import { hi } from '../i18n/hi';
 import { appEn, type AppDict } from '../i18n/appEn';
+import { onPull } from '../hooks/usePull';
 
 export type Lang = 'hi' | 'en';
 
@@ -87,17 +88,21 @@ export function LanguageProvider({ children }: { children: React.ReactNode }): R
         // a broken cache is ignored; the live list below replaces it
       }
     });
-    api
-      .get<{ v: string; items: TextOverride[] }>('/content/i18n')
-      .then((r) => {
-        if (!live) return;
-        // Only re-render the whole app when the list actually changed (usually it is empty).
-        const items = r.items ?? [];
-        setOverrides((prev) => (JSON.stringify(prev) === JSON.stringify(items) ? prev : items));
-        void setTextOverridesCache(JSON.stringify(r));
-      })
-      .catch(() => undefined);
+    const read = (): void =>
+      void api
+        .get<{ v: string; items: TextOverride[] }>('/content/i18n')
+        .then((r) => {
+          if (!live) return;
+          // Only re-render the whole app when the list actually changed (usually it is empty).
+          const items = r.items ?? [];
+          setOverrides((prev) => (JSON.stringify(prev) === JSON.stringify(items) ? prev : items));
+          void setTextOverridesCache(JSON.stringify(r));
+        })
+        .catch(() => undefined);
+    read();
+    const offPull = onPull(read);
     return () => {
+      offPull();
       live = false;
     };
   }, []);

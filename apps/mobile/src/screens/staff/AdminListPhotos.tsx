@@ -29,7 +29,7 @@ export default function AdminListPhotosScreen(): React.JSX.Element {
   }, [load]);
   const src = (u: string): string => `${CONFIG.apiUrl}${u.replace(/^\/v1/, '')}`;
   return (
-    <AdminScreen title="List photos" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="List photos" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <View style={styles.row}>
         {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => (
           <Btn key={k} label={TABS[k]} tone={status === k ? 'primary' : 'secondary'} onPress={() => setStatus(k)} />

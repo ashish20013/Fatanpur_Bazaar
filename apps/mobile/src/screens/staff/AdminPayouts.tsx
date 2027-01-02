@@ -33,7 +33,7 @@ export default function AdminPayoutsScreen(): React.JSX.Element {
 
   const total = (due ?? []).reduce((a, d) => a + Number(d.due), 0);
   return (
-    <AdminScreen title="Partner payouts" err={err} ok={ok} loading={due === null}>
+    <AdminScreen title="Partner payouts" err={err} ok={ok} loading={due === null} onRefresh={load}>
       <Text style={styles.help}>Shops (after commission) and riders, oldest first. Yellow after 12 h, red after 24 h (Settings → Order). Pay from your bank first, then record it here.</Text>
       <Text style={styles.h}>To pay · ₹{total.toFixed(2)}</Text>
       {(due ?? []).length === 0 ? <Text style={styles.help}>Nothing waiting.</Text> : null}

@@ -44,7 +44,7 @@ export default function AdminTestimonialsScreen(): React.JSX.Element {
   const save = (id: number, body: Record<string, unknown>): void => void run(`t${id}`, () => api.patch(`/admin/content/testimonials/${id}`, body), 'Saved', () => void load());
 
   return (
-    <AdminScreen title="Testimonials" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Testimonials" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Text style={styles.help}>Shown above the footer (3 at most). Ask the customer first and use the first name only. Remove = switch off.</Text>
       <Card>
         <Fields d={d} set={setD} />

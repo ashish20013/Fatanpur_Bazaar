@@ -95,7 +95,7 @@ export default function AdminSupportScreen(): React.JSX.Element {
 
   if (open) {
     return (
-      <AdminScreen title={open.userName ?? `User #${open.userId}`} err={err}>
+      <AdminScreen title={open.userName ?? `User #${open.userId}`} err={err} onRefresh={() => openThread(open.id)}>
         <Text style={styles.sub}>{open.peerOnline ? '● online' : 'offline'} · {ROLE[open.userRole] ?? open.userRole}{open.village ? ` · ${open.village}` : ''}{open.userId ? ` · user #${open.userId}` : ''}</Text>
         {open.escalated ? (
           <Text style={styles.esc}>
@@ -132,7 +132,7 @@ export default function AdminSupportScreen(): React.JSX.Element {
     );
   }
   return (
-    <AdminScreen title="Customer care" err={err} loading={rows === null}>
+    <AdminScreen title="Customer care" err={err} loading={rows === null} onRefresh={loadList}>
       <View style={[styles.row, { justifyContent: 'flex-start' }]}>
         <Btn label="Open" tone={late ? 'secondary' : 'primary'} onPress={() => setLate(false)} />
         <Btn label="No reply" tone={late ? 'primary' : 'secondary'} onPress={() => setLate(true)} />

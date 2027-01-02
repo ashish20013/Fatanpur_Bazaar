@@ -12,6 +12,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { useSettings } from '../../store/settings';
+import { usePull } from '../../hooks/usePull';
 
 /** C273 — one scheme, one vacancy, one piece of land. */
 export default function BoardPostScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'BoardPost'>): React.JSX.Element {
@@ -30,7 +31,8 @@ export default function BoardPostScreen({ route, navigation }: NativeStackScreen
     }
   }, [route.params.id, navigation, w]);
   useEffect(() => void load(), [load]);
-  if (err) return <ErrorState message={err} onRetry={() => void load()} />;
+  const pull = usePull(load);
+  if (err && !p) return <ErrorState message={err} onRetry={() => void load()} />;
   if (!p) return <ListRowSkeleton />;
 
   const closed = Boolean(p.stage && p.stage !== 'OPEN');
@@ -49,7 +51,7 @@ export default function BoardPostScreen({ route, navigation }: NativeStackScreen
   ];
   const out = (url: string | null, label: string, main: boolean): React.ReactNode => (url ? <Button label={label} variant={main ? 'primary' : 'secondary'} onPress={() => void Linking.openURL(url).catch(() => undefined)} /> : null);
   return (
-    <ScrollView contentContainerStyle={kit.screen}>
+    <ScrollView refreshControl={pull} contentContainerStyle={kit.screen}>
       {p.own && p.own.status !== 'LIVE' ? <Text style={kit.warn}>{w.status[p.own.status]}</Text> : null}
       <CardPhoto photo={p.photo ?? undefined} alt={p.title} big />
       <Text style={kit.h1}>{p.title}</Text>

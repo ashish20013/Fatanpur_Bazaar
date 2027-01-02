@@ -6,6 +6,7 @@ import { api, errText } from '../../services/api';
 import { Button } from '../../components/Button';
 import { useLang, useSite, useStamp } from '../../store/lang';
 import { type as t, colors, radius, space } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Reviews'>;
 interface Review {
@@ -46,6 +47,7 @@ export default function ReviewsScreen({ route }: Props): React.JSX.Element {
       setBusy(false);
     }
   }, [productId, lang]);
+  const pull = usePull(() => load(1));
 
   useEffect(() => {
     void api.get<Summary>(`/catalog/products/${productId}/reviews/summary`).then(setSummary).catch(() => null);
@@ -54,6 +56,7 @@ export default function ReviewsScreen({ route }: Props): React.JSX.Element {
 
   return (
     <FlatList
+      refreshControl={pull}
       data={items}
       keyExtractor={(_, i) => String(i)}
       contentContainerStyle={styles.wrap}

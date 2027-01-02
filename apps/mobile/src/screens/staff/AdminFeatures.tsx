@@ -114,7 +114,7 @@ export default function AdminFeaturesScreen(): React.JSX.Element {
   );
 
   return (
-    <AdminScreen title="Features" err={err} ok={ok} loading={values === null}>
+    <AdminScreen title="Features" err={err} ok={ok} loading={values === null} onRefresh={load}>
       <Text style={styles.lead}>
         Switch a feature or a whole category group on or off for the website and the app. OFF means it
         disappears completely.

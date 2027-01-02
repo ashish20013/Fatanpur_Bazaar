@@ -17,6 +17,15 @@ Owner ko karna hai: …         Baaki / agla kadam: …
 
 ---
 
+## 2027-01-02 18:18 IST — App: har screen neeche kheench kar taaza hoti hai (C310); app 2.4 (15)
+Kya maanga gaya: owner 2 Jan: app refresh kaise hota hai; phir "ha", baaki screens par bhi jod do.
+Kya kiya: C310. Ek hook `usePull` aur `AdminScreen` me `onRefresh`. Panel ke saare page, rider ki kamai/itihas/order/naksha, dukaan ki jaanch aur dawai desk, kaam wale ki booking, customer ke saaman, category, khoj, dukaan, cart, order, wallet, profile, plan, refer, booking wagairah. Kheenchne par panel ki setting aur badle hue shabd bhi dobara aate hain (pehle shabd sirf app band karke kholne par). Net na ho to khula page waisa hi rehta hai.
+Jahan kheenchna jaan-boojh kar nahi: form (checkout, pata, booking, aavedan, login) aur chat (chat khud taaza rehti hai). Alerts page par bina save kiya badlav ho, ya Sellers page par koi saaman khula ho, to kheenchna so jaata hai.
+Files: app hooks/usePull.tsx (naya), AdminKit, 90 ke kareeb screen, store/lang, store/settings, build.gradle; harness flow-pull.cjs (naya), react-native.ts, entry.tsx, flow-sellers.cjs (purana shabd "PENDING" dhoondhta tha). DB, API, website: kuch nahi.
+Test: tsc 0; flow-pull: panel 54/54, rider 3/3, customer 17/17 (naya daam kheenchne par aaya, net band par page bacha). Purane flow: deal, med, care, plans, bulk, settings, texts, shelf, records, categories-admin, rider-maps, sellers, packs-customer pass.
+Nahi jaancha: asli phone par ungli se kheenchna (harness me kheenchna nakli hai); dukaan, kaam wale aur doctor ke apne login se alag se.
+Owner ko karna hai: app 2.4 (15) banate waqt `git pull`.
+
 ## 2027-01-02 17:14 IST — Chat ke box me keyboard ab tikta hai (C309); Play review login ki script; owner ke text; app 2.3 (14)
 Kya maanga gaya: owner 2 Jan: Play review wala login theek karo; kuch phone par chat me likhne jao to keyboard aate hi chala jaata hai (video diya); PC par haath se badle text bhi lo; phir website aur app ke command.
 Kya kiya: C309. Keyboard khulne par page chhota hota hai (viewport ki setting), aur ek niyam 430 px se chhote page par customer care ka poora dabba chhupa deta tha. Likhne ki jagah gayab, isliye keyboard band. Ab sirf band button chhupta hai, khula dabba nahi; jagah kam ho to samay aur note ki line hat kar jagah baatcheet ko milti hai. App me yeh niyam hai hi nahi.

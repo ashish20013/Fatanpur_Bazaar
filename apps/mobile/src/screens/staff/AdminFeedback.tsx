@@ -46,7 +46,7 @@ export default function AdminFeedbackScreen(): React.JSX.Element {
   const again = (): void => void load();
   const show = (r: ReviewRow, on: boolean): void => void run(`${r.source}${r.id}`, () => (r.source === 'PRODUCT' ? api.patch(`/admin/reviews/${r.id}`, { approve: on }) : api.post(`/admin/feedback/reviews/${r.id}`, { show: on })), 'Saved', again);
   return (
-    <AdminScreen title="Photos and reviews" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Photos and reviews" err={err} ok={ok} loading={rows === null} onRefresh={() => load()}>
       <View style={styles.row}>
         {TABS.map(([, , label], i) => (
           <Btn key={label} label={label} tone={tab === i ? 'primary' : 'secondary'} onPress={() => setTab(i)} />

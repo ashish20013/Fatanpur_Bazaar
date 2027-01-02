@@ -62,7 +62,7 @@ export default function AdminTalkScreen(): React.JSX.Element {
   const put = (n: TalkRule): void => setV((o) => o && { ...o, rules: [...o.rules.filter((r) => !same(r, n)), ...(n.chat || n.call || n.watch || n.handlerId ? [n] : [])] });
   const people = v?.rules.filter((r) => r.scope === 'LISTING') ?? [];
   return (
-    <AdminScreen title={w.menu} err={err} ok={ok} loading={!v}>
+    <AdminScreen title={w.menu} err={err} ok={ok} loading={!v} onRefresh={load}>
       <Text style={styles.body}>{w.lead}</Text>
       <Text style={styles.body}>{w.order}</Text>
       <Text style={styles.small}>{w.watchNote}</Text>

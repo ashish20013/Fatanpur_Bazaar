@@ -30,7 +30,7 @@ export default function AdminReferralsScreen(): React.JSX.Element {
     void load();
   }, [load]);
   return (
-    <AdminScreen title="Refer & earn" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Refer & earn" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {funnel ? (
         <Card>
           <Text style={styles.h}>Last {funnel.days} days · paid ₹{funnel.paid}</Text>

@@ -12,6 +12,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { useAuth } from '../../store/auth';
+import { usePull } from '../../hooks/usePull';
 
 /** C273 — a CSC centre, a teacher or an organisation: register, send the papers, see the answer, post. */
 export default function CscScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'Csc'>): React.JSX.Element {
@@ -31,6 +32,9 @@ export default function CscScreen({ navigation }: NativeStackScreenProps<Custome
       setErr(errText(e));
     }
   }, []);
+  // the register form is open until there is an answer on it: no pull then, it would empty the fields
+  const filling = !r || (!r.canPost.some(needsPoster) && (!r.poster || r.poster.status === 'REJECTED'));
+  const pull = usePull(filling ? null : load);
   useEffect(() => navigation.setOptions({ title: w.cscTitle }), [navigation, w]);
   useFocusEffect(
     useCallback(() => {
@@ -58,7 +62,7 @@ export default function CscScreen({ navigation }: NativeStackScreenProps<Custome
     }
   };
   return (
-    <ScrollView contentContainerStyle={kit.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView refreshControl={pull} contentContainerStyle={kit.screen} keyboardShouldPersistTaps="handled">
       {p ? <Text style={p.status === 'APPROVED' ? kit.good : kit.warn}>{`${p.name}: ${w.posterStatus[p.status]}${p.reason ? `. ${p.reason}` : ''}`}</Text> : <Text style={kit.body}>{w.cscIntro}</Text>}
       {may.map((k) => (
         <Button key={k} label={w.add[k]} onPress={() => navigation.navigate('BoardEdit', { kind: k })} />

@@ -22,6 +22,7 @@ import { useLang, useName, useT } from '../../store/lang';
 import { RateOrder } from '../../components/ServiceFeedback';
 import { ComplaintBox } from '../../components/ComplaintBox';
 import { TalkButtons } from '../../components/TalkButtons';
+import { usePull } from '../../hooks/usePull';
 
 const STALE_MS = 90_000;
 
@@ -63,6 +64,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
       setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
     }
   }, [orderNumber, navigation]);
+  const pull = usePull(reload);
 
   useEffect(() => {
     mounted.current = true;
@@ -183,7 +185,7 @@ export default function OrderTrackingScreen({ route, navigation }: NativeStackSc
     .join(' ');
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
       <GuideBar text={spoken} step={order.status} now={say} style={{ marginBottom: space[3] }} />
       {order.paymentMethod === 'UPI' && order.upi && order.paymentStatus === 'PENDING' ? (
         <View style={styles.upiCard}>

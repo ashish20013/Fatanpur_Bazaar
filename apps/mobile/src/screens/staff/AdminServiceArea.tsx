@@ -93,7 +93,7 @@ export default function AdminServiceAreaScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Delivery boundary" err={err} ok={ok} loading={zones === null}>
+    <AdminScreen title="Delivery boundary" err={err} ok={ok} loading={zones === null} onRefresh={load}>
       {zones && zones.length === 0 ? <Empty text="No zone set up." /> : null}
       {zones?.map((z) => (
         <Card key={z.id}>

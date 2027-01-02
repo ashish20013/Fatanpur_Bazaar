@@ -12,6 +12,7 @@ import { Button } from '../Button';
 import { Input } from '../Input';
 import { RxView, istWhen, rs, styles, takePhoto, type L } from '../medical/bits';
 import { TalkButtons } from '../TalkButtons';
+import { usePull } from '../../hooks/usePull';
 
 const HOT = { CUSTOMER: ['UNPAID', 'COMING', 'REPORTED'], CENTRE: ['BOOKED', 'ACCEPTED', 'COMING', 'DONE'], ADMIN: [] as string[] };
 
@@ -61,6 +62,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
       setErr(errText(e, lang === 'en'));
     }
   }, [path, lang]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
     const off = onSocketEvent('care.update', () => void load());
@@ -108,7 +110,7 @@ export function CareRoom({ lang, number, chatOn, onChat }: { lang: L; number: st
   );
   const preps = [...new Set(v.lines.map((l) => l.prep).filter(Boolean))];
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       <Text style={styles.small}>{v.bookingNo}</Text>
       <Text style={styles.h1}>{(desk ? m.stDesk : m.st)[v.status]}</Text>
       {v.cancelReason ? <Text style={styles.help}>{v.cancelReason}</Text> : null}

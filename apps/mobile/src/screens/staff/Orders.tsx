@@ -13,6 +13,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
 import { en } from '../../i18n/en';
+import { usePull } from '../../hooks/usePull';
 
 type Filter = 'ALL' | 'ACTIVE' | 'DONE';
 const ACTIVE_STATUSES: OrderStatus[] = ['PENDING_PAYMENT', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'SCHEDULED', 'ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_PROGRESS'];
@@ -49,6 +50,7 @@ export default function StaffOrdersScreen(): React.JSX.Element {
       setError(errText(e, true));
     }
   }, [filter, q]);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -254,10 +256,10 @@ export default function StaffOrdersScreen(): React.JSX.Element {
         <ErrorState message={error} onRetry={() => void load()} />
       ) : orders === null ? (
         <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
-      ) : orders.length === 0 ? (
-        <EmptyState icon="package" title={en.orders.empty} />
       ) : (
         <FlatList
+          refreshControl={pull}
+          ListEmptyComponent={<EmptyState icon="package" title={en.orders.empty} />}
           data={orders}
           keyExtractor={(o) => o.orderNumber}
           contentContainerStyle={{ padding: space[4], gap: space[2], paddingBottom: bottomPad }}

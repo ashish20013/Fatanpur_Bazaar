@@ -33,7 +33,7 @@ export default function AdminPlansScreen(): React.JSX.Element {
   }, [load]);
 
   return (
-    <AdminScreen title="Weekly / monthly plans" err={err} ok={ok} loading={plans === null}>
+    <AdminScreen title="Weekly / monthly plans" err={err} ok={ok} loading={plans === null} onRefresh={load}>
       <View style={styles.row}>
         {(['plans', 'active', 'refunds'] as const).map((k) => (
           <Btn key={k} label={k === 'plans' ? 'Plans' : k === 'active' ? 'Active' : 'Refunds due'} tone={tab === k ? 'primary' : 'secondary'} onPress={() => setTab(k)} />

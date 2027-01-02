@@ -46,7 +46,7 @@ export default function AdminBoardScreen(): React.JSX.Element {
   const short = (k: string): boolean => (why[k] ?? '').trim().length < 3;
   const rows = persons ? people : posts;
   return (
-    <AdminScreen title="Notice board" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Notice board" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <View style={styles.row}>
         <Btn label={w.add.SCHEME} onPress={() => go('BoardEdit', { kind: 'SCHEME' })} />
         <Btn label={w.add.JOB} onPress={() => go('BoardEdit', { kind: 'JOB' })} />

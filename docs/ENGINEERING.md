@@ -774,3 +774,10 @@ The button on the login page follows `mailButton()` in `shared-types/features.ts
 - `users.login_email` opens the account; `users.email` is what we show.
 - Web: `LoginForm`, `ContactAdd` (in the profile, C306), `/api/auth/mail-*` and `link-phone`; the open proxy refuses the routes that answer with tokens. App: `ContactAdd.tsx`, `Phone.tsx`, `Otp.tsx`. Words: shared `contact-words.ts`; address rules: shared `email.ts`.
 - Tests: `mail-login.spec.ts`, shared `email.test.js`, harness `flow-mail.cjs` (needs `FB_MAILBOX`).
+
+## Pull to refresh in the app (C310)
+
+- `hooks/usePull.tsx`: `refreshControl={usePull(load)}`; admin pages pass `onRefresh` to `AdminScreen`. Give `null` while a reload would wipe typed text: the control then sleeps, it is never taken out (that would rebuild the page and close the keyboard).
+- Every pull also calls the `onPull` listeners: the public settings, the text overrides, and blocks that load by themselves inside a page (`DealList`, the maps status).
+- A failed reload must leave the page standing: show the error page only when there is nothing loaded yet (`if (err && !data)`).
+- Forms and chats have no pull. Test: harness `flow-pull.cjs` as owner, rider and customer.

@@ -7,6 +7,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { ErrorState } from '../../components/EmptyState';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
+import { usePull } from '../../hooks/usePull';
 
 /*
  * v2 P4b — the website's Reports page on a phone: sales by product / shop / village / rider /
@@ -72,6 +73,7 @@ export default function StaffReportsScreen(): React.JSX.Element {
       setBusy(false);
     }
   }, [tab, by, days]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
   }, [load]);
@@ -84,7 +86,7 @@ export default function StaffReportsScreen(): React.JSX.Element {
   const max = Math.max(1, ...(b?.rows ?? []).map((r) => Number(r.amount)));
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: bottomPad, gap: space[3] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ padding: space[4], paddingBottom: bottomPad, gap: space[3] }}>
       <View style={styles.chips}>
         {chip(tab === 'sales', 'Sales', () => setTab('sales'))}
         {chip(tab === 'finance', 'Finance', () => setTab('finance'))}

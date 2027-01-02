@@ -20,6 +20,7 @@ import { useSettings } from '../../store/settings';
 import { Button } from '../../components/Button';
 import { CategoryTiles } from '../../components/CategoryTiles';
 import { openCategory, useRail } from '../../services/rail';
+import { usePull } from '../../hooks/usePull';
 
 /**
  * Doubles as the category tree browser AND the product grid for a chosen leaf category —
@@ -63,12 +64,15 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
 
   const wanted = route.params?.slug ?? null;
 
-  useEffect(() => {
-    api
-      .get<CategoryNode[]>('/catalog/categories')
-      .then(setTree)
-      .catch((e) => setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong));
-  }, []);
+  const loadTree = useCallback(
+    () =>
+      api
+        .get<CategoryNode[]>('/catalog/categories')
+        .then(setTree)
+        .catch((e) => setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong)),
+    [],
+  );
+  useEffect(() => void loadTree(), [loadTree]);
 
   /*
    * Arriving with a slug — from the rail, or from a section's "सब देखें" — must land on THAT
@@ -106,10 +110,10 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
   const join = root?.joinRole && (root.joinRole !== 'SELLER' || root.vertical === 'SERVICE') ? root.joinRole : null;
   const currentLevel = leaf ? [] : path.length ? path[path.length - 1].children : (tree ?? []);
 
-  const openLeaf = useCallback(async (node: CategoryNode, f: ListFilter = NO_FILTER) => {
+  const openLeaf = useCallback(async (node: CategoryNode, f: ListFilter = NO_FILTER, keep = false) => {
     setLeaf(node);
     setFilter(f);
-    setProducts(null);
+    if (!keep) setProducts(null);
     setPage(1);
     try {
       const r: Paged<ProductCardType> = await api.paged<ProductCardType>('/catalog/products', { category: node.slug, type: node.itemType, page: 1, ...filterQuery(f) });
@@ -119,6 +123,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
       setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
     }
   }, []);
+  const pull = usePull(() => (leaf ? openLeaf(leaf, filter, true) : loadTree()));
 
   const loadMore = async (): Promise<void> => {
     if (!leaf || !hasMore || loadingMore) return;
@@ -201,6 +206,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
         ) : (
           <FlatList
             key={`grid-products-${cols}`}
+            refreshControl={pull}
             data={products}
             numColumns={cols}
             keyExtractor={(p) => String(p.id)}
@@ -235,6 +241,7 @@ export default function CategoriesScreen({ navigation, route }: NativeStackScree
       ) : (
         <FlatList
           key="list-tree"
+          refreshControl={pull}
           data={currentLevel}
           ListFooterComponent={
             path.length ? undefined : (

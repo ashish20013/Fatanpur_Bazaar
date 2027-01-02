@@ -11,6 +11,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
 import { useRiderDict, useStamp } from '../../store/lang';
+import { usePull } from '../../hooks/usePull';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'History'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -47,6 +48,7 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
       setError(errText(e, true));
     }
   }, []);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -68,10 +70,11 @@ export default function DeliveryHistoryScreen(_props: Props): React.JSX.Element 
 
   if (error && rows === null) return <ErrorState message={error} onRetry={() => void load()} />;
   if (rows === null) return <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />;
-  if (rows.length === 0) return <EmptyState icon="history" title={en.delivery.historyEmpty} />;
 
   return (
     <FlatList
+      refreshControl={pull}
+      ListEmptyComponent={<EmptyState icon="history" title={en.delivery.historyEmpty} />}
       data={rows}
       keyExtractor={(r) => String(r.id)}
       contentContainerStyle={{ paddingHorizontal: space[4], paddingVertical: space[2], paddingBottom: bottomPad }}

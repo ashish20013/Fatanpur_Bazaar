@@ -30,7 +30,7 @@ export default function AdminComplaintsScreen(): React.JSX.Element {
   }, [load]);
   const photo = (u: string): string => `${CONFIG.apiUrl}${u.replace(/^\/v1/, '')}`;
   return (
-    <AdminScreen title="Complaints" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Complaints" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <View style={styles.row}>
         {FILTERS.map((f) => (
           <Btn key={f} label={f.charAt(0) + f.slice(1).toLowerCase()} tone={status === f ? 'primary' : 'secondary'} onPress={() => setStatus(f)} />

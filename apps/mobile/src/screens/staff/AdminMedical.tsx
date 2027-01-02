@@ -43,7 +43,7 @@ export default function AdminMedicalScreen(): React.JSX.Element {
   const saveStore = (s: Store, blockedReason: string | null, msg: string): void => void run(`s${s.id}`, () => api.put(`/admin/med/stores/${s.id}`, { licenceNo: s.licenceNo, licenceTill: s.licenceTill, pharmacist: s.pharmacist, pharmacistReg: s.pharmacistReg, blockedReason }), msg, () => void load('stores'));
   const field = (k: string, label: string): React.JSX.Element => <TextField label={label} placeholder={label} value={why[k] ?? ''} onChangeText={(x) => setWhy({ ...why, [k]: x })} />;
   return (
-    <AdminScreen title="Medical stores" err={err} ok={ok} loading={orders === null}>
+    <AdminScreen title="Medical stores" err={err} ok={ok} loading={orders === null} onRefresh={() => load(tab)}>
       <Chips options={TABS} value={tab} onChange={setTab} />
       {tab === 'orders' || tab === 'returns' ? (
         <>

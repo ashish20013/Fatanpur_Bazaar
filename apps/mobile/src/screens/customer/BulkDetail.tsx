@@ -12,6 +12,7 @@ import { api, errText } from '../../services/api';
 import { openBulkPayment } from '../../services/gateway';
 import { useLang } from '../../store/lang';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 /** v2 P11d (C169) — one big order: where it stands, the price list, the advance, then the rest at delivery (P11f), cancel before paying. */
 export default function BulkDetailScreen({ route }: NativeStackScreenProps<CustomerStackParamList, 'BulkDetail'>): React.JSX.Element {
@@ -34,6 +35,7 @@ export default function BulkDetailScreen({ route }: NativeStackScreenProps<Custo
       setErr(errText(e, l === 'en'));
     }
   }, [no, l]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
     const sub = AppState.addEventListener('change', (s) => {
@@ -66,7 +68,7 @@ export default function BulkDetailScreen({ route }: NativeStackScreenProps<Custo
     </View>
   );
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.body}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.body}>
       <View style={styles.between}>
         <Text style={styles.h1}>{c.number}</Text>
         <Text style={styles.status}>{due ? d.advanceIn : d.status[c.status]}</Text>

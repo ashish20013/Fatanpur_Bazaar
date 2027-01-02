@@ -8,6 +8,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import { useLang } from '../../store/lang';
 import { referDict } from '../../i18n/refer';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 /** v2 P8b (A43) — the customer's invite page: code, link, the phone's share sheet, how far each friend got. */
 export default function ReferScreen(): React.JSX.Element {
@@ -19,8 +20,9 @@ export default function ReferScreen(): React.JSX.Element {
     setErr(null);
     api.get<MyReferrals>('/referrals/me').then(setData).catch((e: unknown) => setErr(errText(e)));
   };
+  const pull = usePull(load);
   useEffect(load, []);
-  if (err) return <ErrorState message={err} onRetry={load} />;
+  if (err && !data) return <ErrorState message={err} onRetry={load} />;
   if (!data) return <ListRowSkeleton />;
   const stat = (n: number, label: string): React.JSX.Element => (
     <View style={styles.stat}>
@@ -29,7 +31,7 @@ export default function ReferScreen(): React.JSX.Element {
     </View>
   );
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
+    <ScrollView refreshControl={pull} contentContainerStyle={styles.wrap}>
       <Text style={styles.h1}>{k.title}</Text>
       <Text style={styles.body}>{k.how(data.reward, data.minOrder)}</Text>
       <View style={styles.card}>

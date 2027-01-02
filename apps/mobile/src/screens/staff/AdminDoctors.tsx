@@ -67,7 +67,7 @@ export default function AdminDoctorsScreen(): React.JSX.Element {
   const tops = depts.filter((d) => d.parentId === null);
 
   return (
-    <AdminScreen title="Doctors" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Doctors" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Chips options={TABS} value={tab} onChange={setTab} />
       {tab === 'depts' ? (
         <>

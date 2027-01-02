@@ -12,6 +12,7 @@ import { Button } from '../Button';
 import { Input } from '../Input';
 import { Choice, MonthInput, RxView, Tick, istWhen, mmYyyy, moneyText, monthOk, rs, styles, type L } from './bits';
 import { TalkButtons } from '../TalkButtons';
+import { usePull } from '../../hooks/usePull';
 
 const HOT = { CUSTOMER: ['UNPAID', 'OUT'], STORE: ['OPEN', 'PLACED', 'TAKEN', 'ACCEPTED', 'READY', 'OUT'], ADMIN: [] as string[] };
 
@@ -63,6 +64,7 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
       setErr(errText(e, lang === 'en'));
     }
   }, [path, lang]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
     const off = onSocketEvent('med.update', () => void load());
@@ -103,7 +105,7 @@ export function MedRoom({ lang, number, chatOn, onChat, onLeave }: { lang: L; nu
   const w = medTripWords[lang];
   const leave = (): void => void act(() => api.post(`${desk}/pass`, {}).then(onLeave));
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       <Text style={styles.small}>
         {v.medNumber} · {istWhen(v.createdAt, lang)}
       </Text>

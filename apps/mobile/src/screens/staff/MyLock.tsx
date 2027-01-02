@@ -34,7 +34,7 @@ export default function MyLockScreen(): React.JSX.Element {
   const short = code.trim().length < 6;
 
   return (
-    <AdminScreen title={w.title} err={err} loading={!s && !err}>
+    <AdminScreen title={w.title} err={err} loading={!s && !err} onRefresh={load}>
       {paper ? (
         <PaperCodes words={w} codes={paper} onKept={() => setPaper(null)} />
       ) : s ? (

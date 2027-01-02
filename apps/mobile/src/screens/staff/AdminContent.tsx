@@ -49,7 +49,7 @@ export default function AdminContentScreen(): React.JSX.Element {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <AdminScreen title="Blog, pages & FAQ" err={err} ok={ok} loading={posts === null}>
+    <AdminScreen title="Blog, pages & FAQ" err={err} ok={ok} loading={posts === null} onRefresh={load}>
       <View style={{ gap: space[2] }}>
         <Row label="Messages" value={`${msgs?.length ?? 0} from customers`} strong />
         {msgs && msgs.length === 0 ? <Empty text="No messages." /> : null}

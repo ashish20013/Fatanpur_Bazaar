@@ -14,6 +14,7 @@ import type { CustomerStackParamList } from '../../navigation/CustomerTabs';
 import { api, errText } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import { colors } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 /** C273 — everything I have put on the notice board, and where I add more. */
 export default function MyPostsScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'MyPosts'>): React.JSX.Element {
@@ -33,6 +34,7 @@ export default function MyPostsScreen({ route, navigation }: NativeStackScreenPr
       setErr(errText(e));
     }
   }, []);
+  const pull = usePull(load);
   useEffect(() => navigation.setOptions({ title: w.mine }), [navigation, w]);
   useFocusEffect(
     useCallback(() => {
@@ -56,7 +58,7 @@ export default function MyPostsScreen({ route, navigation }: NativeStackScreenPr
     }
   };
   return (
-    <ScrollView contentContainerStyle={kit.screen}>
+    <ScrollView refreshControl={pull} contentContainerStyle={kit.screen}>
       {done ? <Text style={kit.good}>{done === 'wait' ? w.waiting : w.posted}</Text> : null}
       <View style={kit.wrapRow}>
         {rights.canPost

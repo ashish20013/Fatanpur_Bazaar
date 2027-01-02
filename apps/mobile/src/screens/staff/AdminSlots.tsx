@@ -41,7 +41,7 @@ export default function AdminSlotsScreen(): React.JSX.Element {
     void load();
   }, [load]);
   return (
-    <AdminScreen title="Delivery slots" err={err} ok={ok} loading={sets === null}>
+    <AdminScreen title="Delivery slots" err={err} ok={ok} loading={sets === null} onRefresh={load}>
       <Text style={styles.help}>Only slots that can be kept for the village and items show at checkout. Fee blank = normal delivery fee; a number replaces it (0 = free). Which category uses which set: website → Delivery slots.</Text>
       {(sets ?? []).map((s) => (
         <View key={s.id} style={{ gap: space[2] }}>

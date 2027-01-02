@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ProductCard, ShelfView } from '@fb/shared-types';
@@ -12,6 +12,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import { useSite } from '../../store/lang';
 import { lineOf } from '../../utils/cart';
 import { colors, space } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 /** C184 — everything of the customer's own row; the home shows one line of it. */
 export default function MyShelfScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'MyShelf'>): React.JSX.Element {
@@ -19,11 +20,12 @@ export default function MyShelfScreen({ navigation }: NativeStackScreenProps<Cus
   const { cart } = useCart();
   const { buy, setQuantity } = useBuy(() => navigation.navigate('Phone'));
   const [items, setItems] = useState<ProductCard[] | null>(null);
-  useEffect(() => {
-    void api.get<ShelfView>('/users/me/shelf?all=1').then((r) => setItems(r.items), () => setItems([]));
-  }, []);
+  const load = useCallback(() => api.get<ShelfView>('/users/me/shelf?all=1').then((r) => setItems(r.items), () => setItems((x) => x ?? [])), []);
+  useEffect(() => void load(), [load]);
+  const pull = usePull(load);
   return (
     <FlatList
+      refreshControl={pull}
       style={styles.screen}
       contentContainerStyle={{ padding: space[3], gap: 6 }}
       columnWrapperStyle={{ gap: 6 }}

@@ -12,6 +12,7 @@ import { useAuth } from '../../store/auth';
 import { useAppMode } from '../../navigation/RoleNavigator';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
 import { Icon } from '../../components/Icon';
+import { usePull } from '../../hooks/usePull';
 
 /**
  * The staff sidebar, as a phone screen.
@@ -131,8 +132,9 @@ export default function StaffMenuScreen(): React.JSX.Element {
     .filter((l) => linkShown(settings, PAGE_OF[l.route]));
   const groups = [...new Set(visible.map((l) => l.group))];
 
+  const pull = usePull(() => undefined); // what stands here hangs on the settings, and a pull reads those anyway
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad}>
       <View style={styles.who}>
         <Text style={styles.whoName}>{user?.name || user?.phone}</Text>
         <Text style={styles.whoRole}>{user?.roles.map((r) => peopleWords.en.roles[r]).join(' + ')}</Text>

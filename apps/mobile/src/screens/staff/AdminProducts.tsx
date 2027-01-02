@@ -77,7 +77,7 @@ export default function AdminProductsScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Products" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Products" err={err} ok={ok} loading={rows === null} onRefresh={() => load(q, 1)}>
       <Field label="Search">
         <TextField value={q} onChangeText={setQ} placeholder="Name or SKU" />
       </Field>

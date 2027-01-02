@@ -11,6 +11,7 @@ import { getLastVillage, setLastVillage } from '../../services/storage';
 import { useAuth } from '../../store/auth';
 import { useCart } from '../../store/cart';
 import { useBuy } from '../../hooks/useBuy';
+import { pulled } from '../../hooks/usePull';
 import { HowVideos } from '../../components/HowVideos';
 import { SearchDrop } from '../../components/SearchDrop';
 import { SiteHeader } from '../../components/SiteHeader';
@@ -309,6 +310,7 @@ export default function HomeScreen({ navigation }: Props): React.JSX.Element {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
+              pulled();
               loadShelf();
               void load().finally(() => setRefreshing(false));
             }}

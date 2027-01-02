@@ -52,7 +52,7 @@ export default function AdminRideVehiclesScreen(): React.JSX.Element {
   const shown = (rows ?? []).filter((r) => filter === 'ALL' || r.status === filter);
 
   return (
-    <AdminScreen title="Ride vehicles" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Ride vehicles" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Chips options={FILTERS} value={filter} onChange={setFilter} />
       {rows && shown.length === 0 ? <Empty text="No vehicles here." /> : null}
       {shown.map((v) => (

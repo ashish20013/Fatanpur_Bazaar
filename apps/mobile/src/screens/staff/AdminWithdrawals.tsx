@@ -29,7 +29,7 @@ export default function AdminWithdrawalsScreen(): React.JSX.Element {
     void load();
   }, [load]);
   return (
-    <AdminScreen title="Wallet to bank" err={err} ok={ok} loading={list === null}>
+    <AdminScreen title="Wallet to bank" err={err} ok={ok} loading={list === null} onRefresh={load}>
       <Text style={styles.help}>The amount has already left the customer&apos;s wallet. Send it from your bank first, then record the UTR. If it cannot be sent, write why — the money goes back to the wallet.</Text>
       {list?.length === 0 ? <Text style={styles.help}>Nobody is waiting.</Text> : null}
       {(list ?? []).map((w) => {

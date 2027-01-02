@@ -27,7 +27,7 @@ export default function AdminDealsScreen(): React.JSX.Element {
     void load();
   }, [load]);
   return (
-    <AdminScreen title="Bookings for later" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Bookings for later" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Chips options={FILTERS} value={filter} onChange={setFilter} />
       {rows && rows.length === 0 ? <Empty text="No bookings here." /> : null}
       {rows?.map((x) => (

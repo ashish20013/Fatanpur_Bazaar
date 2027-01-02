@@ -52,7 +52,7 @@ export default function AdminEscalationsScreen(): React.JSX.Element {
   const totals = stats?.series.map((d) => KINDS.reduce((a, k) => a + (d.counts[k.kind] ?? 0), 0)) ?? [];
   const max = Math.max(1, ...totals);
   return (
-    <AdminScreen title="Escalations" err={err} ok={null} loading={stats === null}>
+    <AdminScreen title="Escalations" err={err} ok={null} loading={stats === null} onRefresh={load}>
       <View style={styles.chips}>
         {[7, 14, 30].map((d) => (
           <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: d === days }} onPress={() => setDays(d)} style={[styles.chip, d === days && styles.chipOn]}>

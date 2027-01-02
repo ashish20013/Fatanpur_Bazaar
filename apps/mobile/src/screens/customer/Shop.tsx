@@ -12,6 +12,7 @@ import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { useCellWidth, useGridColumns } from '../../navigation/useGrid';
 import { useLang, useName, useSite } from '../../store/lang';
 import { colors, font, space, type as t } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'Shop'>;
 
@@ -46,6 +47,7 @@ export default function ShopScreen({ navigation, route }: Props): React.JSX.Elem
     },
     [slug, lang],
   );
+  const pull = usePull(() => load(1));
   useEffect(() => {
     void load(1);
   }, [load]);
@@ -56,6 +58,7 @@ export default function ShopScreen({ navigation, route }: Props): React.JSX.Elem
   if (err && !items) return <ErrorState message={err} onRetry={() => void load(1)} />;
   return (
     <FlatList
+      refreshControl={pull}
       key={`shop-${cols}`}
       data={items ?? ([1, 2, 3, 4] as unknown as ProductCard[])}
       numColumns={cols}

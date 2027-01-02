@@ -28,7 +28,7 @@ export default function AdminBannersScreen(): React.JSX.Element {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <AdminScreen title="Banners" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Banners" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No banners." /> : null}
       {rows?.map((b) => (
         <Card key={b.id}>

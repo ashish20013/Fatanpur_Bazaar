@@ -135,7 +135,7 @@ export default function AdminAuditScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Records" err={err}>
+    <AdminScreen title="Records" err={err} onRefresh={() => load(1)}>
       {isOwner ? (
         <Chips
           options={[

@@ -17,6 +17,7 @@ import { Choice, Tick, moneyText, rs, styles, type L } from '../../components/me
 import { careWords } from '../../i18n/care';
 import { useLang } from '../../store/lang';
 import { space } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 type Setup = { isOpen: boolean; openFrom: string; openTo: string; offDays: number[]; slotMin: number; slotCap: number; homeOn: boolean; homeFee: number; rideOn: boolean; rideFee: number; paperOn: boolean; paperFee: number; ambulanceOn: boolean; ambulanceFee: number; emergency: boolean; about?: string; deptIds: number[] };
 const setupOf = (c: CareCentreMine): Setup => ({ isOpen: c.isOpen, openFrom: c.openFrom, openTo: c.openTo, offDays: c.offDays, slotMin: c.slotMin, slotCap: c.slotCap, homeOn: c.homeFee !== null, homeFee: Number(c.fees.home), rideOn: c.rideFee !== null, rideFee: Number(c.fees.ride), paperOn: c.paperFee !== null, paperFee: Number(c.fees.paper), ambulanceOn: c.ambulanceFee !== null, ambulanceFee: Number(c.fees.ambulance), emergency: c.emergency, about: c.about ?? undefined, deptIds: c.depts.map((d) => d.id) });
@@ -46,6 +47,7 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
       setMsg({ ok: false, text: errText(e, lang === 'en') });
     }
   }, [lang]);
+  const pull = usePull(load);
   useEffect(() => {
     void api.get<CareCentreMine>('/seller/care/centre').then(
       (x) => {
@@ -82,7 +84,7 @@ export default function LabDeskScreen({ navigation }: NativeStackScreenProps<Sel
   const save = (b: Setup): void => void run(() => api.put<CareCentreMine>('/seller/care/centre', b));
   const change = (id: number, what: string): void => void run(() => api.post<CareCentreMine>(`/seller/care/services/${id}/change`, { do: what }));
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       <Text style={styles.h1}>{c.name}</Text>
       {c.stopped ? <Text style={[styles.card, styles.err]}>{c.stopped}</Text> : null}
       <View style={styles.card}>

@@ -42,7 +42,7 @@ export default function AdminRidesScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Rides" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Rides" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Chips options={FILTERS} value={filter} onChange={setFilter} />
       {rows && rows.length === 0 ? <Empty text="No rides here." /> : null}
       {rows?.map((x) => (

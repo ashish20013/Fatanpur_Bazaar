@@ -40,7 +40,7 @@ export default function AdminWorkScreen(): React.JSX.Element {
     });
   };
   return (
-    <AdminScreen title="Services" err={err} ok={ok} loading={workers === null}>
+    <AdminScreen title="Services" err={err} ok={ok} loading={workers === null} onRefresh={load}>
       <Chips options={TABS} value={tab} onChange={setTab} />
       {tab === 'workers' ? (
         <>

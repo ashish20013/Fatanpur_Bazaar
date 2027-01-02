@@ -100,7 +100,7 @@ export function SettingRows({ title, keep, head }: { title: string; keep: (key: 
   const groups = [...new Set(shown.map(groupOf))].sort((a, b) => order(a) - order(b));
 
   return (
-    <AdminScreen title={title} err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title={title} err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {head ?? (<Card>
         <Text style={{ fontWeight: '700', fontSize: 16, color: colors.ink }}>Integrations</Text>
         <Text style={{ color: colors.ink2, marginBottom: space[2] }}>Only whether each is set and where from — a key is never shown.</Text>

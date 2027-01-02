@@ -96,7 +96,7 @@ export default function AdminCouponsScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Coupons" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Coupons" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No coupons yet." /> : null}
       {rows?.map((c) => (
         <Card key={c.id}>

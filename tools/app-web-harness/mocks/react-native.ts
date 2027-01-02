@@ -1,6 +1,7 @@
 // react-native for the browser harness = react-native-web + small stand-ins for Android-only APIs.
 export * from 'react-native-web/dist/index.js';
-import { DeviceEventEmitter, NativeModules as WebNativeModules } from 'react-native-web/dist/index.js';
+import { createElement, useEffect, useRef, type ReactElement } from 'react';
+import { DeviceEventEmitter, NativeModules as WebNativeModules, View } from 'react-native-web/dist/index.js';
 // The phone's speech recognition: a flow sets globalThis.__FB_SPEECH__ to the words, or to { code } for a problem.
 type Phone = { status: Record<string, unknown>; launch: unknown; calls: unknown[][] };
 /** C258 — the phone's own ringing: a flow sets what the phone allows and what was tapped, and reads what the app asked for. */
@@ -83,3 +84,23 @@ export const Alert = {
     pick?.onPress?.();
   },
 };
+// C310 — a browser has no pull-to-refresh: __fbPull() does it on the page that is seen; false = that page has none (or it sleeps).
+type PullProps = { enabled?: boolean; refreshing: boolean; onRefresh?: () => void; colors?: unknown };
+const pulls = new Set<{ box: { current: HTMLElement | null }; props: PullProps }>();
+export function RefreshControl({ enabled, refreshing, onRefresh, colors: _c, ...rest }: PullProps): ReactElement {
+  const box = useRef<HTMLElement | null>(null);
+  const me = useRef({ box, props: { enabled, refreshing, onRefresh } });
+  me.current.props = { enabled, refreshing, onRefresh };
+  useEffect(() => {
+    const m = me.current;
+    pulls.add(m);
+    return () => void pulls.delete(m);
+  }, []);
+  return createElement(View, { ...rest, ref: box } as never);
+}
+const seen = (): PullProps | undefined =>
+  [...pulls].filter(({ box: { current: el }, props }) => {
+    const r = el?.getBoundingClientRect();
+    return props.enabled !== false && r && r.height > 0 && el!.contains(document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + r.height / 2, innerHeight - 90)));
+  })[0]?.props;
+Object.assign(globalThis, { __fbPull: (): boolean => { const p = seen(); p?.onRefresh?.(); return Boolean(p); }, __fbPulling: (): boolean => Boolean(seen()?.refreshing) });

@@ -8,6 +8,7 @@ import { Btn, Card, Field, Pill, Row, TextField } from '../../components/admin/A
 import { LiveMap } from '../../components/map/LiveMap';
 import { colors, space } from '../../theme/tokens';
 import { SettingRows } from './AdminSettings';
+import { onPull } from '../../hooks/usePull';
 
 const t = mapAdminWords.en;
 const n = (x: number): string => x.toLocaleString('en-IN');
@@ -26,8 +27,12 @@ function Status(): React.JSX.Element | null {
   const load = useCallback(() => api.get<MapAdminStatus>('/admin/maps').then(setS, (e) => setErr(errText(e, true))), [setErr]);
   useEffect(() => {
     void load();
+    const offPull = onPull(() => void load());
     const i = setInterval(() => void load(), 30_000);
-    return () => clearInterval(i);
+    return () => {
+      offPull();
+      clearInterval(i);
+    };
   }, [load]);
   const after = (): void => {
     void load();

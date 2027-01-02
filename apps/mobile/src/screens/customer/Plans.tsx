@@ -19,6 +19,7 @@ const rupees = (v: string | number | null | undefined): string => `₹${rs(v)}`;
 /** "1.000" + "kg" → "1 kg" */
 const qty = (v: string | null, u: string | null): string => `${v === null ? '' : String(Number(v))} ${u ?? ''}`.trim();
 import { colors, radius, space, type as t } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 type Address = { id: number; line1: string; villageName: string | null; villageNameHi: string | null; isDefault?: boolean };
 
@@ -118,13 +119,14 @@ export default function PlansScreen({ navigation }: NativeStackScreenProps<Custo
       setError(errText(e));
     }
   }, [loggedIn]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
   }, [load]);
-  if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !plans) return <ErrorState message={error} onRetry={() => void load()} />;
   if (!plans) return <View style={styles.screen}><Skeleton height={260} /></View>;
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: space[8], gap: space[4] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ paddingBottom: space[8], gap: space[4] }}>
       <Text style={styles.h}>{hi.plans.title}</Text>
       <Text style={styles.muted}>{hi.plans.intro}</Text>
       {plans.length ? plans.map((p) => <PlanCard key={p.id} plan={p} loggedIn={loggedIn} addressId={addressId} onLogin={() => navigation.navigate('Phone')} onBought={(subNo) => navigation.navigate('PlanDetail', { subNumber: subNo })} />) : <Text style={styles.body}>{hi.plans.none}</Text>}

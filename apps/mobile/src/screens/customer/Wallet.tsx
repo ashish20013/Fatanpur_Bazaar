@@ -9,6 +9,7 @@ import { EmptyState, ErrorState } from '../../components/EmptyState';
 import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useT, useStamp } from '../../store/lang';
+import { usePull } from '../../hooks/usePull';
 
 interface WalletTxn {
   id: number;
@@ -43,6 +44,7 @@ export default function WalletScreen(_props: NativeStackScreenProps<CustomerStac
       setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong);
     }
   }, []);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -77,6 +79,7 @@ export default function WalletScreen(_props: NativeStackScreenProps<CustomerStac
   );
   return (
     <FlatList
+      refreshControl={pull}
       style={styles.screen}
       data={items ?? []}
       keyExtractor={(i) => String(i.id)}

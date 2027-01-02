@@ -132,7 +132,7 @@ export default function AdminPaymentsScreen(): React.JSX.Element {
   );
 
   return (
-    <AdminScreen title="Payments & finance" err={err} ok={ok} loading={data === null}>
+    <AdminScreen title="Payments & finance" err={err} ok={ok} loading={data === null} onRefresh={load}>
       {data ? (
         <View style={{ gap: space[5] }}>
           {section('Waiting to be checked', data.awaiting, 'awaiting')}

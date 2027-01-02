@@ -92,7 +92,7 @@ export default function AdminVillagesScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Villages" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Villages" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No villages yet." /> : null}
       {rows?.map((v) => (
         <Card key={v.id}>

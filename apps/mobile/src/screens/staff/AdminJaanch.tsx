@@ -48,7 +48,7 @@ export default function AdminJaanchScreen(): React.JSX.Element {
     void run(`c${c.id}`, () => api.put(`/admin/care/centres/${c.id}`, { regNo: c.regNo, regTill: c.regTill, doctor: c.doctor, doctorReg: c.doctorReg, types: c.types, blockedReason, homeFee: Number(fee(c, 'home')), rideFee: Number(fee(c, 'ride')), paperFee: Number(fee(c, 'paper')), ambulanceFee: Number(fee(c, 'ambulance')) }), msg, () => void load('centres'));
   const field = (k: string, label: string): React.JSX.Element => <TextField label={label} placeholder={label} value={why[k] ?? ''} onChangeText={(x) => setWhy({ ...why, [k]: x })} />;
   return (
-    <AdminScreen title="Test centres and hospitals" err={err} ok={ok} loading={bookings === null}>
+    <AdminScreen title="Test centres and hospitals" err={err} ok={ok} loading={bookings === null} onRefresh={() => load(tab)}>
       <Chips options={TABS} value={tab} onChange={setTab} />
       {tab === 'bookings' || tab === 'late' ? (
         <>

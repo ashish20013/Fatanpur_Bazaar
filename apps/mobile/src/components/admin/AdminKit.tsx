@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, Tex
 import { plainCode } from '@fb/shared-types';
 import { colors, font, radius, shadow1, space, type as t } from '../../theme/tokens';
 import { Icon } from '../Icon';
+import { usePull } from '../../hooks/usePull';
 
 /**
  * The staff panel's building blocks — the app half of apps/web/src/components/admin/
@@ -206,6 +207,7 @@ export function AdminScreen({
   ok,
   loading,
   action,
+  onRefresh,
   children,
 }: {
   title: string;
@@ -213,10 +215,13 @@ export function AdminScreen({
   ok?: string | null;
   loading?: boolean;
   action?: React.ReactNode;
+  /** what pulling the page down reads again; null while that would wipe unsaved typing */
+  onRefresh?: (() => unknown) | null;
   children: React.ReactNode;
 }): React.JSX.Element {
+  const pull = usePull(onRefresh ?? null);
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.screenPad} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={styles.screenPad} keyboardShouldPersistTaps="handled" refreshControl={pull}>
       {action ? <View style={styles.titleRow}>{action}</View> : null}
       <Notice err={err} ok={ok} />
       {loading ? <ActivityIndicator color={colors.em700} style={{ marginTop: space[6] }} /> : children}

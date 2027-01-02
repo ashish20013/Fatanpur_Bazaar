@@ -26,7 +26,7 @@ export default function AdminConsultationsScreen(): React.JSX.Element {
     void load();
   }, [load]);
   return (
-    <AdminScreen title="Doctor consultations" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Doctor consultations" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Chips<S> value={status} onChange={setStatus} options={STATUSES.map((s) => ({ key: s, label: s }))} />
       {rows && rows.length === 0 ? <Empty text="No consultations here." /> : null}
       {rows?.map((c) => (

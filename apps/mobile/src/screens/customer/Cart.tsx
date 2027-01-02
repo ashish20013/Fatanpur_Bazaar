@@ -17,6 +17,7 @@ import { voiceGuideDict } from '../../i18n/voiceGuide';
 import { spokenMoney } from '@fb/shared-types';
 import { useLang, useName, useSite, useT, useUnitLabel } from '../../store/lang';
 import type { AppDict } from '../../i18n/appEn';
+import { usePull } from '../../hooks/usePull';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<CustomerTabParamList, 'Cart'>, NativeStackScreenProps<CustomerStackParamList>>;
 
@@ -44,6 +45,7 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
     return unsub;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigation]);
+  const pull = usePull(refresh);
 
   if (loading && !cart) {
     return (
@@ -66,6 +68,7 @@ export default function CartScreen({ navigation }: Props): React.JSX.Element {
   return (
     <View style={styles.screen}>
       <FlatList
+        refreshControl={pull}
         data={cart.items}
         keyExtractor={(i) => String(i.id)}
         contentContainerStyle={{ padding: space[4], gap: space[3] }}

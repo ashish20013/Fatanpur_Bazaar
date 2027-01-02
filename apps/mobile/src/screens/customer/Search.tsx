@@ -16,6 +16,7 @@ import { type as t, colors, radius, space } from '../../theme/tokens';
 import { useName, useT } from '../../store/lang';
 import { useSite } from '../../store/lang';
 import { useCellWidth, useGridColumns } from '../../navigation/useGrid';
+import { usePull } from '../../hooks/usePull';
 
 /** A10 client side: debounce, ≥2 chars, zero-result → "tell us" demand capture. */
 export default function SearchScreen({ navigation, route }: NativeStackScreenProps<CustomerStackParamList, 'Search'>): React.JSX.Element {
@@ -35,12 +36,12 @@ export default function SearchScreen({ navigation, route }: NativeStackScreenPro
   const [requestSent, setRequestSent] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const runSearch = useCallback(async (query: string) => {
+  const runSearch = useCallback(async (query: string, quiet = false) => {
     if (query.trim().length < 2) {
       setResult(null);
       return;
     }
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const r = await api.get<SearchResponse>(`/catalog/search?q=${encodeURIComponent(query.trim())}`);
@@ -58,6 +59,8 @@ export default function SearchScreen({ navigation, route }: NativeStackScreenPro
   useEffect(() => {
     if (asked) void runSearch(asked);
   }, [asked, runSearch]);
+
+  const pull = usePull(() => runSearch(q, true));
 
   const onChange = (v: string): void => {
     setQ(v);
@@ -131,6 +134,7 @@ export default function SearchScreen({ navigation, route }: NativeStackScreenPro
       ) : result ? (
         <FlatList
           key={`search-results-${cols}`}
+          refreshControl={pull}
           data={result.items}
           numColumns={cols}
           keyExtractor={(p) => String(p.id)}

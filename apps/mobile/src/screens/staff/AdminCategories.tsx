@@ -58,7 +58,7 @@ export default function AdminCategoriesScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Categories" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Categories" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No categories." /> : null}
       {rows?.map((c) => (
         <Card key={c.id}>

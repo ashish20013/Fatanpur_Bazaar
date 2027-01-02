@@ -9,6 +9,7 @@ import { ErrorState } from '../../components/EmptyState';
 import { Skeleton } from '../../components/Skeleton';
 import { useT } from '../../store/lang';
 import { colors, radius, space, type as t } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 /** v2 P6a-2 — every chat I am in: customer care + the shop / rider of an order. */
 export default function ChatsScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'Chats'>): React.JSX.Element {
@@ -23,16 +24,17 @@ export default function ChatsScreen({ navigation }: NativeStackScreenProps<Custo
       setError(errText(e));
     }
   }, []);
+  const pull = usePull(load);
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load]),
   );
-  if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !list) return <ErrorState message={error} onRetry={() => void load()} />;
   if (!list) return <View style={styles.screen}><Skeleton height={120} /></View>;
   const others = list.filter((c) => c.kind !== 'SUPPORT');
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ gap: space[3], paddingBottom: space[8] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ gap: space[3], paddingBottom: space[8] }}>
       {others.length ? (
         others.map((c) => (
           <Pressable key={c.id} accessibilityRole="button" style={styles.card} onPress={() => navigation.navigate('Chat', { id: c.id })}>

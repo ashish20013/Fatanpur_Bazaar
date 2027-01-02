@@ -15,6 +15,7 @@ import { MedOrderRows } from '../../components/medical/MedRoom';
 import { medDict } from '../../i18n/medical';
 import { useLang } from '../../store/lang';
 import { space } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 type Tab = 'orders' | 'items' | 'setup';
 
@@ -42,6 +43,7 @@ export default function MedDeskScreen({ navigation }: NativeStackScreenProps<Sel
       setMsg({ ok: false, text: errText(e, lang === 'en') });
     }
   }, [lang]);
+  const pull = usePull(load);
   useEffect(() => {
     void api.get<MedStoreMine>('/seller/med/store').then(
       (x) => {
@@ -79,7 +81,7 @@ export default function MedDeskScreen({ navigation }: NativeStackScreenProps<Sel
   const saveStore = (isOpen: boolean): Promise<boolean> => run(() => api.put<MedStoreMine>('/seller/med/store', { isOpen, deliveryFee: Number(fee || 0), deliveryMin: Number(mins || 60) }));
   const change = (id: number, what: string): void => void run(() => api.post<MedStoreMine>(`/seller/med/items/${id}/change`, { do: what }));
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       <Text style={styles.h1}>{s.name}</Text>
       {s.stopped ? <Text style={[styles.card, styles.err]}>{s.stopped}</Text> : null}
       <View style={styles.card}>

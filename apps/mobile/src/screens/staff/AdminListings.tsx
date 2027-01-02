@@ -30,7 +30,7 @@ export default function AdminListingsScreen(): React.JSX.Element {
   const act = (l: ListingView, action: 'approve' | 'reject' | 'archive'): void =>
     void run(`${action}${l.id}`, () => api.post(`/admin/listings/${l.id}/${action}`, action === 'approve' ? {} : { reason: why[l.id] }), action === 'approve' ? 'Approved — it is public now.' : 'Done — the sender was told.', () => void load());
   return (
-    <AdminScreen title="Schools & coaching" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Schools & coaching" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <View style={styles.tabs}>
         {TABS.map((s) => (
           <Pressable key={s} accessibilityRole="tab" accessibilityState={{ selected: s === status }} onPress={() => setStatus(s)} style={[styles.tab, s === status && styles.tabOn]}>

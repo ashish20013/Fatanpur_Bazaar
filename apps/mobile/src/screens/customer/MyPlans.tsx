@@ -14,6 +14,7 @@ import { rupees as rs } from '../../utils/format';
 const rupees = (v: string | number | null | undefined): string => `₹${rs(v)}`;
 import { space } from '../../theme/tokens';
 import { planStyles as styles } from './Plans';
+import { usePull } from '../../hooks/usePull';
 
 const ddmm = (ymd: string | null): string => (ymd ? `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}` : '—');
 
@@ -47,15 +48,16 @@ export default function MyPlansScreen({ navigation }: NativeStackScreenProps<Cus
       setError(errText(e));
     }
   }, []);
+  const pull = usePull(load);
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load]),
   );
-  if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !list) return <ErrorState message={error} onRetry={() => void load()} />;
   if (!list) return <View style={styles.screen}><Skeleton height={160} /></View>;
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: space[8], gap: space[3] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ paddingBottom: space[8], gap: space[3] }}>
       {list.length ? (
         list.map((s) => (
           <Pressable key={s.subNumber} style={styles.card} accessibilityRole="button" onPress={() => navigation.navigate('PlanDetail', { subNumber: s.subNumber })}>

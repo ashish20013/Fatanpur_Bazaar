@@ -11,6 +11,7 @@ import { ListRowSkeleton } from '../../components/Skeleton';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useScrollBottomPad } from '../../navigation/useScrollPad';
 import { useRiderDict, useStamp } from '../../store/lang';
+import { usePull } from '../../hooks/usePull';
 
 type Props = CompositeScreenProps<BottomTabScreenProps<DeliveryTabParamList, 'Earnings'>, NativeStackScreenProps<DeliveryStackParamList>>;
 
@@ -47,6 +48,7 @@ export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element
       setError(errText(e, true));
     }
   }, []);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -72,10 +74,10 @@ export default function DeliveryEarningsScreen(_props: Props): React.JSX.Element
       <Text style={styles.historyTitle}>{en.wallet.history}</Text>
       {items === null ? (
         <FlatList data={[1, 2, 3]} keyExtractor={(i) => String(i)} renderItem={() => <ListRowSkeleton />} />
-      ) : items.length === 0 ? (
-        <EmptyState icon="wallet" title={en.wallet.empty} />
       ) : (
         <FlatList
+          refreshControl={pull}
+          ListEmptyComponent={<EmptyState icon="wallet" title={en.wallet.empty} />}
           data={items}
           keyExtractor={(i) => String(i.id)}
           contentContainerStyle={{ paddingHorizontal: space[4], paddingVertical: space[2], paddingBottom: bottomPad }}

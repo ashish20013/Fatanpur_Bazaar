@@ -159,7 +159,7 @@ export default function AdminSellersScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="Sellers / shops" err={err} ok={ok} loading={sellers === null}>
+    <AdminScreen title="Sellers / shops" err={err} ok={ok} loading={sellers === null} onRefresh={po ? null : load}>
       <Text style={styles.help}>Fatanpur Bazaar is the default seller — its price/stock is changed on the product itself. Every offer from another shop shows only after approval.</Text>
 
       {ask ? (

@@ -53,7 +53,7 @@ export default function AdminLocationsScreen(): React.JSX.Element {
   }, [load]);
 
   return (
-    <AdminScreen title="Locations" err={err} ok={ok} loading={store === null}>
+    <AdminScreen title="Locations" err={err} ok={ok} loading={store === null} onRefresh={load}>
       <Card>
         <Text style={{ fontWeight: '700', fontSize: 16, color: colors.ink, marginBottom: space[2] }}>Shop (pickup) location</Text>
         {store ? (

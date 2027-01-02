@@ -41,7 +41,7 @@ export default function AdminTextsScreen(): React.JSX.Element {
   }, [q, page, load]);
 
   return (
-    <AdminScreen title="Text / शब्द" err={err} ok={ok}>
+    <AdminScreen title="Text / शब्द" err={err} ok={ok} onRefresh={() => load(q, page)}>
       <Text style={styles.lead}>
         Change the wording of any line on the website and the app. Plain text only. Changes show within about a minute.
       </Text>

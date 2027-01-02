@@ -12,6 +12,7 @@ import { CareRows } from '../../components/care/CareRoom';
 import { careDict } from '../../i18n/care';
 import { useLang } from '../../store/lang';
 import { useSettings } from '../../store/settings';
+import { usePull } from '../../hooks/usePull';
 
 /** v2 P14h — my tests and reports (same as the website /mera/jaanch). */
 export default function MyLabsScreen({ navigation }: NativeStackScreenProps<CustomerStackParamList, 'MyLabs'>): React.JSX.Element {
@@ -29,10 +30,11 @@ export default function MyLabsScreen({ navigation }: NativeStackScreenProps<Cust
       (e) => setErr(errText(e, lang === 'en')),
     );
   }, [lang]);
+  const pull = usePull(load);
   useFocusEffect(load);
   if (err && !items) return <ErrorState message={err} onRetry={load} />;
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.pad}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={styles.pad}>
       <Text style={styles.h1}>{m.mine}</Text>
       {items && !items.length ? <Text style={[styles.card, styles.text]}>{m.noneMine}</Text> : null}
       <CareRows lang={lang} items={items ?? []} onOpen={(number) => navigation.navigate('LabBooking', { number })} />

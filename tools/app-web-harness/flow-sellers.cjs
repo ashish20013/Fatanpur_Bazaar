@@ -67,11 +67,11 @@ const otpFor = (p) => {
     await page.getByText('Save (goes for review)', { exact: true }).click();
     await page.waitForTimeout(2500);
     body = await texts();
-    check(/Offer added/.test(body) && /PENDING/.test(body), 'offer added, waiting for review');
+    check(/Offer added/.test(body) && /pending/i.test(body), 'offer added, waiting for review');
     await page.getByText('Approve', { exact: true }).last().click();
     await page.waitForTimeout(2500);
     body = await texts();
-    check(/Approved/.test(body) && /APPROVED/.test(body), 'offer approved');
+    check(/Approved/.test(body) && /approved/i.test(body), 'offer approved');
     await shot(page, dir, 'sellers_product');
     // tidy up: remove the offer (reason asked inline — Android has no text prompt)
     await page.getByText('Remove', { exact: true }).last().click();
@@ -79,7 +79,7 @@ const otpFor = (p) => {
     await page.locator('[aria-label="Reason"]').fill('harness cleanup');
     await page.getByText('Confirm', { exact: true }).first().click();
     await page.waitForTimeout(2000);
-    check(/REMOVED/.test(await texts()), 'removed with a reason');
+    check(/removed/i.test(await texts()), 'removed with a reason');
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(ov <= 0, `no horizontal overflow (${ov})`);
   } catch (e) {

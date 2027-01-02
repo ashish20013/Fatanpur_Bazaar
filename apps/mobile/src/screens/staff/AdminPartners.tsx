@@ -67,7 +67,6 @@ export default function AdminPartnersScreen(): React.JSX.Element {
   const { busy, err, ok, setErr, run } = useAdminAction();
 
   const load = useCallback(async () => {
-    setRows(null);
     try {
       const r = await api.get<{ items: AppRow[] }>(
         `/admin/partners${filter === 'ALL' ? '' : `?status=${filter}`}`,
@@ -82,13 +81,14 @@ export default function AdminPartnersScreen(): React.JSX.Element {
   }, [filter, setErr]);
 
   useEffect(() => {
+    setRows(null);
     void load();
   }, [load]);
 
   const note = (id: number): string => notes[id] ?? '';
 
   return (
-    <AdminScreen title="Partner applications" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Partner applications" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Chips
         options={FILTERS.map((f) => ({ key: f, label: f === 'ALL' ? 'All' : f.charAt(0) + f.slice(1).toLowerCase() }))}
         value={filter}

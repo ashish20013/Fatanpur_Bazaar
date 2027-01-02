@@ -13,6 +13,7 @@ import { useTracker } from '../../services/location';
 import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useRiderDict } from '../../store/lang';
 import { mapGet, openWay, useMapMode } from '../../store/mapMode';
+import { usePull } from '../../hooks/usePull';
 
 const km = (m: number): string => (m / 1000).toFixed(1);
 
@@ -32,13 +33,14 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
       setError(errText(e));
     }
   }, [assignmentId]);
+  const pull = usePull(load);
   // the road belongs to the map it is drawn on: another map, another road
   const mode = useMapMode();
   useEffect(() => {
     if (mode) void load();
   }, [load, mode]);
 
-  if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !data) return <ErrorState message={error} onRetry={() => void load()} />;
   if (!data) return <View style={styles.screen}><Skeleton height={180} /><View style={{ height: space[4] }} /><Skeleton height={220} /></View>;
 
   const d = en.delivery;
@@ -51,7 +53,7 @@ export default function RiderMapsScreen({ route }: NativeStackScreenProps<Delive
   if (data.approach) drop.push({ lat: data.approach.lat, lng: data.approach.lng, kind: 'approach', label: d.mapApproach });
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: space[8] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ paddingBottom: space[8] }}>
       <Text style={styles.h}>{d.mapPickup}</Text>
       {data.pickups.length ? <LiveMap markers={[...data.pickups.map((p) => ({ lat: p.lat, lng: p.lng, kind: 'pickup' as const, label: p.name })), ...me]} label={d.mapPickup} height={220} trip={data.status === 'ACCEPTED' ? trip : undefined} /> : null}
       {data.pickups.map((p) => (

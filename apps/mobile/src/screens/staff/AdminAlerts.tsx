@@ -93,6 +93,7 @@ export default function AdminAlertsScreen(): React.JSX.Element {
       title="Alerts & notifications"
       err={action.err}
       ok={action.ok}
+      onRefresh={dirty ? null : () => Promise.all([load(), loadLogs(logKind)])}
       action={dirty ? <Btn label={`Save ${dirty}`} onPress={save} busy={action.busy === 'save'} /> : undefined}
     >
       {rows === null ? (

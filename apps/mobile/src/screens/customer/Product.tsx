@@ -20,6 +20,7 @@ import { useBuy } from '../../hooks/useBuy';
 import { usePackLines } from '../../hooks/usePackLines';
 import { PackSheet } from '../../components/PackSheet';
 import { OtherSellers } from '../../components/OtherSellers';
+import { usePull } from '../../hooks/usePull';
 
 /** As the API sends it: first name only (P3b-2). */
 interface Review {
@@ -44,9 +45,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
   const [notifyPhone, setNotifyPhone] = useState('');
   const [notified, setNotified] = useState(false);
 
-  useEffect(() => {
-    setProduct(null);
-    setError(null);
+  const load = (): Promise<void> =>
     api
       .get<ProductDetail>(`/catalog/products/${slug}`)
       .then((p) => {
@@ -56,8 +55,13 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
       })
       .then(setReviews)
       .catch((e) => setError(e instanceof ApiError ? e.messageHi : hi.common.somethingWrong));
+  useEffect(() => {
+    setProduct(null);
+    setError(null);
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
+  const pull = usePull(load);
 
   // P3b (A36) — several packs: chips pick one; its best seller decides price, stock and the buy button.
   const [sel, setSel] = useState<number | null>(null);
@@ -95,7 +99,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
     }
   };
 
-  if (error) return <ErrorState message={error} onRetry={() => navigation.replace('Product', { slug })} />;
+  if (error && !product) return <ErrorState message={error} onRetry={() => navigation.replace('Product', { slug })} />;
   if (!product) {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
@@ -110,7 +114,7 @@ export default function ProductScreen({ route, navigation }: NativeStackScreenPr
 
   return (
     <View style={styles.screen}>
-      <ScrollView>
+      <ScrollView refreshControl={pull}>
         <FlatList
           horizontal
           pagingEnabled

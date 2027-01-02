@@ -34,7 +34,7 @@ export default function AdminEnquiriesScreen(): React.JSX.Element {
   const save = (id: number, body: Record<string, unknown>): void => void run(`e${id}`, () => api.patch(`/admin/enquiries/${id}`, body), 'Saved', () => void load());
 
   return (
-    <AdminScreen title="Enquiries" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Enquiries" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Text style={styles.help}>Customers&apos; questions on products that cannot be bought right now. The number comes from their login.</Text>
       {rows && rows.length === 0 ? <Empty text="No enquiries" /> : null}
       {(rows ?? []).map((r) => (

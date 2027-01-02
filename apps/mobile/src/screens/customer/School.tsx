@@ -12,6 +12,7 @@ import { useLang } from '../../store/lang';
 import { useAuth } from '../../store/auth';
 import { schoolsDict } from '../../i18n/schools';
 import { colors, font, radius, space, type as t } from '../../theme/tokens';
+import { usePull } from '../../hooks/usePull';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'School'>;
 
@@ -32,10 +33,11 @@ export default function SchoolScreen({ route, navigation }: Props): React.JSX.El
       setErr(errText(e));
     }
   }, [route.params.slug, navigation]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
   }, [load]);
-  if (err) return <ErrorState message={err} onRetry={() => void load()} />;
+  if (err && !l) return <ErrorState message={err} onRetry={() => void load()} />;
   if (!l) return <ListRowSkeleton />;
   const village = L === 'hi' ? (l.villageHi ?? l.villageText) : l.villageText;
   const row = (k: string, v: string | null) =>
@@ -46,7 +48,7 @@ export default function SchoolScreen({ route, navigation }: Props): React.JSX.El
       </View>
     ) : null;
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
+    <ScrollView refreshControl={pull} contentContainerStyle={styles.wrap}>
       <CardPhoto photo={l.photo} alt={l.name} big />
       <Text style={styles.h1}>{l.name}</Text>
       <RatingLine rating={l.rating} lang={L} />

@@ -27,7 +27,7 @@ export default function AdminRideSosScreen(): React.JSX.Element {
   }, [load]);
 
   return (
-    <AdminScreen title="Ride SOS" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="Ride SOS" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       {rows && rows.length === 0 ? <Empty text="No open SOS." /> : null}
       {rows?.map((x) => (
         <Card key={x.id}>

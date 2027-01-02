@@ -53,7 +53,7 @@ export default function AdminShelfScreen(): React.JSX.Element {
   };
 
   return (
-    <AdminScreen title="For you row" err={err} ok={ok} loading={view === null}>
+    <AdminScreen title="For you row" err={err} ok={ok} loading={view === null} onRefresh={load}>
       <Text style={styles.help}>Shown on the home screen to a signed-in customer, from his own delivered orders. Worked out every night at 3:20. Medicines are never shown. On / off: Features.</Text>
       {view ? (
         <Card>

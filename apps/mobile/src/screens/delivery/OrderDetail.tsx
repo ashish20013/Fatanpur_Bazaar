@@ -15,6 +15,7 @@ import { colors, radius, space, type as t } from '../../theme/tokens';
 import { useLang, useRiderDict } from '../../store/lang';
 import { DoorReturn } from '../../components/DoorReturn';
 import { TalkButtons } from '../../components/TalkButtons';
+import { usePull } from '../../hooks/usePull';
 
 /** Rider's action hub for one job — every state transition of A18 happens from here. */
 export default function DeliveryOrderDetailScreen({ route, navigation }: NativeStackScreenProps<DeliveryStackParamList, 'OrderDetail'>): React.JSX.Element {
@@ -41,6 +42,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
       setError(errText(e, true));
     }
   }, [assignmentId, navigation]);
+  const pull = usePull(load);
 
   useEffect(() => {
     void load();
@@ -111,7 +113,7 @@ export default function DeliveryOrderDetailScreen({ route, navigation }: NativeS
   const a = assignment;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ padding: space[4] }}>
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>{en.delivery.customerInfo}</Text>
         <Text style={styles.customerName}>{a.customer.name}</Text>

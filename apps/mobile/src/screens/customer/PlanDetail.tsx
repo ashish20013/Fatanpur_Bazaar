@@ -19,6 +19,7 @@ const qty = (v: string | null, u: string | null): string => `${v === null ? '' :
 import { space } from '../../theme/tokens';
 import { planStyles as styles } from './Plans';
 import { SubLines } from './MyPlans';
+import { usePull } from '../../hooks/usePull';
 
 /** v2 P5d — one plan: what comes, money, deliveries so far; pay / check / stop (reason asked). */
 export default function PlanDetailScreen({ route, navigation }: NativeStackScreenProps<CustomerStackParamList, 'PlanDetail'>): React.JSX.Element {
@@ -41,6 +42,7 @@ export default function PlanDetailScreen({ route, navigation }: NativeStackScree
       setError(errText(e));
     }
   }, [base]);
+  const pull = usePull(load);
   useEffect(() => {
     void load();
     const sub2 = AppState.addEventListener('change', (st) => {
@@ -48,7 +50,7 @@ export default function PlanDetailScreen({ route, navigation }: NativeStackScree
     });
     return () => sub2.remove();
   }, [load]);
-  if (error) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !sub) return <ErrorState message={error} onRetry={() => void load()} />;
   if (!sub) return <View style={styles.screen}><Skeleton height={220} /></View>;
 
   const pay = async (): Promise<void> => {
@@ -79,7 +81,7 @@ export default function PlanDetailScreen({ route, navigation }: NativeStackScree
   };
   const open = sub.status === 'ACTIVE' || sub.status === 'PENDING_PAYMENT';
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: space[8], gap: space[3] }}>
+    <ScrollView refreshControl={pull} style={styles.screen} contentContainerStyle={{ paddingBottom: space[8], gap: space[3] }}>
       <View style={styles.card}>
         <SubLines sub={sub} />
       </View>

@@ -60,7 +60,7 @@ export default function AdminCodWindowsScreen(): React.JSX.Element {
   }
 
   return (
-    <AdminScreen title="COD off times" err={err} ok={ok} loading={rows === null}>
+    <AdminScreen title="COD off times" err={err} ok={ok} loading={rows === null} onRefresh={load}>
       <Text style={{ color: activeNow ? colors.danger : colors.ink3, marginBottom: 8 }}>{activeNow ? 'COD is OFF right now — online payment only.' : 'COD is allowed right now (other rules still apply).'}</Text>
       {rows && rows.length === 0 ? <Empty text="No COD-off times." /> : null}
       {rows?.map((w) => (

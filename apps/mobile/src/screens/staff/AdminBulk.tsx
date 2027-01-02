@@ -23,6 +23,7 @@ export default function AdminBulkScreen({ route, navigation }: NativeStackScreen
   const [status, setStatus] = useState<BulkStatus>('NEW');
   const [rows, setRows] = useState<{ items: BulkListRow[]; counts: Record<string, number> } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (route.params?.no) setNo(route.params.no);
   }, [route.params?.no]);
@@ -35,13 +36,13 @@ export default function AdminBulkScreen({ route, navigation }: NativeStackScreen
     return () => {
       on = false;
     };
-  }, [status, no]);
+  }, [status, no, tick]);
   if (no) return <One key={no} no={no} onBack={() => {
           navigation.setParams({ no: undefined }); // so that the same notification can open it again
           setNo(null);
         }} />;
   return (
-    <AdminScreen title="Big orders" err={err} loading={rows === null && !err}>
+    <AdminScreen title="Big orders" err={err} loading={rows === null && !err} onRefresh={() => setTick((n) => n + 1)}>
       <Chips<BulkStatus> value={status} onChange={setStatus} options={STATUSES.map((s) => ({ key: s, label: rows?.counts[s] ? `${LABEL[s]} · ${rows.counts[s]}` : LABEL[s] }))} />
       {rows && !rows.items.length ? <Empty text="Nothing here." /> : null}
       {rows?.items.map((r) => (
